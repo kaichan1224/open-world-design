@@ -562,6 +562,31 @@
 <li><label><input type="checkbox"><span>夜の画面を白黒にしても、道と敵が見分けられる</span></label></li>
 <li><label><input type="checkbox"><span>雨が止んだ後、地面がゆっくり乾く</span></label></li>
 </ul>
+<div class="added">
+<span class="new">追記</span>
+<h3 id="depth-sky">製品版の今の深さ</h3>
+<p>この章の上の説明は、考え方をつかむための小さな形です。製品の土台にするコードは別に書き進めています。今どこまで来ているかを、<a href="production-bar.html#items">12の項目</a>で示します。</p>
+<p><strong>深さ 0 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>空、雲、雨、雪、濡れを描く（<code>SkyHost.cs</code>、<code>RainView.cs</code>）。画像で見たのは昼の空1枚だけ</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>時刻と天気を試す窓（<code>SkyWindow.cs</code>）。人の手で使っていない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>屋根の表を作る（<code>RoofMap.cs</code>）。壊れた屋根での作り直しは、試していない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>計算は平均 0.003ms（M2 の Mac の編集画面）。描画の時間は測っていない</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>雨粒の数は段ごとに決まっている（<code>RainView.cs</code>）。足りないときの見え方は、見ていない</td></tr>
+<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>雨粒の数、雲の細かさ、屋根の表の大きさが、段で変わる（<code>SkyHost.cs</code>、<code>RoofMap.cs</code>）。替えて試していない</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>屋根の表は、1フレームに調べる光線の数を決めている（<code>RoofMap.cs</code>）。最悪は測っていない</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>風の向きと雨が、風の場と濡れへ伝わる（<code>WorldInfluenceSystem.cs</code>）。住民の傘も同じ予報を見る（<code>CityCalendar.cs</code>）。一緒に動かした試験はない</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>時刻と天気を、保存の名簿に入れる（<code>SaveSystem.cs</code>、<code>SaveHost.cs</code>）。読み直しは試していない</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>この先5日の予報を帯で見て、その時刻へ送れる（<code>SkyWindow.cs</code>）。直近の巻き戻しはない</td></tr>
+<tr><td>戻り道</td><td><span class="depth no">無い</span></td><td>シェーダーが使えない端末での代わりがない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>季節をまたいで回す試験は、計算だけ。描画と一緒には回していない（<code>SkyTests.cs</code>）</td></tr>
+</tbody>
+</table>
+</div>
+</div>
 <nav class="pager" aria-label="前後のページ">
 <a href="world-field.html" rel="prev">前: 世界の場</a>
 <a href="world-state.html" rel="next">次: 状態の保存</a>

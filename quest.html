@@ -522,6 +522,31 @@
 <li><label><input type="checkbox"><span>受注する前に目的を済ませた場合の動きを、企画と決めてある</span></label></li>
 <li><label><input type="checkbox"><span>配信中のクエストを削除しても、古いセーブデータを読める</span></label></li>
 </ul>
+<div class="added">
+<span class="new">追記</span>
+<h3 id="depth-quest">製品版の今の深さ</h3>
+<p>この章の上の説明は、考え方をつかむための小さな形です。製品の土台にするコードは別に書き進めています。今どこまで来ているかを、<a href="production-bar.html#items">12の項目</a>で示します。</p>
+<p><strong>深さ 3 / 11</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>受注から報告までの判定は通った。画面と音は、まだつないでいない（<code>QuestHost.cs</code>、<code>QuestPresenter.cs</code>）</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>流れを図で見る窓（<code>QuestGraphWindow.cs</code>）。人の手で使っていない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth yes">有る</span></td><td>行き止まり、届かない段、相手の消し忘れを、焼く前に見つける（<code>QuestCheck.cs</code>、<code>QuestTests.cs</code>）</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>400件を8,000回通した（M2 の Mac の編集画面。<code>QuestWalker.cs</code>）。製品の文と音を入れた量ではない</td></tr>
+<tr><td>あふれ</td><td><span class="depth no">無い</span></td><td>出来事が一度に大量に来たときの上限がない（<code>QuestSystem.cs</code>）</td></tr>
+<tr><td>品質の段</td><td><span class="depth na">対象外</span></td><td>端末の強さで変える所がありません</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>静かなフレームは 0.0017ms。出来事が20件重なると 0.22ms で、目標の 0.1ms を超えた</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>場所と相手は、世界の印から探す（<code>QuestSubjects.cs</code>）。戦闘と街の出来事とは、まだつないでいない</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>途中の保存と、版を上げた後の続き（<code>QuestSave.cs</code>、<code>QuestTests.cs</code>）</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>いま進んでいる段を、図の上に示す（<code>QuestGraphWindow.cs</code>）。人の手で使っていない</td></tr>
+<tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>相手が消えた、時間が切れた、順番が前後したときの別の道（<code>QuestLogic.cs</code>、<code>QuestTests.cs</code>）</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>自動で通す係が、途中の保存を 26,746回はさんで詰まりなし（<code>QuestWalker.cs</code>）。30分の遊びの中では回していない</td></tr>
+</tbody>
+</table>
+</div>
+</div>
 <nav class="pager" aria-label="前後のページ">
 <a href="npc-ai.html" rel="prev">前: NPCと群衆</a>
 <a href="city-overview.html" rel="next">次: GTA 6の水準を分解する</a>

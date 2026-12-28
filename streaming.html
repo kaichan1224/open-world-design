@@ -748,6 +748,31 @@
 <li><label><input type="checkbox"><span>30分走り回った後、メモリの使用量が開始直後と同じ範囲に戻る</span></label></li>
 <li><label><input type="checkbox"><span>セルを1つ壊しても、エラーが記録され、他の場所は遊べる</span></label></li>
 </ul>
+<div class="added">
+<span class="new">追記</span>
+<h3 id="depth-stream">製品版の今の深さ</h3>
+<p>この章の上の説明は、考え方をつかむための小さな形です。製品の土台にするコードは別に書き進めています。今どこまで来ているかを、<a href="production-bar.html#items">12の項目</a>で示します。</p>
+<p><strong>深さ 2 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>区画の出し入れと入れ替えの見た目（<code>StreamHost.cs</code>、<code>StreamFadeSystem.cs</code>）。本物のサブシーンの試験は、途中で止まったまま</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>世界を区画へ切り分ける道具と、地図の窓（<code>StreamSlicer.cs</code>、<code>StreamMapWindow.cs</code>）。人の手で使っていない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>変わった区画だけを切り直す検査は通った（<code>StreamSceneTests.cs</code>）。大きな世界では試していない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>30分・37km を、偽物の読み込みで測った（<code>StreamTests.cs</code>）。本物のファイルの速さは測っていない</td></tr>
+<tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>メモリーの上限を超えると、遠い区画から追い出す（<code>StreamPlan.cs</code>、<code>StreamTests.cs</code>）</td></tr>
+<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>低・中・高の段で、範囲と上限が変わる（<code>StreamProfile.cs</code>）。実行中の切り替えは試していない</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>1フレームの上限はある（<code>StreamSystems.cs</code>）。最悪が 1.5〜6.0ms で、目標の 1ms を超えた</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>保存、破壊、住民とは、区画の番号でつなぐ（<code>StreamMember.cs</code>）。一緒に動かした試験はない</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>瞬間移動、取り消し、原点の移動（<code>StreamWarp.cs</code>、<code>WorldOrigin.cs</code>、<code>StreamTests.cs</code>）</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>読み込みの記録と、地図の窓（<code>StreamRecorder.cs</code>、<code>StreamMapWindow.cs</code>）。窓は開いて使っていない</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>読めない区画に、仮の床を張る（<code>StreamFloor.cs</code>）。坂の上で、地面の下へ落ちる例が残っている</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>30分相当は、偽物の読み込みで通した（<code>StreamTests.cs</code>）。本物の場面では回していない</td></tr>
+</tbody>
+</table>
+</div>
+</div>
 <nav class="pager" aria-label="前後のページ">
 <a href="di-internals.html" rel="prev">前: DIコンテナの中身と速さ</a>
 <a href="terrain-vegetation.html" rel="next">次: 地形と植生</a>

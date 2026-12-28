@@ -240,6 +240,7 @@
 <p class="lead">部品が数十個のうちは、<code>new</code> を並べた1つのファイルで組み立てられます。画面が増え、「この画面の間だけ要る部品」が増えてくると、作る順番と片付ける順番を手で守るのが難しくなります。この章では、それを引き受けるDIコンテナを自作し、アウトゲームとインゲームの管理コードの部品を、すべてここで組み立てます。</p>
 <p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
 <nav class="scroll" aria-label="このページの見出し">
+<a href="#depth">深さ</a>
 <a href="#why">なぜ使うのか、なぜ自作するのか</a>
 <a href="#wiring">配線を書く</a>
 <a href="#check-wiring">間違いを、起動したときに全部出す</a>
@@ -258,6 +259,27 @@
 <figure class="demo" id="demo-di-container">
 <figcaption>「設定画面を開く」を押すと、足りない部品から順に作られます。閉じてからもう一度開くと、画面の2つだけが作り直されます。配線をわざと間違えると、開く前に止まります。</figcaption>
 </figure>
+<h2 id="depth">深さ</h2>
+<p><strong>深さ 2 / 9</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth na">対象外</span></td><td>画面を持たない部品です</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>依存の図を出す窓（<code>WiringPicture.cs</code>、<code>OutGameWindow.cs</code>）。開いて使っていない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>組み立ての順を先に作る生成器がある（<code>GeneratedWiringTests.cs</code> が .NET で通った）。Unity の製品の組み立てでは、確かめていない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>登録300件を、手書きとリフレクションと比べる測定を書いた（<code>SpeedTests.cs</code>）。数字は、まだない</td></tr>
+<tr><td>あふれ</td><td><span class="depth na">対象外</span></td><td>登録の数は、起動のときに決まります</td></tr>
+<tr><td>品質の段</td><td><span class="depth na">対象外</span></td><td>端末の強さで変える所がありません</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>重い部品の用意を、非同期で順に始める（<code>Scope.cs</code>）。起動の重さは測っていない</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>アウトゲームの全部品と、ECS の World への橋に使っている（<code>GameWiring.cs</code>）。Unity で通した試験はない</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>範囲を閉じると、作った逆の順に片付ける（<code>Scope.cs</code>）。場面の出し入れをくり返す試験は、走らせていない</td></tr>
+<tr><td>見える化</td><td><span class="depth yes">有る</span></td><td>循環、未登録、寿命の逆転を、名前つきで一度に報告する（<code>WiringReport.cs</code>、<code>WiringReportTests.cs</code>）</td></tr>
+<tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>試験や道具のために、部品を差し替えられる（<code>Swaps.cs</code>、<code>InjectionTests.cs</code>）</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>開け閉めをくり返す試験は書いた（<code>LongRunTests.cs</code>）。走らせていない</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="why">なぜ使うのか、なぜ自作するのか</h2>
 <p>依存性の注入（DI）は、「要る部品を自分で探しに行かず、作られるときに受け取る」という書き方です。コンテナがなくてもできます。コンテナが引き受けるのは、受け渡しの面倒なところだけです。</p>
 <div class="table" tabindex="0">
@@ -316,7 +338,7 @@
     <span class="c">// 通信</span>
     app.<span class="t">Add</span>&lt;<span class="t">RealTime</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">ITimeSource</span>&gt;();
     app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">ScreenAssets</span> assets) =&gt; <span class="k">new</span> <span class="t">HttpRemote</span>(assets.<span class="t">ServerAddress</span>)).<span class="t">As</span>&lt;<span class="t">IRemote</span>&gt;();
-    app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">IRemote</span> remote, <span class="t">ITimeSource</span> time) =&gt; <span class="k">new</span> <span class="t">RemoteGate</span>(remote, time, <span class="k">new</span> <span class="t">Random</span>().<span class="t">NextDouble</span>));
+    app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">IRemote</span> remote, <span class="t">ITimeSource</span> time) =&gt; <span class="k">new</span> <span class="t">RemoteGate</span>(remote, time, <span class="k">new</span> <span class="t">System</span>.<span class="t">Random</span>().<span class="t">NextDouble</span>));
     app.<span class="t">Add</span>&lt;<span class="t">NewsService</span>&gt;(<span class="t">Single</span>);
 
     <span class="c">// 一番上の板。小窓、知らせ、読み込み</span>

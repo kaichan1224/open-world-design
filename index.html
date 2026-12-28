@@ -267,7 +267,7 @@
 <p class="lead">広い世界を途切れずに読み込み、数千のキャラクターを動かし、手描きのような絵で見せる。そのために必要な要素を66章に分け、設計の理由と、Unity 6.7 LTS向けのコードで説明します。</p>
 <aside class="note">
 <strong>作成中の設計書です</strong>
-<p>追加した章のコードには、最新の版でまだ試していない所があります。全部を1つのゲームとして組み合わせた確認と、スマートフォンの実機での計測は、まだ1度もしていません。分野ごとの結果は<a href="#s4">コードの確認状況</a>にあります。</p>
+<p>追加した章のコードには、最新の版でまだ試していない所があります。町の一角では、交通、住民、破壊、風と火、草、空が同時に動きました。敵やクエストまでつないだ確認と、スマートフォンの実機での計測は、まだ1度もしていません。分野ごとの結果は<a href="#s4">コードの確認状況</a>にあります。</p>
 </aside>
 <p><strong>横に持つスマートフォンを基本</strong>にし、PCとコンシューマでは同じ計算のまま絵と人数を増やします。元の25章に、次の分野と、作業の単位まで分けた<a href="elements.html">要素分解の一覧</a>を足しました。</p>
 <ul>
@@ -470,8 +470,8 @@
 <table>
 <thead><tr><th scope="col">対象</th><th scope="col">確認したこと</th><th scope="col">確認していないこと</th></tr></thead>
 <tbody>
-<tr><td>追加した章のC#</td><td>Unity 6000.7.0b2（Mac）のエディタで、分野ごとに試験した。結果は下の表</td><td>全部の分野を一緒にしたコンパイル。製品版の6000.7での動作</td></tr>
-<tr><td>ECSのシステムの連携</td><td>テストの中でWorldを作り、動かし、消すところまで</td><td>1つのゲームとして全部をつないだ状態</td></tr>
+<tr><td>追加した章のC#</td><td>Unity 6000.7.0b2（Mac）のエディタで、分野ごとに試験した。結果は下の表</td><td>製品版の6000.7での動作</td></tr>
+<tr><td>ECSのシステムの連携</td><td><a href="town-corner.html">町の一角</a>で、交通、住民、破壊、風と火、草、空を同時に動かした</td><td>敵、カメラ、クエスト、保存、操作までつないだ状態</td></tr>
 <tr><td>速さ</td><td>M2のMacで測った値だけを、測ったと書いた。DIコンテナはIL2CPPの製品向けビルド、ほかはエディタ</td><td>スマートフォンの実機。予算の表はすべて目安</td></tr>
 <tr><td>動く図</td><td>ブラウザで、通常の幅とスマートフォンの幅、明るい表示と暗い表示を確認</td><td>図は考え方を見せるもので、ゲームのコードそのものではない</td></tr>
 <tr><td>見た目</td><td>シェーダーは、コンパイルが通ることまで</td><td>実際のキャラクターのモデルでの見た目</td></tr>
@@ -489,11 +489,11 @@
 <tr><td><a href="destruction-overview.html">破壊</a></td><td>94 / 117</td><td>大きく変更あり</td></tr>
 <tr><td><a href="city-traffic.html">交通</a>・<a href="city-vehicle.html">乗り物</a>・<a href="city-reaction.html">警察</a></td><td>100 / 117</td><td>大きく変更あり</td></tr>
 <tr><td><a href="city-crowd.html">住民</a>・<a href="city-interior.html">屋内</a></td><td>59 / 86</td><td>大きく変更あり</td></tr>
-<tr><td><a href="motion-overview.html">動きとIK</a>・<a href="ml-motion.html">機械学習</a></td><td>51 / 61</td><td>変更なし</td></tr>
+<tr><td><a href="motion-overview.html">動きとIK</a>・<a href="ml-motion.html">機械学習</a></td><td>55 / 61</td><td>片付けの誤りを1つ直した</td></tr>
 <tr><td><a href="outgame-overview.html">アウトゲーム</a>・<a href="di-container.html">DI</a></td><td>75 / 75（Unityを使わない試験だけ）</td><td>変更あり</td></tr>
 <tr><td><a href="landscape-ui.html">横持ちの操作</a></td><td>45 / 45</td><td>大きく変更あり</td></tr>
 <tr><td><a href="creator-overview.html">キャラクリ</a>・<a href="model-standard.html">モデル</a></td><td>新しく書いた分は未実行</td><td>—</td></tr>
-<tr><td><a href="town-corner.html">町の一角</a></td><td>未実行</td><td>—</td></tr>
+<tr><td><a href="town-corner.html">町の一角</a>（全部を入れた場面）</td><td>9 / 9。30分続ける試験は未実行</td><td>変更なし</td></tr>
 </tbody>
 </table>
 </div>

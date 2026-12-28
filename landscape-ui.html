@@ -240,6 +240,7 @@
 <p class="lead">横に持ったスマートフォンでは、画面を触れるのは左右の親指だけです。その親指は、画面の下の左右を隠します。この章では、2本の親指で移動、カメラ、戦闘、泳ぎ、登りのすべてを行うための、置き場所と反応を数字で決めます。</p>
 <p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
 <nav class="scroll" aria-label="このページの見出し">
+<a href="#depth">深さ</a>
 <a href="#corners">4つの隅の役割</a>
 <a href="#millimeter">ミリメートルで決める</a>
 <a href="#safe">画面の欠けと、下の線を避ける</a>
@@ -253,8 +254,8 @@
 <a href="#gamepad">ゲームパッドをつないだとき</a>
 <a href="#access">片手や、短い時間しか使えない人のために</a>
 <a href="#wiring">既存の仕組みへ渡す</a>
-<a href="#s14">よくある失敗</a>
-<a href="#s15">できたかを確かめる</a>
+<a href="#s15">よくある失敗</a>
+<a href="#s16">できたかを確かめる</a>
 </nav>
 <ul class="key">
 <li><strong>寸法はミリメートルで決める。</strong>画面の割合で置くと、機種が変わるたびに手から離れます。</li>
@@ -266,6 +267,27 @@
 <figure class="demo" id="demo-landscape-ui">
 <figcaption>「置き方」を「画面の割合で置く」にし、画面を「タブレット」に替えてください。赤い印のボタンには親指が届きません。左半分をなぞると歩き、右半分をなぞるとカメラが回ります。</figcaption>
 </figure>
+<h2 id="depth">深さ</h2>
+<p><strong>深さ 0 / 9</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>指の動きを、主人公の歩きの意図へ書く（<code>TouchIntentSystem.cs</code>）。型が通っただけで、場面では動かしていない</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>配置と指の動きを見る窓（<code>TouchLayoutWindow.cs</code>、<code>TouchWatchWindow.cs</code>）。開いて使っていない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth na">対象外</span></td><td>焼き込むデータがありません</td></tr>
+<tr><td>実データの量</td><td><span class="depth na">対象外</span></td><td>一度に見る指は5本までです</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>6本目からの指は受けない（<code>TouchRouter.cs</code>）。前の版の試験には通った。今の版は試していない</td></tr>
+<tr><td>品質の段</td><td><span class="depth na">対象外</span></td><td>端末の強さで変える所がありません。画面の大きさへの対応は、画面の項目に入れます</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth no">無い</span></td><td>重さを測っていない。変わった所だけを描き直す工夫も、確かめていない（<code>TouchOverlay.cs</code>）</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>歩き、運転、場面ごとのボタンへつないだ（<code>ContextButton.cs</code>、<code>TouchDriveSystem.cs</code>）。通した試験はない</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>遊ぶ人が直した配置を、版つきで残す（<code>LayoutProfile.cs</code>、<code>LayoutEditor.cs</code>）。読み直しは試していない</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>指の記録と再生、遅れの計測（<code>TouchRecord.cs</code>、<code>TouchWatch.cs</code>）。動かしていない</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>画面の外、近すぎ、小さすぎの配置を見つける（<code>TouchLayoutCheck.cs</code>）。古い版の配置は、標準の値を足して読む（<code>LayoutProfile.cs</code>）。今の版では試していない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>試験45件は前の版で通った（<code>TouchInputTests.cs</code>）。今の版と、長時間は試していない</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="corners">4つの隅の役割</h2>
 <p>隅ごとに役目を1つ決めます。物を足すときは、この表のどこに入るかを先に決めます。</p>
 <figure class="fig">
@@ -1537,7 +1559,7 @@
 <li><strong>攻撃、技、注目は <code>TouchFrame</code> から読みます。</strong> 戦闘の側が、押したことと押し続けていることを別々に受け取れます。</li>
 <li><strong>画面を出すときに <code>Initialize</code> を呼び、消すときに <code>Dispose</code> します。</strong> つなぐのは<a href="di-container.html">DIコンテナ</a>の役目です。</li>
 </ul>
-<h2 id="s14">よくある失敗</h2>
+<h2 id="s15">よくある失敗</h2>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
@@ -1553,7 +1575,7 @@
 </tbody>
 </table>
 </div>
-<h2 id="s15">できたかを確かめる</h2>
+<h2 id="s16">できたかを確かめる</h2>
 <ul class="checklist">
 <li><label><input type="checkbox"><span>5つの画面と3つの親指の長さで、配置の検査に誤りが出ない</span></label></li>
 <li><label><input type="checkbox"><span>左右を持ち替えても、ボタンの位置が変わらない</span></label></li>

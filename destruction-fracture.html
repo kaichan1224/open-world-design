@@ -2126,7 +2126,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>壊れた形を、画面に写す（<code>StructureView.cs</code>） <small>164行</small></summary>
+<summary>壊れた形を、画面に写す（<code>StructureView.cs</code>） <small>165行</small></summary>
 <figure class="code">
 <figcaption><span>壊れた形を、画面に写す（<code>StructureView.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -2141,6 +2141,7 @@
     <span class="k">private</span> <span class="t">StructureViewPool</span> _pool;
     <span class="k">private</span> <span class="t">NativeList</span>&lt;<span class="t">StructureViewOrder</span>&gt; _orders;
 
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">HasPool</span> =&gt; _pool != <span class="k">null</span>;
     <span class="k">public</span> <span class="k">void</span> <span class="t">Initialize</span>(<span class="t">StructureViewPool</span> pool) =&gt; _pool = pool;
 
     <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnCreate</span>()
@@ -2271,7 +2272,7 @@
         <span class="k">var</span> shape = <span class="t">EntityManager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">ShapeChanged</span>&gt;(order.<span class="t">Entity</span>);
         <span class="k">var</span> view = <span class="t">EntityManager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">StructureViewSlot</span>&gt;(order.<span class="t">Entity</span>);
         <span class="k">var</span> intact = <span class="t">EntityManager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">StructureLook</span>&gt;(order.<span class="t">Entity</span>).<span class="t">Intact</span>;
-        <span class="k">if</span> (!view.<span class="t">IsBuilt</span> &amp;&amp; intact != <span class="t">Entity</span>.<span class="t">Null</span>) commands.<span class="t">AddComponent</span>&lt;<span class="t">Disabled</span>&gt;(intact); <span class="c">// 描画だけを止める。エンティティは残す</span>
+        <span class="k">if</span> (!view.<span class="t">IsBuilt</span> &amp;&amp; intact != <span class="t">Entity</span>.<span class="t">Null</span>) <span class="t">IntactLook</span>.<span class="t">Show</span>(<span class="t">EntityManager</span>, commands, order.<span class="t">Entity</span>, intact, isShown: <span class="k">false</span>); <span class="c">// 描画だけを止める。エンティティは残す</span>
         (view.<span class="t">Version</span>, view.<span class="t">Look</span>, view.<span class="t">Detail</span>, view.<span class="t">IsBuilt</span>, view.<span class="t">WaitingSince</span>) = (shape.<span class="t">Version</span>, shape.<span class="t">Look</span>, order.<span class="t">Detail</span>, <span class="k">true</span>, <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>);
         <span class="t">EntityManager</span>.<span class="t">SetComponentData</span>(order.<span class="t">Entity</span>, view);
     }
@@ -2291,6 +2292,58 @@
     {
         _orders.<span class="t">Dispose</span>();
         _pool?.<span class="t">Dispose</span>();
+    }
+}</code></pre>
+</figure>
+</details>
+<p>元の絵を消すときは、材料の数に気を付けます。材料が3つある家は、焼くと<strong>3つの物に分かれます</strong>。元の1つだけを消すと、壊れた家の上に、無傷の家が重なって残ります。</p>
+<details class="more">
+<summary>分かれた先を覚えておき、まとめて消す（<code>IntactPart.cs</code>） <small>45行</small></summary>
+<figure class="code">
+<figcaption><span>分かれた先を覚えておき、まとめて消す（<code>IntactPart.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 壊れる前の絵を、実際に描いている物。材料が3つある絵は、焼くと3つの物に分かれる。</span>
+<span class="c">/// 元の1つだけを止めても、壁は消えない。壊れた家の上に、無傷の家が重なって残る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">InternalBufferCapacity</span>(4)]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">IntactPart</span> : <span class="t">IBufferElementData</span>
+{
+    <span class="k">public</span> <span class="t">Entity</span> <span class="t">Value</span>;
+}
+
+<span class="c">/// &lt;summary&gt;壊れる前の絵を、まとめて止めたり、戻したりする。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">IntactLook</span>
+{
+    <span class="c">/// &lt;param name="owner"&gt;StructureLook を持つ建物か小物。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Show</span>(<span class="t">EntityManager</span> manager, <span class="t">EntityCommandBuffer</span> commands, <span class="t">Entity</span> owner, <span class="t">Entity</span> intact, <span class="k">bool</span> isShown)
+    {
+        <span class="t">Set</span>(commands, intact, isShown);
+        <span class="k">if</span> (!manager.<span class="t">HasBuffer</span>&lt;<span class="t">IntactPart</span>&gt;(owner)) <span class="k">return</span>; <span class="c">// 焼かずに組んだ物は、分かれていない</span>
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> manager.<span class="t">GetBuffer</span>&lt;<span class="t">IntactPart</span>&gt;(owner, isReadOnly: <span class="k">true</span>)) <span class="t">Set</span>(commands, part.<span class="t">Value</span>, isShown);
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Set</span>(<span class="t">EntityCommandBuffer</span> commands, <span class="t">Entity</span> entity, <span class="k">bool</span> isShown)
+    {
+        <span class="k">if</span> (isShown) commands.<span class="t">RemoveComponent</span>&lt;<span class="t">Disabled</span>&gt;(entity);
+        <span class="k">else</span> commands.<span class="t">AddComponent</span>&lt;<span class="t">Disabled</span>&gt;(entity);
+    }
+}
+
+<span class="c">/// &lt;summary&gt;焼き終わりに、分かれた先を建物へ書いておく。分かれ方は Unity が決めるので、焼いた結果から写す。&lt;/summary&gt;</span>
+[<span class="t">WorldSystemFilter</span>(<span class="t">WorldSystemFilterFlags</span>.<span class="t">BakingSystem</span>)]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">PostBakingSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">IntactPartBakingSystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+    {
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> (look, entity) <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">StructureLook</span>&gt;&gt;().<span class="t">WithEntityAccess</span>().<span class="t">WithOptions</span>(<span class="t">EntityQueryOptions</span>.<span class="t">IncludePrefab</span> | <span class="t">EntityQueryOptions</span>.<span class="t">IncludeDisabledEntities</span>))
+        {
+            <span class="k">var</span> parts = commands.<span class="t">AddBuffer</span>&lt;<span class="t">IntactPart</span>&gt;(entity); <span class="c">// もうあれば、空から書き直す</span>
+            <span class="k">if</span> (!<span class="t">SystemAPI</span>.<span class="t">HasBuffer</span>&lt;<span class="t">AdditionalEntitiesBakingData</span>&gt;(look.<span class="t">ValueRO</span>.<span class="t">Intact</span>)) <span class="k">continue</span>;
+            <span class="k">foreach</span> (<span class="k">var</span> made <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">GetBuffer</span>&lt;<span class="t">AdditionalEntitiesBakingData</span>&gt;(look.<span class="t">ValueRO</span>.<span class="t">Intact</span>)) parts.<span class="t">Add</span>(<span class="k">new</span> <span class="t">IntactPart</span> { <span class="t">Value</span> = made.<span class="t">Value</span> });
+        }
+        commands.<span class="t">Playback</span>(<span class="t">EntityManager</span>);
     }
 }</code></pre>
 </figure>

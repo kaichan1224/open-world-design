@@ -1941,9 +1941,9 @@
 </figure>
 </details>
 <details class="more">
-<summary>置いて使う部品（<code>WindAuthoring.cs</code>） <small>75行</small></summary>
+<summary>置いて使う部品（風源）（<code>WindEmitterAuthoring.cs</code>） <small>41行</small></summary>
 <figure class="code">
-<figcaption><span>置いて使う部品（<code>WindAuthoring.cs</code>）</span><button type="button">コピー</button></figcaption>
+<figcaption><span>置いて使う部品（風源）（<code>WindEmitterAuthoring.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;扇風機、通風口、つむじ風、滝のしぶきの風。置いて、矢印の向きと速さを決める。&lt;/summary&gt;</span>
 [<span class="t">AddComponentMenu</span>(<span class="s">"OpenWorld/風源"</span>)]
 <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">WindEmitterAuthoring</span> : <span class="t">MonoBehaviour</span>
@@ -1984,9 +1984,14 @@
             <span class="k">if</span> (authoring._seconds &gt; 0f) <span class="t">AddComponent</span>(entity, <span class="k">new</span> <span class="t">WindLifetime</span> { <span class="t">Seconds</span> = authoring._seconds, <span class="t">Remaining</span> = authoring._seconds });
         }
     }
-}
-
-<span class="c">/// &lt;summary&gt;空気を押し、風をさえぎる動く体。主人公、大型の敵、車、扉に付ける。&lt;/summary&gt;</span>
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>置いて使う部品（動いて風を起こす物）（<code>WindMoverAuthoring.cs</code>） <small>33行</small></summary>
+<figure class="code">
+<figcaption><span>置いて使う部品（動いて風を起こす物）（<code>WindMoverAuthoring.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;空気を押し、風をさえぎる動く体。主人公、大型の敵、車、扉に付ける。&lt;/summary&gt;</span>
 [<span class="t">AddComponentMenu</span>(<span class="s">"OpenWorld/風を動かす体"</span>)]
 <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">WindMoverAuthoring</span> : <span class="t">MonoBehaviour</span>
 {

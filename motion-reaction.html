@@ -885,8 +885,19 @@
         <span class="c">/// &lt;summary&gt;倒れている間の筒は低い（LyingBodySystem）。その中心の高さ。身長に掛ける。&lt;/summary&gt;</span>
         <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LowCenter</span> = 0.2f;
 
-        <span class="c">// 点ごとの、光線を引き始める点。腰だけは、筒の中心から引く</span>
-        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">byte</span>[] <span class="t">From</span> = { 0, 0, 1, 1, 1, 0, 0, 3, 4, 7, 8, 5, 6, 11, 12 };
+        <span class="c">// 調べる順と、光線を引き始める点（BodyPoint の番号）。体の中心から外へ、直し終わった点だけを足場にする。腰だけは、筒の中心から引く</span>
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">byte</span>[] <span class="t">Order</span> =
+        {
+            (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Hips</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Chest</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Head</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftShoulder</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightShoulder</span>,
+            (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftHip</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightHip</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftElbow</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightElbow</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftHand</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightHand</span>,
+            (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftKnee</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightKnee</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftFoot</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightFoot</span>,
+        };
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">byte</span>[] <span class="t">From</span> =
+        {
+            (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Hips</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Hips</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Chest</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Chest</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Chest</span>,
+            (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Hips</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">Hips</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftShoulder</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightShoulder</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftElbow</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightElbow</span>,
+            (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftHip</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightHip</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">LeftKnee</span>, (<span class="k">byte</span>)<span class="t">BodyPoint</span>.<span class="t">RightKnee</span>,
+        };
 
         <span class="k">public</span> <span class="t">WorldGround</span> <span class="t">World</span>;
 
@@ -897,7 +908,7 @@
             <span class="t">Follow</span>(<span class="k">ref</span> body, reaction, center);
             <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>; i++)
             {
-                <span class="k">ref</span> <span class="k">var</span> point = <span class="k">ref</span> body.<span class="t">Points</span>.<span class="t">ElementAt</span>(i);
+                <span class="k">ref</span> <span class="k">var</span> point = <span class="k">ref</span> body.<span class="t">Points</span>.<span class="t">ElementAt</span>(<span class="t">Order</span>[i]);
                 <span class="k">var</span> from = i == 0 ? center : body.<span class="t">Points</span>[<span class="t">From</span>[i]].<span class="t">Position</span>;
                 <span class="k">var</span> way = math.normalizesafe(point.<span class="t">Position</span> - from);
                 <span class="k">var</span> hit = <span class="t">World</span>.<span class="t">Cast</span>(from, point.<span class="t">Position</span> + way * shape.<span class="t">Radius</span>);
@@ -971,7 +982,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>壁ぎわで倒す試験と、倒れている間に場所を移す試験（<code>PoseWorldTests.cs</code>） <small>35行</small></summary>
+<summary>壁ぎわで倒す試験と、倒れている間に場所を移す試験（<code>PoseWorldTests.cs</code>） <small>42行</small></summary>
 <figure class="code">
 <figcaption><span>壁ぎわで倒す試験と、倒れている間に場所を移す試験（<code>PoseWorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code>[<span class="t">Test</span>]
@@ -984,16 +995,23 @@
     <span class="k">var</span> deepest = -9f;
     <span class="k">var</span> apart = 0f;
     <span class="k">var</span> fell = <span class="k">false</span>;
+    <span class="k">var</span> worst = <span class="s">""</span>;
     <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 300; frame++)
     {
         _rig.<span class="t">Tick</span>();
         <span class="k">if</span> (_rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span> != <span class="t">ReactionStage</span>.<span class="t">Falling</span>) <span class="k">continue</span>;
         fell = <span class="k">true</span>;
         <span class="k">var</span> pose = _rig.<span class="t">PoseOf</span>(hero);
-        <span class="k">for</span> (<span class="k">var</span> bone = 1; bone &lt; <span class="t">Bones</span>.<span class="t">BodyCount</span>; bone++) deepest = math.max(deepest, pose.<span class="t">World</span>.<span class="t">Position</span>(bone).z - 1.2f);
+        <span class="k">for</span> (<span class="k">var</span> bone = 1; bone &lt; <span class="t">Bones</span>.<span class="t">BodyCount</span>; bone++)
+        {
+            <span class="k">var</span> depth = pose.<span class="t">World</span>.<span class="t">Position</span>(bone).z - 1.2f;
+            <span class="k">if</span> (depth &lt;= deepest) <span class="k">continue</span>;
+            deepest = depth;
+            worst = <span class="s">$"{(BoneId)bone}、倒れてから {_rig.Get&lt;Reaction&gt;(hero).Elapsed:F2}秒、筒 z={_rig.Get&lt;LocalTransform&gt;(hero).Position.z:F2}、点の体の腰 z={_rig.Get&lt;PointBody&gt;(hero)[BodyPoint.Hips].z:F2} 頭 z={_rig.Get&lt;PointBody&gt;(hero)[BodyPoint.Head].z:F2} 手 z={_rig.Get&lt;PointBody&gt;(hero)[BodyPoint.LeftHand].z:F2}/{_rig.Get&lt;PointBody&gt;(hero)[BodyPoint.RightHand].z:F2}"</span>;
+        }
         apart = math.max(apart, math.distance(pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>).xz, _rig.<span class="t">Get</span>&lt;<span class="t">LocalTransform</span>&gt;(hero).<span class="t">Position</span>.xz));
     }
-    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"壁へ押し倒した: 骨が壁へ入った深さ 最大{deepest * 100f:F1}cm、腰と筒のずれ 最大{apart * 100f:F0}cm"</span>);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"壁へ押し倒した: 骨が壁へ入った深さ 最大{deepest * 100f:F1}cm（{worst}）、腰と筒のずれ 最大{apart * 100f:F0}cm"</span>);
     <span class="t">Assert</span>.<span class="t">IsTrue</span>(fell, <span class="s">"倒れなかった"</span>);
     <span class="t">Assert</span>.<span class="t">Less</span>(deepest, 0.03f);
     <span class="t">Assert</span>.<span class="t">Less</span>(apart, 0.7f);
@@ -1154,16 +1172,23 @@
     <span class="k">var</span> deepest = -9f;
     <span class="k">var</span> apart = 0f;
     <span class="k">var</span> fell = <span class="k">false</span>;
+    <span class="k">var</span> worst = <span class="s">""</span>;
     <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 300; frame++)
     {
         _rig.<span class="t">Tick</span>();
         <span class="k">if</span> (_rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span> != <span class="t">ReactionStage</span>.<span class="t">Falling</span>) <span class="k">continue</span>;
         fell = <span class="k">true</span>;
         <span class="k">var</span> pose = _rig.<span class="t">PoseOf</span>(hero);
-        <span class="k">for</span> (<span class="k">var</span> bone = 1; bone &lt; <span class="t">Bones</span>.<span class="t">BodyCount</span>; bone++) deepest = math.max(deepest, pose.<span class="t">World</span>.<span class="t">Position</span>(bone).z - 1.2f);
+        <span class="k">for</span> (<span class="k">var</span> bone = 1; bone &lt; <span class="t">Bones</span>.<span class="t">BodyCount</span>; bone++)
+        {
+            <span class="k">var</span> depth = pose.<span class="t">World</span>.<span class="t">Position</span>(bone).z - 1.2f;
+            <span class="k">if</span> (depth &lt;= deepest) <span class="k">continue</span>;
+            deepest = depth;
+            worst = <span class="s">$"{(BoneId)bone}、倒れてから {_rig.Get&lt;Reaction&gt;(hero).Elapsed:F2}秒、筒 z={_rig.Get&lt;LocalTransform&gt;(hero).Position.z:F2}、点の体の腰 z={_rig.Get&lt;PointBody&gt;(hero)[BodyPoint.Hips].z:F2} 頭 z={_rig.Get&lt;PointBody&gt;(hero)[BodyPoint.Head].z:F2} 手 z={_rig.Get&lt;PointBody&gt;(hero)[BodyPoint.LeftHand].z:F2}/{_rig.Get&lt;PointBody&gt;(hero)[BodyPoint.RightHand].z:F2}"</span>;
+        }
         apart = math.max(apart, math.distance(pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>).xz, _rig.<span class="t">Get</span>&lt;<span class="t">LocalTransform</span>&gt;(hero).<span class="t">Position</span>.xz));
     }
-    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"壁へ押し倒した: 骨が壁へ入った深さ 最大{deepest * 100f:F1}cm、腰と筒のずれ 最大{apart * 100f:F0}cm"</span>);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"壁へ押し倒した: 骨が壁へ入った深さ 最大{deepest * 100f:F1}cm（{worst}）、腰と筒のずれ 最大{apart * 100f:F0}cm"</span>);
     <span class="t">Assert</span>.<span class="t">IsTrue</span>(fell, <span class="s">"倒れなかった"</span>);
     <span class="t">Assert</span>.<span class="t">Less</span>(deepest, 0.03f);
     <span class="t">Assert</span>.<span class="t">Less</span>(apart, 0.7f);
@@ -1269,8 +1294,11 @@
     [<span class="t">BurstCompile</span>]
     <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">SurroundJob</span> : <span class="t">IJobEntity</span>
     {
-        <span class="c">/// &lt;summary&gt;これより速く壁に当たると、手では支えられず、その場に崩れる（m/秒）。&lt;/summary&gt;</span>
-        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CrumpleSpeed</span> = 1.5f;
+        <span class="c">/// &lt;summary&gt;</span>
+        <span class="c">/// これより速く壁に当たると、手では支えられず、その場に崩れる（m/秒）。</span>
+        <span class="c">/// 腕が縮む 0.3m の間に、体重の7割の力で止められる速さ √(2 × 0.7 × 9.8 × 0.3)。</span>
+        <span class="c">/// &lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CrumpleSpeed</span> = 2.0f;
 
         <span class="c">/// &lt;summary&gt;足のIKが届く段差と、主人公が自分からは落ちない深さ（m）。&lt;/summary&gt;</span>
         <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StepDown</span> = 0.3f;

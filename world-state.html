@@ -509,6 +509,31 @@
 <li><label><input type="checkbox"><span>配置物を追加した後も、開けた宝箱が開いたままになっている</span></label></li>
 <li><label><input type="checkbox"><span>100時間遊んだデータでも、保存で画面が止まらない</span></label></li>
 </ul>
+<div class="added">
+<span class="new">追記</span>
+<h3 id="depth-save">製品版の今の深さ</h3>
+<p>この章の上の説明は、考え方をつかむための小さな形です。製品の土台にするコードは別に書き進めています。今どこまで来ているかを、<a href="production-bar.html#items">12の項目</a>で示します。</p>
+<p><strong>深さ 1 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>場面に置いて使う部品がある（<code>SaveHost.cs</code>）。置いてから読み直すまでの往復は、試していない</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>中身を見る窓（<code>SaveWindow.cs</code>）。人の手で使っていない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth no">無い</span></td><td>保存の名簿を、組み立てのときに検査する仕組みがない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>1年分で 25,737件、199KB、読み込み 6ms（M2 の Mac の編集画面）。スマートフォンでは測っていない（<code>SaveTests.cs</code>）</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>記録は6万件まで。超えたら、期限切れ、大事でない古い物の順に忘れる（<code>WorldRecord.cs</code>）。遊びながらの確認はない</td></tr>
+<tr><td>品質の段</td><td><span class="depth no">無い</span></td><td>端末ごとの段がない。書き込みの間隔だけは、決まりの表で変えられる（<code>SaveDirector.cs</code>）</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>書き込みは別のスレッド（<code>SaveStore.cs</code>）。写す仕事の最悪が 2.28ms で、目標の 1ms を超えた</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>空、主人公、破壊、街が、同じ名簿へ登録する（<code>SaveSystem.cs</code>）。全部を一緒に戻す試験はない</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>書き込み中の電源断、容量切れ、版上げから戻る（<code>SaveStore.cs</code>、<code>SaveTests.cs</code>）</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>保存の中身を一覧で見る（<code>SaveWindow.cs</code>）。人の手で使っていない</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>3世代のファイルを持つ（<code>SaveStore.cs</code>）。壊れたファイルから前の世代へ戻る試験は、合格していない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>1年分をくり返す試験は通った（<code>SaveTests.cs</code>）。遊びながらの30分は回していない</td></tr>
+</tbody>
+</table>
+</div>
+</div>
 <nav class="pager" aria-label="前後のページ">
 <a href="environment.html" rel="prev">前: 時間・天候・空</a>
 <a href="character.html" rel="next">次: 移動とカメラ</a>

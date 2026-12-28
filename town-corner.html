@@ -629,6 +629,7 @@
 [<span class="t">BurstCompile</span>]
 [<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
 [<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">BeginSimulationEntityCommandBufferSystem</span>))]
+[<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">FixedStepSimulationSystemGroup</span>))]
 <span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">BlastSystem</span> : <span class="t">ISystem</span>
 {
     <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxPerFrame</span> = 4;
@@ -724,7 +725,7 @@
 </figure>
 <p>壁の裏にいる人は、2割だけ受けます。0にすると、低い塀の裏が完全な安全地帯になり、爆弾が怖くなくなります。</p>
 <details class="more">
-<summary>人を倒し、転がる破片と塊を飛ばす（<code>BlastBodySystem.cs</code>） <small>131行</small></summary>
+<summary>人を倒し、転がる破片と塊を飛ばす（<code>BlastBodySystem.cs</code>） <small>132行</small></summary>
 <figure class="code">
 <figcaption><span>人を倒し、転がる破片と塊を飛ばす（<code>BlastBodySystem.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -732,7 +733,8 @@
 <span class="c">/// 人の倒れ方は、体の側（BodyHit を読む仕組み）が決める。ここは「どこに、どれだけの力が掛かったか」だけを渡す。</span>
 <span class="c">/// &lt;/summary&gt;</span>
 [<span class="t">BurstCompile</span>]
-[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>))]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">BlastSystem</span>))]
 [<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">FixedStepSimulationSystemGroup</span>))]
 <span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">BlastBodySystem</span> : <span class="t">ISystem</span>
 {
@@ -861,7 +863,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>風、火、倒れる草、舞い上がる土（<code>BlastFieldSystem.cs</code>） <small>84行</small></summary>
+<summary>風、火、倒れる草、舞い上がる土（<code>BlastFieldSystem.cs</code>） <small>85行</small></summary>
 <figure class="code">
 <figcaption><span>風、火、倒れる草、舞い上がる土（<code>BlastFieldSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -869,7 +871,8 @@
 <span class="c">/// 髪、服、煙、ほこりは、同じ風を読んで勝手に動く。火は、草にも家具にも同じ仕組みで移る。</span>
 <span class="c">/// &lt;/summary&gt;</span>
 [<span class="t">BurstCompile</span>]
-[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>))]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">BlastSystem</span>))]
 [<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">FixedStepSimulationSystemGroup</span>))]
 <span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">BlastFieldSystem</span> : <span class="t">ISystem</span>
 {
@@ -1251,12 +1254,35 @@
         camera.tag = <span class="s">"MainCamera"</span>;
         camera.transform.<span class="t">SetPositionAndRotation</span>(<span class="k">new</span> <span class="t">Vector3</span>(94f, 6f, 46f), <span class="t">Quaternion</span>.<span class="t">Euler</span>(14f, 24f, 0f));
         (camera.fieldOfView, camera.nearClipPlane, camera.farClipPlane) = (50f, 0.1f, 900f);
+        camera.<span class="t">GetUniversalAdditionalCameraData</span>().renderPostProcessing = <span class="k">true</span>;
+        <span class="t">Tone</span>(kit);
 
+        <span class="c">// 空は、太陽の向きと色も決める。上で置いた光は、空が動き出すまでの値でしかない</span>
+        <span class="k">var</span> sky = <span class="t">WorldAssets</span>.<span class="t">PlaceSky</span>();
+        (sky.<span class="t">Settings</span>, sky.<span class="t">Light</span>) = (<span class="t">WorldAssets</span>.<span class="t">FindOrCreateSky</span>(<span class="s">$"{Folder}/空の設定.asset"</span>), sun);
+        <span class="t">Place</span>&lt;<span class="t">DestructionHost</span>&gt;(<span class="s">"破壊"</span>);
         <span class="t">Place</span>&lt;<span class="t">FieldHost</span>&gt;(<span class="s">"場"</span>).<span class="t">Settings</span> = <span class="t">FieldAssets</span>.<span class="t">FindOrCreateSettings</span>();
         <span class="t">SliceTerrain</span>.<span class="t">GrowGrass</span>(kit, <span class="k">null</span>);
         <span class="t">SliceKit</span>.<span class="t">Wire</span>(<span class="t">Place</span>&lt;<span class="t">PoseBoot</span>&gt;(<span class="s">"動きのデータ"</span>), (<span class="s">"_desktop"</span>, <span class="t">Motions</span>(kit, problems, isPhone: <span class="k">false</span>)), (<span class="s">"_phone"</span>, <span class="t">Motions</span>(kit, problems, isPhone: <span class="k">true</span>)));
         <span class="t">SliceTown</span>.<span class="t">Place</span>(kit, walks, problems);
         <span class="t">Place</span>&lt;<span class="t">CityTrafficView</span>&gt;(<span class="s">"車"</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;明るさの丸め方。これが無いと、日の当たる壁も、人の服も、白く飛ぶ。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Tone</span>(<span class="t">SliceKit</span> kit)
+    {
+        <span class="k">var</span> profile = kit.<span class="t">Asset</span>&lt;<span class="t">VolumeProfile</span>&gt;(<span class="s">"画面の仕上げ"</span>);
+        <span class="k">if</span> (!profile.<span class="t">Has</span>&lt;<span class="t">Tonemapping</span>&gt;())
+        {
+            <span class="k">var</span> tone = profile.<span class="t">Add</span>&lt;<span class="t">Tonemapping</span>&gt;(<span class="k">true</span>);
+            tone.mode.value = <span class="t">TonemappingMode</span>.<span class="t">Neutral</span>;
+            <span class="k">var</span> bloom = profile.<span class="t">Add</span>&lt;<span class="t">Bloom</span>&gt;(<span class="k">true</span>);
+            (bloom.intensity.value, bloom.threshold.value) = (0.25f, 1.2f);
+            <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> profile.components) <span class="t">AssetDatabase</span>.<span class="t">AddObjectToAsset</span>(part, profile);
+            <span class="t">EditorUtility</span>.<span class="t">SetDirty</span>(profile);
+        }
+        <span class="k">var</span> volume = <span class="t">Place</span>&lt;<span class="t">Volume</span>&gt;(<span class="s">"画面の仕上げ"</span>);
+        (volume.isGlobal, volume.sharedProfile) = (<span class="k">true</span>, profile);
     }
 
     <span class="k">private</span> <span class="k">static</span> <span class="t">T</span> <span class="t">Place</span>&lt;<span class="t">T</span>&gt;(<span class="k">string</span> name) <span class="k">where</span> <span class="t">T</span> : <span class="t">Component</span> =&gt; <span class="k">new</span> <span class="t">GameObject</span>(name, <span class="k">typeof</span>(<span class="t">T</span>)).<span class="t">GetComponent</span>&lt;<span class="t">T</span>&gt;();
@@ -1420,7 +1446,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>店10軒。外側は町と一緒に、中身は1軒ずつ別に読む（<code>SliceShops.cs</code>） <small>173行</small></summary>
+<summary>店10軒。外側は町と一緒に、中身は1軒ずつ別に読む（<code>SliceShops.cs</code>） <small>174行</small></summary>
 <figure class="code">
 <figcaption><span>店10軒。外側は町と一緒に、中身は1軒ずつ別に読む（<code>SliceShops.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -1436,7 +1462,8 @@
     <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">DoorWidth</span> = 1.2f, <span class="t">DoorHeight</span> = 2.2f, <span class="t">Sill</span> = 1f;
     <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">EyeDistance</span> = 3f;
 
-    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsMeal</span>(<span class="k">int</span> shop) =&gt; shop % 2 == 0;
+    <span class="c">/// &lt;summary&gt;食堂と店を交互に置く。番号は「手前の列、奥の列」の順なので、偶数だけを食堂にすると、食堂が手前の列に固まり、奥の会社から昼休みに通えない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsMeal</span>(<span class="k">int</span> shop) =&gt; ((shop &gt;&gt; 1) + (shop &amp; 1)) % 2 == 0;
 
     <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Build</span>(<span class="t">SliceKit</span> kit, <span class="t">Transform</span> root, <span class="t">List</span>&lt;<span class="k">string</span>&gt; problems)
     {
@@ -1599,7 +1626,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>600人分の家、仕事、行きつけと、1日の予定（<code>SliceTown.cs</code>） <small>73行</small></summary>
+<summary>600人分の家、仕事、行きつけと、1日の予定（<code>SliceTown.cs</code>） <small>74行</small></summary>
 <figure class="code">
 <figcaption><span>600人分の家、仕事、行きつけと、1日の予定（<code>SliceTown.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;住民の計画。歩道、横断歩道、扉は、道と建物の地図から機械的に写す。人が決めるのは、日課と人数だけ。&lt;/summary&gt;</span>
@@ -1634,10 +1661,11 @@
     <span class="k">private</span> <span class="k">static</span> <span class="t">IEnumerable</span>&lt;<span class="t">PlanPlace</span>&gt; <span class="t">Places</span>()
     {
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">SliceMap</span>.<span class="t">Homes</span>.<span class="t">Length</span>; i++) <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">$"家 {i}"</span>, <span class="t">PlaceKind</span>.<span class="t">Home</span>, <span class="t">SliceMap</span>.<span class="t">Homes</span>[i], 24, <span class="t">OpeningHours</span>.<span class="t">Always</span>);
-        <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">"塔 0（住まい）"</span>, <span class="t">PlaceKind</span>.<span class="t">Home</span>, <span class="t">SliceMap</span>.<span class="t">Towers</span>[0], 220, <span class="t">OpeningHours</span>.<span class="t">Always</span>);
-        <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">"塔 1（住まい）"</span>, <span class="t">PlaceKind</span>.<span class="t">Home</span>, <span class="t">SliceMap</span>.<span class="t">Towers</span>[1], 220, <span class="t">OpeningHours</span>.<span class="t">Always</span>);
-        <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">"塔 2（会社）"</span>, <span class="t">PlaceKind</span>.<span class="t">Work</span>, <span class="t">SliceMap</span>.<span class="t">Towers</span>[2], 330, <span class="t">Hours</span>(7, 22));
-        <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">"塔 3（会社）"</span>, <span class="t">PlaceKind</span>.<span class="t">Work</span>, <span class="t">SliceMap</span>.<span class="t">Towers</span>[3], 330, <span class="t">Hours</span>(7, 22));
+        <span class="c">// 会社は市場の向かい側に置く。昼休みは1時間で、片道に歩けるのは 109m まで（1分に 2.6m、歩きに使えるのは7割）</span>
+        <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">"塔 0（会社）"</span>, <span class="t">PlaceKind</span>.<span class="t">Work</span>, <span class="t">SliceMap</span>.<span class="t">Towers</span>[0], 330, <span class="t">Hours</span>(7, 22));
+        <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">"塔 1（会社）"</span>, <span class="t">PlaceKind</span>.<span class="t">Work</span>, <span class="t">SliceMap</span>.<span class="t">Towers</span>[1], 330, <span class="t">Hours</span>(7, 22));
+        <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">"塔 2（住まい）"</span>, <span class="t">PlaceKind</span>.<span class="t">Home</span>, <span class="t">SliceMap</span>.<span class="t">Towers</span>[2], 220, <span class="t">OpeningHours</span>.<span class="t">Always</span>);
+        <span class="k">yield</span> <span class="k">return</span> <span class="t">Indoor</span>(<span class="s">"塔 3（住まい）"</span>, <span class="t">PlaceKind</span>.<span class="t">Home</span>, <span class="t">SliceMap</span>.<span class="t">Towers</span>[3], 220, <span class="t">OpeningHours</span>.<span class="t">Always</span>);
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">SliceMap</span>.<span class="t">Shops</span>.<span class="t">Length</span>; i++)
         {
             <span class="k">var</span> isMeal = <span class="t">SliceShops</span>.<span class="t">IsMeal</span>(i);
@@ -1749,18 +1777,18 @@
 
     <span class="k">private</span> <span class="k">static</span> <span class="t">Material</span> <span class="t">PaintOf</span>(<span class="t">SliceKit</span> kit, <span class="t">GroundKind</span> kind) =&gt; kind <span class="k">switch</span>
     {
-        <span class="t">GroundKind</span>.<span class="t">Road</span> =&gt; kit.<span class="t">Paint</span>(<span class="s">"車道"</span>, <span class="k">new</span> <span class="t">Color</span>(0.20f, 0.20f, 0.21f), 0.25f),
-        <span class="t">GroundKind</span>.<span class="t">Sidewalk</span> =&gt; kit.<span class="t">Paint</span>(<span class="s">"歩道"</span>, <span class="k">new</span> <span class="t">Color</span>(0.56f, 0.54f, 0.51f)),
-        <span class="t">GroundKind</span>.<span class="t">Plaza</span> =&gt; kit.<span class="t">Paint</span>(<span class="s">"石畳"</span>, <span class="k">new</span> <span class="t">Color</span>(0.62f, 0.58f, 0.52f)),
+        <span class="t">GroundKind</span>.<span class="t">Road</span> =&gt; kit.<span class="t">Wettable</span>(<span class="s">"車道"</span>, <span class="k">new</span> <span class="t">Color</span>(0.20f, 0.20f, 0.21f), 0.5f),
+        <span class="t">GroundKind</span>.<span class="t">Sidewalk</span> =&gt; kit.<span class="t">Wettable</span>(<span class="s">"歩道"</span>, <span class="k">new</span> <span class="t">Color</span>(0.56f, 0.54f, 0.51f), 0.6f),
+        <span class="t">GroundKind</span>.<span class="t">Plaza</span> =&gt; kit.<span class="t">Wettable</span>(<span class="s">"石畳"</span>, <span class="k">new</span> <span class="t">Color</span>(0.62f, 0.58f, 0.52f), 0.6f),
         <span class="t">GroundKind</span>.<span class="t">Grass</span> =&gt; kit.<span class="t">Paint</span>(<span class="s">"草地"</span>, <span class="k">new</span> <span class="t">Color</span>(0.12f, 0.20f, 0.07f), 0.08f, <span class="s">"OpenWorld/Field/Ground"</span>),
-        _ =&gt; kit.<span class="t">Paint</span>(<span class="s">"土"</span>, <span class="k">new</span> <span class="t">Color</span>(0.36f, 0.29f, 0.20f), 0.08f),
+        _ =&gt; kit.<span class="t">Wettable</span>(<span class="s">"土"</span>, <span class="k">new</span> <span class="t">Color</span>(0.36f, 0.29f, 0.20f), 1f),
     };
 
     <span class="c">/// &lt;summary&gt;</span>
     <span class="c">/// 白線と横断歩道。地面と同じ面に重ねず、1cm だけ浮かせた1枚のメッシュにする。</span>
     <span class="c">/// 横断歩道の場所は、車が止まる線と同じ計算の結果から取る。</span>
     <span class="c">/// &lt;/summary&gt;</span>
-    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">PaintLines</span>(<span class="t">SliceKit</span> kit, <span class="t">Transform</span> root, <span class="t">IReadOnlyList</span>&lt;<span class="t">City</span>.<span class="t">PlannedCrosswalk</span>&gt; crosswalks)
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">PaintLines</span>(<span class="t">SliceKit</span> kit, <span class="t">Transform</span> root, <span class="t">IReadOnlyList</span>&lt;<span class="t">OpenWorld</span>.<span class="t">City</span>.<span class="t">PlannedCrosswalk</span>&gt; crosswalks)
     {
         <span class="k">const</span> <span class="k">float</span> <span class="t">Lift</span> = 0.01f, <span class="t">StripeWidth</span> = 0.45f, <span class="t">StripeGap</span> = 0.95f, <span class="t">HalfDepth</span> = 1.6f;
         <span class="k">var</span> (points, triangles) = (<span class="k">new</span> <span class="t">List</span>&lt;<span class="t">Vector3</span>&gt;(), <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt;());
@@ -1816,13 +1844,14 @@
     <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">EnterPlayMode</span>(expectDomainReload: <span class="k">false</span>);
     <span class="t">Time</span>.captureDeltaTime = 1f / 60f;
     <span class="k">yield</span> <span class="k">return</span> <span class="t">SliceRun</span>.<span class="t">WaitUntilAlive</span>();
+    <span class="t">SliceRun</span>.<span class="t">Hold</span>(<span class="t">WeatherKind</span>.<span class="t">Fair</span>);
     <span class="k">yield</span> <span class="k">return</span> <span class="t">SliceRun</span>.<span class="t">Frames</span>(600);
 
     <span class="k">var</span> player = <span class="t">SliceRun</span>.<span class="t">Player</span>;
     <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">CharacterMode</span>.<span class="t">Ground</span>, <span class="t">SliceRun</span>.<span class="t">Of</span>&lt;<span class="t">CharacterModeState</span>&gt;(player).<span class="t">Current</span>, <span class="s">"主人公が地面に立っていない"</span>);
     <span class="t">Assert</span>.<span class="t">AreEqual</span>(0f, <span class="t">SliceRun</span>.<span class="t">Of</span>&lt;<span class="t">LocalTransform</span>&gt;(player).<span class="t">Position</span>.y, 0.1f, <span class="s">"主人公が、道に埋まっているか浮いている"</span>);
 
-    <span class="k">var</span> cars = <span class="t">SliceRun</span>.<span class="t">Traffic</span>.<span class="t">Bodies</span>.<span class="t">ToArray</span>().<span class="t">Count</span>(body =&gt; math.lengthsq(body.<span class="t">Velocity</span>) &gt; 1f);
+    <span class="k">var</span> cars = <span class="t">SliceRun</span>.<span class="t">Traffic</span>.<span class="t">Bodies</span>.<span class="t">ToArray</span>().<span class="t">Count</span>(body =&gt; math.abs(body.<span class="t">LastSpeed</span>) &gt; 1f);
     <span class="t">Assert</span>.<span class="t">Greater</span>(cars, 3, <span class="s">"走っている車がいない"</span>);
     <span class="k">var</span> (outside, walking) = <span class="t">People</span>();
     <span class="t">Assert</span>.<span class="t">Greater</span>(outside, 30, <span class="s">"朝の8時に、外を歩く人が少なすぎる"</span>);
@@ -1838,6 +1867,15 @@
     <span class="k">using</span> <span class="k">var</span> meter = <span class="k">new</span> <span class="t">SliceMeter</span>(300);
     <span class="k">yield</span> <span class="k">return</span> <span class="t">SliceRun</span>.<span class="t">Frames</span>(300);
     <span class="t">TestContext</span>.<span class="t">WriteLine</span>(meter.<span class="t">Report</span>());
+
+    <span class="c">// 雨。空が決めた1つの値が、道の濡れ、草の揺れ、住民の傘まで届く</span>
+    <span class="t">SliceRun</span>.<span class="t">Hold</span>(<span class="t">WeatherKind</span>.<span class="t">Rain</span>);
+    <span class="k">yield</span> <span class="k">return</span> <span class="t">SliceRun</span>.<span class="t">Frames</span>(900);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(<span class="t">SliceRun</span>.<span class="t">TryOne</span>&lt;<span class="t">Weather</span>&gt;(<span class="k">out</span> <span class="k">var</span> weather) &amp;&amp; weather.<span class="t">Current</span>.<span class="t">Precipitation</span> &gt; 0.1f, <span class="s">"雨が降っていない"</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(weather.<span class="t">Wetness</span>, 0.3f, <span class="s">"道が濡れていない"</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(<span class="t">Umbrellas</span>(), 5, <span class="s">"雨なのに、傘をさす人がいない"</span>);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"雨 {weather.Current.Precipitation:F2}、濡れ {weather.Wetness:F2}、風 {weather.Current.WindSpeed:F1}m/秒、傘をさす人 {Umbrellas()}"</span>);
+    <span class="t">SliceRun</span>.<span class="t">Shoot</span>(<span class="s">"6-rain"</span>, <span class="k">new</span> <span class="k">float3</span>(103f, 1.9f, 30f), <span class="k">new</span> <span class="k">float3</span>(110f, 2.4f, 96f));
     <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">ExitPlayMode</span>();
 }</code></pre>
 </figure>
@@ -1852,23 +1890,28 @@
     <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">EnterPlayMode</span>(expectDomainReload: <span class="k">false</span>);
     <span class="t">Time</span>.captureDeltaTime = 1f / 60f;
     <span class="k">yield</span> <span class="k">return</span> <span class="t">SliceRun</span>.<span class="t">WaitUntilAlive</span>();
+    <span class="t">SliceRun</span>.<span class="t">Hold</span>(<span class="t">WeatherKind</span>.<span class="t">Fair</span>);
+    <span class="k">var</span> home = <span class="t">SliceMap</span>.<span class="t">Homes</span>[<span class="t">Near</span>];
+    <span class="k">var</span> front = home.<span class="t">Foot</span> + <span class="k">new</span> <span class="k">float3</span>(0f, 0.6f, home.<span class="t">Size</span>.z * 0.5f + 1.5f);
+    <span class="k">var</span> (eye, target) = (front + <span class="k">new</span> <span class="k">float3</span>(-14f, 6f, 20f), front + <span class="k">new</span> <span class="k">float3</span>(0f, 2f, 0f));
+    <span class="t">SliceRun</span>.<span class="t">Look</span>(eye, target); <span class="c">// 場の窓はカメラに付いてくる。離れた所から見ると、そこだけ大域の風になる</span>
     <span class="k">yield</span> <span class="k">return</span> <span class="t">SliceRun</span>.<span class="t">Frames</span>(300);
 
-    <span class="k">var</span> home = <span class="t">SliceMap</span>.<span class="t">Homes</span>[1];
-    <span class="k">var</span> front = home.<span class="t">Foot</span> + <span class="k">new</span> <span class="k">float3</span>(0f, 0.6f, home.<span class="t">Size</span>.z * 0.5f + 1.5f);
-    <span class="k">var</span> before = <span class="t">Standing</span>(1);
+    <span class="k">var</span> before = <span class="t">Standing</span>(<span class="t">Near</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(before, 100, <span class="s">"壊す前の家に、部品が無い"</span>);
     <span class="k">var</span> calls = <span class="t">SliceRun</span>.<span class="t">World</span>.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">ReactionSystem</span>&gt;().<span class="t">Finish</span>().<span class="t">Ledger</span>.<span class="t">Value</span>.<span class="t">Items</span>.<span class="t">Length</span>;
     <span class="t">SliceRun</span>.<span class="t">Request</span>(<span class="t">Blast</span>.<span class="t">FuelTank</span>(front));
     <span class="k">yield</span> <span class="k">return</span> <span class="t">SliceRun</span>.<span class="t">Frames</span>(6);
     <span class="k">var</span> wind = <span class="t">Wind</span>(front + <span class="k">new</span> <span class="k">float3</span>(9f, 1f, 0f));
-    <span class="t">SliceRun</span>.<span class="t">Shoot</span>(<span class="s">"4-blast"</span>, front + <span class="k">new</span> <span class="k">float3</span>(-14f, 6f, 20f), front + <span class="k">new</span> <span class="k">float3</span>(0f, 2f, 0f));
+    <span class="t">SliceRun</span>.<span class="t">Shoot</span>(<span class="s">"4-blast"</span>, eye, target);
     <span class="k">yield</span> <span class="k">return</span> <span class="t">SliceRun</span>.<span class="t">Frames</span>(174);
-    <span class="t">SliceRun</span>.<span class="t">Shoot</span>(<span class="s">"5-after"</span>, front + <span class="k">new</span> <span class="k">float3</span>(-14f, 6f, 20f), front + <span class="k">new</span> <span class="k">float3</span>(0f, 2f, 0f));
+    <span class="t">SliceRun</span>.<span class="t">Shoot</span>(<span class="s">"5-after"</span>, eye, target);
 
-    <span class="k">var</span> left = <span class="t">Standing</span>(1);
+    <span class="k">var</span> left = <span class="t">Standing</span>(<span class="t">Near</span>);
     <span class="k">var</span> known = <span class="t">SliceRun</span>.<span class="t">World</span>.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">ReactionSystem</span>&gt;().<span class="t">Finish</span>().<span class="t">Ledger</span>.<span class="t">Value</span>.<span class="t">Items</span>.<span class="t">Length</span>;
     <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"家の部品 {before} → {left}、9m 先の風 {math.length(wind):F1}m/秒、出来事の台帳 {calls} → {known}"</span>);
     <span class="t">Assert</span>.<span class="t">Less</span>(left, before * 0.9f, <span class="s">"家が壊れていない"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, <span class="t">IntactShown</span>(<span class="t">Near</span>), <span class="s">"壊れた家に、壊れる前の絵が重なったまま"</span>);
     <span class="t">Assert</span>.<span class="t">Greater</span>(math.length(wind), 6f, <span class="s">"爆風が届いていない"</span>);
     <span class="t">Assert</span>.<span class="t">Greater</span>(known, calls, <span class="s">"住民が気づいていない"</span>);
     <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">ExitPlayMode</span>();
@@ -1917,7 +1960,74 @@
 }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<h3 id="shots">実際に動いた町</h3>
+<p>下の6枚は、この検証がUnityの中で撮った物です。人は式で作った仮の体、建物は灰色の箱に近い物で、<strong>製品の絵ではありません</strong>。見てほしいのは、全部が同じ場面で動いていることです。</p>
+<figure class="fig"><img src="assets/img/town-above.jpg" width="1280" height="720" loading="lazy" alt="上から見た町。手前に家、右に色の違う店、奥にガラスの塔4本、左奥に池のある公園。道に車が並び、歩道を人が歩いている"><figcaption>町の全体。車78台が走り、外を177人が歩いています。</figcaption></figure>
+<figure class="fig"><img src="assets/img/town-street.jpg" width="1280" height="720" loading="lazy" alt="歩道を歩く人たちの後ろ姿。服の色が1人ずつ違い、道路に長い影が落ちている"><figcaption>朝8時の歩道。日課に従って、仕事場へ向かっています。</figcaption></figure>
+<figure class="fig"><img src="assets/img/town-blast.jpg" width="1280" height="720" loading="lazy" alt="家の正面の壁が崩れて中が見え、屋根が燃えている。手前の車の窓にひびが入り、火花が出ている"><figcaption>家の前で爆発を1回起こした、0.1秒後。壁、車の窓、火が、同じ爆発を読んで動きます。</figcaption></figure>
+<figure class="fig"><img src="assets/img/town-after.jpg" width="1280" height="720" loading="lazy" alt="崩れた家から煙が上がり、床と屋根が燃えている。右に、壁の付いた細長い屋根の板が落ちている。手前の車も燃えている"><figcaption>3秒後。家の部品は445個から208個になりました。右の細長い板は、**塊が不自然に長く残っています**。原因は、まだ調べていません。</figcaption></figure>
+<figure class="fig"><img src="assets/img/town-park.jpg" width="1280" height="720" loading="lazy" alt="池と石垣のある草地。大きな塔の影が、草の上を斜めに横切っている"><figcaption>公園。塔の影が、草と池に落ちています。</figcaption></figure>
+<figure class="fig"><img src="assets/img/town-rain.jpg" width="1280" height="720" loading="lazy" alt="暗い雨の通り。路面が濡れて暗くなり、遠くに傘をさす人がいる"><figcaption>天気だけを雨に替えて15秒後。路面が濡れ、12人が傘をさしました。</figcaption></figure>
+<h3 id="found">初めて動かして見つかった間違い</h3>
+<p>どれも、分野ごとの試験では見つかっていませんでした。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">画面で起きたこと</th><th scope="col">原因</th></tr></thead>
+<tbody>
+<tr><td>爆発しても家が無傷</td><td>破壊の上限と素材の表を、製品の起動の手順だけが置いていた。場面だけを開くと、だれも置かない</td></tr>
+<tr><td>壊れた家に、無傷の家が重なる</td><td>材料が3つの絵は、焼くと3つの物に分かれる。元の1つだけを消していた</td></tr>
+<tr><td>住民が真っ白か真っ黒</td><td>材料を写すと、シェーダーの一覧に書いていない画像は落ちる。服の色の表が消えていた</td></tr>
+<tr><td>公園の地面が桃色</td><td>地面のシェーダーに、ECSで描くための版が無かった</td></tr>
+<tr><td>爆風が0m/秒</td><td>風を細かく計算する範囲は、カメラに付いてくる。離れた所から調べていた</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>場面だけを開いても、破壊が動くようにする（<code>DestructionHost.cs</code>） <small>40行</small></summary>
+<figure class="code">
+<figcaption><span>場面だけを開いても、破壊が動くようにする（<code>DestructionHost.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 場面に1つ置くと、破壊が動く。製品では起動の手順（DestructionSetup）が同じ物を置くので、要らない。</span>
+<span class="c">/// 見本の町や、建物1軒の下見のように、場面だけを開いて再生するときに使う。設定がもうある世界では、何もしない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">DisallowMultipleComponent</span>]
+[<span class="t">DefaultExecutionOrder</span>(-200)]
+[<span class="t">AddComponentMenu</span>(<span class="s">"OpenWorld/破壊/破壊を動かす"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">DestructionHost</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">DestructionTier</span> _phoneTier = <span class="t">DestructionTier</span>.<span class="t">MobileMedium</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">DestructionTier</span> _desktopTier = <span class="t">DestructionTier</span>.<span class="t">Desktop</span>;
+
+    <span class="k">private</span> <span class="t">World</span> _world;
+    <span class="k">private</span> <span class="t">Entity</span> _settings;
+    <span class="k">private</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">MaterialTableBlob</span>&gt; _materials;
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEnable</span>()
+    {
+        _world = <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span>;
+        <span class="k">if</span> (_world == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">using</span> <span class="k">var</span> installed = _world.<span class="t">EntityManager</span>.<span class="t">CreateEntityQuery</span>(<span class="k">typeof</span>(<span class="t">MaterialTable</span>));
+        <span class="k">if</span> (!installed.<span class="t">IsEmpty</span>) <span class="k">return</span>;
+        _materials = <span class="t">DefaultMaterials</span>.<span class="t">Create</span>(<span class="t">Allocator</span>.<span class="t">Persistent</span>);
+        <span class="k">var</span> budget = <span class="t">DestructionBudget</span>.<span class="t">For</span>(<span class="t">Application</span>.isMobilePlatform ? _phoneTier : _desktopTier);
+        _settings = <span class="t">DestructionInstaller</span>.<span class="t">Install</span>(_world.<span class="t">EntityManager</span>, budget, _materials);
+        <span class="k">var</span> views = _world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">StructureViewSystem</span>&gt;();
+        <span class="k">if</span> (!views.<span class="t">HasPool</span>) views.<span class="t">Initialize</span>(<span class="k">new</span> <span class="t">StructureViewPool</span>(parent: <span class="k">null</span>)); <span class="c">// 片付けは、世界と一緒に StructureViewSystem がする</span>
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>()
+    {
+        <span class="k">if</span> (_settings != <span class="t">Entity</span>.<span class="t">Null</span> &amp;&amp; _world <span class="k">is</span> { <span class="t">IsCreated</span>: <span class="k">true</span> })
+        {
+            _world.<span class="t">EntityManager</span>.<span class="t">CompleteAllTrackedJobs</span>(); <span class="c">// 素材の表を読んでいるジョブを、捨てる前に終わらせる</span>
+            _world.<span class="t">EntityManager</span>.<span class="t">DestroyEntity</span>(_settings);
+        }
+        _settings = <span class="t">Entity</span>.<span class="t">Null</span>;
+        <span class="k">if</span> (_materials.<span class="t">IsCreated</span>) _materials.<span class="t">Dispose</span>();
+    }
+}</code></pre>
+</figure>
+</details>
 <h2 id="timing">同時に動かした時間</h2>
 <p>分野ごとに測った時間を足しても、全体の時間にはなりません。メモリーの取り合いと、計算の待ち合わせは、<strong>一緒に動かしたときにだけ</strong>出ます。</p>
 <details class="more">
@@ -1974,16 +2084,42 @@
 }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>M2のMac、エディタの中で、300フレームを測りました。<strong>スマートフォンの実機では、まだ測っていません。</strong></p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">測った物</th><th scope="col">中央値</th></tr></thead>
+<tbody>
+<tr><td>1フレーム全体</td><td>3.3〜6.0ms</td></tr>
+<tr><td>この資料の仕組みの、メインスレッドの合計</td><td>2.3〜4.1ms</td></tr>
+</tbody>
+</table>
+</div>
+<p>同じ町を2回測っても、これだけ開きます。ほかのアプリの動きにも左右されるので、大まかな目安です。中央値の大きい物は次のとおりです（速かった方の回）。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">仕組み</th><th scope="col">中央値</th><th scope="col">最大</th></tr></thead>
+<tbody>
+<tr><td>屋根の高さの表（雨と影）</td><td>0.43ms</td><td>0.49ms</td></tr>
+<tr><td>風と火の場</td><td>0.26ms</td><td>0.61ms</td></tr>
+<tr><td>住民の見た目</td><td>0.16ms</td><td>0.35ms</td></tr>
+<tr><td>近くの車の受け渡し</td><td>0.10ms</td><td>0.18ms</td></tr>
+<tr><td>乗り物の上の体</td><td>0.09ms</td><td><strong>24.2ms</strong></td></tr>
+<tr><td>画面の操作</td><td>0.05ms</td><td><strong>14.1ms</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>太字の2つは、ふだんは軽いのに、1フレームだけ大きく止まります。原因は、まだ調べていません。</p>
 <h2 id="now">いま入っている物と、残り</h2>
-<p>組み立てる道具と試験は書き終えましたが、<strong>Unityで町を組み立てたことは、まだ1度もありません</strong>。</p>
+<p>町の組み立てと再生は、9件の試験がすべて通りました（2026年12月28日、M2のMac、エディタ）。</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">分野</th><th scope="col">町への組み込み</th></tr></thead>
 <tbody>
-<tr><td>地形、建物、中へ入れる店、道</td><td>組み立てる道具を書いた。未実行</td></tr>
-<tr><td>交通、住民、爆発、風と火</td><td>組み立てる道具を書いた。未実行</td></tr>
-<tr><td>敵、カメラ、空、保存、クエスト、操作</td><td>まだつないでいない</td></tr>
+<tr><td>地形、建物、中へ入れる店、道</td><td>動いた。組み立ては3〜9秒、問題0件</td></tr>
+<tr><td>交通、住民、空と天気、草</td><td>動いた</td></tr>
+<tr><td>爆発から、建物、車、火、風、住民へ</td><td>動いた。落ちた塊が、不自然に長く残る所がある</td></tr>
+<tr><td>30分続ける試験</td><td>書いた。まだ回していない</td></tr>
+<tr><td>敵、追いかけるカメラ、保存、クエスト、操作</td><td>まだつないでいない</td></tr>
 <tr><td>主人公の見た目、髪、はしご</td><td>まだつないでいない</td></tr>
 </tbody>
 </table>

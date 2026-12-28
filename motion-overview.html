@@ -267,19 +267,19 @@
 <figcaption>つまみを右へ動かすと、層が1枚ずつ増えます。4枚目で手が扉に届き、5枚目で足が段に乗ります</figcaption>
 </figure>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 5 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 6 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>姿勢を棒の人に着せて写真に撮れる（<code>PosePhotoTests.cs</code>）。歩きで足が動かない不具合が写り、まだ直していない。本物の人の体では、まだ見ていない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>姿勢を棒の人に着せて写真に撮れる（<code>PosePhotoTests.cs</code>）。足が動かない不具合は直った。本物の人の体では、まだ見ていない</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>一覧、印付け、候補の地図、つなぎ目の試し再生の計算は試験済み（<code>MotionStudioTests.cs</code>）。窓は、まだ人の目で開いていない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth yes">有る</span></td><td>版の番号、変わった1本だけの作り直し、失敗の報告、アニメーションの資産からの取り込み（<code>MotionBaker.cs</code>、<code>MotionBakeTests.cs</code>、<code>RigTests.cs</code>）</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>PCの160本と収録60分、人数の上限で、大きさと最悪のフレームを Mac で測った（<code>PoseSoakTests.cs</code>）。動きは式で作った物。スマートフォンの実機は、まだ</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>PCの172本と収録60分、人数の上限で、大きさと最悪のフレームを Mac で測った（<code>PoseSoakTests.cs</code>）。動きは式で作った物。スマートフォンの実機は、まだ</td></tr>
 <tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>候補が席より多いと、近い人から座らせ、あふれた人は群衆に回す（<code>PosePool.cs</code>、<code>PoseWorldTests.cs</code>）</td></tr>
 <tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td>4段の表と、重いときに自動で下げる仕組み。遊んでいる間に替えても姿勢は続く（<code>PoseQuality.cs</code>、<code>PoseWorldTests.cs</code>）</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>時間の上限に近付いたら、残りの人を次のフレームへ送る（<code>PosePool.cs</code>）。量の試験は、途中の例外で不合格</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>泳ぎ、はしご、扉、風、狙い、縁は1人の体でつながる（<code>PoseWorldTests.cs</code>、<code>PoseTouchTests.cs</code>）。歩きの足と、壁に手を付くよろけは、試験が不合格</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth yes">有る</span></td><td>時間の上限に近付いたら、手順を減らし、残りの人を次のフレームへ送る（<code>PosePool.cs</code>、<code>PoseSoakTests.cs</code>）</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>歩きの足音、泳ぎ、はしご、扉、風、狙い、縁、壁への手付きは1人の体でつながる（<code>PoseWorldTests.cs</code>、<code>PoseTouchTests.cs</code>）。壁際で押し倒すと、骨が壁へ最大28cm入る</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>塀を越える途中で保存しても、安全な場所から立って始まる（<code>HeroMotionSection.cs</code>、<code>PoseWorldTests.cs</code>）</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>直近10秒の作り直しは 0.000mm で一致（<code>PoseReplay.cs</code>、<code>PoseWorldTests.cs</code>）。重ね表示の画面は、まだ人の目で見ていない</td></tr>
 <tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>壊れた数、足りない動き、古いデータ、途中で切れたデータ（<code>PosePipelineTests.cs</code>、<code>MotionStudioTests.cs</code>、<code>PoseWorldTests.cs</code>）</td></tr>
@@ -1401,7 +1401,7 @@
 }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>骨の向きの癖や、腕を下ろした初めの姿勢が違う体を4通り作り、同じ姿勢を書いて比べました。<strong>骨の場所のずれは、最大0.002mm</strong> です。<code>UpperChest</code> が無い体でも、名前を知らせたうえで動き続けます。どれも試験用に作った骨組みで、本物の人のモデルではまだ試していません。</p>
 <h2 id="animator">Animatorで動かす部品</h2>
 <p>カットシーンの人と、外から買ったキャラクターは、Animatorで動かします。ゲームの側から渡す値は、上の流れと同じ部品から取ります。見た目のPrefabに <code>CharacterMotionView</code> が付いていれば、<code>PersonAuthoring</code> がその人をこちらの道に回し、姿勢の席は使いません。同じ人の骨を、2つの道が書くことはありません。</p>
 <p>渡す位置に注意が要ります。<code>PresentationSystemGroup</code> は、Animatorが姿勢を作った<strong>後</strong>に動きます。そこで渡すと、足音と足の絵が必ず1フレームずれます。実行の順番を書き出して確かめました。</p>
@@ -1821,14 +1821,24 @@
     <span class="k">return</span> error;
 }</code></pre>
 </figure>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>M2のMacで、式で作った動きを焼いた結果です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段</th><th scope="col">動き</th><th scope="col">焼く時間</th><th scope="col">大きさ</th><th scope="col">元のまま</th><th scope="col">いちばん大きいずれ</th></tr></thead>
+<tbody>
+<tr><td>PC</td><td>172本</td><td>2.13秒</td><td>28.6MB</td><td>101.0MB</td><td>0.30mm</td></tr>
+<tr><td>スマートフォン</td><td>81本</td><td>0.49秒</td><td>3.3MB</td><td>20.2MB</td><td>1.00mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>PCの大きさの4割は、次の動きを探すための候補の表（約11万行、11.8MB）です。</p>
 <ul>
 <li><strong>変わった1本だけを焼き直します。</strong> 元の動きと設定から印を計算し、同じなら、前に焼いた物を使います。</li>
 <li><strong>1本の失敗で、全体を止めません。</strong> 失敗した1本を外し、名前と、時刻と、理由を報告に残します。人のいない夜の組み立てでは、失敗があると止まる設定にできます。</li>
 <li><strong>版が違うデータは読みません。</strong> 読む側は、理由を出し、今のデータのまま続けます。</li>
 </ul>
 <details class="more">
-<summary>読み込みと差し替え。遊んでいる最中でも替えられる（<code>MotionLibraryAsset.cs</code>） <small>97行</small></summary>
+<summary>読み込みと差し替え。遊んでいる最中でも替えられる（<code>MotionLibraryAsset.cs</code>） <small>99行</small></summary>
 <figure class="code">
 <figcaption><span>読み込みと差し替え。遊んでいる最中でも替えられる（<code>MotionLibraryAsset.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -1841,6 +1851,7 @@
     <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">BlobAssetReference</span>&lt;<span class="t">MotionLibrary</span>&gt;&gt; _retired = <span class="k">new</span>();
     <span class="k">private</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">MotionLibrary</span>&gt; _current;
     <span class="k">private</span> <span class="t">LearnedMotionSet</span> _networks;
+    <span class="k">private</span> <span class="t">PoseSystem</span> _reader; <span class="c">// 世界を片付けている最中は、ほかの仕組みを探せない。先に覚えておく</span>
 
     <span class="c">/// &lt;summary&gt;最後に読めなかった理由。無ければ null。&lt;/summary&gt;</span>
     <span class="k">public</span> <span class="k">string</span> <span class="t">Problem</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
@@ -1887,6 +1898,7 @@
         }
         <span class="t">Free</span>(<span class="k">ref</span> _networks);
         _networks = networks;
+        _reader = <span class="t">World</span>.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">PoseSystem</span>&gt;();
         <span class="k">if</span> (!<span class="t">SystemAPI</span>.<span class="t">HasSingleton</span>&lt;<span class="t">LearnedMotionSet</span>&gt;()) <span class="t">EntityManager</span>.<span class="t">CreateSingleton</span>&lt;<span class="t">LearnedMotionSet</span>&gt;(<span class="s">"学習した網"</span>);
         <span class="t">SystemAPI</span>.<span class="t">SetSingleton</span>(networks);
         <span class="k">return</span> <span class="k">true</span>;
@@ -1895,7 +1907,7 @@
     <span class="k">private</span> <span class="k">void</span> <span class="t">Free</span>(<span class="k">ref</span> <span class="t">LearnedMotionSet</span> networks)
     {
         <span class="k">if</span> (!networks.<span class="t">IsCreated</span>) <span class="k">return</span>;
-        <span class="t">World</span>.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">PoseSystem</span>&gt;()?.<span class="t">Handle</span>.<span class="t">Complete</span>();
+        _reader?.<span class="t">Handle</span>.<span class="t">Complete</span>();
         <span class="t">EntityManager</span>.<span class="t">CompleteAllTrackedJobs</span>();
         networks.<span class="t">Projector</span>.<span class="t">Dispose</span>();
         networks.<span class="t">Stepper</span>.<span class="t">Dispose</span>();
@@ -2221,7 +2233,7 @@
     }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>つなぐ長さを0.02秒から0.25秒へ延ばすと、1コマの骨の回りは、いちばん大きい所で67度から43度に下がりました。窓の使い心地は、まだ人の目で確かめていません。</p>
 <p>再生しながら「焼き込む」を押すと、遊んでいる人の動きが、その場で替わります。</p>
 <h2 id="replay">巻き戻して調べる</h2>
 <p>動きの不具合は、起きた瞬間には止められません。主人公の10秒を、いつも記録しておきます。</p>
@@ -2447,7 +2459,7 @@
 }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>10秒の記録は2.27MBで、作り直した骨の場所のずれは<strong>0.000mm</strong>でした（M2のMac）。</p>
 <h2 id="clips">作る動きの一覧と本数</h2>
 <p>動きは、作る前に本数を数えます。費用のほとんどがここで決まるからです。3段階に分けました。</p>
 <div class="table" tabindex="0">
@@ -2823,9 +2835,29 @@
 </div>
 <h2 id="budget">時間と量</h2>
 <p>M2のMacで測りました（エディタの中、Burst、式で作った動き）。<strong>スマートフォンの実機では、まだ測っていません。</strong> スマートフォンの段も、Macの上で人数と手順を減らして測った値です。</p>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段</th><th scope="col">姿勢を作る人</th><th scope="col">中央</th><th scope="col">99%</th><th scope="col">最悪</th></tr></thead>
+<tbody>
+<tr><td>PC</td><td>200人のうち70人</td><td>0.12ms</td><td>0.33ms</td><td>0.52ms</td></tr>
+<tr><td>スマートフォン（高）</td><td>60人のうち15人</td><td>0.06ms</td><td>0.10ms</td><td>0.11ms</td></tr>
+</tbody>
+</table>
+</div>
+<p>仕事を配り始めてから、全部のスレッドが終わるまでの時間です。上限を超えそうなときは、自動で手順を減らします。上限を外すと、スマートフォンの段の最悪は3.05msまで伸びました。</p>
 <p>1人の姿勢にかかる時間は、手順の数で変わります。</p>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">手順</th><th scope="col">1人1回の平均</th></tr></thead>
+<tbody>
+<tr><td>全部と、動きの検索と、指</td><td>4.1µs</td></tr>
+<tr><td>全部</td><td>2.8µs</td></tr>
+<tr><td>手順を絞る</td><td>2.4µs</td></tr>
+<tr><td>遠い人</td><td>1.4µs</td></tr>
+</tbody>
+</table>
+</div>
+<p>遠い人は、足を床に固定する手順を省くので、足が1秒に24cm滑ります。近くで見る人には使えません。</p>
 <p>揺れものは、これとは別に<a href="secondary-overview.html#budget">1.0msの枠</a>を持ちます。</p>
 <details class="more">
 <summary>人数の上限で、最悪のフレームと、段の上げ下げを測る（<code>PoseSoakTests.cs</code>） <small>77行</small></summary>
@@ -3078,7 +3110,10 @@
 }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<aside class="note">
+<strong>この試験は、まだ合格していません</strong>
+<p>2分ぶん（12人、姿勢 81,600回）の結果です。壊れた値、骨の伸び、庭の外へ出た人は、どれも0でした。一方で、<strong>腰が体から離れた姿勢が328回、腰が1コマで20cm以上跳んだ所が94回</strong>あります。30分ぶんは、これを直してから回します。</p>
+</aside>
 <p>ふだんの試験では2分ぶんを回します。30分ぶんは、<code>POSE_SOAK_MINUTES=30</code> を付けて起動します。</p>
 <h2 id="check">できたかを確かめる</h2>
 <ul class="checklist">

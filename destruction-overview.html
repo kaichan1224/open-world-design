@@ -240,6 +240,7 @@
 <p class="lead">撃った所に穴があき、支えを失った所から崩れる。これを、建物ごとのプログラムを書かずに、設定の値だけで作ります。この章では「何を、どの方法で、どれくらいの強さで壊すか」を決めます。</p>
 <p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
 <nav class="scroll" aria-label="このページの見出し">
+<a href="#depth">深さ</a>
 <a href="#methods">壊し方の4段階</a>
 <a href="#voxel">ボクセルで作る場合と比べる</a>
 <a href="#profile">1枚の設定</a>
@@ -266,6 +267,27 @@
 <figcaption>建物に触れると、そこを撃ちます。素材を変えると、同じ砲弾でも壊れ方が変わります。「重さのかかり方を見る」を入れると、折れそうな所が赤くなります</figcaption>
 </figure>
 <p>石の家は、撃った所のれんがが抜け、しばらくして重さに負けた壁が崩れます。木の家は板が抜けても粘ります。ガラスは1発で広く割れ、金属は砲弾を何発も受け止めます。この4つの違いは、すべて<a href="#materials">素材の表</a>の数字から出ています。図は横から見た平面の計算ですが、損傷、島、荷重の式はゲーム側の C# と同じです。</p>
+<h2 id="depth">深さ</h2>
+<p><strong>深さ 2 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>建物を割り、穴をあけ、崩すところまで Unity の試験を通した（<code>StructureWorldTests.cs</code>）。本物の焼き込みを通した場面と、音は未確認</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>取り込み、試し撃ち、割り直し、前の版との比較の画面（<code>StructureStudio.cs</code>）。中身の試験はあるが、窓を人の手で使っていない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>割った形を資産に焼き、変わった壁だけを割り直す（<code>StructureBake.cs</code>、<code>PartCache.cs</code>）。部品を置いて焼く道筋の試験は、まだ通していない</td></tr>
+<tr><td>実データの量</td><td><span class="depth no">無い</span></td><td>部品1,000個の1軒は測った。200軒と60軒の試験は、結果が出る前に止まった（<code>DestructionLoadTests.cs</code>）</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>上限で捨てた物は、種類ごとに必ず数える（<code>DestructionMonitor.cs</code>）。読み出しは、直した後に試していない</td></tr>
+<tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td>重いと段が下がり、軽くなると遅れて戻る（<code>DestructionMonitor.cs</code>、<code>DestructionTimingTests.cs</code>）</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>荷重の計算を小分けにして次のフレームへ回す（<code>LoadWork.cs</code>）。最悪のフレームは、まだ測れていない</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>爆発、火、風、道、人とつなぐコードはある（<code>StructureFieldLink.cs</code>、<code>StructureNavigation.cs</code>）。全部を一緒に動かした試験は、まだ合格していない</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>壊れた形の保存と読み直し、離れた後の修復、瞬間移動の前の待ち（<code>StructureSave.cs</code>、<code>StructureSaveTests.cs</code>）</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>つなぎ目と荷重の重ね表示、壊れ方の記録（<code>DestructionOverlay.cs</code>、<code>DamageLog.cs</code>）。記録の当て直しが本物と合わない例が3件残る</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>部品の分け方が変わった古い記録は、番号を読み違えないように読み替える（<code>StructureSave.cs</code>）。シェーダーが使えない端末での代わりは、確かめていない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>長く回す試験は書いたが、まだ合格していない（<code>StructureReplayTests.cs</code>）</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="methods">壊し方の4段階</h2>
 <p>全部の物を細かく割ると、作る手間も計算も足りなくなります。物の役割に合わせて、安い順に選びます。</p>
 <div class="table" tabindex="0">

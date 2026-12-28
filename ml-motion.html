@@ -268,23 +268,23 @@
 <figcaption>広場をなぞると、人がそこへ歩きます。動きのデータを30秒に減らすと、合う候補が見つからず、近さの数字が悪くなります</figcaption>
 </figure>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 1 / 11</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 2 / 11</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
 <tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>検索も網も、姿勢の流れを通って、画面の骨へ入る（<code>PosePipeline.Base.cs</code>、<code>PoseViewSystem.cs</code>）。人の目で画面を見る確認は、まだ</td></tr>
-<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>候補の地図の計算は試験済み（<code>MotionStudioTests.cs</code>）。「網を学習」のボタンは、学習の途中で例外が出る</td></tr>
-<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>候補の表は動きと一緒に焼ける（<code>MotionBakeTests.cs</code>）。焼いたデータから網を学習する所で例外が出る（<code>LearnedMotionTraining.cs</code>）</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>候補の地図の計算は試験済み（<code>MotionStudioTests.cs</code>）。「網を学習」は、窓からはまだ押していない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>候補の表は動きと一緒に焼ける。焼いたデータから3つの網を学習できた（約51秒、<code>LearnedMotionTraining.cs</code>）。資産にして読み直す試験は不合格</td></tr>
 <tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>60分ぶんの候補 110,569 行を、作って、読んで、探した（<code>MotionBakeTests.cs</code>）。動きは式で作った物。スマートフォンの実機は、まだ</td></tr>
 <tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>1フレームに探せる人数を決め、残りは次へ回す（<code>PosePool.cs</code>、<code>PoseSoakTests.cs</code>）</td></tr>
 <tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>検索の人数は4段で変わる（<code>PoseWorldTests.cs</code>）。網を使う人数の切り替えは、まだ確かめていない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>長く待った人から探す（<code>PosePool.cs</code>）。量の試験は、途中の例外で不合格</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>検索と位相の歩きは同じ流れを通る（<code>PosePipeline.Base.cs</code>）。網は書いただけで、試験4件が不合格</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth yes">有る</span></td><td>長く待った人から探す（<code>PosePool.cs</code>、<code>PoseSoakTests.cs</code>）</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>網だけで20秒歩けた（<code>PoseLearnedTests.cs</code>）。ただし、網の試験4件はどれも不合格</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth na">対象外</span></td><td>網と候補の表は、遊んでいる間に変わらない。保存する物が無い</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>候補の近さと理由を10秒ぶん残す（<code>PoseTrace.cs</code>）。画面は、まだ人の目で見ていない</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>網の答えが外れたら位相の歩きへ戻す（<code>LearnedGuard.cs</code>）。姿勢の流れの中での試験は、まだ通っていない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>網だけで10分歩く試験は書いたが、学習の例外で1度も動いていない</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>網の答えが外れたら位相の歩きへ戻す（<code>LearnedGuard.cs</code>）。でたらめな操作では戻るが、網を壊す試験では戻らず不合格</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>網だけで10分歩けた。普通の歩きへ戻っていた時間が6.3%で、線の5%を超えて不合格</td></tr>
 </tbody>
 </table>
 </div>
@@ -1304,8 +1304,8 @@
 </details>
 <h3 id="connect">ゲームの体につなぐ</h3>
 <aside class="note">
-<strong>まだ動いていません</strong>
-<p>焼いたデータから学習する所で例外が出ます。下の試験は、まだ1度も通っていません。</p>
+<strong>動きましたが、試験は4件とも不合格です</strong>
+<p>学習と、網だけでの歩きは動きました。ただし、壊したときに普通の歩きへ替わる所と、10分続けたときの安定が、決めた線に届いていません。結果は下の表にあります。</p>
 </aside>
 <p>網は、<a href="motion-overview.html#pipeline">姿勢の組み立て</a>の2番目の手順で動きます。下では①の歩きをいつも作り続け、網の姿勢を、信じてよい割合だけ重ねます。信じる割合が0なら、①がそのまま次へ流れます。</p>
 <figure class="code">
@@ -1535,7 +1535,21 @@
     <span class="t">Assert</span>.<span class="t">IsTrue</span>(back);
 }</code></pre>
 </figure>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>M2のMac、エディタ、式で作った動きでの結果です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">調べたこと</th><th scope="col">結果</th><th scope="col">合格の線</th></tr></thead>
+<tbody>
+<tr><td>3つの網の学習</td><td>合わせて約51秒</td><td>—</td></tr>
+<tr><td>網だけで20秒歩く</td><td>足の滑り 0.3cm/秒、骨の回り 最大9.5度/コマ</td><td>—</td></tr>
+<tr><td>網を壊したら、普通の歩きへ替わる</td><td>替わらなかった。信じる割合が1のまま</td><td>0.2秒で5%未満</td></tr>
+<tr><td>でたらめに10分歩く</td><td>普通の歩きでいた時間 6.3%、骨の回り 最大48.9度/コマ</td><td>5%未満</td></tr>
+<tr><td>1人の時間</td><td>網 20.8µs、検索 6.1µs</td><td>—</td></tr>
+<tr><td>メモリー</td><td>網3つ 0.39MB。検索の表も 0.39MB</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>この量では、検索の方が速く、メモリーも変わりません。</strong> 網が得になるのは、収録が長くなり、検索の表が大きくなったときです。網の大きさは、収録を増やしてもほとんど変わりません。</p>
 <h2 id="capture">目指すなら、何分撮るか</h2>
 <p>②へ進むと決めたら、撮る前に分数を数えます。Epicの講演では、最小の構成が「発進4方向、ループ8方向、切り返しと停止が4方向×左右の足」と紹介されています。これを元に、1つの歩き方を見積もります。</p>
 <div class="table" tabindex="0">
