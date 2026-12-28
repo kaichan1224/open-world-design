@@ -1,4 +1,4 @@
-Harbor Relay / Character Creator
+Harbor Relay / Character Creator & 灯台の返事
 
 人物データ
 MakeHuman Team と makehuman_system の CC0 1.0 素材を基に、
@@ -14,9 +14,16 @@ MakeHuman system assets / makehuman_system — CC0 1.0
 https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
 Skin: young_caucasian_female2
 Eyes: high-poly, brown, green, deepblue, grey
+Teeth and tongue: teeth_base, tongue01
 Eyebrows and lashes: eyebrow001, eyebrow002, eyebrow009, eyelashes02
 Hair: ponytail01, bob01, short02, short04, short01, short03, braid01
 Wardrobe: male_casualsuit05, male_casualsuit01, male_worksuit01, shoes05
+
+灯（あかり）は港で暮らす観測員です。頭部と手、骨の基準、瞳、眉、まつ毛、
+口内の部品と表情には上記の CC0 素材を使用し、体格に合わせて調整しています。
+髪の毛束と髪留め、防風コート、靴、胸の受信灯、港と灯台、衣装の図柄、
+演技、台詞、カメラの動きはこのプロジェクトのために制作しました。
+「灯台の返事」と「港の四景」は実際の3Dモデルを描画した字幕付きの無音映像です。
 
 WebGL
 Three.js r180 (MIT), including GLTFLoader and BufferGeometryUtils

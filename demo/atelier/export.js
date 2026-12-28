@@ -1,6 +1,7 @@
 // tools/atelier/export.py の GLB から、選んだ部品だけを持つ編集可能な一体を作る。
 // 骨格と基準姿勢を合わせて作り直し、画像、疎な形状差分、法線を保つ。
 import { expressions, heightDelta, jointPosition, encode } from './motion.js';
+import { joints as actingJoints, jointRotation } from './performance.js';
 const GLB = 0x46546c67, JSON_CHUNK = 0x4e4f534a, BIN_CHUNK = 0x004e4942;
 const align = n => Math.ceil(n / 4) * 4;
 
@@ -60,7 +61,7 @@ function bindStature(doc, buffer, bin, delta) {
   return changed;
 }
 
-export function avatarGLB(buffer, fields, values) {
+export function avatarGLB(buffer, fields, values, take = null) {
   if (fields.length !== values.length || fields.some((f, i) =>
     !Number.isInteger(values[i]) || values[i] < 0 || values[i] > f.max)) {
     throw new RangeError('容姿の項目が一致しません');
@@ -75,7 +76,8 @@ export function avatarGLB(buffer, fields, values) {
 
   const read = key => values[fields.findIndex(f => f.id === key)];
   const expression = expressions[read('expression')];
-  if (expression !== 'neutral') weights.set(expression,read('intensity') / 100);
+  weights.set('collar',read('outfit')===3?1:0);
+  if (!take && expression !== 'neutral') weights.set(expression,read('intensity') / 100);
   const view = new DataView(buffer);
   const word = offset => view.getUint32(offset, true);
   const bin = 28 + word(12);
@@ -163,6 +165,43 @@ export function avatarGLB(buffer, fields, values) {
     skin.inverseBindMatrices = accessor(skin.inverseBindMatrices);
   }
 
+  if (take) {
+    const animation = {name:take.name,channels:[],samplers:[],extras:{
+      id:take.key,fps:take.fps,language:'ja',subtitles:take.cues,articulation:take.beats
+    }};
+    doc.animations = [animation];
+    function floats(array,type,count,bounds = {}) {
+      const bufferView = doc.bufferViews.push({buffer:0,byteOffset:length,byteLength:array.byteLength})-1;
+      chunks.push(array);
+      length += array.byteLength;
+      return doc.accessors.push({bufferView,componentType:5126,type,count,...bounds})-1;
+    }
+    const times = Float32Array.from({length:take.frames},(_,i) => i/take.fps);
+    const samples = Array.from(times,(_,i) => take.sample(i/take.fps));
+    const input = floats(times,'SCALAR',times.length,{min:[0],max:[times.at(-1)]});
+    function track(node,path,output) {
+      const sampler = animation.samplers.push({input,output,interpolation:'LINEAR'})-1;
+      animation.channels.push({sampler,target:{node,path}});
+    }
+    doc.nodes.forEach((node,i) => {
+      if (actingJoints.includes(node.name)) {
+        const rotations = new Float32Array(times.length*4);
+        const q = [];
+        samples.forEach((pose,j) => rotations.set(jointRotation(pose,node.name,q),j*4));
+        track(i,'rotation',floats(rotations,'VEC4',times.length));
+      }
+      const mesh = doc.meshes[node.mesh];
+      const names = mesh?.extras?.targetNames;
+      if (!names?.some(k => take.channels.includes(k))) return;
+      // Morph animation replaces the entire weights array per glTF. Leave
+      // the identity on every frame, including the brow and eyelash pieces.
+      const values = new Float32Array(times.length*names.length);
+      samples.forEach((pose,j) => names.forEach((name,k) => {
+        values[j*names.length+k] = pose[name] ?? mesh.weights[k];
+      }));
+      track(i,'weights',floats(values,'SCALAR',values.length));
+    });
+  }
   doc.buffers = [{ byteLength: length }];
   const json = new TextEncoder().encode(JSON.stringify(doc));
   const jsonLength = align(json.length);

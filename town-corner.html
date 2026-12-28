@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="assets/site.css">
+<link rel="icon" href="demo/atelier/beacon.svg" type="image/svg+xml">
 <script src="assets/demo-kit.js"></script>
 </head>
 <body data-page="town-corner">
@@ -254,9 +255,16 @@
 <a href="#pitfalls">よくある失敗</a>
 <a href="#check">できたかを確かめる</a>
 </nav>
+<section class="keeper-story" aria-label="灯台の返事">
+<video controls playsinline preload="none" poster="demo/atelier/akari-poster.jpg" width="1536" height="864" aria-label="灯が振り向いて桟橋を駆け、灯台に手を振る。日本語字幕付きの無音動画" src="demo/atelier/akari.mp4"><a href="demo/atelier/akari.mp4">字幕付きの動画を見る</a></video>
+<div class="atelier-copy"><small>HARBOR RELAY　/　11.8 秒</small><strong>灯台の返事</strong>
+<span>「ねえ、あの光、見えた？」<br>港の観測員、灯（あかり）が桟橋を駆けてくる。3Dで開くと、視点を変えたり、髪を揺らす潮風の強さを試したりできます。</span>
+<a class="keeper-open" href="demo/atelier/akari.html">灯を3Dで見る　↗</a>
+<div><a href="demo/atelier/akari.html#greet">灯を呼ぶ</a>　<a href="demo/atelier/akari.mp4">字幕動画</a>　<a href="demo/atelier/akari.glb" download="Akari-Beacon.glb">動き付きGLB</a></div></div>
+</section>
 <a class="atelier-link" href="demo/atelier/">
 <span class="atelier-portraits"><img src="assets/img/atelier-nagi.jpg" width="520" height="604" alt="夕方の光を浴びる凪"><img src="assets/img/atelier-gaku.jpg" width="520" height="604" alt="スタジオ照明の岳"><img src="assets/img/atelier-mio.jpg" width="520" height="604" alt="夜の照明で見る澪"></span>
-<span class="atelier-copy"><small>HARBOR RELAY　/　3D</small><strong>町の主人公を作る</strong><span>身長や表情を選び、光と風を変えて肌や髪の見え方を試せます。</span><b>キャラクタークリエイトを開く　↗</b></span>
+<span class="atelier-copy"><small>HARBOR RELAY　/　3D</small><strong>町の主人公を作る</strong><span>6人の見本から顔や体格を調整。完成した主人公で4つの場面を演じられます。</span><b>キャラクタークリエイトを開く　↗</b></span>
 </a>
 <p>この章では、全分野を1つの場面へ入れ、同時に動かします。1辺220m の町の一角を、ボタン1回で組み立てます。</p>
 <ul class="key">
@@ -270,7 +278,12 @@
 </figure>
 <p>爆発する側のコードは、どの場合も同じ1行です。<strong>受け取る側を足しても、起こす側は1文字も変わりません。</strong></p>
 <h2 id="atelier">自分で作った主人公を町に置く</h2>
-<p><a href="demo/atelier/">3Dの編集画面</a>で6人から主人公を選びます。最初に約27 MBのモデルを読み込みます。WebGL 2 が必要です。</p>
+<p><a href="demo/atelier/">3Dの編集画面</a>で6人から主人公を選びます。モデルと物理データは合わせて約38 MBです。3D表示には WebGL 2 が必要です。</p>
+<ul>
+<li><a href="demo/atelier/#film">港の四景を連続上映する</a>　再会、気配、決意、強がりを、今の主人公が日本語字幕に合わせて演じます。<a href="demo/atelier/performances.mp4">4人の動画で見る</a>こともできます。</li>
+<li><a href="demo/atelier/#strands">髪の毛を1本ずつ見る</a>　「毛だけを表示」で下地を隠せます。本数は2,048〜100,000本で、増やすほど処理が重くなります。</li>
+<li><a href="demo/atelier/#fabric">衣服の接触を見る</a>　マフラーを選び、「接触した場所を表示」を押します。風を当てると、布が重なって押し合った所が橙色に変わります。</li>
+</ul>
 <ul>
 <li><a href="demo/atelier/#face">表情を試す</a>　「微笑み」と「喜び」を切り替えると、口角やまぶた、眉の動きを見比べられます。夕暮れの光では、頬の光沢や毛流れに沿った反射も変わります。</li>
 <li><a href="demo/atelier/#wind">背中側から風を当てる</a>　「髪と服」で三つ編みにして「表情と風」→「背中側から見る」を選ぶと、毛先と上着の裾が違う速さで揺れます。揺れが止まっているときは「揺れを再生」を押します。</li>
@@ -282,6 +295,11 @@
 <li>「共有」にコードを貼り付けて「読み込む」を押します。「保存して戻る」を選ぶと、目の前の主人公に外見が反映されます。PC では WASD で歩き、矢印キーで見回せます。</li>
 </ol>
 <p>モデリングツールで続きを作る場合は、ブラウザの「共有コード」から <strong>3Dモデルを保存</strong> してください。設定した身長の骨格57本と体、選んだ衣装、表情と揺れの変形データが1人分の GLB に入ります。歩行と風を受けたときの動きはゲーム側で計算します。</p>
+<p><a href="demo/atelier/#takes">表情演技</a>からは、各場面の動き付き GLB と字幕 SRT を保存できます。髪の1本ごとの動きと布の自己衝突はブラウザや Unity で計算します。</p>
+<h3 id="akari">灯と町で会う</h3>
+<p><a href="demo/atelier/akari.html">灯台の返事を3Dで見る</a>と、手を振る場面を「全身」で、見上げる場面を「顔」で観察できます。「衣装と物理」ではコートと髪の色を変え、動き付きのモデルを保存できます。読み込むモデルと物理データは約21 MBです。</p>
+<p><a href="demo/atelier/akari.html#greet">灯を呼ぶ</a>と、桟橋を走ってこちらに手を振ります。画面に触れるか、マウスを動かしてみてください。目線を合わせた後に、少し遅れて顔が動きます。画面を軽く押すとうなずき、「手を振る」で合図を返します。「上映に戻る」で元の場面に戻ります。</p>
+<p>Unity の「OpenWorld」→「町で灯に合図する」で専用の場面を作ります。再生したら「灯に合図する」を押してください。振り向いた灯が駆け寄り、相手の背の高さに合わせて視線を移します。もう一度合図すると、その場で手を振ります。「灯台の返事を再生する場面を作る」では桟橋での全編を見られます。</p>
 <p><a href="creator-overview.html#atelier">31項目の仕組みと、これからの課題</a></p>
 <h2 id="contents">町の中身</h2>
 <p>2×2 の区画に、それぞれ主に試すことを割り当てています。</p>
@@ -1254,9 +1272,10 @@
         <span class="t">SliceKit</span>.<span class="t">Wire</span>(streets.<span class="t">GetComponent</span>&lt;<span class="t">RoadSketchAuthoring</span>&gt;(), (<span class="s">"_sketch"</span>, <span class="t">SliceRoads</span>.<span class="t">Sketch</span>()));
 
         <span class="k">var</span> player = <span class="k">new</span> <span class="t">GameObject</span>(<span class="s">"主人公"</span>, <span class="k">typeof</span>(<span class="t">PersonAuthoring</span>));
+        player.<span class="t">GetComponent</span>&lt;<span class="t">PersonAuthoring</span>&gt;().<span class="t">SetPlayerLook</span>(<span class="t">AtelierBuilder</span>.<span class="t">Make</span>(kit), <span class="t">AtelierBuilder</span>.<span class="t">PreferPlayerLook</span>);
         player.transform.<span class="t">SetParent</span>(root, <span class="k">false</span>);
         player.transform.position = <span class="t">SliceMap</span>.<span class="t">PlayerStart</span>;
-        player.<span class="t">GetComponent</span>&lt;<span class="t">PersonAuthoring</span>&gt;().<span class="t">Set</span>(<span class="t">AtelierBuilder</span>.<span class="t">Make</span>(kit), isPlayer: <span class="k">true</span>);
+        player.<span class="t">GetComponent</span>&lt;<span class="t">PersonAuthoring</span>&gt;().<span class="t">Set</span>(<span class="k">null</span>, isPlayer: <span class="k">true</span>);
     }
 
     <span class="c">/// &lt;summary&gt;画面と音の側。GameObject のまま置き、場面と一緒に始まって、一緒に終わる。&lt;/summary&gt;</span>

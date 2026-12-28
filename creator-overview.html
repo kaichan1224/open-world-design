@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <link rel="stylesheet" href="assets/site.css">
+<link rel="icon" href="demo/atelier/beacon.svg" type="image/svg+xml">
 <script src="assets/demo-kit.js"></script>
 </head>
 <body data-page="creator-overview">
@@ -274,7 +275,7 @@
 <tr><td>輪郭</td><td>2種類の骨格の混合、顔の幅、あごの幅と長さ、頬骨の張り</td></tr>
 <tr><td>目元</td><td>瞳の色、目の大きさと間隔、目尻、眉の形、高さと傾き</td></tr>
 <tr><td>鼻と口</td><td>鼻の幅と高さ、鼻先、口の幅、唇の厚さ、口角</td></tr>
-<tr><td>髪と服</td><td>髪型8通り（髪なしを含む）、髪色10色、衣装3組、服の色9色</td></tr>
+<tr><td>髪と服</td><td>髪型8通り（髪なしを含む）、髪色10色、衣装4組、服の色9色</td></tr>
 <tr><td>表情と風</td><td>自然・微笑み・喜び・怒り・悲しみ・驚き・真剣の7種類、表情の強さ、風の強さ</td></tr>
 </tbody>
 </table>
@@ -282,7 +283,10 @@
 <p><strong>ブラウザと Unity は同じ設定表とモデルを読みます。</strong> 31項目を各1バイトで記録します。共有コードは <code>HR2-</code> に続く62桁の16進数です。以前の <code>HR1-</code> は元の27項目を保ち、身長170cm、自然な表情、表情の強さ70%、風の強さ30%で読み込みます。範囲外の値、長さ違い、未知の版は読み込みを中止し、今の外見を残します。この章の2Dの図に使う144項目のコードとは別形式です。</p>
 <p><strong>服から見える肌だけを描きます。</strong> どの衣装でも見える顔や手は共通にし、袖や襟の隙間に必要な面だけを衣装と一緒に切り替えます。体格のつまみは服にも同じ割合で反映します。身長を伸ばすと、増えた長さの55%を脚、45%を腰から首に配分し、腕も伸ばします。Unity では確定時に、歩行に使う骨格と立っているときの当たり判定も更新します。</p>
 <p><strong>肌と髪は光の反射を分けて調整しています。</strong> 鼻筋、唇、頬は光沢が異なります。耳などの薄い部分では、後ろからの光を赤みのある色で近似します。髪は画像から毛流れを求め、向きに合わせて幅の違う2種類の反射を重ねます。</p>
-<p><strong>髪と服の揺れには減衰ばねを使います。</strong> 根元や縫い目を固定して、前後と左右の変形を合成します。Unity では頭と腰の移動、向き、町の風を使います。三つ編みの先は横に最大約7cm、ジャケットの裾は約1.7cm動きます。毛髪同士の衝突や布の全面の接触は計算していません。</p>
+<p><strong>毛髪の本数を選べます。</strong> <a href="demo/atelier/#strands">毛髪</a>では下地の上に重ねた1本ずつの髪を、髪型に応じて9〜23点で表現します。頭を動かすと毛先が遅れてついてきます。上限は10万本で、毛髪同士のすべての組み合わせの衝突は調べません。</p>
+<p><strong>布と布が触れた場所を表示できます。</strong> <a href="demo/atelier/#fabric">衣服</a>では空間を小さな区画に分け、近くの頂点と三角形、布の縁同士を調べます。自己衝突を切り替えると、マフラーの先が交差したときの違いを比較できます。布の形や速さによっては、一部のめり込みが残ります。</p>
+<p><strong>演技を1コマずつ確認できます。</strong> <a href="demo/atelier/#takes">表情演技</a>で字幕を押すと、台詞の始まりに移動します。1秒60コマの動きに合わせて唇、舌、視線、左右の眉やまぶたが変化します。動き付きの GLB と日本語字幕を別々に保存できます。</p>
+<p>別の骨格比で作った観測員、灯（あかり）の<a href="demo/atelier/akari.html">短編を3Dで見る</a>と、振り向きから小走り、指先での合図までを見比べられます。<a href="town-corner.html#akari">町で灯に会う手順</a>も用意しました。</p>
 <p><a href="town-corner.html#atelier">Unity への持ち込み方</a>　<a href="demo/atelier/credits.txt">モデルと表示ライブラリの出典</a></p>
 <h2 id="items">モンハンワイルズの項目を分解する</h2>
 <p>まず、手本の中身を調べます。次の表は、攻略サイトと海外のWikiに書かれている内容を照らし合わせたものです。</p>

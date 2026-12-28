@@ -109,7 +109,19 @@ a:hover { text-decoration-thickness: 2px; }
 .atelier-copy strong { font-size: clamp(1.25rem,2vw,1.65rem); line-height: 1.4; }
 .atelier-copy span { color: var(--muted); font-size: .9rem; line-height: 1.65; }
 .atelier-copy b { color: var(--accent); font-size: .95rem; margin-top: .3rem; }
+.keeper-story {
+  display: grid; grid-template-columns: minmax(0,1.44fr) minmax(15rem,1fr);
+  align-items: center; margin: 1.35rem 0; border: 1px solid var(--line);
+  background: var(--panel); border-radius: .7rem; overflow: hidden;
+}
+.keeper-story video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--code-bg); }
+.keeper-story .atelier-copy { padding: 1.15rem 1.25rem; gap: .43rem; }
+.keeper-story .atelier-copy div a { font-size: .85rem; color: var(--muted); text-underline-offset: .22em; }
+.keeper-story .keeper-open { font-size: 1rem; font-weight: bold; margin-top: .24rem; text-decoration: none; }
+.keeper-story a:hover { text-decoration: underline; }
 @media (max-width: 68rem) {
+  .keeper-story { grid-template-columns: minmax(0,1fr); }
+  .keeper-story .atelier-copy { padding: 1rem 1.1rem; }
   .atelier-link { grid-template-columns: minmax(0,1fr); }
   .atelier-portraits img { aspect-ratio: 1.12; height: auto; object-position: center 38%; }
 }

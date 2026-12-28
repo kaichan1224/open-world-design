@@ -1,7 +1,8 @@
-import { startStage } from './stage.js?v=2';
+import { startStage } from './stage.js?v=3';
 import { encode, decode } from './motion.js';
-import { avatarGLB } from './export.js?v=2';
-import { symbol } from './symbols.js';
+import { avatarGLB } from './export.js?v=3';
+import { symbol } from './symbols.js?v=3';
+import { screen as createScreen } from './screen.js';
 
 const $ = id => document.getElementById(id);
 const each = (parent, callback) => Array.from(parent.children).forEach(callback);
@@ -15,7 +16,8 @@ const categories = {
   '目元': ['eye','Eyes'],
   '鼻と口': ['profile','Nose & lips'],
   '髪と服': ['coat','Hair & style'],
-  '表情と風': ['smile','Expression & wind']
+  '表情と風': ['smile','Expression & wind'],
+  '演出': ['slate','Performance']
 };
 function button(text, action) {
   const item = document.createElement('button');
@@ -48,10 +50,17 @@ function persist(key,values) {
   } catch { return false }
 }
 
-function editor(stage, fields, presets) {
-  let baseline = load('saved',fields) ?? presets[0].values;
-  const history = [load('draft',fields) ?? baseline];
+function editor(stage, fields, presets, library) {
+  const saved=load('saved',fields), draft=load('draft',fields);
+  let baseline = saved ?? presets[0].values;
+  const history = [draft ?? baseline];
   let cursor = 0, comparing = false, active = '';
+  if (!saved && !draft && location.hash==='#fabric') {
+    const sample=baseline.slice();
+    sample[fields.findIndex(f=>f.id==='outfit')]=3;
+    history.push(sample);
+    cursor=1;
+  }
   const images = stage.thumbnails(presets);
   const display = new Map();
   const current = () => history[cursor];
@@ -65,6 +74,7 @@ function editor(stage, fields, presets) {
     $('compare').disabled = $('reset').disabled = code === encode(baseline);
     select($('presets'),presets.findIndex(p => encode(p.values) === code));
     display.forEach((draw,index) => draw(values[index]));
+    screen.readout();
   }
   function saveDraft() {
     persist('draft',current());
@@ -86,7 +96,7 @@ function editor(stage, fields, presets) {
     return next;
   }
 
-  function fieldControl(field,index) {
+  function fieldControl(field,index,inside=false) {
     const root = document.createElement('div');
     root.className = 'field';
     const row = document.createElement('div');
@@ -128,6 +138,10 @@ function editor(stage, fields, presets) {
       (field.colors ?? field.options).forEach((name,i) => {
         const item = button(field.colors ? '' : name, () => {
           commit(change(index,i));
+          if (inside) {
+            setShot(1,field.id==='style'?'毛髪':'衣服');
+            return;
+          }
           if (field.id === 'expression') { stage.front(); setShot(0,field.group) }
           if (field.id === 'outfit' || field.id === 'cloth') setShot(2);
           if (field.id === 'style' || field.id === 'hair') setShot(0,field.group);
@@ -146,7 +160,7 @@ function editor(stage, fields, presets) {
         value.value = field.colors ? pad(n+1) + ' / ' + pad(field.max+1) : '';
       });
     }
-    if (field.id === 'wind') {
+    if (field.id === 'wind' && !inside) {
       const note = document.createElement('p');
       note.textContent = 'ポニーや三つ編み、服の裾に注目。人物を回すと揺れ方が変わります。';
       const gust = button('風を当てる', () => stage.gust());
@@ -175,21 +189,28 @@ function editor(stage, fields, presets) {
     return root;
   }
 
-  const groups = ['ベース',...new Set(fields.map(f => f.group))];
+  const groups = ['ベース',...new Set(fields.map(f => f.group)),'演出'];
   function setShot(index, group) {
     stage.frameShot(index,group);
     select($('framing'),index);
   }
-  function edit(group) {
-    if (group === active) return;
+  const screen=createScreen({stage,fields,library,setShot,display,fieldControl,refresh,notify,
+    values:()=>comparing?baseline:current()});
+  function edit(group,mode=0) {
+    if (group===active && (group!=='演出' || screen.mode()===mode)) return;
+    if (active==='演出') {
+      screen.close();
+      stage.front();
+      if (group!=='演出') window.history.replaceState(null,'',location.pathname+location.search);
+    }
     active = group;
     const i = groups.indexOf(group);
     const base = i === 0;
     select($('categories'),i);
     $('chapter').textContent = pad(i+1) + ' / ' + categories[group][1];
-    $('section').textContent = base ? 'ベースを選ぶ' : group;
+    $('section').textContent = base ? 'ベースを選ぶ' : group==='演出' ? '演技と物理' : group;
     $('base').hidden = !base;
-    $('controls').hidden = base;
+    $('controls').hidden = base || group==='演出';
     $('controls').replaceChildren();
     display.clear();
     fields.forEach((field,i) => {
@@ -202,6 +223,7 @@ function editor(stage, fields, presets) {
     setShot(group === '素体' ? 2 : 0,group);
     press($('smile'),group === '表情と風');
     refresh();
+    if (group==='演出') screen.open(mode);
   }
   groups.forEach(group => {
     const item = button(group,() => edit(group));
@@ -281,7 +303,7 @@ function editor(stage, fields, presets) {
     }
   };
   document.addEventListener('keydown',event => {
-    if ($('exchange').open) return;
+    if ($('exchange').open || stage.cinema) return;
     if (event.key === 'Escape' && comparing) $('compare').click();
     if (!(event.ctrlKey || event.metaKey)) return;
     const key = event.key.toLowerCase();
@@ -298,14 +320,21 @@ function editor(stage, fields, presets) {
   });
   $('front').onclick = stage.front;
   $('smile').onclick = () => { edit('表情と風'); setShot(0,'表情と風') };
+  $('openScreen').onclick=()=>edit('演出');
   $('capture').onclick = () => {
     const link = document.createElement('a');
     link.download = 'Harbor-Relay.png';
-    link.href = stage.capture();
+    link.href = stage.capture($('subtitle').textContent);
     link.click();
   };
   const tab = {wind:'表情と風',face:'表情と風',height:'素体'}[location.hash.slice(1)];
-  edit(groups.includes(tab) ? tab : groups[0]);
+  function route() {
+    if (screen.route()>=0) edit('演出',screen.route());
+    screen.film(location.hash==='#film',!matchMedia('(prefers-reduced-motion:reduce)').matches);
+  }
+  if (screen.route()>=0) route();
+  else edit(groups.includes(tab) ? tab : groups[0]);
+  window.addEventListener('hashchange',route);
   if (location.hash === '#wind') { setShot(1); stage.behind() }
 }
 
@@ -319,15 +348,15 @@ function failure(message) {
 async function main() {
   document.querySelectorAll('[data-icon]').forEach(item => item.prepend(symbol(item.dataset.icon)));
   $('panel').inert = true;
-  const response = await fetch('./look.json?v=2');
+  const response = await fetch('./look.json?v=3');
   if (!response.ok) throw new Error('look.json ' + response.status);
   const config = await response.json();
   if (config.version !== 2) throw new Error('Unsupported catalog version');
   const stage = await startStage($('portrait'),config.fields,e => {
     if (e.lengthComputable) document.querySelector('progress').value = e.loaded/e.total*100;
     if (e.loaded === e.total) $('progress').textContent = 'プレビューを準備しています';
-  });
-  editor(stage,config.fields,config.presets);
+  },config.performance);
+  editor(stage,config.fields,config.presets,config.performance);
   $('portrait').addEventListener('webglcontextlost',()=>failure('描画が中断されました。ページを再読み込みしてください。'));
   $('panel').inert = false;
   $('loading').hidden = true;

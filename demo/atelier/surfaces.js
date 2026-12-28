@@ -38,7 +38,52 @@ void atelierLight(IncidentLight lamp, vec3 n, vec3 v, PhysicalMaterial paint,
 #define RE_Direct(src,pos,norm,view,cc,mat,result) atelierLight(src,norm,view,mat,result,texelRoughness.rgb,tbn)
 `;
 
-export function dressMaterial(material) {
+const folds = `
+  vec2 at = vRoughnessMapUv;
+  float left = smoothstep(.511,.522,at.y);
+  float tension = mix(muscles.z,muscles.w,left);
+  if (at.x<.807) tension = muscles.x;
+  else if (at.x<.842 && abs(at.y-.5166)<.021) tension = muscles.y*.67;
+  float crease = smoothstep(.015,.88,texelRoughness.b)*min(1.,tension);
+  diffuseColor.rgb *= vec3(1.)-vec3(.22,.265,.27)*crease;
+  if (tension>.01 && texelRoughness.b>.02) {
+    vec2 stepUV = vec2(1./2048.,0.);
+    vec2 slope = vec2(texture2D(roughnessMap,at+stepUV).b-texture2D(roughnessMap,at-stepUV).b,
+      texture2D(roughnessMap,at+stepUV.yx).b-texture2D(roughnessMap,at-stepUV.yx).b);
+    normal=normalize(normal+.52*tension*(slope.x*tbn[0]+slope.y*tbn[1]));
+  }
+`;
+
+export function dressMaterial(material,muscles) {
+  if (material.name.startsWith('eye_')) {
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',`
+        // Shadow of the upper eyelid, a broad reflected window, a secondary
+        // pin light and a thin wet lower rim against the sclera.
+        vec3 v = normalize(vViewPosition);
+        vec2 cornea = normal.xy-.68*v.xy;
+        float arc = cornea.y+.36*cornea.x*cornea.x;
+        float lid = smoothstep(.02,.43,arc);
+        float corner = smoothstep(.34,.85,abs(cornea.x));
+        outgoingLight *= vec3(1.,.993,.968) * (1.-.42*lid-.29*corner);
+        outgoingLight += diffuseColor.rgb*vec3(.23,.184,.12)*smoothstep(.01,.31,-arc);
+        vec2 glint = (cornea-vec2(-.131,.113))*vec2(.94,1.27);
+        vec2 fill = cornea-vec2(.185,.064);
+        outgoingLight += vec3(1.75,1.84,1.96)*exp(-dot(glint,glint)*284.);
+        outgoingLight += vec3(.52,.57,.63)*exp(-dot(fill,fill)*950.);
+        float wet=arc+.32;
+        outgoingLight += vec3(.042,.041,.039)*exp(-wet*wet*228.)*(1.-corner);
+        #include <opaque_fragment>`);
+    };
+    return;
+  }
+  if (material.name === 'enamel') {
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
+        'outgoingLight = outgoingLight*mix(.18,1.,vColor.r)+diffuseColor.rgb*.12;\n#include <opaque_fragment>');
+    };
+    return;
+  }
   const skin = material.name === 'skin';
   const hair = material.name.startsWith('hair_');
   if (!skin && !hair) return;
@@ -51,6 +96,11 @@ export function dressMaterial(material) {
   material.normalMap.anisotropy = material.roughnessMap.anisotropy = 4;
   material.defines[skin ? 'ATELIER_SKIN' : 'ATELIER_HAIR'] = 1;
   material.onBeforeCompile = shader => {
+    if (skin) {
+      shader.uniforms.muscles={value:muscles};
+      shader.fragmentShader = 'uniform vec4 muscles;\n'+shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+folds);
+    }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n'+direct)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>

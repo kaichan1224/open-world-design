@@ -54,6 +54,7 @@ export class Breeze {
     const t = this.t += dt;
     const x = wind*(.52*Math.sin(2.1*t)+.23*Math.sin(4.8*t+.9)+.15*Math.sin(8*t)) + this.pulse;
     const z = wind*(-.26+.22*Math.cos(3.1*t)+.19*Math.sin(5.7*t)) - .39*this.pulse;
+    this.force = [x+this.turn,z];
     const result = [
       this.hair[0].step(dt,x+this.turn), this.hair[1].step(dt,z),
       this.cloth[0].step(dt,.68*x+.35*this.turn+.20*wind*Math.sin(t*15)),

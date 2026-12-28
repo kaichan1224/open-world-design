@@ -570,3 +570,127 @@ dialog::backdrop { background: #041015b8; backdrop-filter: blur(6px) }
   #categories svg { width: 15px; height: 15px }
   #categories button { font-size: 10px; gap: 0 }
 }
+
+
+/* Performance monitor and simulation controls */
+#openScreen { width:100%; margin-top:9px; color:var(--accent); font-size:14px }
+.keeper { border:1px solid #f6ce942f; margin-top:10px; padding:5px; background:#433a282f; display:flex; gap:13px; justify-content:flex-start; color:#ffe1a5 }
+.keeper:hover,.keeper:focus-visible { background:#7564424f }
+.keeper img { width:clamp(73px,7vw,96px); height:60px; object-fit:cover; border-radius:4px }
+.keeper span { font-size:15px; letter-spacing:.09em }
+.keeper small { display:block; font-size:12px; font-weight:500; letter-spacing:0; color:#d4dee0; margin-top:4px }
+.keeper i { margin-left:auto; padding:8px; display:flex }
+@media (max-width:720px) { .keeper {gap:8px} .keeper i {padding:3px} .keeper small { font-size:11px } }
+#screen { padding:16px 0 22px }
+#screen p { color:var(--muted); font-size:13px; line-height:1.75; margin-top:12px }
+#modes, #speed { background:#06141799; border:1px solid var(--edge); border-radius:8px }
+#modes { padding:4px; margin-bottom:18px }
+#modes button { flex:1; height:38px }
+#modes [aria-pressed=true] { color:#0d2426; background:var(--accent) }
+#scenes { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+#scenes button { gap:14px; padding:0 14px; justify-content:flex-start; min-height:52px;
+  font-size:15px; background:#192e35; border:1px solid var(--edge) }
+#scenes span { color:var(--muted); font:12px var(--mono); letter-spacing:.06em }
+#scenes [aria-pressed=true] { border-color:var(--accent); color:var(--accent);
+  background:linear-gradient(115deg,#29504c,#1b3439) }
+#scenes [aria-pressed=true] span { color:var(--accent) }
+.timeline { margin:17px 0; border-block:1px solid var(--edge); padding:17px 0 15px }
+#clock { color:#cee1e0; font:13px var(--mono) }
+#cues { height:15px; position:relative; margin:-13px 10px 9px }
+#cues button { position:absolute; height:16px; min-height:0; border-radius:0 }
+#cues button::after { content:''; width:100%; height:3px; background:#a1f8d98a; border-radius:5px }
+.transport,.downloads { display:flex; gap:8px; margin-top:12px }
+.transport .primary,.downloads button { flex:1; font-size:14px }
+.transport .icon { width:39px }
+#speed button { padding:0 10px; font:13px var(--mono) }
+.tempo { margin-top:15px; gap:6px }
+#captions { font-size:13px; color:var(--muted); padding:0 9px }
+#captions[aria-pressed=true] { color:var(--accent) }
+#subtitle {
+  pointer-events:none; position:absolute; bottom:calc(var(--bottom) + 108px);
+  left:calc(50% + var(--left) / 2 + var(--rail) / 2); transform:translateX(-50%);
+  white-space:nowrap; text-align:center; border-radius:4px; padding:.2em .8em .28em;
+  background:#041114ae; color:#fff; font-weight:600; font-size:clamp(16px,2.55vh,28px);
+  letter-spacing:.09em; line-height:1.55; text-shadow:0 2px 5px #000;
+}
+.readout { border-left:2px solid var(--accent); padding:0 14px }
+#reading { margin-top:4px; font:600 16px/1.6 var(--mono); color:var(--paper) }
+#density { display:grid; grid-template-columns:repeat(4,1fr); gap:6px }
+#density button { padding:0 4px; font:14px var(--mono) }
+.toggle { width:100%; font-size:14px; justify-content:space-between; padding:0 15px; margin-top:8px }
+.toggle::after { content:'OFF'; font:12px var(--mono); letter-spacing:.08em }
+.toggle[aria-pressed=true]::after { content:'ON' }
+#simulation .downloads { margin-top:16px }
+#simulation .field { padding-block:14px }
+#fitting .options { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+#fitting .options button { padding:0 4px }
+@media (orientation:landscape), (min-width:1001px) {
+  #categories { gap:clamp(3px,.8vh,8px) }
+  #categories button { min-height:clamp(36px,calc((100dvh - 244px)/8),76px) }
+}
+@media (orientation:landscape) and (max-height:645px) {
+  #categories button { gap:1px; font-size:10px; min-height:clamp(32px,calc((100dvh - 132px)/8),52px) }
+  #categories svg { height:16px; width:16px }
+  #subtitle { bottom:calc(var(--bottom) + 64px); font-size:16px }
+}
+@media (orientation:portrait) and (max-width:1000px) {
+  #categories button { min-width:43px; font-size:10px }
+  #subtitle { left:50%; bottom:calc(var(--tabs) + 57px); font-size:17px }
+}
+@media (max-height:680px),(max-width:1000px) {
+  #screen { padding:10px 0 16px }
+  #modes { margin-bottom:10px }
+  #modes button { height:32px }
+  #scenes { display:flex; gap:5px }
+  #scenes button { min-height:38px; font-size:13px; justify-content:center; flex:1; padding:0 4px }
+  #scenes span { display:none }
+  #screen p { font-size:12px; margin-top:7px }
+  .timeline { padding:10px 0; margin:10px 0 }
+  .transport { margin-top:7px; gap:5px }
+  .tempo { margin-top:8px }
+  .downloads button { font-size:13px }
+  .transport .icon { width:36px }
+  #speed button { padding:0 8px }
+}
+@media (max-width:699px) and (orientation:landscape) {
+  .transport .icon { width:29px }
+  .transport .primary { font-size:12px }
+  .downloads svg,.transport .primary svg,#modes svg,#captions svg { display:none }
+  #density button,#clock { font-size:11px }
+  #reading { font-size:13px }
+  #scenes button,.downloads button,#fitting .options button { font-size:11px }
+}
+
+/* An uninterrupted view of the current character, with an accessible exit. */
+#watch { margin-top:12px; width:100%; font-size:14px; color:var(--accent) }
+main.movie { display:block; background:#061017 }
+.movie #stage { width:100%; height:100% }
+.movie #panel,.movie header,.movie #categories,.movie #view,.movie .hint,.movie #compareFlag { display:none }
+.movie #stage::after { background:linear-gradient(transparent 71%, #01050a7d) }
+.movie #portrait { cursor:auto }
+.movie #subtitle {
+  left:50%; bottom:calc(66px + var(--bottom)); background:none; line-height:1.4;
+  font:600 clamp(19px,3.68vh,44px)/1.4 "Yu Gothic","Meiryo",sans-serif;
+  text-shadow:0 1px 4px #000,0 2px 11px #000a; padding:0;
+}
+#theatre { position:absolute; inset:var(--top) var(--left) var(--bottom); display:flex;
+  flex-direction:column; justify-content:space-between; pointer-events:none }
+#theatre button,#theatre .reel { pointer-events:auto }
+#leaveFilm { padding:0 15px; font-size:14px }
+.reel { display:flex; align-items:center; padding:3px 8px; gap:5px; width:min(630px,100%); align-self:center }
+.filmTitle { font-weight:600; padding:0 10px; font-size:14px; white-space:nowrap }
+#playFilm { color:var(--accent) }
+#filmTime { margin:0 9px; width:auto; min-width:40px; flex:1; padding:0 }
+#filmCaptions[aria-pressed=true] { color:var(--accent) }
+@media (max-width:510px) {
+  .filmTitle { padding:0 5px; font-size:12px }
+  .reel { gap:1px; padding:3px }
+  .reel .icon { width:34px }
+  #filmTime { margin:0 5px }
+  .movie #subtitle { font-size:clamp(17px,5.2vw,25px); bottom:16% }
+}
+@media (max-height:490px) and (orientation:landscape) {
+  .movie #subtitle { bottom:calc(49px + var(--bottom)); font-size:16px }
+  #theatre button { height:34px; min-height:34px }
+  #filmTime { height:34px }
+}

@@ -1,5 +1,15 @@
 // Small inline line drawings, shared by the inspector and the viewfinder.
 const paths = {
+  slate:'M3 9h18v12H3zM3 9 2 5l17-3 1 4-17 3m4-5 2 4m4-5 2 4M10 12l5 3-5 3z',
+  strand:'M4 3c11 6-8 12 5 18M9 3c11 6-8 12 5 18M14 3c11 6-8 12 5 18',
+  cinema:'M3 10V5h6m6 0h6v5m0 4v5h-6m-6 0H3v-5m7-5 5 3-5 3Z',
+  rewind:'M4 5v14M20 5 9 12l11 7Z',
+  stepBack:'M5 5v14m14-14-10 7 10 7Z',
+  stepForward:'M19 5v14M5 5l10 7-10 7Z',
+  play:'M6 4l13 8-13 8Z',pause:'M7 5v14m10-14v14',
+  loop:'M17 3l4 4-4 4m4-4H7a4 4 0 0 0-4 4m4 10-4-4 4-4m-4 4h14a4 4 0 0 0 4-4',
+  caption:'M2 5h20v14H2zM5 12h2m3 0h9M5 15h6m3 0h5',
+  wind:'M2 8h10a3 3 0 1 0-3-3M4 12h15a3 3 0 1 0-3-3M2 16h10a3 3 0 1 1-3 3',
   mark: 'M2 13 12 7l10 6V9L12 3 2 9Zm0 8 10-6 10 6v-4l-10-6-10 6Z',
   back: 'M15 5 8 12l7 7',
   light: 'M4 12H2m20 0h-2M12 2v2m0 16v2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M7 12a5 5 0 1 0 10 0 5 5 0 0 0-10 0',

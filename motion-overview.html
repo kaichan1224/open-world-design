@@ -818,7 +818,7 @@
 </details>
 <p>場面には <code>PersonAuthoring</code> を1つ置き、見た目のPrefabを選びます。体格は、その体の骨から測ります。骨の名前が分かる体なら、Prefabに何も付けなくても動きます。</p>
 <details class="more">
-<summary>場面に人を置く部品（<code>PersonAuthoring.cs</code>） <small>43行</small></summary>
+<summary>場面に人を置く部品（<code>PersonAuthoring.cs</code>） <small>51行</small></summary>
 <figure class="code">
 <figcaption><span>場面に人を置く部品（<code>PersonAuthoring.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -830,12 +830,19 @@
 {
     [<span class="t">SerializeField</span>, <span class="t">Tooltip</span>(<span class="s">"見た目の Prefab。空なら、見えない人になる"</span>)] <span class="k">private</span> <span class="t">GameObject</span> _look;
     [<span class="t">SerializeField</span>, <span class="t">Tooltip</span>(<span class="s">"操作する人。1つの世界に1人だけ"</span>)] <span class="k">private</span> <span class="k">bool</span> _isPlayer;
+    [<span class="t">SerializeField</span>, <span class="t">Tooltip</span>(<span class="s">"主人公にだけ使う見た目。空なら場面の設定を使う"</span>)] <span class="k">private</span> <span class="t">GameObject</span> _playerLook;
+    [<span class="t">SerializeField</span>, <span class="t">Tooltip</span>(<span class="s">"場面に専用の配役があるときも編集用の見た目を優先"</span>)] <span class="k">private</span> <span class="k">bool</span> _preferPlayerLook;
     [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _walkSpeed = 1.6f;
     [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _sprintSpeed = 5.5f;
     [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _health = 100f;
     [<span class="t">SerializeField</span>, <span class="t">Tooltip</span>(<span class="s">"走っている間は、ボタンを押さなくても低い物を越える"</span>)] <span class="k">private</span> <span class="k">bool</span> _vaultsByItself = <span class="k">true</span>;
 
     <span class="k">public</span> <span class="k">void</span> <span class="t">Set</span>(<span class="t">GameObject</span> look, <span class="k">bool</span> isPlayer) =&gt; (_look, _isPlayer) = (look, isPlayer);
+
+    <span class="c">// 場面の配役と、プレイヤーが編集できる体を別々に用意できる。</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SetPlayerLook</span>(<span class="t">GameObject</span> look, <span class="k">bool</span> prefer = <span class="k">true</span>) =&gt;
+        (_playerLook, _preferPlayerLook) = (look, prefer);
+    <span class="k">public</span> <span class="t">GameObject</span> <span class="t">Look</span> =&gt; _isPlayer &amp;&amp; _playerLook &amp;&amp; (_preferPlayerLook || !_look) ? _playerLook : _look;
 
     <span class="k">private</span> <span class="k">void</span> <span class="t">OnDrawGizmos</span>()
     {
@@ -851,11 +858,12 @@
             <span class="k">var</span> entity = <span class="t">GetEntity</span>(<span class="t">TransformUsageFlags</span>.<span class="t">Dynamic</span>);
             <span class="k">var</span> person = <span class="t">Person</span>.<span class="t">Standard</span>;
             (person.<span class="t">WalkSpeed</span>, person.<span class="t">SprintSpeed</span>, person.<span class="t">Health</span>, person.<span class="t">VaultsByItself</span>) = (authoring._walkSpeed, authoring._sprintSpeed, authoring._health, authoring._vaultsByItself);
-            <span class="k">if</span> (authoring._look != <span class="k">null</span>)
+            <span class="k">var</span> look = authoring.<span class="t">Look</span>;
+            <span class="k">if</span> (look != <span class="k">null</span>)
             {
-                person.<span class="t">Body</span> = <span class="t">PoseRig</span>.<span class="t">MeasureBody</span>(<span class="t">DependsOn</span>(authoring._look));
-                person.<span class="t">IsDrawnByAnimator</span> = authoring._look.<span class="t">TryGetComponent</span>&lt;<span class="t">CharacterMotionView</span>&gt;(<span class="k">out</span> _) &amp;&amp; !authoring._look.<span class="t">TryGetComponent</span>&lt;<span class="t">PoseRig</span>&gt;(<span class="k">out</span> _);
-                <span class="t">AddComponent</span>(entity, <span class="k">new</span> <span class="t">ActorPrefab</span> { <span class="t">Prefab</span> = authoring._look });
+                person.<span class="t">Body</span> = <span class="t">PoseRig</span>.<span class="t">MeasureBody</span>(<span class="t">DependsOn</span>(look));
+                person.<span class="t">IsDrawnByAnimator</span> = look.<span class="t">TryGetComponent</span>&lt;<span class="t">CharacterMotionView</span>&gt;(<span class="k">out</span> _) &amp;&amp; !look.<span class="t">TryGetComponent</span>&lt;<span class="t">PoseRig</span>&gt;(<span class="k">out</span> _);
+                <span class="t">AddComponent</span>(entity, <span class="k">new</span> <span class="t">ActorPrefab</span> { <span class="t">Prefab</span> = look });
             }
             <span class="t">AddComponent</span>(entity, person);
             <span class="k">if</span> (!authoring._isPlayer) <span class="k">return</span>;

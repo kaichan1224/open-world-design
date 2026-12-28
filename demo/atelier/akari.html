@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="灯台の返事。港で暮らす観測員の女の子、灯の表情、走り、合図を自由な視点で見る短い3D作品。">
+  <title>灯台の返事 ｜ 灯の3Dシアター</title>
+  <meta property="og:image" content="https://kaichan1224.github.io/open-world-design/demo/atelier/akari-poster.jpg">
+  <link rel="icon" href="./beacon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./akari.css">
+  <link rel="modulepreload" href="./vendor/build/three.core.min.js">
+  <link rel="modulepreload" href="./vendor/build/three.module.min.js">
+  <script type="importmap">{"imports":{"three":"./vendor/build/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="viewer" aria-busy="true">
+  <canvas id="scene" tabindex="0" aria-label="灯の3Dモデル。ドラッグで回転、ピンチかホイールで拡大。左右キーでコマ送り、スペースで再生と停止。"></canvas>
+  <header>
+    <a class="glass square" data-icon="back" href="./" title="キャラクタークリエイトへ" aria-label="キャラクタークリエイトへ"></a>
+    <div class="title"><div class="series"><i></i> HARBOR RELAY</div><h1>灯台の返事</h1></div>
+    <div class="actions">
+      <button class="glass square" id="capture" data-icon="camera" aria-label="写真を保存" title="写真を保存"></button>
+      <button class="glass" id="inspector" data-icon="coat" aria-expanded="false" aria-controls="settings">衣装と物理</button>
+    </div>
+  </header>
+  <aside id="settings" class="glass" aria-label="衣装と物理" hidden>
+    <div class="between">
+      <div><div class="series">AKARI</div><h2>港の観測員　灯</h2></div>
+      <button class="square" id="dismiss" data-icon="close" aria-label="設定を閉じる"></button>
+    </div>
+    <p class="note">遠くの光に気づいた灯が、桟橋を駆けてくる。</p>
+    <fieldset><legend>コート</legend><div class="palette" id="coats"></div></fieldset>
+    <fieldset><legend>髪色</legend><div class="palette" id="hair"></div></fieldset>
+    <div class="setting"><label for="dusk">空の色</label><input type="range" id="dusk" min="0" max="100" value="28" aria-valuetext="夕暮れ"><output for="dusk">夕暮れ</output></div>
+    <div class="setting"><label for="wind">潮風</label><input type="range" id="wind" min="0" max="200" value="100" step="5"><output for="wind">100%</output></div>
+    <fieldset id="solver">
+      <legend>リアルタイム物理</legend>
+      <label class="between" for="density">毛髪の本数
+        <select id="density">
+          <option value="0">ベースのみ</option><option value="2048">2,048 本</option><option value="8192" selected>8,192 本</option>
+          <option value="32768">32,768 本</option><option value="100000">100,000 本</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="only">計算中の髪だけを表示</label>
+      <label><input type="checkbox" id="self" checked>コートの自己衝突</label>
+      <label><input type="checkbox" id="heat">布の接触点を橙色で表示</label>
+      <p class="note" id="stats"></p>
+    </fieldset>
+    <fieldset>
+      <legend>モデルを持ち出す</legend>
+      <div class="downloads">
+        <button data-icon="download" id="export">動き付き GLB</button>
+        <button id="captionsFile">字幕 SRT</button>
+      </div>
+      <p class="note">衣装と髪の色、骨格、表情、全編の動きが入ります。呼びかけへの反応、髪と布の物理計算、背景は再生画面専用です。</p>
+    </fieldset>
+    <div class="between links"><a href="../../town-corner.html#atelier">町の一角へ</a><a href="./akari.mp4" target="_blank" rel="noopener">動画で見る</a><a href="./credits.txt" target="_blank" rel="noopener">素材と権利</a></div>
+  </aside>
+  <div class="director">
+    <div class="views glass" role="group" aria-label="カメラ">
+      <button data-angle="film" data-icon="cinema" aria-pressed="true">演出</button>
+      <button data-angle="face" data-icon="head" aria-pressed="false">顔</button>
+      <button data-angle="bust" data-icon="bust" aria-pressed="false">上半身</button>
+      <button data-angle="body" data-icon="body" aria-pressed="false">全身</button>
+    </div>
+    <button class="glass square" data-icon="reset" id="reset" title="カメラを戻す" aria-label="カメラを戻す"></button>
+    <button class="glass" id="call" aria-pressed="false" aria-controls="greet"><i></i><span>灯を呼ぶ</span></button>
+  </div>
+  <div id="line" role="status" aria-live="polite" hidden></div>
+  <section id="greet" class="glass" hidden aria-label="灯とのひととき">
+    <div class="times">
+      <button class="square primary" id="hold" aria-label="一時停止" data-icon="pause"></button>
+      <span id="sight" role="status">こちらに駆けてきます</span>
+      <button id="wave" disabled>手を振る</button>
+      <button id="leave">上映に戻る</button>
+    </div>
+  </section>
+  <section id="controls" class="glass" aria-label="上映">
+    <div class="times">
+      <button class="square" data-icon="rewind" id="first" title="最初へ" aria-label="最初へ"></button>
+      <button id="toggle" class="square primary" data-icon="play" aria-label="再生"></button>
+      <span class="clock"><output id="playhead">0.00</output><span> / 11.80</span></span>
+      <div class="track"><div class="markers"></div><input id="film" type="range" min="0" max="708" step="1" value="0" aria-label="再生位置"></div>
+      <button class="square" id="speed" aria-label="再生速度">1×</button>
+      <button class="square" id="repeat" aria-pressed="true" aria-label="繰り返し" title="繰り返し" data-icon="loop"></button>
+      <button class="square" id="captions" aria-pressed="true" aria-label="字幕" title="字幕" data-icon="caption"></button>
+    </div>
+    <nav id="chapters" aria-label="場面"></nav>
+  </section>
+  <div id="load" role="status">
+    <div class="intro">
+      <div class="series"><i></i> HARBOR RELAY</div>
+      <strong>灯台の返事</strong>
+      <p id="message">港とキャラクターを読み込んでいます</p>
+      <progress id="progress" value=".02" max="1" aria-label="読み込み状況"></progress>
+      <div id="retry" hidden><button>再読み込み</button><a href="./akari.mp4">動画で見る</a><a href="./akari.glb" download="Akari.glb">GLBを保存</a><a href="./">戻る</a></div>
+    </div>
+  </div>
+  <noscript><style>#load{display:none}</style>3D再生にはJavaScriptが必要です。<a href="./akari.mp4">動画で見る</a><a href="./akari.glb" download>灯の3Dモデルと動きを保存</a></noscript>
+</main>
+<script type="module" src="./akari.js"></script>
+</body>
+</html>
