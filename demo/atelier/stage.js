@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { dressMaterial } from './surfaces.js';
+import { Breeze, expressions, heightDelta, jointPosition } from './motion.js';
 import { GLTFLoader } from './vendor/examples/jsm/loaders/GLTFLoader.js';
 
 const clamp = T.MathUtils.clamp;
@@ -45,38 +47,23 @@ function contactShadow() {
   return floor;
 }
 
-// A repeating, mipmapped height field for the facial close-up. The low mips
-// average to flat so it also works on the hands in a full-body frame.
-function detail() {
-  const size = 128, noise = new Uint8Array(size * size);
-  let seed = 3;
-  for (let i = 0; i < noise.length; ++i) {
-    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
-    noise[i] = seed >>> 24;
-  }
-  const texture = new T.DataTexture(noise,size,size,T.RedFormat);
-  texture.repeat.set(13,13);
-  texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  texture.generateMipmaps = true;
-  texture.minFilter = T.LinearMipmapLinearFilter;
-  texture.magFilter = T.LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 function bindLook(actor, fields) {
-  const pores = detail();
+  const bones = [];
+  const channels = Object.fromEntries([...expressions.slice(1),'blink'].map(name => [name,[]]));
+  const motion = [[],[],[],[]];
+  const ix = name => fields.findIndex(f => f.id === name);
+  const height = ix('height'), emotion = ix('expression'), amount = ix('intensity'), wind = ix('wind');
   const targets = fields.map(() => []);
-  const expressions = { blink:[], smile:[] };
   actor.traverse(mesh => {
+    if (mesh.isBone) bones.push([mesh,mesh.position.toArray()]);
     if (!mesh.isMesh) return;
+    // A skinned mesh caches the sphere of the first pose. A height change can
+    // move both eyes outside that sphere during a close-up. Only one actor is
+    // rendered here, and hidden alternatives already use mesh.visible.
+    mesh.frustumCulled = false;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const material of materials) {
-      if (material.name === 'skin') {
-        material.bumpMap = pores;
-        material.bumpScale = .000115;
-        material.roughness = .55;
-      }
+      dressMaterial(material);
       if (material.name.startsWith('eye_')) {
         // A small softbox reflected by the tear film, in camera space.
         material.onBeforeCompile = shader => {
@@ -95,11 +82,6 @@ function bindLook(actor, fields) {
         material.opacity = .9;
         material.forceSinglePass = true;
       }
-      if (material.name.startsWith('hair_')) {
-        material.roughness = .68;
-        material.alphaTest = .17;
-        material.alphaToCoverage = true;
-      }
       if (material.map) material.map.anisotropy = 4;
     }
     mesh.castShadow = !(mesh.name === 'lashes' || mesh.name.startsWith('brows_'));
@@ -108,10 +90,15 @@ function bindLook(actor, fields) {
       const i = mesh.morphTargetDictionary?.[name];
       if (i !== undefined) return t => { mesh.morphTargetInfluences[i] = t };
     };
-    for (const [name, group] of Object.entries(expressions)) {
+    for (const [name, group] of Object.entries(channels)) {
       const set = morph(name);
       if (set) group.push(set);
     }
+    const offset = mesh.name.startsWith('style_') ? 0 : 2;
+    ['swayX','swayZ'].forEach((name,i) => {
+      const set = morph(name);
+      if (set) motion[offset+i].push(set);
+    });
     fields.forEach((field, i) => {
       const list = targets[i];
       if (field.type === 'morph') {
@@ -132,11 +119,43 @@ function bindLook(actor, fields) {
       }
     });
   });
+  let delta = 0, expression = 0, intensity = 0, breeze = 0;
+  const pose = Array(expressions.length).fill(0);
+  targets[height].push(value => {
+    const d = heightDelta(value);
+    if (delta === d) return;
+    delta = d;
+    for (const [bone, rest] of bones) bone.position.fromArray(jointPosition(bone.name,rest,delta));
+  });
+  targets[emotion].push(v => expression = v);
+  targets[amount].push(v => intensity = v / 100);
+  targets[wind].push(v => breeze = v / 100);
   fields.forEach((field,i) => {
     if (!targets[i].length) throw new Error('Model has no binding for ' + field.id);
   });
+  if (!bones.length || Object.values(channels).some(a => !a.length) || motion.some(a => !a.length)) {
+    throw new Error('Model and catalog revisions differ');
+  }
   return {
-    expressions,
+    get delta() { return delta },
+    get wind() { return breeze },
+    blink(value) {
+      const correction = 1 - .20*pose[2] - .1*pose[3] + .2*pose[5] - .1*pose[6];
+      channels.blink.forEach(set => set(value * correction));
+    },
+    face(speed) {
+      let changing = false;
+      for (let i=1; i<pose.length; i++) {
+        const wanted = i === expression ? intensity : 0;
+        if (pose[i] === wanted) continue;
+        const diff = wanted - pose[i];
+        pose[i] = Math.abs(diff) < .002 ? wanted : pose[i]+diff*speed;
+        channels[expressions[i]].forEach(set => set(pose[i]));
+        changing = true;
+      }
+      return changing;
+    },
+    move(weights) { motion.forEach((list,i) => list.forEach(set => set(weights[i]))) },
     apply: values => targets.forEach((list, i) => list.forEach(set => set(values[i])))
   };
 }
@@ -204,7 +223,7 @@ export async function startStage(canvas, fields, progress) {
   scene.add(key,key.target,fill,rim,bounce,contactShadow());
   scene.environment = softBoxes();
 
-  const packed = await new T.FileLoader().setResponseType('arraybuffer').loadAsync('./model.glb',progress);
+  const packed = await new T.FileLoader().setResponseType('arraybuffer').loadAsync('./model.glb?v=2',progress);
   const asset = await new GLTFLoader().parseAsync(packed,'./');
   const actor = asset.scene;
   for (const [side, rotation] of [['Left',.5],['Right',-.5]]) {
@@ -214,6 +233,33 @@ export async function startStage(canvas, fields, progress) {
   const look = bindLook(actor,fields);
   scene.add(actor);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const breeze = new Breeze();
+  let moving = !reduced.matches, running = false, previous = 0, until = 0;
+  // The breeze only affects the tips, so keep shadow updates less frequent.
+  function tick(time) {
+    if (!moving || document.hidden || (!look.wind && time > until)) {
+      running = false;
+      previous = 0;
+      look.move([0,0,0,0]);
+      update(true);
+      return;
+    }
+    if (!previous || time - previous >= 1000/30 - 1) {
+      look.move(breeze.step(previous ? (time-previous)/1000 : 1/30,look.wind));
+      update(Math.floor(previous/165) !== Math.floor(time/165));
+      previous = time;
+    }
+    requestAnimationFrame(tick);
+  }
+  function wake() {
+    until = performance.now() + 2000;
+    if (moving && !running && !document.hidden) {
+      running = true;
+      requestAnimationFrame(tick);
+    }
+  }
+  document.addEventListener('visibilitychange',wake);
+  reduced.addEventListener('change',() => { moving = !reduced.matches; wake() });
   const frame = { yaw:.22, pitch:.055, y:1.56, span:.46 };
   const target = {...frame};
   let scheduled = false, last = 0, shot = 0, focus = '';
@@ -229,6 +275,7 @@ export async function startStage(canvas, fields, progress) {
   function render(time) {
     scheduled = false;
     const speed = reduced.matches ? 1 : 1 - Math.exp(-clamp(time-last, 1, 28) / 66);
+    if (look.face(reduced.matches ? 1 : speed * .82)) update(true);
     last = time;
     for (const key of Object.keys(target)) {
       const diff = target[key] - frame[key];
@@ -241,6 +288,8 @@ export async function startStage(canvas, fields, progress) {
     paint(frame);
   }
   function paint({yaw,pitch,y,span}, thumbnail = false) {
+    // Keep a constant scale for full-body comparisons. Track the face in close-up.
+    y += T.MathUtils.smoothstep(1.96-span,0,1.19) * look.delta;
     const distance = span / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
     const horizontal = Math.cos(pitch) * distance;
     const z = span < 1 ? .042 : 0;
@@ -259,8 +308,8 @@ export async function startStage(canvas, fields, progress) {
     const small = screenHeight < 520;
     const frames = [
       [1.565, small ? .55 : .465],
-      [1.32, small ? 1.21 : 1.09],
-      [small ? .78 : .82, small ? 2.63 : 2.40]
+      [1.315, small ? 1.39 : 1.22],
+      [small ? .915 : .938, small ? 2.91 : 2.69]
     ];
     if (group === '目元') frames[0] = [1.605,.28];
     if (group === '鼻と口') frames[0] = [1.565,.305];
@@ -293,6 +342,7 @@ export async function startStage(canvas, fields, progress) {
     update(true);
   }
   attachOrbit(canvas,(yaw,pitch) => {
+    if (moving) { breeze.rotate(yaw); wake() }
     target.yaw += yaw;
     target.pitch = clamp(target.pitch+pitch,-.48,.62);
     update();
@@ -313,6 +363,7 @@ export async function startStage(canvas, fields, progress) {
     try {
       for (const preset of presets) {
         look.apply(preset.values);
+        look.face(1);
         renderer.shadowMap.needsUpdate = true;
         paint({yaw:.26,pitch:.045,y:1.566,span:.475},true);
         images.push(canvas.toDataURL('image/png'));
@@ -324,14 +375,14 @@ export async function startStage(canvas, fields, progress) {
     return images;
   }
 
-  // Render on demand. During idle time only a short blink requests frames.
-  if (look.expressions.blink.length) {
+  // Blinking follows the operating system motion preference.
+  {
     const blink = () => {
       if (!document.hidden && !reduced.matches) {
         const start = performance.now();
         const move = time => {
           const t = clamp((time-start)/195,0,1);
-          look.expressions.blink.forEach(set => set(t === 1 ? 0 : Math.sin(t*Math.PI)**2));
+          look.blink(t === 1 ? 0 : Math.sin(t*Math.PI)**2);
           update(true);
           if (t < 1) requestAnimationFrame(move);
         };
@@ -360,9 +411,11 @@ export async function startStage(canvas, fields, progress) {
   }
   return {
     packed, thumbnails, mood, frameShot, capture,
+    behind() { target.yaw = Math.round((target.yaw-Math.PI)/(2*Math.PI))*2*Math.PI+Math.PI },
     front() { target.yaw = Math.round(target.yaw/(2*Math.PI))*2*Math.PI; frameShot(shot,focus) },
-    apply(values) { look.apply(values); update(true) },
-    canSmile: !!look.expressions.smile.length,
-    smile(value) { look.expressions.smile.forEach(set => set(value)); update(true) }
+    apply(values) { look.apply(values); wake(); update(true) },
+    gust() { breeze.gust(); wake() },
+    get moving() { return moving },
+    set moving(value) { moving = value; wake() }
   };
 }

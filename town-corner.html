@@ -256,7 +256,7 @@
 </nav>
 <a class="atelier-link" href="demo/atelier/">
 <span class="atelier-portraits"><img src="assets/img/atelier-nagi.jpg" width="520" height="604" alt="夕方の光を浴びる凪"><img src="assets/img/atelier-gaku.jpg" width="520" height="604" alt="スタジオ照明の岳"><img src="assets/img/atelier-mio.jpg" width="520" height="604" alt="夜の照明で見る澪"></span>
-<span class="atelier-copy"><small>HARBOR RELAY　/　3D</small><strong>町の主人公を作る</strong><span>6人の見本から始めて、顔や体格、髪、服を調整できます。</span><b>キャラクタークリエイトを開く　↗</b></span>
+<span class="atelier-copy"><small>HARBOR RELAY　/　3D</small><strong>町の主人公を作る</strong><span>身長や表情を選び、光と風を変えて肌や髪の見え方を試せます。</span><b>キャラクタークリエイトを開く　↗</b></span>
 </a>
 <p>この章では、全分野を1つの場面へ入れ、同時に動かします。1辺220m の町の一角を、ボタン1回で組み立てます。</p>
 <ul class="key">
@@ -270,14 +270,19 @@
 </figure>
 <p>爆発する側のコードは、どの場合も同じ1行です。<strong>受け取る側を足しても、起こす側は1文字も変わりません。</strong></p>
 <h2 id="atelier">自分で作った主人公を町に置く</h2>
-<p><a href="demo/atelier/">3Dの編集画面</a>で、顔の向きをドラッグして変えてみてください。正面から鼻の幅を整えたら、横を向けて高さを合わせます。日差しと夜の照明を切り替えると、同じ髪や服でも色の見え方が変わります。初回は約21 MBのモデルを読み込みます。WebGL 2 が必要です。</p>
+<p><a href="demo/atelier/">3Dの編集画面</a>で6人から主人公を選びます。最初に約27 MBのモデルを読み込みます。WebGL 2 が必要です。</p>
+<ul>
+<li><a href="demo/atelier/#face">表情を試す</a>　「微笑み」と「喜び」を切り替えると、口角やまぶた、眉の動きを見比べられます。夕暮れの光では、頬の光沢や毛流れに沿った反射も変わります。</li>
+<li><a href="demo/atelier/#wind">背中側から風を当てる</a>　「髪と服」で三つ編みにして「表情と風」→「背中側から見る」を選ぶと、毛先と上着の裾が違う速さで揺れます。揺れが止まっているときは「揺れを再生」を押します。</li>
+<li><a href="demo/atelier/#height">身長を変える</a>　150〜200cmで調整できます。靴底の位置を保ったまま、脚や背骨、腕の長さが変わります。</li>
+</ul>
 <ol>
 <li>ブラウザの「保存する」で、次回の比較に使う外見をこのブラウザに残します。「共有コード」を開くと、Unity に持ち込む文字列をコピーできます。</li>
 <li>Unity で「OpenWorld」→「町を歩いて容姿を編集」を選び、再生します。画面上の「容姿を編集」を押すか、キーボードの F2 を押します。</li>
 <li>「共有」にコードを貼り付けて「読み込む」を押します。「保存して戻る」を選ぶと、目の前の主人公に外見が反映されます。PC では WASD で歩き、矢印キーで見回せます。</li>
 </ol>
-<p>モデリングツールで続きを作る場合は、ブラウザの「共有コード」から <strong>3Dモデルを保存</strong> してください。選んだ衣装、57本の骨、顔と体の変形、まばたきと笑顔が1人分の GLB に入ります。ゲーム側の歩行アニメーションは別に管理しています。</p>
-<p><a href="creator-overview.html#atelier">27項目の仕組みと、これからの課題</a></p>
+<p>モデリングツールで続きを作る場合は、ブラウザの「共有コード」から <strong>3Dモデルを保存</strong> してください。設定した身長の骨格57本と体、選んだ衣装、表情と揺れの変形データが1人分の GLB に入ります。歩行と風を受けたときの動きはゲーム側で計算します。</p>
+<p><a href="creator-overview.html#atelier">31項目の仕組みと、これからの課題</a></p>
 <h2 id="contents">町の中身</h2>
 <p>2×2 の区画に、それぞれ主に試すことを割り当てています。</p>
 <div class="table" tabindex="0">

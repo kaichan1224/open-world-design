@@ -1,5 +1,6 @@
-import { startStage } from './stage.js';
-import { avatarGLB } from './export.js';
+import { startStage } from './stage.js?v=2';
+import { encode, decode } from './motion.js';
+import { avatarGLB } from './export.js?v=2';
 import { symbol } from './symbols.js';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +14,8 @@ const categories = {
   '輪郭': ['outline','Face'],
   '目元': ['eye','Eyes'],
   '鼻と口': ['profile','Nose & lips'],
-  '髪と服': ['coat','Hair & style']
+  '髪と服': ['coat','Hair & style'],
+  '表情と風': ['smile','Expression & wind']
 };
 function button(text, action) {
   const item = document.createElement('button');
@@ -35,14 +37,6 @@ function notify(message) {
   toast = setTimeout(() => $('toast').hidden = true,2600);
 }
 
-// HR1 is shared with Unity. Reject a wrong version, truncated code or unknown choice.
-const encode = values => 'HR1-' + values.map(n => n.toString(16).padStart(2,'0')).join('').toUpperCase();
-function decode(code, fields) {
-  code = (code ?? '').trim().toUpperCase();
-  if (!/^HR1-[\dA-F]+$/.test(code) || code.length !== 4 + fields.length * 2) return null;
-  const values = code.slice(4).match(/../g).map(hex => parseInt(hex,16));
-  return values.every((n,i) => n <= fields[i].max) ? values : null;
-}
 function load(key, fields) {
   try { return decode(localStorage.getItem('harbor.atelier.'+key),fields) }
   catch { return null }
@@ -103,7 +97,7 @@ function editor(stage, fields, presets) {
     const value = document.createElement('output');
     row.append(title,value);
     root.append(row);
-    if (field.type === 'morph') {
+    if (['morph','slider','height'].includes(field.type)) {
       const input = document.createElement('input');
       input.type = 'range';
       input.id = title.htmlFor = 'value-' + field.id;
@@ -118,9 +112,15 @@ function editor(stage, fields, presets) {
       display.set(index,n => {
         input.value = n;
         input.style.setProperty('--value',n / field.max * 100 + '%');
-        value.value = n;
+        value.value = field.id === 'height' ? (n+150)+' cm' : field.type === 'slider' ? n+' %' : n;
+        input.setAttribute('aria-valuetext',value.value);
+        if (field.id === 'intensity') {
+          input.disabled = $('controls').querySelector('.expression .options button')?.getAttribute('aria-pressed') === 'true';
+          if (input.disabled) value.value = '—';
+        }
       });
     } else {
+      root.classList.add(field.id);
       const choices = document.createElement('div');
       choices.className = 'options';
       choices.setAttribute('role','group');
@@ -128,6 +128,7 @@ function editor(stage, fields, presets) {
       (field.colors ?? field.options).forEach((name,i) => {
         const item = button(field.colors ? '' : name, () => {
           commit(change(index,i));
+          if (field.id === 'expression') { stage.front(); setShot(0,field.group) }
           if (field.id === 'outfit' || field.id === 'cloth') setShot(2);
           if (field.id === 'style' || field.id === 'hair') setShot(0,field.group);
         });
@@ -144,6 +145,32 @@ function editor(stage, fields, presets) {
         select(choices,n);
         value.value = field.colors ? pad(n+1) + ' / ' + pad(field.max+1) : '';
       });
+    }
+    if (field.id === 'wind') {
+      const note = document.createElement('p');
+      note.textContent = 'ポニーや三つ編み、服の裾に注目。人物を回すと揺れ方が変わります。';
+      const gust = button('風を当てる', () => stage.gust());
+      gust.className = 'plain';
+      gust.id = 'gust';
+      const stop = button('', () => {
+        stage.moving = !stage.moving;
+        showMotion();
+      });
+      stop.id = 'motion';
+      stop.className = 'plain';
+      function showMotion() {
+        stop.textContent = stage.moving ? '揺れを止める' : '揺れを再生';
+        gust.disabled = !stage.moving;
+        root.querySelector('input').disabled = !stage.moving;
+      }
+      showMotion();
+      const rear = button('背中側から見る', () => { setShot(1); stage.behind() });
+      rear.id = 'rear';
+      rear.className = 'plain';
+      const actions = document.createElement('div');
+      actions.className = 'actions breeze';
+      actions.append(gust,stop);
+      root.append(actions,rear,note);
     }
     return root;
   }
@@ -166,10 +193,14 @@ function editor(stage, fields, presets) {
     $('controls').replaceChildren();
     display.clear();
     fields.forEach((field,i) => {
-      if (field.group === group) $('controls').append(fieldControl(field,i));
+      if (field.group !== group) return;
+      const control = fieldControl(field,i);
+      if (field.id === 'height') $('controls').prepend(control);
+      else $('controls').append(control);
     });
     $('scroll').scrollTop = 0;
     setShot(group === '素体' ? 2 : 0,group);
+    press($('smile'),group === '表情と風');
     refresh();
   }
   groups.forEach(group => {
@@ -266,19 +297,16 @@ function editor(stage, fields, presets) {
     stage.mood(i);
   });
   $('front').onclick = stage.front;
-  $('smile').hidden = !stage.canSmile;
-  $('smile').onclick = () => {
-    const smile = $('smile').getAttribute('aria-pressed') !== 'true';
-    press($('smile'),smile);
-    stage.smile(smile ? .75 : 0);
-  };
+  $('smile').onclick = () => { edit('表情と風'); setShot(0,'表情と風') };
   $('capture').onclick = () => {
     const link = document.createElement('a');
     link.download = 'Harbor-Relay.png';
     link.href = stage.capture();
     link.click();
   };
-  edit(groups[0]);
+  const tab = {wind:'表情と風',face:'表情と風',height:'素体'}[location.hash.slice(1)];
+  edit(groups.includes(tab) ? tab : groups[0]);
+  if (location.hash === '#wind') { setShot(1); stage.behind() }
 }
 
 function failure(message) {
@@ -291,10 +319,10 @@ function failure(message) {
 async function main() {
   document.querySelectorAll('[data-icon]').forEach(item => item.prepend(symbol(item.dataset.icon)));
   $('panel').inert = true;
-  const response = await fetch('./look.json');
+  const response = await fetch('./look.json?v=2');
   if (!response.ok) throw new Error('look.json ' + response.status);
   const config = await response.json();
-  if (config.version !== 1) throw new Error('Unsupported catalog version');
+  if (config.version !== 2) throw new Error('Unsupported catalog version');
   const stage = await startStage($('portrait'),config.fields,e => {
     if (e.lengthComputable) document.querySelector('progress').value = e.loaded/e.total*100;
     if (e.loaded === e.total) $('progress').textContent = 'プレビューを準備しています';

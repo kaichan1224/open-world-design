@@ -1,5 +1,6 @@
 // tools/atelier/export.py の GLB から、選んだ部品だけを持つ編集可能な一体を作る。
-// 元の画像と頂点のバイト列を再利用し、スキン、疎な形状差分、法線を保つ。
+// 骨格と基準姿勢を合わせて作り直し、画像、疎な形状差分、法線を保つ。
+import { expressions, heightDelta, jointPosition, encode } from './motion.js';
 const GLB = 0x46546c67, JSON_CHUNK = 0x4e4f534a, BIN_CHUNK = 0x004e4942;
 const align = n => Math.ceil(n / 4) * 4;
 
@@ -10,6 +11,53 @@ function linearTint(hex) {
     return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
   });
   return [...rgb, 1];
+}
+
+// In this asset every rest joint has translation only. Bake the weighted offset
+// into POSITION too, so importers restoring the bind pose keep the new stature.
+function bindStature(doc, buffer, bin, delta) {
+  const changed = new Map();
+  if (!delta) return changed;
+  function array(index, write = false) {
+    const a = doc.accessors[index], v = doc.bufferViews[a.bufferView];
+    const Type = a.componentType === 5121 ? Uint8Array : Float32Array;
+    const data = new Type(buffer,bin+v.byteOffset,v.byteLength / Type.BYTES_PER_ELEMENT);
+    if (!write) return data;
+    const copy = data.slice();
+    changed.set(a.bufferView,new Uint8Array(copy.buffer));
+    return copy;
+  }
+  const skin = doc.skins[0], shifts = [];
+  const inverse = array(skin.inverseBindMatrices,true);
+  function visit(i,parent) {
+    const node = doc.nodes[i];
+    const t = jointPosition(node.name,node.translation,delta);
+    shifts[i] = t.map((x,k) => parent[k] + x - node.translation[k]);
+    node.translation = t;
+    for (const child of node.children ?? []) visit(child,shifts[i]);
+  }
+  visit(skin.skeleton,[0,0,0]);
+  const offsets = skin.joints.map((j,i) => {
+    for (let k=0;k<3;k++) inverse[i*16+12+k] -= shifts[j][k];
+    return shifts[j];
+  });
+  for (const mesh of doc.meshes) {
+    const attr = mesh.primitives[0].attributes;
+    const acc = doc.accessors[attr.POSITION];
+    const p = array(attr.POSITION,true), joints = array(attr.JOINTS_0), weights = array(attr.WEIGHTS_0);
+    acc.min = [Infinity,Infinity,Infinity];
+    acc.max = [-Infinity,-Infinity,-Infinity];
+    for (let i=0; i<acc.count; i++) {
+      for (let k=0; k<3; k++) {
+        let x = p[3*i+k];
+        for (let j=i*4; j<i*4+4; j++) x += weights[j]*offsets[joints[j]][k];
+        p[3*i+k] = x;
+        acc.min[k] = Math.min(acc.min[k],p[3*i+k]);
+        acc.max[k] = Math.max(acc.max[k],p[3*i+k]);
+      }
+    }
+  }
+  return changed;
 }
 
 export function avatarGLB(buffer, fields, values) {
@@ -25,6 +73,9 @@ export function avatarGLB(buffer, fields, values) {
     if (field.type === 'color') colors.set(field.id, linearTint(field.colors[value]));
   });
 
+  const read = key => values[fields.findIndex(f => f.id === key)];
+  const expression = expressions[read('expression')];
+  if (expression !== 'neutral') weights.set(expression,read('intensity') / 100);
   const view = new DataView(buffer);
   const word = offset => view.getUint32(offset, true);
   const bin = 28 + word(12);
@@ -32,7 +83,8 @@ export function avatarGLB(buffer, fields, values) {
       word(16) !== JSON_CHUNK || bin > buffer.byteLength || word(bin - 4) !== BIN_CHUNK ||
       bin + word(bin - 8) !== buffer.byteLength) throw new Error('モデルの形式が違います');
   const source = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, word(12))));
-  const doc = { ...source };
+  const changed = bindStature(source,buffer,bin,heightDelta(read('height')));
+  const doc = { ...source, extras:{ appearance:encode(values), statureCm:150+read('height') } };
   delete doc.animations;
 
   // 参照された要素だけを順に格納し、同じ素材や画像への参照には同じ番号を返す。
@@ -51,9 +103,10 @@ export function avatarGLB(buffer, fields, values) {
   }
   const chunks = [];
   let length = 0;
+  const changedViews = new Map([...changed].map(([index,data]) => [source.bufferViews[index],data]));
   const bufferView = compact('bufferViews', item => {
     const size = item.byteLength;
-    chunks.push(new Uint8Array(buffer, bin + (item.byteOffset ?? 0), size));
+    chunks.push(changedViews.get(item) ?? new Uint8Array(buffer, bin + (item.byteOffset ?? 0), size));
     if (size % 4) chunks.push(new Uint8Array(align(size) - size));
     item.byteOffset = length;
     length += align(size);
