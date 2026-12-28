@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>時間・天候・空</title>
+<meta name="claude:search" content="Unityオープンワールドの昼夜と天候システム。ゲーム内時刻、太陽の動き、天候の補間、濡れの表現、アニメ調の空と雲のシェーダー、リアルタイムGIとの関係。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="environment">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html" aria-current="page">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html" aria-current="page">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>時間・天候・空</h1>
+<p class="lead">同じ場所でも、朝もやの中と夕焼けの下では別の景色になります。時刻と天候を1か所の数値で持ち、光、空、草、住民、音のすべてがそれを読む形にします。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">時計は1つだけ</a>
+<a href="#s2">天候は種類ではなく量で持つ</a>
+<a href="#s3">光に反映する</a>
+<a href="#s4">空を描く</a>
+<a href="#s5">間接光との関係</a>
+<a href="#s6">天候がゲームに与える影響</a>
+<a href="#s7">できたかを確かめる</a>
+</nav>
+<h2 id="s1">時計は1つだけ</h2>
+<figure class="code">
+<figcaption><span>空もNPCも店も、この値だけを見る（<code>WorldClock.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">Unity</span>.<span class="t">Burst</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">WorldSim</span>
+{
+    <span class="c">/// &lt;summary&gt;ゲーム内時刻。空・照明・NPC の生活・店の営業は、すべてこの1つの値から決まる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">WorldClock</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SecondsPerDay</span> = <span class="s">86400f</span>;
+
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Day</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">SecondsOfDay</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">TimeScale</span>;
+
+        <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Hour</span> =&gt; <span class="t">SecondsOfDay</span> / <span class="s">3600f</span>;
+        <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">NormalizedTime</span> =&gt; <span class="t">SecondsOfDay</span> / <span class="t">SecondsPerDay</span>;
+
+        <span class="c">/// &lt;summary&gt;太陽の仰角（ラジアン）。6時に地平線、12時に天頂、18時に地平線。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">SunElevation</span> =&gt; math.sin((<span class="t">NormalizedTime</span> - <span class="s">0.25f</span>) * math.<span class="t">PI2</span>) * math.<span class="t">PIHALF</span>;
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Advance</span>(<span class="k">float</span> realSeconds)
+        {
+            <span class="k">var</span> total = <span class="t">SecondsOfDay</span> + realSeconds * <span class="t">TimeScale</span>;
+            <span class="k">var</span> days = (<span class="k">int</span>)math.floor(total / <span class="t">SecondsPerDay</span>);
+            <span class="t">Day</span> += days;
+            <span class="t">SecondsOfDay</span> = total - days * <span class="t">SecondsPerDay</span>;
+        }
+    }
+
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+    <span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">WorldClockSystem</span> : <span class="t">ISystem</span>
+    {
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; state.<span class="t">RequireForUpdate</span>&lt;<span class="t">WorldClock</span>&gt;();
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+        {
+            <span class="t">SystemAPI</span>.<span class="t">GetSingletonRW</span>&lt;<span class="t">WorldClock</span>&gt;().<span class="t">ValueRW</span>.<span class="t">Advance</span>(<span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>);
+        }
+    }
+}</code></pre>
+</figure>
+<p><code>TimeScale</code> を72にすると、現実の20分がゲームの1日になります。1日をまたぐ計算は <code>Advance</code> の中だけに置き、他の場所で「23時の次は0時」を考えずに済むようにします。</p>
+<p>時刻を進める演出（焚き火で朝まで待つなど）では、<code>TimeScale</code> を一時的に上げます。値を直接飛ばすと、その間に起きるはずだった出来事が抜け落ちます。</p>
+<h2 id="s2">天候は種類ではなく量で持つ</h2>
+<p>「晴れ」「雨」という種類で持つと、切り替わりのたびに組み合わせの処理が増えます。<strong>雲の量、降水量、風速、霧の濃さ</strong>の4つの数値にすれば、どの状態からどの状態へも同じ式で移れます。</p>
+<figure class="code">
+<figcaption><span>目標に向けて、時間をかけて混ぜる（<code>Weather.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">Unity</span>.<span class="t">Burst</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">WorldSim</span>
+{
+    <span class="c">/// &lt;summary&gt;天候を表す連続値。「晴れ」「雨」という種類ではなく量で持つと、滑らかに補間できる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">WeatherProfile</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">CloudCoverage</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Precipitation</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">WindSpeed</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">FogDensity</span>;
+
+        <span class="k">public</span> <span class="k">static</span> <span class="t">WeatherProfile</span> <span class="t">Lerp</span>(<span class="k">in</span> <span class="t">WeatherProfile</span> from, <span class="k">in</span> <span class="t">WeatherProfile</span> to, <span class="k">float</span> t) =&gt; <span class="k">new</span>()
+        {
+            <span class="t">CloudCoverage</span> = math.lerp(from.<span class="t">CloudCoverage</span>, to.<span class="t">CloudCoverage</span>, t),
+            <span class="t">Precipitation</span> = math.lerp(from.<span class="t">Precipitation</span>, to.<span class="t">Precipitation</span>, t),
+            <span class="t">WindSpeed</span> = math.lerp(from.<span class="t">WindSpeed</span>, to.<span class="t">WindSpeed</span>, t),
+            <span class="t">FogDensity</span> = math.lerp(from.<span class="t">FogDensity</span>, to.<span class="t">FogDensity</span>, t),
+        };
+    }
+
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">Weather</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="t">WeatherProfile</span> <span class="t">Current</span>;
+        <span class="k">public</span> <span class="t">WeatherProfile</span> <span class="t">Source</span>;
+        <span class="k">public</span> <span class="t">WeatherProfile</span> <span class="t">Target</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Elapsed</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Duration</span>;
+
+        <span class="c">/// &lt;summary&gt;地面の濡れ。雨が止んでもすぐには乾かないため、降水量とは別に持つ。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Wetness</span>;
+    }
+
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">WorldClockSystem</span>))]
+    <span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">WeatherSystem</span> : <span class="t">ISystem</span>
+    {
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">WetPerSecond</span> = <span class="s">0.05f</span>;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">DryPerSecond</span> = <span class="s">0.01f</span>;
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; state.<span class="t">RequireForUpdate</span>&lt;<span class="t">Weather</span>&gt;();
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+        {
+            <span class="k">var</span> deltaTime = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>;
+            <span class="k">ref</span> <span class="k">var</span> weather = <span class="k">ref</span> <span class="t">SystemAPI</span>.<span class="t">GetSingletonRW</span>&lt;<span class="t">Weather</span>&gt;().<span class="t">ValueRW</span>;
+
+            weather.<span class="t">Elapsed</span> += deltaTime;
+            <span class="k">var</span> progress = weather.<span class="t">Duration</span> &lt;= <span class="s">0f</span> ? <span class="s">1f</span> : math.saturate(weather.<span class="t">Elapsed</span> / weather.<span class="t">Duration</span>);
+            weather.<span class="t">Current</span> = <span class="t">WeatherProfile</span>.<span class="t">Lerp</span>(weather.<span class="t">Source</span>, weather.<span class="t">Target</span>, math.smoothstep(<span class="s">0f</span>, <span class="s">1f</span>, progress));
+
+            <span class="k">var</span> rate = weather.<span class="t">Current</span>.<span class="t">Precipitation</span> &gt; <span class="s">0.1f</span> ? <span class="t">WetPerSecond</span> : -<span class="t">DryPerSecond</span>;
+            weather.<span class="t">Wetness</span> = math.saturate(weather.<span class="t">Wetness</span> + rate * deltaTime);
+        }
+    }
+}</code></pre>
+</figure>
+<p><strong>地面の濡れを雨と分けて持つ</strong>のがポイントです。雨が止んでも、地面はすぐには乾きません。乾く速さを濡れる速さの5分の1にするだけで、雨上がりの時間が生まれます。</p>
+<p>天候が変わる途中で次の目標を設定するときは、その時点の <code>Current</code> を <code>Source</code> に写してから <code>Elapsed</code> を0に戻します。これを忘れると、天気が一瞬で飛びます。</p>
+<h2 id="s3">光に反映する</h2>
+<figure class="code">
+<figcaption><span>色は美術担当がグラデーションで決める（<code>EnvironmentLighting.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">WorldSim</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Presentation</span>
+{
+    <span class="c">/// &lt;summary&gt;時刻ごとの光の色。美術担当がグラデーションだけで1日の印象を決められる。&lt;/summary&gt;</span>
+    [<span class="t">CreateAssetMenu</span>(menuName = <span class="s">"Open World/Day Cycle Profile"</span>)]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">DayCycleProfile</span> : <span class="t">ScriptableObject</span>
+    {
+        [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Gradient</span> _sunColor = <span class="k">new</span>();
+        [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">AnimationCurve</span> _sunIntensity = <span class="t">AnimationCurve</span>.<span class="t">Constant</span>(<span class="s">0f</span>, <span class="s">1f</span>, <span class="s">1f</span>);
+        [<span class="t">SerializeField</span>, <span class="t">GradientUsage</span>(hdr: <span class="k">true</span>)] <span class="k">private</span> <span class="t">Gradient</span> _ambientColor = <span class="k">new</span>();
+
+        <span class="k">public</span> <span class="t">Color</span> <span class="t">SunColor</span>(<span class="k">float</span> normalizedTime) =&gt; _sunColor.<span class="t">Evaluate</span>(normalizedTime);
+        <span class="k">public</span> <span class="k">float</span> <span class="t">SunIntensity</span>(<span class="k">float</span> normalizedTime) =&gt; _sunIntensity.<span class="t">Evaluate</span>(normalizedTime);
+        <span class="k">public</span> <span class="t">Color</span> <span class="t">AmbientColor</span>(<span class="k">float</span> normalizedTime) =&gt; _ambientColor.<span class="t">Evaluate</span>(normalizedTime);
+    }
+
+    <span class="c">/// &lt;summary&gt;時刻と天候を、太陽の向き・色・環境光へ反映する。計算はせず、見た目に写すだけ。&lt;/summary&gt;</span>
+    [<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">PresentationSystemGroup</span>))]
+    <span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">EnvironmentLightingSystem</span> : <span class="t">SystemBase</span>
+    {
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CloudShade</span> = <span class="s">0.75f</span>;
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">WetnessId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_GlobalWetness"</span>);
+
+        <span class="k">private</span> <span class="t">Light</span> _sun;
+        <span class="k">private</span> <span class="t">DayCycleProfile</span> _profile;
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Initialize</span>(<span class="t">Light</span> sun, <span class="t">DayCycleProfile</span> profile)
+        {
+            _sun = sun;
+            _profile = profile;
+        }
+
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnCreate</span>()
+        {
+            <span class="t">RequireForUpdate</span>&lt;<span class="t">WorldClock</span>&gt;();
+            <span class="t">RequireForUpdate</span>&lt;<span class="t">Weather</span>&gt;();
+        }
+
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+        {
+            <span class="k">if</span> (_sun == <span class="k">null</span> || _profile == <span class="k">null</span>) <span class="k">return</span>;
+
+            <span class="k">var</span> clock = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">WorldClock</span>&gt;();
+            <span class="k">var</span> weather = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">Weather</span>&gt;();
+            <span class="k">var</span> time = clock.<span class="t">NormalizedTime</span>;
+
+            _sun.transform.rotation = <span class="t">Quaternion</span>.<span class="t">Euler</span>(math.degrees((time - <span class="s">0.25f</span>) * math.<span class="t">PI2</span>), -<span class="s">30f</span>, <span class="s">0f</span>);
+            _sun.color = _profile.<span class="t">SunColor</span>(time);
+            _sun.intensity = _profile.<span class="t">SunIntensity</span>(time) * (<span class="s">1f</span> - weather.<span class="t">Current</span>.<span class="t">CloudCoverage</span> * <span class="t">CloudShade</span>);
+            <span class="t">RenderSettings</span>.ambientLight = _profile.<span class="t">AmbientColor</span>(time);
+            <span class="k">Shader</span>.<span class="t">SetGlobalFloat</span>(<span class="t">WetnessId</span>, weather.<span class="t">Wetness</span>);
+        }
+    }
+}</code></pre>
+</figure>
+<p>太陽の色を物理の式から計算すると正しい夕焼けになりますが、欲しいのは<strong>記憶の中の夕焼け</strong>です。1日分の色をグラデーションで持てば、美術担当がプログラマーを待たずに調整できます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">時間帯</th><th scope="col">太陽の色</th><th scope="col">影の色</th><th scope="col">狙い</th></tr></thead>
+<tbody>
+<tr><td>5〜7時</td><td>淡い桃色</td><td>青紫</td><td>空気の冷たさ。霧を濃くする</td></tr>
+<tr><td>10〜15時</td><td>わずかに黄色い白</td><td>澄んだ青</td><td>緑と空を最も鮮やかに見せる</td></tr>
+<tr><td>17〜19時</td><td>濃い橙</td><td>赤紫</td><td>逆光とリムを強め、輪郭を光らせる</td></tr>
+<tr><td>21〜4時</td><td>青白い月光</td><td>紺</td><td>暗くし過ぎない。彩度で夜を表す</td></tr>
+</tbody>
+</table>
+</div>
+<p>影は黒くせず、必ず色を付けます。アニメの背景では、影の色が時間帯の印象を決めています。</p>
+<p>夜は「見えない」のではなく「青く見える」ようにします。明るさを落とすだけだと、画面の情報が減って遊びにくくなります。</p>
+<h2 id="s4">空を描く</h2>
+<figure class="code">
+<figcaption><span>2色の空に、手描きの雲を重ねる（<code>AnimeSky.shader</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">Shader</span> <span class="s">"Open World/Anime Sky"</span>
+{
+    <span class="k">Properties</span>
+    {
+        [<span class="t">HDR</span>] _ZenithColor (<span class="s">"天頂"</span>, <span class="t">Color</span>) = (<span class="s">0.12</span>, <span class="s">0.38</span>, <span class="s">0.85</span>, <span class="s">1</span>)
+        [<span class="t">HDR</span>] _HorizonColor (<span class="s">"地平線"</span>, <span class="t">Color</span>) = (<span class="s">0.62</span>, <span class="s">0.84</span>, <span class="s">1</span>, <span class="s">1</span>)
+        [<span class="t">HDR</span>] _SunColor (<span class="s">"太陽"</span>, <span class="t">Color</span>) = (<span class="s">6</span>, <span class="s">5.2</span>, <span class="s">4</span>, <span class="s">1</span>)
+        _SunSize (<span class="s">"太陽の大きさ"</span>, <span class="t">Range</span>(<span class="s">0.9</span>, <span class="s">0.9999</span>)) = <span class="s">0.9985</span>
+        [<span class="t">NoScaleOffset</span>] _CloudMap (<span class="s">"雲 (R:明部 G:縁 B:消え方 A:形)"</span>, <span class="s">2D</span>) = <span class="s">"black"</span> {}
+        [<span class="t">HDR</span>] _CloudLitColor (<span class="s">"雲の明るい色"</span>, <span class="t">Color</span>) = (<span class="s">1</span>, <span class="s">1</span>, <span class="s">1</span>, <span class="s">1</span>)
+        [<span class="t">HDR</span>] _CloudShadeColor (<span class="s">"雲の影の色"</span>, <span class="t">Color</span>) = (<span class="s">0.62</span>, <span class="s">0.72</span>, <span class="s">0.9</span>, <span class="s">1</span>)
+        _CloudAmount (<span class="s">"雲の量"</span>, <span class="t">Range</span>(<span class="s">0</span>, <span class="s">1</span>)) = <span class="s">0.6</span>
+        _CloudSpeed (<span class="s">"雲の速さ"</span>, <span class="t">Float</span>) = <span class="s">0.002</span>
+    }
+
+    <span class="k">SubShader</span>
+    {
+        <span class="k">Tags</span> { <span class="s">"RenderPipeline"</span> = <span class="s">"UniversalPipeline"</span> <span class="s">"Queue"</span> = <span class="s">"Background"</span> <span class="s">"PreviewType"</span> = <span class="s">"Skybox"</span> }
+        <span class="k">Cull</span> <span class="t">Off</span> <span class="t">ZWrite</span> <span class="t">Off</span>
+
+        <span class="k">Pass</span>
+        {
+            <span class="k">HLSLPROGRAM</span>
+<span class="k">            #pragma vertex Vertex</span>
+<span class="k">            #pragma fragment Fragment</span>
+<span class="k">            #pragma multi_compile _ _EXPOSURE</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"</span>
+
+            <span class="t">TEXTURE2D</span>(_CloudMap);
+            <span class="t">SAMPLER</span>(sampler_CloudMap);
+
+            <span class="t">CBUFFER_START</span>(<span class="t">UnityPerMaterial</span>)
+                <span class="k">half4</span> _ZenithColor;
+                <span class="k">half4</span> _HorizonColor;
+                <span class="k">half4</span> _SunColor;
+                <span class="k">half4</span> _CloudLitColor;
+                <span class="k">half4</span> _CloudShadeColor;
+                <span class="k">float</span> _SunSize;
+                <span class="k">half</span> _CloudAmount;
+                <span class="k">float</span> _CloudSpeed;
+            <span class="t">CBUFFER_END</span>
+
+            <span class="k">struct</span> <span class="t">Varyings</span>
+            {
+                <span class="k">float4</span> positionCS : <span class="t">SV_POSITION</span>;
+                <span class="k">float3</span> direction : <span class="t">TEXCOORD0</span>;
+            };
+
+            <span class="t">Varyings</span> <span class="t">Vertex</span>(<span class="k">float3</span> positionOS : <span class="t">POSITION</span>)
+            {
+                <span class="t">Varyings</span> output;
+                output.positionCS = <span class="t">TransformObjectToHClip</span>(positionOS);
+                output.direction = positionOS;
+                <span class="k">return</span> output;
+            }
+
+            <span class="k">half4</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input) : <span class="t">SV_Target</span>
+            {
+                <span class="k">float3</span> direction = normalize(input.direction);
+                <span class="k">float3</span> sunDirection = <span class="t">GetMainLight</span>().direction;
+                <span class="k">float</span> towardSun = dot(direction, sunDirection);
+
+                <span class="k">float3</span> color = lerp(_HorizonColor.rgb, _ZenithColor.rgb, pow(saturate(direction.y), <span class="s">0.55</span>));
+                color += _SunColor.rgb * smoothstep(_SunSize, lerp(_SunSize, <span class="s">1.0</span>, <span class="s">0.3</span>), towardSun);
+                color += _SunColor.rgb * <span class="s">0.04</span> * pow(saturate(towardSun), <span class="s">24.0</span>);
+
+                <span class="c">// 手描きの雲。形・明部・縁・消える順番を別々に描いておくと、少ない枚数で量を変えられる</span>
+                <span class="k">float2</span> uv = <span class="k">float2</span>(atan2(direction.x, direction.z) * <span class="t">INV_TWO_PI</span> + _Time.y * _CloudSpeed, saturate(direction.y));
+                <span class="k">half4</span> cloud = <span class="t">SAMPLE_TEXTURE2D_LOD</span>(_CloudMap, sampler_CloudMap, uv, <span class="s">0</span>);
+                <span class="k">half</span> dissolve = <span class="s">1.0</span> - _CloudAmount;
+                <span class="k">half</span> mask = cloud.a * smoothstep(dissolve - <span class="s">0.05</span>, dissolve + <span class="s">0.05</span>, cloud.b);
+                <span class="k">float3</span> cloudColor = lerp(_CloudShadeColor.rgb, _CloudLitColor.rgb, cloud.r);
+                cloudColor += _SunColor.rgb * cloud.g * pow(saturate(towardSun), <span class="s">8.0</span>) * <span class="s">0.3</span>; <span class="c">// 逆光で縁が光る</span>
+
+                color = lerp(color, cloudColor, mask);
+                <span class="k">return</span> <span class="k">half4</span>(<span class="t">ClampExposed</span>(<span class="t">GetPreExposureMultiplier</span>() * color), <span class="s">1</span>);
+            }
+            <span class="k">ENDHLSL</span>
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>空は天頂と地平線の2色で決めます。</strong> 間は指数で混ぜ、地平線の近くに明るい帯を作ります。時間帯ごとに2色を用意し、時刻に合わせて入れ替えます。</li>
+<li><strong>雲は1枚の絵を4つの役割に分けて描きます。</strong> 明るい面、縁、消える順番、形をR・G・B・Aに入れておくと、同じ絵から雲の量と色を自由に変えられます。</li>
+<li><strong>太陽の周りの雲だけ、縁を光らせます。</strong> 逆光の縁取りは、少ない計算で豪華に見えます。</li>
+<li><strong>量を変えるときは、透明にせず端から消します。</strong> 「消える順番」と比べることで、雲がちぎれて減っていくように見えます。</li>
+</ul>
+<p>ノイズから雲を計算する方法もありますが、描き手が形を決められる手描きの方が、アニメの積雲に近づけやすくなります。動きが必要な見せ場では、2枚の絵をゆっくりずらして混ぜます。</p>
+<h2 id="s5">間接光との関係</h2>
+<p>URP 6.7には、実行中に間接光を計算する<strong>Surface Cache GI</strong>が入りました。昼夜が変わる世界では、事前に焼いた光が使えないため、有力な選択肢です。ただし制約があります。</p>
+<ul>
+<li>コンピュートシェーダーが必要で、VRAMを多く使う</li>
+<li>事前計算の光（ライトマップとAdaptive Probe Volumes）とは同時に使えない</li>
+<li>対象は不透明な物で、骨で動くキャラクターは光を受けるだけで、反射はさせない</li>
+<li>時間で変わる空やマテリアルは、変化を検出できず間接光に反映されないことがある</li>
+</ul>
+<p>4つ目は昼夜の変化に直結します。導入するときは、<strong>早朝から夜まで早送りして、間接光の色が空に追い付くか</strong>を最初に確かめてください。</p>
+<p>使えない機種では、時間帯ごとに事前計算したAdaptive Probe Volumesを切り替えて混ぜるか、環境光の色を時刻で変えるだけの簡単な方法にします。アニメ調ではキャラクターの環境光をわざと平らにするので、簡単な方法でも見劣りしにくくなります。</p>
+<h2 id="s6">天候がゲームに与える影響</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">出来事</th><th scope="col">受け取る側</th><th scope="col">効果</th></tr></thead>
+<tbody>
+<tr><td>降水量が増えた</td><td><a href="sequence-cookbook.html">住民のシーケンス</a></td><td>変数 <code>rain</code> が変わり、軒下へ移る行動が選ばれる</td></tr>
+<tr><td>濡れが0.5を超えた</td><td><a href="combat.html">戦闘</a></td><td>付着している属性を水にする</td></tr>
+<tr><td>風速が上がった</td><td>滑空</td><td>上昇気流が強くなる</td></tr>
+<tr><td>霧が濃くなった</td><td>NPCの視界</td><td><code>SightRadius</code> を縮める</td></tr>
+</tbody>
+</table>
+</div>
+<p>どれも天候側から呼び出すのではなく、受け取る側が数値を読みます。天候のコードは、誰に影響しているかを知りません。</p>
+<h2 id="s7">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>1日を1分に早送りしても、明るさや影が急に飛ばない</span></label></li>
+<li><label><input type="checkbox"><span>どの天気からどの天気へ変えても、見た目が一瞬で切り替わらない</span></label></li>
+<li><label><input type="checkbox"><span>夜の画面を白黒にしても、道と敵が見分けられる</span></label></li>
+<li><label><input type="checkbox"><span>雨が止んだ後、地面がゆっくり乾く</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="world-field.html" rel="prev">前: 世界の場</a>
+<a href="world-state.html" rel="next">次: 状態の保存</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

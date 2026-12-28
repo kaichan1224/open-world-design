@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ECSとBurst</title>
+<meta name="claude:search" content="Unity Entities 6.7とBurst、C# Job Systemの使い方。チャンクのメモリ配置、IJobEntity、構造変更、EntityCommandBuffer、BlobAsset、6.5から6.7での破壊的変更と移行先。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="ecs-burst">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html" aria-current="page">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html" aria-current="page">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>ECSとBurst</h1>
+<p class="lead">ECSが速いのは、特別な命令を使うからではありません。計算に使うデータを隙間なく並べ、複数のコアとSIMDが待たずに働けるようにするからです。その仕組みを知ると、速いコードと遅いコードを自分で見分けられます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">速さの理由はメモリの並び</a>
+<a href="#s2">基本の形</a>
+<a href="#s3">構造変更をまとめる</a>
+<a href="#s4">共通データはBlobに置く</a>
+<a href="#s5">Burstに合わせた書き方</a>
+<a href="#s6">6.5から6.7で変わったこと</a>
+<a href="#s7">遅くなる原因と直し方</a>
+<a href="#s8">できたかを確かめる</a>
+</nav>
+<h2 id="s1">速さの理由はメモリの並び</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 345" role="img" aria-label="クラスの配列と、ECSチャンクのメモリ配置の比較">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="28" text-anchor="start" class="strong">クラスの配列</text>
+<text x="20" y="168" text-anchor="start" class="strong">ECSのチャンク</text>
+<rect x="20" y="44" width="50" height="44" class="warm"/>
+<text x="45" y="71" text-anchor="middle" class="sub">位置</text>
+<rect x="74" y="44" width="50" height="44" class="soft"/>
+<text x="99" y="71" text-anchor="middle" class="sub">名前</text>
+<rect x="128" y="44" width="50" height="44" class="soft"/>
+<text x="153" y="71" text-anchor="middle" class="sub">体力</text>
+<rect x="182" y="44" width="50" height="44" class="soft"/>
+<text x="207" y="71" text-anchor="middle" class="sub">装備</text>
+<rect x="236" y="44" width="50" height="44" class="warm"/>
+<text x="261" y="71" text-anchor="middle" class="sub">速度</text>
+<rect x="310" y="44" width="50" height="44" class="warm"/>
+<text x="335" y="71" text-anchor="middle" class="sub">位置</text>
+<rect x="364" y="44" width="50" height="44" class="soft"/>
+<text x="389" y="71" text-anchor="middle" class="sub">名前</text>
+<rect x="418" y="44" width="50" height="44" class="soft"/>
+<text x="443" y="71" text-anchor="middle" class="sub">体力</text>
+<rect x="472" y="44" width="50" height="44" class="soft"/>
+<text x="497" y="71" text-anchor="middle" class="sub">装備</text>
+<rect x="526" y="44" width="50" height="44" class="warm"/>
+<text x="551" y="71" text-anchor="middle" class="sub">速度</text>
+<rect x="600" y="44" width="50" height="44" class="warm"/>
+<text x="625" y="71" text-anchor="middle" class="sub">位置</text>
+<rect x="654" y="44" width="50" height="44" class="soft"/>
+<text x="679" y="71" text-anchor="middle" class="sub">名前</text>
+<rect x="708" y="44" width="50" height="44" class="soft"/>
+<text x="733" y="71" text-anchor="middle" class="sub">体力</text>
+<rect x="762" y="44" width="50" height="44" class="soft"/>
+<text x="787" y="71" text-anchor="middle" class="sub">装備</text>
+<rect x="816" y="44" width="50" height="44" class="warm"/>
+<text x="841" y="71" text-anchor="middle" class="sub">速度</text>
+<text x="20" y="112" text-anchor="start" class="sub">移動処理が使うのは位置と速度だけだが、使わない値も一緒にキャッシュへ読み込まれる</text>
+<rect x="20" y="184" width="50" height="34" class="warm"/>
+<text x="45" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="74" y="184" width="50" height="34" class="warm"/>
+<text x="99" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="128" y="184" width="50" height="34" class="warm"/>
+<text x="153" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="182" y="184" width="50" height="34" class="warm"/>
+<text x="207" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="236" y="184" width="50" height="34" class="warm"/>
+<text x="261" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="290" y="184" width="50" height="34" class="warm"/>
+<text x="315" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="344" y="184" width="50" height="34" class="warm"/>
+<text x="369" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="398" y="184" width="50" height="34" class="warm"/>
+<text x="423" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="452" y="184" width="50" height="34" class="warm"/>
+<text x="477" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="506" y="184" width="50" height="34" class="warm"/>
+<text x="531" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="560" y="184" width="50" height="34" class="warm"/>
+<text x="585" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="614" y="184" width="50" height="34" class="warm"/>
+<text x="639" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="668" y="184" width="50" height="34" class="warm"/>
+<text x="693" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="722" y="184" width="50" height="34" class="warm"/>
+<text x="747" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="776" y="184" width="50" height="34" class="warm"/>
+<text x="801" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="830" y="184" width="50" height="34" class="warm"/>
+<text x="855" y="206" text-anchor="middle" class="sub">位置</text>
+<rect x="20" y="224" width="50" height="34" class="warm"/>
+<text x="45" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="74" y="224" width="50" height="34" class="warm"/>
+<text x="99" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="128" y="224" width="50" height="34" class="warm"/>
+<text x="153" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="182" y="224" width="50" height="34" class="warm"/>
+<text x="207" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="236" y="224" width="50" height="34" class="warm"/>
+<text x="261" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="290" y="224" width="50" height="34" class="warm"/>
+<text x="315" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="344" y="224" width="50" height="34" class="warm"/>
+<text x="369" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="398" y="224" width="50" height="34" class="warm"/>
+<text x="423" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="452" y="224" width="50" height="34" class="warm"/>
+<text x="477" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="506" y="224" width="50" height="34" class="warm"/>
+<text x="531" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="560" y="224" width="50" height="34" class="warm"/>
+<text x="585" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="614" y="224" width="50" height="34" class="warm"/>
+<text x="639" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="668" y="224" width="50" height="34" class="warm"/>
+<text x="693" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="722" y="224" width="50" height="34" class="warm"/>
+<text x="747" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="776" y="224" width="50" height="34" class="warm"/>
+<text x="801" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="830" y="224" width="50" height="34" class="warm"/>
+<text x="855" y="246" text-anchor="middle" class="sub">速度</text>
+<rect x="20" y="264" width="50" height="34" class="soft"/>
+<text x="45" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="74" y="264" width="50" height="34" class="soft"/>
+<text x="99" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="128" y="264" width="50" height="34" class="soft"/>
+<text x="153" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="182" y="264" width="50" height="34" class="soft"/>
+<text x="207" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="236" y="264" width="50" height="34" class="soft"/>
+<text x="261" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="290" y="264" width="50" height="34" class="soft"/>
+<text x="315" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="344" y="264" width="50" height="34" class="soft"/>
+<text x="369" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="398" y="264" width="50" height="34" class="soft"/>
+<text x="423" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="452" y="264" width="50" height="34" class="soft"/>
+<text x="477" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="506" y="264" width="50" height="34" class="soft"/>
+<text x="531" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="560" y="264" width="50" height="34" class="soft"/>
+<text x="585" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="614" y="264" width="50" height="34" class="soft"/>
+<text x="639" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="668" y="264" width="50" height="34" class="soft"/>
+<text x="693" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="722" y="264" width="50" height="34" class="soft"/>
+<text x="747" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="776" y="264" width="50" height="34" class="soft"/>
+<text x="801" y="286" text-anchor="middle" class="sub">体力</text>
+<rect x="830" y="264" width="50" height="34" class="soft"/>
+<text x="855" y="286" text-anchor="middle" class="sub">体力</text>
+<text x="20" y="330" text-anchor="start" class="sub">同じ種類が隙間なく並ぶので、必要な列だけを読み、SIMDで数個ずつまとめて計算できる</text>
+</svg>
+</div>
+<figcaption>1チャンクは16KB。同じ種類のコンポーネントを持つエンティティが、列ごとに並ぶ。</figcaption>
+</figure>
+<p>CPUは計算より、データを待つ時間の方が長くなりがちです。メモリを読むときは64バイト（Appleシリコンでは128バイト）をまとめて運んでくるので、隣に必要なデータが並んでいれば次の読み込みはほぼ待ちません。</p>
+<p>ここから、設計の規則が3つ決まります。</p>
+<ol>
+<li><strong>一緒に使う値だけを同じコンポーネントに入れる。</strong> 名前や説明文を位置と同じ構造体に入れてはいけません。</li>
+<li><strong>毎フレーム読むものと、めったに読まないものを分ける。</strong> <a href="streaming.html">ストリーミング</a>では、変わらない座標と毎フレーム変わる優先度を分けました。</li>
+<li><strong>大きなデータはエンティティの外に出す。</strong> 共通の表は <code>BlobAssetReference</code>、長さの変わる列は <code>DynamicBuffer</code> で持ちます。</li>
+</ol>
+<h2 id="s2">基本の形</h2>
+<p>システムは「どのデータに、何をするか」を予約するだけです。計算はジョブの中に書きます。</p>
+<figure class="code">
+<figcaption><span>全セルの評価を並列に行うシステム（<code>StreamingSystems.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;全セルの要否と優先度を並列に求める。構造変更はしない。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">StreamingSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">StreamingEvaluationSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">StreamingFocus</span>&gt;();
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">StreamingSettings</span>&gt;();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">EvaluateCellJob</span>
+        {
+            <span class="t">Focus</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">StreamingFocus</span>&gt;(),
+            <span class="t">Settings</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">StreamingSettings</span>&gt;(),
+        }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">EvaluateCellJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="t">StreamingFocus</span> <span class="t">Focus</span>;
+        <span class="k">public</span> <span class="t">StreamingSettings</span> <span class="t">Settings</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">in</span> <span class="t">StreamingCell</span> cell, <span class="k">ref</span> <span class="t">StreamingCellStatus</span> status)
+        {
+            status.<span class="t">Priority</span> = <span class="t">StreamingMath</span>.<span class="t">Priority</span>(cell.<span class="t">Coordinate</span>, <span class="t">Focus</span>, <span class="t">Settings</span>);
+            status.<span class="t">IsWanted</span> = <span class="t">StreamingMath</span>.<span class="t">IsWanted</span>(
+                status.<span class="t">Priority</span>, status.<span class="t">Phase</span> != <span class="t">CellPhase</span>.<span class="t">Unloaded</span>, <span class="t">Settings</span>);
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><code>Execute</code> の引数が、そのまま対象の条件になります。<code>in</code> は読むだけ、<code>ref</code> は書き込みです。<code>in</code> にしておくと、同じデータを読む他のジョブと同時に動けます。</li>
+<li><strong><code>[BurstCompile]</code> はジョブの構造体にも付けます。</strong> <code>IJobEntity</code> は自動ではBurstの対象になりません。付け忘れても動くので、遅いまま気付きにくい点に注意してください。</li>
+<li><code>SystemAPI.GetSingleton</code> の値は、ジョブを作るときに写して渡します。</li>
+</ul>
+<h2 id="s3">構造変更をまとめる</h2>
+<p>エンティティの生成と破棄、コンポーネントの追加と削除を<strong>構造変更</strong>と呼びます。チャンクの並びが変わるため、動いているジョブがすべて終わるのを待ちます。これがECSで最も多い、急な遅さの原因です。</p>
+<figure class="code">
+<figcaption><span>生成をコマンドに記録し、決まった位置でまとめて再生する（<code>CrowdSpawner.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;ジョブ内では構造変更できないため、コマンドに記録してフレームの決まった位置で再生する。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">CrowdSpawnSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">BeginSimulationEntityCommandBufferSystem</span>.<span class="t">Singleton</span>&gt;();
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">CrowdSpawner</span>&gt;();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">var</span> commands = <span class="t">SystemAPI</span>
+            .<span class="t">GetSingleton</span>&lt;<span class="t">BeginSimulationEntityCommandBufferSystem</span>.<span class="t">Singleton</span>&gt;()
+            .<span class="t">CreateCommandBuffer</span>(state.<span class="t">WorldUnmanaged</span>);
+
+        <span class="k">new</span> <span class="t">SpawnJob</span> { <span class="t">Commands</span> = commands.<span class="t">AsParallelWriter</span>() }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">SpawnJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="t">EntityCommandBuffer</span>.<span class="t">ParallelWriter</span> <span class="t">Commands</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            [<span class="t">ChunkIndexInQuery</span>] <span class="k">int</span> sortKey, <span class="t">Entity</span> entity, <span class="k">in</span> <span class="t">CrowdSpawner</span> spawner, <span class="k">in</span> <span class="t">LocalTransform</span> origin)
+        {
+            <span class="k">var</span> random = <span class="t">Random</span>.<span class="t">CreateFromIndex</span>((<span class="k">uint</span>)entity.<span class="t">Index</span>);
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; spawner.<span class="t">Count</span>; i++)
+            {
+                <span class="k">var</span> offset = random.<span class="t">NextFloat2Direction</span>() * math.sqrt(random.<span class="t">NextFloat</span>()) * spawner.<span class="t">Radius</span>;
+                <span class="k">var</span> instance = <span class="t">Commands</span>.<span class="t">Instantiate</span>(sortKey, spawner.<span class="t">Prefab</span>);
+                <span class="t">Commands</span>.<span class="t">SetComponent</span>(sortKey, instance,
+                    <span class="t">LocalTransform</span>.<span class="t">FromPosition</span>(origin.<span class="t">Position</span> + <span class="k">new</span> <span class="k">float3</span>(offset.x, <span class="s">0f</span>, offset.y)));
+            }
+
+            <span class="t">Commands</span>.<span class="t">RemoveComponent</span>&lt;<span class="t">CrowdSpawner</span>&gt;(sortKey, entity);
+        }
+    }
+}</code></pre>
+</figure>
+<p>状態の切り替えだけなら、構造変更は要りません。<code>IEnableableComponent</code> を使うと、付け外しではなく有効と無効の1ビットで表せます。</p>
+<figure class="code">
+<figcaption><span>死亡を有効化で表し、チャンクの移動を避ける（<code>Damage.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;死亡の印。有効化だけで表し、エンティティのチャンク移動を避ける。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">Dead</span> : <span class="t">IComponentData</span>, <span class="t">IEnableableComponent</span> { }
+
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">DamageResolveSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; state.<span class="t">RequireForUpdate</span>&lt;<span class="t">ReactionTable</span>&gt;();
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">ResolveJob</span> { <span class="t">Reactions</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">ReactionTable</span>&gt;() }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">WithDisabled</span>(<span class="k">typeof</span>(<span class="t">Dead</span>))]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ResolveJob</span> : <span class="t">IJobEntity</span>
+    {
+        [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">ReactionTable</span> <span class="t">Reactions</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">DamageRequest</span>&gt; requests,
+            <span class="k">ref</span> <span class="t">Health</span> health,
+            <span class="k">ref</span> <span class="t">DefenseStats</span> defense,
+            <span class="t">EnabledRefRW</span>&lt;<span class="t">Dead</span>&gt; dead)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> request <span class="k">in</span> requests)
+            {
+                <span class="k">var</span> reaction = <span class="t">Reactions</span>.<span class="t">Lookup</span>(defense.<span class="t">AttachedElement</span>, request.<span class="t">Element</span>);
+                health.<span class="t">Current</span> -= <span class="t">DamageFormula</span>.<span class="t">Evaluate</span>(request, defense, reaction);
+                <span class="k">if</span> (request.<span class="t">Element</span> != <span class="t">Element</span>.<span class="t">None</span>) defense.<span class="t">AttachedElement</span> = request.<span class="t">Element</span>;
+            }
+            requests.<span class="t">Clear</span>();
+
+            health.<span class="t">Current</span> = math.clamp(health.<span class="t">Current</span>, <span class="s">0f</span>, health.<span class="t">Max</span>);
+            dead.<span class="t">ValueRW</span> = health.<span class="t">Current</span> &lt;= <span class="s">0f</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<p><code>[WithDisabled(typeof(Dead))]</code> によって、死亡したものは次のフレームから計算の対象外になります。</p>
+<h2 id="s4">共通データはBlobに置く</h2>
+<p>属性の相性表やシーケンスの定義は、数千体で共有する読み取り専用データです。</p>
+<figure class="code">
+<figcaption><span>属性の組み合わせ表をBlobで持つ（<code>Damage.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;属性の組み合わせ表。分岐ではなくデータで持ち、企画側が数値だけで調整できる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ReactionTable</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">ElementCount</span> = <span class="s">6</span>;
+    <span class="k">public</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">ReactionBlob</span>&gt; <span class="t">Blob</span>;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Lookup</span>(<span class="t">Element</span> attached, <span class="t">Element</span> incoming)
+    {
+        <span class="k">return</span> <span class="t">Blob</span>.<span class="t">Value</span>.<span class="t">Multipliers</span>[(<span class="k">int</span>)attached * <span class="t">ElementCount</span> + (<span class="k">int</span>)incoming];
+    }
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ReactionBlob</span>
+{
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Multipliers</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">ReactionBlob</span>&gt; <span class="t">Create</span>(<span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; multipliers)
+    {
+        <span class="k">using</span> <span class="k">var</span> builder = <span class="k">new</span> <span class="t">BlobBuilder</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">ref</span> <span class="k">var</span> root = <span class="k">ref</span> builder.<span class="t">ConstructRoot</span>&lt;<span class="t">ReactionBlob</span>&gt;();
+        <span class="k">var</span> destination = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">Multipliers</span>, multipliers.<span class="t">Length</span>);
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; multipliers.<span class="t">Length</span>; i++) destination[i] = multipliers[i];
+        <span class="k">return</span> builder.<span class="t">CreateBlobAssetReference</span>&lt;<span class="t">ReactionBlob</span>&gt;(<span class="t">Allocator</span>.<span class="t">Persistent</span>);
+    }
+}</code></pre>
+</figure>
+<p>Blobの中では配列への参照が相対位置になっているので、読み込んだらそのまま使えます。C#の配列や辞書と違ってGCの対象にならず、Burstからも読めます。</p>
+<aside class="note">
+<strong>note Blobは必ずrefで受ける</strong>
+<p><code>var blob = reference.Value;</code> と書くと、相対位置が元の場所からずれて壊れた値を読みます。<code>ref var blob = ref reference.Value;</code> と書いてください。書き間違えると、Unityの解析器がエラーで知らせてくれます。</p>
+</aside>
+<h2 id="s5">Burstに合わせた書き方</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">したいこと</th><th scope="col">書き方</th></tr></thead>
+<tbody>
+<tr><td>ベクトル計算</td><td><code>Vector3</code> ではなく <code>Unity.Mathematics</code> の <code>float3</code> を使う</td></tr>
+<tr><td>距離の比較</td><td><code>math.distance</code> ではなく <code>math.distancesq</code> を比べ、平方根を省く</td></tr>
+<tr><td>短い分岐</td><td><code>math.select</code> にすると、SIMDでまとめて計算できることがある</td></tr>
+<tr><td>一時的な配列</td><td><code>Allocator.Temp</code> の <code>NativeList</code> を使う。ジョブの中で <code>new</code> した配列は使えない</td></tr>
+<tr><td>文字列</td><td><code>FixedString64Bytes</code> か、<a href="architecture.html">識別子</a>に変えておく</td></tr>
+<tr><td>乱数</td><td><code>Unity.Mathematics.Random</code> をエンティティごとに持つ。同じ種なら結果を再現できる</td></tr>
+<tr><td>書き込み先が重なる処理</td><td><code>NativeParallelMultiHashMap</code> の <code>ParallelWriter</code> に集める</td></tr>
+</tbody>
+</table>
+</div>
+<p>速くなったかはBurst InspectorとProfilerで確かめます。書き方を変えただけで満足せず、必ず前後を測ってください。</p>
+<h2 id="s6">6.5から6.7で変わったこと</h2>
+<p>検索で見つかる解説の多くは、次の変更より前のものです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">以前の書き方</th><th scope="col">6.7での扱い</th><th scope="col">置き換え</th></tr></thead>
+<tbody>
+<tr><td><code>Entities.ForEach</code>、<code>Job.WithCode</code></td><td>6.5で削除</td><td><code>IJobEntity</code>、<code>SystemAPI.Query</code></td></tr>
+<tr><td><code>IAspect</code></td><td>6.5で削除</td><td>必要なコンポーネントを直接並べ、共通の計算は静的関数にする</td></tr>
+<tr><td>クラスの <code>IComponentData</code></td><td>6.7でコンパイルエラー</td><td><code>UnityObjectRef&lt;T&gt;</code>、Blob、<code>DynamicBuffer</code></td></tr>
+<tr><td><code>AddComponentObject</code>、<code>SystemAPI.ManagedAPI</code></td><td>6.7でコンパイルエラー</td><td><code>UnityObjectRef&lt;T&gt;</code>、<code>EntityManager.GetCompanion&lt;T&gt;</code></td></tr>
+<tr><td>ECBの <code>CreateEntity</code> が返す仮の番号</td><td>記録した時点で有効なEntityが返る</td><td>仮の番号を置き換える処理は不要</td></tr>
+<tr><td>Write Group</td><td>非推奨</td><td>有効化コンポーネントか、書き込むシステムの整理</td></tr>
+<tr><td><code>InstanceID</code></td><td><code>EntityId</code> に変更（8バイト）</td><td>32ビットの整数に保存している箇所を直す</td></tr>
+<tr><td>Entitiesをパッケージとして追加</td><td>6.4からエディタに同梱</td><td><code>manifest.json</code> での版の指定をやめる</td></tr>
+</tbody>
+</table>
+</div>
+<p>6.6からは、再生開始時のドメインリロードが既定で切れています。静的変数の値が前回の再生から残るので、使う場合は <code>[AutoStaticsCleanup]</code> などで初期化します。もっとも、静的変数を使わないのが一番安全です。</p>
+<p>詳しくは<a href="https://docs.unity3d.com/Packages/com.unity.entities@6.7/manual/upgrade-guide.html" rel="noopener">Entities 6.7の移行ガイド</a>を参照してください。</p>
+<h2 id="s7">遅くなる原因と直し方</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>メインスレッドが <code>Complete</code> で止まる</td><td><code>SystemAPI.Query</code> の <code>foreach</code> が、書き込み中のジョブを待っている</td><td>ジョブに移すか、読む時点を次のフレームにずらす</td></tr>
+<tr><td>ジョブが並列にならない</td><td>書き込み先が同じコンポーネントになっている</td><td>コンポーネントを分ける。<code>in</code> で済む引数を直す</td></tr>
+<tr><td>数は少ないのに遅い</td><td>エンティティごとに構成が違い、1チャンクに1体しか入っていない</td><td>Archetypesウィンドウで空きを調べ、<code>SharedComponent</code> の種類を減らす</td></tr>
+<tr><td>小さなジョブが大量にある</td><td>予約の手間が計算より大きい</td><td>数十体なら <code>Run</code> か、同じジョブにまとめる</td></tr>
+<tr><td>時々だけ重い</td><td>構造変更が同じフレームに集中している</td><td>1フレームの生成数に上限を付ける</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s8">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>Profilerのジョブ欄で、ほとんどの処理がBurst（緑）になっている</span></label></li>
+<li><label><input type="checkbox"><span>ゲーム中のGC割り当てが、毎フレーム0バイトになっている</span></label></li>
+<li><label><input type="checkbox"><span>構造変更が、決まったコマンドバッファの再生位置だけで起きている</span></label></li>
+<li><label><input type="checkbox"><span>主要なコンポーネントについて、書き込むシステムを1つ挙げられる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="solid.html" rel="prev">前: SOLIDと読めるコード</a>
+<a href="hybrid-bridge.html" rel="next">次: GameObjectとの橋渡し</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

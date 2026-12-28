@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>実行系</title>
+<meta name="claude:search" content="ECSとBurstで動くステートマシンの実装。Blobへの変換、並列に進むジョブ、遷移の採点と抽選、処理の追加方法、外部パラメータの流し込み、緊張度によるディレクター。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="sequence-runtime">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html" aria-current="page">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html" aria-current="page">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>シーケンスの実行系</h1>
+<p class="lead">ステートを進める部分と、処理を実行する部分を完全に分けます。進める側は「歩く」も「話す」も知りません。その代わり、会話もボスも千人の住民も、同じ1つのジョブで進みます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">3つの役割</a>
+<a href="#s2">名前を番号に変えておく</a>
+<a href="#s3">ステートを進める</a>
+<a href="#s4">遷移を選ぶ</a>
+<a href="#s5">処理を追加する</a>
+<a href="#s6">世界の状況を流し込む</a>
+<a href="#s7">登場人物に付ける</a>
+<a href="#s8">知っておきたい制限</a>
+<a href="#s9">できたかを確かめる</a>
+</nav>
+<h2 id="s1">3つの役割</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">役割</th><th scope="col">知っていること</th><th scope="col">知らないこと</th></tr></thead>
+<tbody>
+<tr><td>進行</td><td>今のステート、条件、遷移</td><td>処理の中身</td></tr>
+<tr><td>処理の担当</td><td>自分の種類の処理のやり方</td><td>ステートの構造、次に何が起きるか</td></tr>
+<tr><td>パラメータの書き手</td><td>世界の状況</td><td>誰が読むか</td></tr>
+</tbody>
+</table>
+</div>
+<p>3つは、エンティティに付いたデータだけでつながります。</p>
+<figure class="code">
+<figcaption><span>進行と担当が共有するデータ（<code>SequenceComponents.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">Core</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Collections</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Sequence</span>
+{
+    <span class="k">public</span> <span class="k">enum</span> <span class="t">SequenceStatus</span> : <span class="k">byte</span> { <span class="t">Playing</span>, <span class="t">Paused</span>, <span class="t">Finished</span> }
+
+    <span class="c">/// &lt;summary&gt;1本のシーケンスの再生状態。演出にも NPC の行動にも、同じものを付ける。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">SequencePlayer</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">NotStarted</span> = -<span class="s">1</span>;
+
+        <span class="k">public</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">SequenceBlob</span>&gt; <span class="t">Definition</span>;
+        <span class="k">public</span> <span class="k">int</span> <span class="t">CurrentState</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">StateTime</span>;
+        <span class="k">public</span> <span class="t">Random</span> <span class="t">Random</span>;
+        <span class="k">public</span> <span class="t">SequenceStatus</span> <span class="t">Status</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;シーケンス変数の現在値。添字は Blob の InitialParameters と一致する。&lt;/summary&gt;</span>
+    [<span class="t">InternalBufferCapacity</span>(<span class="s">8</span>)]
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">SequenceParameter</span> : <span class="t">IBufferElementData</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Value</span>;
+    }
+
+    <span class="k">public</span> <span class="k">enum</span> <span class="t">ActionStatus</span> : <span class="k">byte</span> { <span class="t">Started</span>, <span class="t">Running</span>, <span class="t">Completed</span> }
+
+    <span class="c">/// &lt;summary&gt;現在のステートで動いている処理。種類ごとの担当が Status を進める。&lt;/summary&gt;</span>
+    [<span class="t">InternalBufferCapacity</span>(<span class="s">4</span>)]
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">ActiveAction</span> : <span class="t">IBufferElementData</span>
+    {
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">Type</span>;
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">Subject</span>;
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">Argument</span>;
+        <span class="k">public</span> <span class="t">FixedString64Bytes</span> <span class="t">Target</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Value</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Duration</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Elapsed</span>;
+        <span class="k">public</span> <span class="t">ActionStatus</span> <span class="t">Status</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;シーケンス内の名前と実体の対応。同じシーケンスを別の登場人物で使い回せる。&lt;/summary&gt;</span>
+    [<span class="t">InternalBufferCapacity</span>(<span class="s">8</span>)]
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">SequenceBinding</span> : <span class="t">IBufferElementData</span>
+    {
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">Id</span>;
+        <span class="k">public</span> <span class="t">Entity</span> <span class="t">Entity</span>;
+
+        <span class="k">public</span> <span class="k">static</span> <span class="t">Entity</span> <span class="t">Find</span>(<span class="k">in</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">SequenceBinding</span>&gt; bindings, <span class="k">uint</span> id)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> binding <span class="k">in</span> bindings)
+            {
+                <span class="k">if</span> (binding.<span class="t">Id</span> == id) <span class="k">return</span> binding.<span class="t">Entity</span>;
+            }
+            <span class="k">return</span> <span class="t">Entity</span>.<span class="t">Null</span>;
+        }
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SequenceParameters</span>
+    {
+        <span class="c">/// &lt;summary&gt;名前から作った識別子で値を書く。ゲーム側はステートの構造を知らずに済む。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">TrySet</span>(
+            <span class="k">in</span> <span class="t">SequencePlayer</span> player, <span class="t">DynamicBuffer</span>&lt;<span class="t">SequenceParameter</span>&gt; values, <span class="t">StableId</span> id, <span class="k">float</span> value)
+        {
+            <span class="k">ref</span> <span class="k">var</span> ids = <span class="k">ref</span> player.<span class="t">Definition</span>.<span class="t">Value</span>.<span class="t">ParameterIds</span>;
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; ids.<span class="t">Length</span>; i++)
+            {
+                <span class="k">if</span> (ids[i] != id.<span class="t">Value</span>) <span class="k">continue</span>;
+                values[i] = <span class="k">new</span> <span class="t">SequenceParameter</span> { <span class="t">Value</span> = value };
+                <span class="k">return</span> <span class="k">true</span>;
+            }
+            <span class="k">return</span> <span class="k">false</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<p><code>ActiveAction</code> が両者の受け渡し場所です。進行側がステートに入ったときに積み、担当者が見つけて実行し、終わったら <code>Completed</code> にします。</p>
+<p><code>SequenceBinding</code> は、台本の役名と演じる人の対応表です。「ミラ」という名前を実際のエンティティに結び付けます。同じ台本を別の村の別の人物で使えます。対応表の相手は、同じサブシーンの中に置いてください。<a href="streaming.html">別のサブシーンへの参照</a>は切れてしまいます。</p>
+<h2 id="s2">名前を番号に変えておく</h2>
+<figure class="code">
+<figcaption><span>実行時には、文字列を比べない（<code>SequenceBlob.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">Unity</span>.<span class="t">Collections</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Sequence</span>
+{
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 実行用に変換した読み取り専用データ。名前はすべて添字に置き換わっている。</span>
+    <span class="c">/// 同じシーケンスを千体で再生しても、このデータは1つだけで済む。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">SequenceBlob</span>
+    {
+        <span class="k">public</span> <span class="k">int</span> <span class="t">InitialState</span>;
+        <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="t">StateBlob</span>&gt; <span class="t">States</span>;
+        <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="t">ActionBlob</span>&gt; <span class="t">Actions</span>;
+        <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="t">TransitionBlob</span>&gt; <span class="t">Transitions</span>;
+        <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="t">ConditionBlob</span>&gt; <span class="t">Conditions</span>;
+        <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">InitialParameters</span>;
+        <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">uint</span>&gt; <span class="t">ParameterIds</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;全体の配列のうち、自分が使う区間だけを指す。配列の入れ子を避けて連続配置にするため。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">BlobRange</span>
+    {
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Start</span>;
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Count</span>;
+        <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">End</span> =&gt; <span class="t">Start</span> + <span class="t">Count</span>;
+    }
+
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">StateBlob</span>
+    {
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">Id</span>;
+        <span class="k">public</span> <span class="t">SelectionMode</span> <span class="t">Selection</span>;
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsTerminal</span>;
+        <span class="k">public</span> <span class="t">BlobRange</span> <span class="t">Actions</span>;
+        <span class="k">public</span> <span class="t">BlobRange</span> <span class="t">Transitions</span>;
+    }
+
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">ActionBlob</span>
+    {
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">Type</span>;
+
+        <span class="c">/// &lt;summary&gt;target の「@」より前と後ろを識別子にしたもの。Burst 側で文字列を扱わずに済む。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">Subject</span>;
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">Argument</span>;
+
+        <span class="c">/// &lt;summary&gt;UI や音声の担当が使う、元の文字列。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">FixedString64Bytes</span> <span class="t">Target</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Value</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Duration</span>;
+    }
+
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">TransitionBlob</span>
+    {
+        <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">NoScoreParameter</span> = -<span class="s">1</span>;
+
+        <span class="k">public</span> <span class="k">int</span> <span class="t">TargetState</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Weight</span>;
+        <span class="k">public</span> <span class="k">int</span> <span class="t">ScoreParameter</span>;
+        <span class="k">public</span> <span class="t">BlobRange</span> <span class="t">Conditions</span>;
+    }
+
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">ConditionBlob</span>
+    {
+        <span class="k">public</span> <span class="t">ConditionKind</span> <span class="t">Kind</span>;
+        <span class="k">public</span> <span class="t">Comparison</span> <span class="t">Comparison</span>;
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Parameter</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Value</span>;
+    }
+}</code></pre>
+</figure>
+<p>編集するときは名前が便利ですが、実行中に毎フレーム文字列を比べるのは無駄です。ビルド時に、遷移先もパラメータもすべて添字に置き換えます。</p>
+<p>配列を入れ子にせず、「全体の配列のどこからどこまで」を <code>BlobRange</code> で指しています。データが1か所に並び、読む場所が飛びません。</p>
+<figure class="code">
+<figcaption><span>検証済みのデータを変換する。ここでは検証しない（<code>SequenceCompiler.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;検証済みの SequenceDocument を実行用 Blob に変換する。検証はここでは行わない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SequenceCompiler</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">SequenceBlob</span>&gt; <span class="t">Compile</span>(<span class="t">SequenceDocument</span> document, <span class="t">Allocator</span> allocator)
+    {
+        <span class="k">var</span> stateIndex = <span class="t">IndexByName</span>(document.states.<span class="t">Select</span>(state =&gt; state.name));
+        <span class="k">var</span> parameterIndex = <span class="t">IndexByName</span>(document.parameters.<span class="t">Select</span>(parameter =&gt; parameter.name));
+        <span class="k">var</span> allTransitions = document.states.<span class="t">SelectMany</span>(state =&gt; state.transitions).<span class="t">ToList</span>();
+
+        <span class="k">using</span> <span class="k">var</span> builder = <span class="k">new</span> <span class="t">BlobBuilder</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">ref</span> <span class="k">var</span> root = <span class="k">ref</span> builder.<span class="t">ConstructRoot</span>&lt;<span class="t">SequenceBlob</span>&gt;();
+        root.<span class="t">InitialState</span> = stateIndex[document.initialState];
+
+        <span class="k">var</span> states = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">States</span>, document.states.<span class="t">Count</span>);
+        <span class="k">var</span> actions = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">Actions</span>, document.states.<span class="t">Sum</span>(state =&gt; state.actions.<span class="t">Count</span>));
+        <span class="k">var</span> transitions = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">Transitions</span>, allTransitions.<span class="t">Count</span>);
+        <span class="k">var</span> conditions = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">Conditions</span>, allTransitions.<span class="t">Sum</span>(t =&gt; t.conditions.<span class="t">Count</span>));
+        <span class="k">var</span> initialParameters = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">InitialParameters</span>, document.parameters.<span class="t">Count</span>);
+        <span class="k">var</span> parameterIds = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">ParameterIds</span>, document.parameters.<span class="t">Count</span>);
+
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; document.parameters.<span class="t">Count</span>; i++)
+        {
+            initialParameters[i] = document.parameters[i].initialValue;
+            parameterIds[i] = <span class="t">StableId</span>.<span class="t">From</span>(document.parameters[i].name).<span class="t">Value</span>;
+        }
+
+        <span class="k">int</span> nextAction = <span class="s">0</span>, nextTransition = <span class="s">0</span>, nextCondition = <span class="s">0</span>;
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; document.states.<span class="t">Count</span>; i++)
+        {
+            <span class="k">var</span> state = document.states[i];
+            states[i] = <span class="k">new</span> <span class="t">StateBlob</span>
+            {
+                <span class="t">Id</span> = <span class="t">StableId</span>.<span class="t">From</span>(state.name).<span class="t">Value</span>,
+                <span class="t">Selection</span> = state.selection,
+                <span class="t">IsTerminal</span> = state.isTerminal,
+                <span class="t">Actions</span> = <span class="k">new</span> <span class="t">BlobRange</span> { <span class="t">Start</span> = nextAction, <span class="t">Count</span> = state.actions.<span class="t">Count</span> },
+                <span class="t">Transitions</span> = <span class="k">new</span> <span class="t">BlobRange</span> { <span class="t">Start</span> = nextTransition, <span class="t">Count</span> = state.transitions.<span class="t">Count</span> },
+            };
+
+            <span class="k">foreach</span> (<span class="k">var</span> action <span class="k">in</span> state.actions) actions[nextAction++] = <span class="t">Convert</span>(action);
+
+            <span class="k">foreach</span> (<span class="k">var</span> transition <span class="k">in</span> state.transitions)
+            {
+                transitions[nextTransition++] = <span class="k">new</span> <span class="t">TransitionBlob</span>
+                {
+                    <span class="t">TargetState</span> = stateIndex[transition.to],
+                    <span class="t">Weight</span> = transition.weight,
+                    <span class="t">ScoreParameter</span> = <span class="k">string</span>.<span class="t">IsNullOrEmpty</span>(transition.scoreParameter)
+                        ? <span class="t">TransitionBlob</span>.<span class="t">NoScoreParameter</span>
+                        : parameterIndex[transition.scoreParameter],
+                    <span class="t">Conditions</span> = <span class="k">new</span> <span class="t">BlobRange</span> { <span class="t">Start</span> = nextCondition, <span class="t">Count</span> = transition.conditions.<span class="t">Count</span> },
+                };
+
+                <span class="k">foreach</span> (<span class="k">var</span> condition <span class="k">in</span> transition.conditions)
+                {
+                    conditions[nextCondition++] = <span class="t">Convert</span>(condition, parameterIndex);
+                }
+            }
+        }
+
+        <span class="k">return</span> builder.<span class="t">CreateBlobAssetReference</span>&lt;<span class="t">SequenceBlob</span>&gt;(allocator);
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ActionBlob</span> <span class="t">Convert</span>(<span class="t">ActionDefinition</span> action)
+    {
+        <span class="k">var</span> parts = (action.target ?? <span class="s">""</span>).<span class="t">Split</span>(<span class="s">'@'</span>, <span class="s">2</span>);
+        <span class="k">return</span> <span class="k">new</span> <span class="t">ActionBlob</span>
+        {
+            <span class="t">Type</span> = <span class="t">StableId</span>.<span class="t">From</span>(action.type).<span class="t">Value</span>,
+            <span class="t">Subject</span> = <span class="t">StableId</span>.<span class="t">From</span>(parts[<span class="s">0</span>]).<span class="t">Value</span>,
+            <span class="t">Argument</span> = parts.<span class="t">Length</span> &gt; <span class="s">1</span> ? <span class="t">StableId</span>.<span class="t">From</span>(parts[<span class="s">1</span>]).<span class="t">Value</span> : <span class="s">0</span>,
+            <span class="t">Target</span> = <span class="k">new</span> <span class="t">FixedString64Bytes</span>(action.target ?? <span class="s">""</span>),
+            <span class="t">Value</span> = action.value,
+            <span class="t">Duration</span> = action.duration,
+        };
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ConditionBlob</span> <span class="t">Convert</span>(<span class="t">ConditionDefinition</span> condition, <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="k">int</span>&gt; parameters) =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Kind</span> = condition.kind,
+        <span class="t">Comparison</span> = condition.comparison,
+        <span class="t">Parameter</span> = condition.kind == <span class="t">ConditionKind</span>.<span class="t">Parameter</span> ? parameters[condition.parameter] : <span class="s">0</span>,
+        <span class="t">Value</span> = condition.value,
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="k">int</span>&gt; <span class="t">IndexByName</span>(<span class="t">IEnumerable</span>&lt;<span class="k">string</span>&gt; names)
+    {
+        <span class="k">return</span> names.<span class="t">Select</span>((name, index) =&gt; (name, index)).<span class="t">ToDictionary</span>(pair =&gt; pair.name, pair =&gt; pair.index);
+    }
+}</code></pre>
+</figure>
+<h2 id="s3">ステートを進める</h2>
+<figure class="code">
+<figcaption><span>会話もボスも同じジョブで進む（<code>SequenceSystems.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;ステートの進行だけを担当する。個々の処理が何をするかは一切知らない。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SequenceSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">SequenceAdvanceSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">AdvanceJob</span> { <span class="t">DeltaTime</span> = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span> }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">AdvanceJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">DeltaTime</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="k">ref</span> <span class="t">SequencePlayer</span> player,
+            <span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">SequenceParameter</span>&gt; parameters,
+            <span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">ActiveAction</span>&gt; actions)
+        {
+            <span class="k">if</span> (player.<span class="t">Status</span> != <span class="t">SequenceStatus</span>.<span class="t">Playing</span> || !player.<span class="t">Definition</span>.<span class="t">IsCreated</span>) <span class="k">return</span>;
+
+            <span class="k">ref</span> <span class="k">var</span> blob = <span class="k">ref</span> player.<span class="t">Definition</span>.<span class="t">Value</span>;
+            <span class="k">if</span> (player.<span class="t">CurrentState</span> == <span class="t">SequencePlayer</span>.<span class="t">NotStarted</span>)
+            {
+                <span class="t">ResetParameters</span>(<span class="k">ref</span> blob, <span class="k">ref</span> parameters);
+                <span class="t">Enter</span>(<span class="k">ref</span> blob, blob.<span class="t">InitialState</span>, <span class="k">ref</span> player, <span class="k">ref</span> actions);
+                <span class="k">return</span>;
+            }
+
+            player.<span class="t">StateTime</span> += <span class="t">DeltaTime</span>;
+            <span class="t">UpdateTimedActions</span>(<span class="k">ref</span> actions);
+
+            <span class="k">var</span> isCompleted = <span class="t">AreCompleted</span>(actions);
+            <span class="k">ref</span> <span class="k">var</span> current = <span class="k">ref</span> blob.<span class="t">States</span>[player.<span class="t">CurrentState</span>];
+            <span class="k">if</span> (current.<span class="t">IsTerminal</span> &amp;&amp; isCompleted)
+            {
+                player.<span class="t">Status</span> = <span class="t">SequenceStatus</span>.<span class="t">Finished</span>;
+                <span class="k">return</span>;
+            }
+
+            <span class="k">var</span> next = <span class="t">SequenceEvaluator</span>.<span class="t">SelectNext</span>(
+                <span class="k">ref</span> blob, <span class="k">ref</span> current, parameters.<span class="t">AsNativeArray</span>(), player.<span class="t">StateTime</span>, isCompleted, <span class="k">ref</span> player.<span class="t">Random</span>);
+            <span class="k">if</span> (next != <span class="t">SequenceEvaluator</span>.<span class="t">Stay</span>) <span class="t">Enter</span>(<span class="k">ref</span> blob, next, <span class="k">ref</span> player, <span class="k">ref</span> actions);
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">ResetParameters</span>(<span class="k">ref</span> <span class="t">SequenceBlob</span> blob, <span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">SequenceParameter</span>&gt; parameters)
+        {
+            parameters.<span class="t">ResizeUninitialized</span>(blob.<span class="t">InitialParameters</span>.<span class="t">Length</span>);
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; parameters.<span class="t">Length</span>; i++)
+            {
+                parameters[i] = <span class="k">new</span> <span class="t">SequenceParameter</span> { <span class="t">Value</span> = blob.<span class="t">InitialParameters</span>[i] };
+            }
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Enter</span>(
+            <span class="k">ref</span> <span class="t">SequenceBlob</span> blob, <span class="k">int</span> stateIndex, <span class="k">ref</span> <span class="t">SequencePlayer</span> player, <span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">ActiveAction</span>&gt; actions)
+        {
+            player.<span class="t">CurrentState</span> = stateIndex;
+            player.<span class="t">StateTime</span> = <span class="s">0f</span>;
+            actions.<span class="t">Clear</span>();
+
+            <span class="k">var</span> range = blob.<span class="t">States</span>[stateIndex].<span class="t">Actions</span>;
+            <span class="k">for</span> (<span class="k">var</span> i = range.<span class="t">Start</span>; i &lt; range.<span class="t">End</span>; i++)
+            {
+                <span class="k">ref</span> <span class="k">var</span> definition = <span class="k">ref</span> blob.<span class="t">Actions</span>[i];
+                actions.<span class="t">Add</span>(<span class="k">new</span> <span class="t">ActiveAction</span>
+                {
+                    <span class="t">Type</span> = definition.<span class="t">Type</span>,
+                    <span class="t">Subject</span> = definition.<span class="t">Subject</span>,
+                    <span class="t">Argument</span> = definition.<span class="t">Argument</span>,
+                    <span class="t">Target</span> = definition.<span class="t">Target</span>,
+                    <span class="t">Value</span> = definition.<span class="t">Value</span>,
+                    <span class="t">Duration</span> = definition.<span class="t">Duration</span>,
+                });
+            }
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">UpdateTimedActions</span>(<span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">ActiveAction</span>&gt; actions)
+        {
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; actions.<span class="t">Length</span>; i++)
+            {
+                <span class="k">ref</span> <span class="k">var</span> action = <span class="k">ref</span> actions.<span class="t">ElementAt</span>(i);
+                action.<span class="t">Elapsed</span> += <span class="t">DeltaTime</span>;
+                <span class="k">if</span> (action.<span class="t">Duration</span> &gt; <span class="s">0f</span> &amp;&amp; action.<span class="t">Elapsed</span> &gt;= action.<span class="t">Duration</span>) action.<span class="t">Status</span> = <span class="t">ActionStatus</span>.<span class="t">Completed</span>;
+            }
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">AreCompleted</span>(<span class="k">in</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">ActiveAction</span>&gt; actions)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> action <span class="k">in</span> actions)
+            {
+                <span class="k">if</span> (action.<span class="t">Status</span> != <span class="t">ActionStatus</span>.<span class="t">Completed</span>) <span class="k">return</span> <span class="k">false</span>;
+            }
+            <span class="k">return</span> <span class="k">true</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<p>1フレームの動きは次のとおりです。</p>
+<ol>
+<li>経過時間を足し、秒数の決まった処理を終わらせる</li>
+<li>終端のステートで処理がすべて終わっていれば、再生を終える</li>
+<li>条件を満たす遷移を1つ選び、あれば次のステートに入る</li>
+</ol>
+<p><strong>1フレームに進むのは1段だけ</strong>にしています。続けて進めると、条件がいつも成り立つ輪に入ったとき、ゲームが固まります。</p>
+<h2 id="s4">遷移を選ぶ</h2>
+<figure class="code">
+<figcaption><span>3つの選び方を、1つの関数で扱う（<code>ConditionMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;比較と採点の純粋関数。Burst の実行系と検証用シミュレーターが同じ実装を使う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ConditionMath</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Tolerance</span> = <span class="s">0.0001f</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">Compare</span>(<span class="k">float</span> left, <span class="t">Comparison</span> comparison, <span class="k">float</span> right) =&gt; comparison <span class="k">switch</span>
+    {
+        <span class="t">Comparison</span>.<span class="t">Equal</span> =&gt; math.abs(left - right) &lt;= <span class="t">Tolerance</span>,
+        <span class="t">Comparison</span>.<span class="t">NotEqual</span> =&gt; math.abs(left - right) &gt; <span class="t">Tolerance</span>,
+        <span class="t">Comparison</span>.<span class="t">Less</span> =&gt; left &lt; right,
+        <span class="t">Comparison</span>.<span class="t">LessOrEqual</span> =&gt; left &lt;= right,
+        <span class="t">Comparison</span>.<span class="t">Greater</span> =&gt; left &gt; right,
+        <span class="t">Comparison</span>.<span class="t">GreaterOrEqual</span> =&gt; left &gt;= right,
+        _ =&gt; <span class="k">false</span>,
+    };
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 候補を1件ずつ見ながら採用するかを決める。</span>
+    <span class="c">/// 抽選も「累積重みに対する確率で入れ替える」方式にして、候補の一時配列を不要にしている。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">Accept</span>(
+        <span class="t">SelectionMode</span> mode, <span class="k">float</span> score, <span class="k">ref</span> <span class="k">float</span> best, <span class="k">ref</span> <span class="k">float</span> total, <span class="k">ref</span> <span class="t">Random</span> random)
+    {
+        <span class="k">switch</span> (mode)
+        {
+            <span class="k">case</span> <span class="t">SelectionMode</span>.<span class="t">HighestScore</span>:
+                <span class="k">if</span> (score &lt;= best) <span class="k">return</span> <span class="k">false</span>;
+                best = score;
+                <span class="k">return</span> <span class="k">true</span>;
+
+            <span class="k">case</span> <span class="t">SelectionMode</span>.<span class="t">WeightedRandom</span>:
+                <span class="k">var</span> weight = math.max(score, <span class="s">0f</span>);
+                total += weight;
+                <span class="k">return</span> weight &gt; <span class="s">0f</span> &amp;&amp; random.<span class="t">NextFloat</span>() * total &lt; weight;
+
+            <span class="k">default</span>:
+                <span class="k">return</span> <span class="k">true</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<p>抽選の書き方は少し変わっています。普通は全候補の重みを足してから乱数で選びますが、それには候補を覚えておく配列が要ります。ここでは、<strong>候補を1つ見るたびに「重み ÷ これまでの合計」の確率で入れ替えます。</strong> 最後まで見ると、重みどおりの割合になります。長時間の空回しで、割合が3対1に近づくことを確かめるテストも用意しました。</p>
+<p>この関数は、本番のジョブと、エディタでの空回しの両方で使います。同じ実装を使うことで、「空回しでは動いたのに本番では違う」を防ぎます。</p>
+<h2 id="s5">処理を追加する</h2>
+<p>処理の追加は、カタログへの登録と担当者の追加の2つで終わります。</p>
+<h3>1. カタログに登録する</h3>
+<figure class="code">
+<figcaption><span>使える処理の一覧（<code>SequenceCatalog.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;使用できる処理の一覧。ここに登録しないものは、人も AI も使えない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceCatalog</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SortedDictionary</span>&lt;<span class="k">string</span>, <span class="t">SequenceActionDescriptor</span>&gt; _actions = <span class="k">new</span>(<span class="t">StringComparer</span>.<span class="t">Ordinal</span>);
+
+    <span class="k">public</span> <span class="t">IEnumerable</span>&lt;<span class="t">SequenceActionDescriptor</span>&gt; <span class="t">Actions</span> =&gt; _actions.<span class="t">Values</span>;
+
+    <span class="k">public</span> <span class="t">SequenceCatalog</span> <span class="t">Add</span>(<span class="t">SequenceActionDescriptor</span> descriptor)
+    {
+        _actions.<span class="t">Add</span>(descriptor.<span class="t">Type</span>, descriptor);
+        <span class="k">return</span> <span class="k">this</span>;
+    }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">TryGet</span>(<span class="k">string</span> type, <span class="k">out</span> <span class="t">SequenceActionDescriptor</span> descriptor)
+    {
+        <span class="k">return</span> _actions.<span class="t">TryGetValue</span>(type ?? <span class="s">""</span>, <span class="k">out</span> descriptor);
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SequenceCatalog</span> <span class="t">CreateDefault</span>() =&gt; <span class="k">new</span> <span class="t">SequenceCatalog</span>()
+        .<span class="t">Add</span>(<span class="k">new</span>(<span class="s">"actor.moveTo"</span>, <span class="s">"登場人物を目印の位置まで歩かせる"</span>, <span class="s">"登場人物名@目印名"</span>, <span class="k">false</span>))
+        .<span class="t">Add</span>(<span class="k">new</span>(<span class="s">"actor.play"</span>, <span class="s">"登場人物にアニメーションを再生させる"</span>, <span class="s">"登場人物名@モーション名"</span>, <span class="k">false</span>))
+        .<span class="t">Add</span>(<span class="k">new</span>(<span class="s">"camera.shot"</span>, <span class="s">"カメラを指定の構図に切り替える"</span>, <span class="s">"構図名"</span>, <span class="k">true</span>))
+        .<span class="t">Add</span>(<span class="k">new</span>(<span class="s">"dialogue.say"</span>, <span class="s">"台詞を表示し、送られるまで待つ"</span>, <span class="s">"台詞キー"</span>, <span class="k">false</span>, allowsNewNames: <span class="k">true</span>))
+        .<span class="t">Add</span>(<span class="k">new</span>(<span class="s">"audio.music"</span>, <span class="s">"音楽を切り替える"</span>, <span class="s">"曲名"</span>, <span class="k">true</span>))
+        .<span class="t">Add</span>(<span class="k">new</span>(<span class="s">"world.fact"</span>, <span class="s">"クエストなどに世界の出来事を知らせる"</span>, <span class="s">"事実の種類@対象"</span>, <span class="k">true</span>, allowsNewNames: <span class="k">true</span>))
+        .<span class="t">Add</span>(<span class="k">new</span>(<span class="s">"time.wait"</span>, <span class="s">"指定した秒数だけ待つ"</span>, <span class="s">""</span>, <span class="k">true</span>));
+}</code></pre>
+</figure>
+<p>説明文は飾りではありません。編集画面の候補、検証、AIへの指示が、すべてこの説明を使います。登録しない処理は、人もAIも使えません。</p>
+<h3>2. 担当者を書く</h3>
+<p>ECSのデータだけで済む処理は、ジョブで書きます。</p>
+<figure class="code">
+<figcaption><span>歩かせる処理。移動の計算はせず、意図だけを書く（<code>MoveToAction.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 「登場人物を目印まで歩かせる」処理の担当。</span>
+<span class="c">/// 移動そのものは行わず、プレイヤー入力と同じ CharacterIntent を書くだけにとどめる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SequenceSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">MoveToActionSystem</span> : <span class="t">ISystem</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ArrivalDistance</span> = <span class="s">0.3f</span>;
+
+    <span class="k">private</span> <span class="k">uint</span> _actionType;
+
+    <span class="c">// 文字列を扱うため、OnCreate だけは Burst の対象から外している</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; _actionType = <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"actor.moveTo"</span>).<span class="t">Value</span>;
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="c">// 任意の登場人物に書き込むため、並列ではなく1本のジョブで動かす</span>
+        <span class="k">new</span> <span class="t">MoveToJob</span>
+        {
+            <span class="t">ActionType</span> = _actionType,
+            <span class="t">Transforms</span> = <span class="t">SystemAPI</span>.<span class="t">GetComponentLookup</span>&lt;<span class="t">LocalToWorld</span>&gt;(isReadOnly: <span class="k">true</span>),
+            <span class="t">Intents</span> = <span class="t">SystemAPI</span>.<span class="t">GetComponentLookup</span>&lt;<span class="t">CharacterIntent</span>&gt;(),
+        }.<span class="t">Schedule</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">MoveToJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="k">uint</span> <span class="t">ActionType</span>;
+        [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">ComponentLookup</span>&lt;<span class="t">LocalToWorld</span>&gt; <span class="t">Transforms</span>;
+        <span class="k">public</span> <span class="t">ComponentLookup</span>&lt;<span class="t">CharacterIntent</span>&gt; <span class="t">Intents</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">ActiveAction</span>&gt; actions, <span class="k">in</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">SequenceBinding</span>&gt; bindings)
+        {
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; actions.<span class="t">Length</span>; i++)
+            {
+                <span class="k">ref</span> <span class="k">var</span> action = <span class="k">ref</span> actions.<span class="t">ElementAt</span>(i);
+                <span class="k">if</span> (action.<span class="t">Type</span> != <span class="t">ActionType</span> || action.<span class="t">Status</span> == <span class="t">ActionStatus</span>.<span class="t">Completed</span>) <span class="k">continue</span>;
+
+                <span class="k">var</span> actor = <span class="t">SequenceBinding</span>.<span class="t">Find</span>(bindings, action.<span class="t">Subject</span>);
+                <span class="k">var</span> marker = <span class="t">SequenceBinding</span>.<span class="t">Find</span>(bindings, action.<span class="t">Argument</span>);
+                action.<span class="t">Status</span> = <span class="t">Move</span>(actor, marker) ? <span class="t">ActionStatus</span>.<span class="t">Completed</span> : <span class="t">ActionStatus</span>.<span class="t">Running</span>;
+            }
+        }
+
+        <span class="c">/// &lt;returns&gt;到着した場合と、対象が見つからず待っても終わらない場合に true。&lt;/returns&gt;</span>
+        <span class="k">private</span> <span class="k">bool</span> <span class="t">Move</span>(<span class="t">Entity</span> actor, <span class="t">Entity</span> marker)
+        {
+            <span class="k">if</span> (!<span class="t">Intents</span>.<span class="t">HasComponent</span>(actor) || !<span class="t">Transforms</span>.<span class="t">HasComponent</span>(marker)) <span class="k">return</span> <span class="k">true</span>;
+
+            <span class="k">var</span> offset = <span class="t">Transforms</span>[marker].<span class="t">Position</span> - <span class="t">Transforms</span>[actor].<span class="t">Position</span>;
+            offset.y = <span class="s">0f</span>;
+            <span class="k">var</span> hasArrived = math.lengthsq(offset) &lt; <span class="t">ArrivalDistance</span> * <span class="t">ArrivalDistance</span>;
+
+            <span class="t">Intents</span>.<span class="t">GetRefRW</span>(actor).<span class="t">ValueRW</span>.<span class="t">MoveDirection</span> = hasArrived ? <span class="k">float3</span>.zero : math.normalizesafe(offset);
+            <span class="k">return</span> hasArrived;
+        }
+    }
+}</code></pre>
+</figure>
+<p>対象が見つからないときは<strong>完了したことにします。</strong> 登場人物がいない間ずっと待つと、演出が永久に止まるためです。</p>
+<p>UIやカメラを使う処理は、普通のクラスで書きます。</p>
+<figure class="code">
+<figcaption><span>メインスレッドで動く処理は、短いクラスで足りる（<code>SequenceActionHandlers.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;終わりは duration で決まるため、ここでは切り替えだけを行う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">CameraShotHandler</span> : <span class="t">ISequenceActionHandler</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ICameraDirector</span> _camera;
+
+    <span class="k">public</span> <span class="t">CameraShotHandler</span>(<span class="t">ICameraDirector</span> camera) =&gt; _camera = camera;
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Type</span> =&gt; <span class="s">"camera.shot"</span>;
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Begin</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action) =&gt; _camera.<span class="t">Show</span>(action.<span class="t">Target</span>.<span class="t">ToString</span>());
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsCompleted</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action) =&gt; <span class="k">true</span>;
+}
+
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">MusicHandler</span> : <span class="t">ISequenceActionHandler</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IMusicPlayer</span> _player;
+
+    <span class="k">public</span> <span class="t">MusicHandler</span>(<span class="t">IMusicPlayer</span> player) =&gt; _player = player;
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Type</span> =&gt; <span class="s">"audio.music"</span>;
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Begin</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action) =&gt; _player.<span class="t">Play</span>(action.<span class="t">Target</span>.<span class="t">ToString</span>());
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsCompleted</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action) =&gt; <span class="k">true</span>;
+}
+
+<span class="c">/// &lt;summary&gt;演出からクエストへ「起きたこと」だけを伝える。クエスト側の都合は知らない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">WorldFactHandler</span> : <span class="t">ISequenceActionHandler</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IEventPublisher</span>&lt;<span class="t">WorldFact</span>&gt; _facts;
+
+    <span class="k">public</span> <span class="t">WorldFactHandler</span>(<span class="t">IEventPublisher</span>&lt;<span class="t">WorldFact</span>&gt; facts) =&gt; _facts = facts;
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Type</span> =&gt; <span class="s">"world.fact"</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Begin</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action)
+    {
+        _facts.<span class="t">Publish</span>(<span class="k">new</span> <span class="t">WorldFact</span>(<span class="k">new</span> <span class="t">StableId</span>(action.<span class="t">Subject</span>), <span class="k">new</span> <span class="t">StableId</span>(action.<span class="t">Argument</span>)));
+    }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsCompleted</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action) =&gt; <span class="k">true</span>;
+}</code></pre>
+</figure>
+<p>担当者を忘れると演出が止まるので、<a href="architecture.html">起動時の確認</a>で必ず見つけます。</p>
+<h2 id="s6">世界の状況を流し込む</h2>
+<figure class="code">
+<figcaption><span>緊張度、時刻、雨を、名前で書き込む（<code>TensionDirector.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;プレイヤーが感じている緊張の推定値。被弾で上がり、時間とともに下がる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">Tension</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Value</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">RisePerDamageRatio</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">DecayPerSecond</span>;
+
+    <span class="c">/// &lt;param name="damageRatio"&gt;最大体力に対する、このフレームの被害の割合。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Advance</span>(<span class="k">float</span> damageRatio, <span class="k">float</span> deltaTime)
+    {
+        <span class="t">Value</span> = math.saturate(<span class="t">Value</span> + damageRatio * <span class="t">RisePerDamageRatio</span> - <span class="t">DecayPerSecond</span> * deltaTime);
+    }
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 世界の状況をシーケンスの変数へ流し込む。</span>
+<span class="c">/// シーケンス側は「tension」「hour」「rain」という名前だけを知っていればよい。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SequenceSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+[<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">SequenceAdvanceSystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">WorldParameterSystem</span> : <span class="t">ISystem</span>
+{
+    <span class="k">private</span> <span class="t">StableId</span> _tension;
+    <span class="k">private</span> <span class="t">StableId</span> _hour;
+    <span class="k">private</span> <span class="t">StableId</span> _rain;
+
+    <span class="c">// 文字列を扱うため、OnCreate だけは Burst の対象から外している</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        _tension = <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"tension"</span>);
+        _hour = <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"hour"</span>);
+        _rain = <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"rain"</span>);
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">Tension</span>&gt;();
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">WorldClock</span>&gt;();
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">Weather</span>&gt;();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">WriteJob</span>
+        {
+            <span class="t">TensionId</span> = _tension,
+            <span class="t">HourId</span> = _hour,
+            <span class="t">RainId</span> = _rain,
+            <span class="t">Tension</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">Tension</span>&gt;().<span class="t">Value</span>,
+            <span class="t">Hour</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">WorldClock</span>&gt;().<span class="t">Hour</span>,
+            <span class="t">Rain</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">Weather</span>&gt;().<span class="t">Current</span>.<span class="t">Precipitation</span>,
+        }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">WriteJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="t">StableId</span> <span class="t">TensionId</span>;
+        <span class="k">public</span> <span class="t">StableId</span> <span class="t">HourId</span>;
+        <span class="k">public</span> <span class="t">StableId</span> <span class="t">RainId</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Tension</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Hour</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Rain</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">in</span> <span class="t">SequencePlayer</span> player, <span class="t">DynamicBuffer</span>&lt;<span class="t">SequenceParameter</span>&gt; parameters)
+        {
+            <span class="c">// 再生前は変数の領域がまだ用意されていない</span>
+            <span class="k">if</span> (player.<span class="t">CurrentState</span> == <span class="t">SequencePlayer</span>.<span class="t">NotStarted</span>) <span class="k">return</span>;
+
+            <span class="t">SequenceParameters</span>.<span class="t">TrySet</span>(player, parameters, <span class="t">TensionId</span>, <span class="t">Tension</span>);
+            <span class="t">SequenceParameters</span>.<span class="t">TrySet</span>(player, parameters, <span class="t">HourId</span>, <span class="t">Hour</span>);
+            <span class="t">SequenceParameters</span>.<span class="t">TrySet</span>(player, parameters, <span class="t">RainId</span>, <span class="t">Rain</span>);
+        }
+    }
+}</code></pre>
+</figure>
+<p>シーケンス側に <code>tension</code> という名前のパラメータがあれば値が入り、なければ何も起きません。シーケンスは天気の仕組みを知らず、天気はシーケンスを知りません。</p>
+<p><code>Tension</code> は、プレイヤーがどれだけ追い詰められているかの推定値です。被弾で上がり、時間とともに下がります。これを使うと、ゲーム全体の波を作れます。</p>
+<ul>
+<li>緊張が高いときに敵の追加を止めると、<strong>一息つける場面</strong>が自然に生まれる</li>
+<li>緊張が低い状態が続いたら出来事を起こすと、<strong>退屈な時間</strong>が減る</li>
+<li>緊張の高さで<a href="audio-ui.html">音楽の層</a>を増やすと、画面と音の盛り上がりがそろう</li>
+</ul>
+<aside class="note">
+<strong>note 緊張度は控えめに使う</strong>
+<p>緊張が高いときに攻撃を弱めると、上手な人ほど手加減に気付きます。体力や攻撃力は変えず、<strong>次の出来事までの間隔</strong>だけを変えるのが安全です。</p>
+</aside>
+<h2 id="s7">登場人物に付ける</h2>
+<figure class="code">
+<figcaption><span>台本と配役をInspectorで決める（<code>SequenceAsset.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequencePlayerAuthoring</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">Serializable</span>]
+    <span class="k">private</span> <span class="k">struct</span> <span class="t">NamedObject</span>
+    {
+        <span class="k">public</span> <span class="k">string</span> <span class="k">Name</span>;
+        <span class="k">public</span> <span class="t">GameObject</span> <span class="t">Object</span>;
+    }
+
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">SequenceAsset</span> _sequence;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">NamedObject</span>[] _bindings = <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">NamedObject</span>&gt;();
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">uint</span> _randomSeed = <span class="s">1</span>;
+
+    <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequencePlayerBaker</span> : <span class="t">Baker</span>&lt;<span class="t">SequencePlayerAuthoring</span>&gt;
+    {
+        <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">Bake</span>(<span class="t">SequencePlayerAuthoring</span> authoring)
+        {
+            <span class="t">DependsOn</span>(authoring._sequence);
+            <span class="k">if</span> (authoring._sequence == <span class="k">null</span>) <span class="k">return</span>;
+
+            <span class="k">var</span> blob = <span class="t">SequenceCompiler</span>.<span class="t">Compile</span>(authoring._sequence.<span class="t">Document</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
+            <span class="t">AddBlobAsset</span>(<span class="k">ref</span> blob, <span class="k">out</span> _);
+
+            <span class="k">var</span> entity = <span class="t">GetEntity</span>(<span class="t">TransformUsageFlags</span>.<span class="t">Dynamic</span>);
+            <span class="t">AddComponent</span>(entity, <span class="k">new</span> <span class="t">SequencePlayer</span>
+            {
+                <span class="t">Definition</span> = blob,
+                <span class="t">CurrentState</span> = <span class="t">SequencePlayer</span>.<span class="t">NotStarted</span>,
+                <span class="t">Random</span> = <span class="k">new</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>(math.max(authoring._randomSeed, <span class="s">1u</span>)),
+            });
+            <span class="t">AddBuffer</span>&lt;<span class="t">SequenceParameter</span>&gt;(entity);
+            <span class="t">AddBuffer</span>&lt;<span class="t">ActiveAction</span>&gt;(entity);
+
+            <span class="k">var</span> bindings = <span class="t">AddBuffer</span>&lt;<span class="t">SequenceBinding</span>&gt;(entity);
+            <span class="k">foreach</span> (<span class="k">var</span> binding <span class="k">in</span> authoring._bindings)
+            {
+                bindings.<span class="t">Add</span>(<span class="k">new</span> <span class="t">SequenceBinding</span>
+                {
+                    <span class="t">Id</span> = <span class="t">StableId</span>.<span class="t">From</span>(binding.<span class="k">Name</span>).<span class="t">Value</span>,
+                    <span class="t">Entity</span> = <span class="t">GetEntity</span>(binding.<span class="t">Object</span>, <span class="t">TransformUsageFlags</span>.<span class="t">Dynamic</span>),
+                });
+            }
+        }
+    }
+}</code></pre>
+</figure>
+<p><code>AddBlobAsset</code> を使うと、同じ内容のデータは自動で1つにまとめられます。千人の住民が同じ日課を使っても、台本は1つです。</p>
+<p><code>Status</code> を <code>Paused</code> にすると、その場で止まります。戦闘が始まったら会話を止め、終わったら続きから再開する、といった制御に使います。</p>
+<h2 id="s8">知っておきたい制限</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">制限</th><th scope="col">理由</th><th scope="col">必要になったら</th></tr></thead>
+<tbody>
+<tr><td>ステートの入れ子がない</td><td>図が1枚で読めることを優先した</td><td>別のシーケンスを再生して終わりを待つ処理を足す</td></tr>
+<tr><td>同時に1つのステートだけ</td><td>並行して進む流れは、検証が難しい</td><td>再生するエンティティを2つに分ける</td></tr>
+<tr><td>パラメータは数値だけ</td><td>Burstで扱いやすく、比較が1種類で済む</td><td>名前や相手は <code>SequenceBinding</code> で渡す</td></tr>
+<tr><td>途中の状態を保存しない</td><td>再開できる条件が複雑になる</td><td>区切りごとに <code>world.fact</code> で進み具合を残す</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s9">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>処理を1つ追加する差分に、<code>SequenceAdvanceSystem</code> の変更がない</span></label></li>
+<li><label><input type="checkbox"><span>担当者のいない処理が、起動時にエラーとして表示される</span></label></li>
+<li><label><input type="checkbox"><span>登場人物が消えても、シーケンスが止まらず先へ進む</span></label></li>
+<li><label><input type="checkbox"><span>1,000本を同時に再生しても、メインスレッドの時間がほとんど増えない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="sequence-overview.html" rel="prev">前: 全体像</a>
+<a href="sequence-editor.html" rel="next">次: グラフエディタ</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

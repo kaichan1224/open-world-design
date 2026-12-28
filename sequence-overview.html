@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>全体像</title>
+<meta name="claude:search" content="Arborのようなステートマシンを自作する設計。Unity 6.7のGraph Toolkit、ECSの実行系、AIによるシーケンス生成と検証。Arbor、Unity Behavior、Timelineとの比較と使い分け。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="sequence-overview">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html" aria-current="page">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html" aria-current="page">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>シーケンスの全体像</h1>
+<p class="lead">会話、ボスの行動、チュートリアル、住民の1日。見た目は違っても、どれも「今どの段階にいて、何が起きたら次へ進むか」という同じ形をしています。Arborの使いやすさを手本に、ECSで動き、AIでも作れるステートマシンを組み立てます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">作るもの</a>
+<a href="#s2">言葉の意味</a>
+<a href="#s3">Arborから受け継ぐもの、変えるもの</a>
+<a href="#s4">既製品を使う場合との比較</a>
+<a href="#s5">「AIライク」の2つの意味</a>
+<a href="#s6">どこまでをシーケンスで作るか</a>
+<a href="#s7">5章の読み方</a>
+</nav>
+<h2 id="s1">作るもの</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 315" role="img" aria-label="シーケンスの作成から実行まで。どの入口から作っても同じ中間形式を通る">
+<defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="20" width="180" height="58" rx="6" class="box"/>
+<text x="110.0" y="44" text-anchor="middle" class="strong">グラフエディタ</text>
+<text x="110.0" y="65" text-anchor="middle" class="sub">人が線をつなぐ</text>
+<rect x="20" y="100" width="180" height="58" rx="6" class="box"/>
+<text x="110.0" y="124" text-anchor="middle" class="strong">AIによる生成</text>
+<text x="110.0" y="145" text-anchor="middle" class="sub">文章から作る</text>
+<rect x="20" y="180" width="180" height="58" rx="6" class="box"/>
+<text x="110.0" y="204" text-anchor="middle" class="strong">JSON</text>
+<text x="110.0" y="225" text-anchor="middle" class="sub">手書き・外部ツール</text>
+<rect x="270" y="85" width="180" height="88" rx="6" class="box"/>
+<text x="360.0" y="114" text-anchor="middle" class="strong">SequenceDocument</text>
+<text x="360.0" y="135" text-anchor="middle" class="sub">共通の中間形式</text>
+<text x="360.0" y="156" text-anchor="middle" class="sub">特定の道具に依存しない</text>
+<rect x="520" y="85" width="150" height="88" rx="6" class="box"/>
+<text x="595.0" y="114" text-anchor="middle" class="strong">検証と空回し</text>
+<text x="595.0" y="135" text-anchor="middle" class="sub">壊れたものは</text>
+<text x="595.0" y="156" text-anchor="middle" class="sub">ここで止まる</text>
+<rect x="740" y="85" width="140" height="88" rx="6" class="box"/>
+<text x="810.0" y="114" text-anchor="middle" class="strong">Blob</text>
+<text x="810.0" y="135" text-anchor="middle" class="sub">名前を番号に置換</text>
+<text x="810.0" y="156" text-anchor="middle" class="sub">読み取り専用</text>
+<rect x="520" y="235" width="150" height="62" rx="6" class="box"/>
+<text x="595.0" y="261" text-anchor="middle" class="strong">ECSの実行系</text>
+<text x="595.0" y="282" text-anchor="middle" class="sub">並列に進める</text>
+<rect x="270" y="235" width="180" height="62" rx="6" class="box"/>
+<text x="360.0" y="261" text-anchor="middle" class="strong">処理の担当</text>
+<text x="360.0" y="282" text-anchor="middle" class="sub">移動・台詞・カメラ</text>
+<path d="M200 49 L268 110" class="rule" marker-end="url(#a10)"/>
+<path d="M200 129 L268 129" class="rule" marker-end="url(#a10)"/>
+<path d="M200 209 L268 150" class="rule" marker-end="url(#a10)"/>
+<path d="M450 129 L518 129" class="rule" marker-end="url(#a10)"/>
+<path d="M670 129 L738 129" class="rule" marker-end="url(#a10)"/>
+<text x="704" y="120" text-anchor="middle" class="sub">変換</text>
+<path d="M810 173 L810 266 L672 266" class="rule" marker-end="url(#a10)"/>
+<text x="740" y="257" text-anchor="middle" class="sub">再生</text>
+<path d="M520 258 L452 258" class="rule" marker-end="url(#a10)"/>
+<text x="486" y="249" text-anchor="middle" class="sub">頼む</text>
+<path d="M450 282 L518 282" class="rule" marker-end="url(#a10)"/>
+<text x="486" y="303" text-anchor="middle" class="sub">完了</text>
+</svg>
+</div>
+<figcaption>入口は3つ、実行の仕組みは1つ。中間形式を挟むことで、互いに影響せずに変更できる。</figcaption>
+</figure>
+<p>中心にあるのは<strong>共通の中間形式</strong>です。グラフで作っても、AIに作らせても、JSONを手で書いても、必ずこの形を通ります。検証もコンパイルも1つで済み、AIが作ったものを人がグラフで直すこともできます。</p>
+<figure class="code">
+<figcaption><span>すべての入口が合流する形式（<code>SequenceDocument.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Sequence</span>
+{
+    <span class="c">/// &lt;summary&gt;遷移候補が複数あるときの選び方。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">enum</span> <span class="t">SelectionMode</span> : <span class="k">byte</span>
+    {
+        <span class="c">/// &lt;summary&gt;上から順に見て、最初に条件を満たしたもの。進行の決まった演出向け。&lt;/summary&gt;</span>
+        <span class="t">FirstMatch</span>,
+
+        <span class="c">/// &lt;summary&gt;条件を満たした中で点数が最も高いもの。状況に応じて判断する AI 向け。&lt;/summary&gt;</span>
+        <span class="t">HighestScore</span>,
+
+        <span class="c">/// &lt;summary&gt;点数を重みとした抽選。繰り返しに変化を付けたい場面向け。&lt;/summary&gt;</span>
+        <span class="t">WeightedRandom</span>,
+    }
+
+    <span class="k">public</span> <span class="k">enum</span> <span class="t">ConditionKind</span> : <span class="k">byte</span>
+    {
+        <span class="c">/// &lt;summary&gt;パラメータと値を比べる。&lt;/summary&gt;</span>
+        <span class="t">Parameter</span>,
+
+        <span class="c">/// &lt;summary&gt;ステートに入ってから value 秒以上たった。&lt;/summary&gt;</span>
+        <span class="t">StateTime</span>,
+
+        <span class="c">/// &lt;summary&gt;ステートの処理がすべて終わった。&lt;/summary&gt;</span>
+        <span class="t">ActionsCompleted</span>,
+    }
+
+    <span class="k">public</span> <span class="k">enum</span> <span class="t">Comparison</span> : <span class="k">byte</span> { <span class="t">Equal</span>, <span class="t">NotEqual</span>, <span class="t">Less</span>, <span class="t">LessOrEqual</span>, <span class="t">Greater</span>, <span class="t">GreaterOrEqual</span> }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// シーケンスの共通形式。グラフエディタ・AI 生成・手書き JSON のすべてがこの形を経由する。</span>
+    <span class="c">/// 検証とコンパイルを1系統に保つための要であり、特定のツールに依存しない。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceDocument</span>
+    {
+        <span class="k">public</span> <span class="k">string</span> name = <span class="s">""</span>;
+        <span class="k">public</span> <span class="k">string</span> initialState = <span class="s">""</span>;
+        <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">ParameterDefinition</span>&gt; parameters = <span class="k">new</span>();
+        <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">StateDefinition</span>&gt; states = <span class="k">new</span>();
+    }
+
+    <span class="c">/// &lt;summary&gt;シーケンス内の変数。真偽値は 0 / 1、整数も float として扱う。&lt;/summary&gt;</span>
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ParameterDefinition</span>
+    {
+        <span class="k">public</span> <span class="k">string</span> name = <span class="s">""</span>;
+        <span class="k">public</span> <span class="k">float</span> initialValue;
+    }
+
+    <span class="c">/// &lt;summary&gt;1つのステート。複数の処理を同時に走らせ、条件を満たした遷移で次へ移る。&lt;/summary&gt;</span>
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StateDefinition</span>
+    {
+        <span class="k">public</span> <span class="k">string</span> name = <span class="s">""</span>;
+        <span class="k">public</span> <span class="t">SelectionMode</span> selection;
+
+        <span class="c">/// &lt;summary&gt;true なら終端。遷移を持たないことが意図的だと検証側へ伝える。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">bool</span> isTerminal;
+        <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">ActionDefinition</span>&gt; actions = <span class="k">new</span>();
+        <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">TransitionDefinition</span>&gt; transitions = <span class="k">new</span>();
+    }
+
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ActionDefinition</span>
+    {
+        <span class="c">/// &lt;summary&gt;カタログに登録された種類。例: "actor.moveTo"&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">string</span> type = <span class="s">""</span>;
+
+        <span class="c">/// &lt;summary&gt;対象の名前。登場人物、カメラ、台詞キーなど、意味は種類ごとに決まる。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">string</span> target = <span class="s">""</span>;
+        <span class="k">public</span> <span class="k">float</span> value;
+
+        <span class="c">/// &lt;summary&gt;秒数。0 以下なら、処理の実行側が完了を知らせるまで待つ。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">float</span> duration;
+    }
+
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">TransitionDefinition</span>
+    {
+        <span class="k">public</span> <span class="k">string</span> to = <span class="s">""</span>;
+        <span class="k">public</span> <span class="k">float</span> weight = <span class="s">1f</span>;
+
+        <span class="c">/// &lt;summary&gt;点数に掛けるパラメータ名。空なら weight だけを使う。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">string</span> scoreParameter = <span class="s">""</span>;
+        <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">ConditionDefinition</span>&gt; conditions = <span class="k">new</span>();
+    }
+
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ConditionDefinition</span>
+    {
+        <span class="k">public</span> <span class="t">ConditionKind</span> kind;
+        <span class="k">public</span> <span class="k">string</span> parameter = <span class="s">""</span>;
+        <span class="k">public</span> <span class="t">Comparison</span> comparison;
+        <span class="k">public</span> <span class="k">float</span> value;
+    }
+}</code></pre>
+</figure>
+<h2 id="s2">言葉の意味</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">言葉</th><th scope="col">意味</th><th scope="col">例</th></tr></thead>
+<tbody>
+<tr><td>ステート</td><td>今いる段階</td><td>頼みごと、様子見</td></tr>
+<tr><td>処理</td><td>ステートに入ると始まること。複数あれば同時に動く</td><td>台詞を出す、カメラを切り替える</td></tr>
+<tr><td>遷移</td><td>次のステートへの線</td><td>頼みごと → 喜ぶ</td></tr>
+<tr><td>条件</td><td>遷移してよいかの判定</td><td>処理が終わった、体力が6割未満</td></tr>
+<tr><td>パラメータ</td><td>外の状況を映す数値</td><td>距離、選択肢、緊張度</td></tr>
+<tr><td>選び方</td><td>条件を満たす遷移が複数あるときの決め方</td><td>上から順、最高点、抽選</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s3">Arborから受け継ぐもの、変えるもの</h2>
+<p><a href="https://arbor.caitsithware.com/" rel="noopener">Arbor 3</a>は、ステートマシンとビヘイビアツリーを同じ画面で編集できるUnityのアセットです。長く使われてきた理由は、設計の分かりやすさにあります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">Arborの良さ</th><th scope="col">この設計での扱い</th></tr></thead>
+<tbody>
+<tr><td>1つのステートに、複数の処理を積める</td><td>そのまま受け継ぐ</td></tr>
+<tr><td>線をつなぐだけで流れが見える</td><td>Graph Toolkitの画面で実現する</td></tr>
+<tr><td>再生中に、今のステートが光る</td><td>受け継ぐ</td></tr>
+<tr><td>処理をC#で自由に追加できる</td><td>カタログに登録する形で受け継ぐ</td></tr>
+<tr><td>処理がMonoBehaviourとして動く</td><td><strong>変える。</strong> データにして、ECSのジョブで動かす</td></tr>
+<tr><td>値を線でつないで受け渡せる</td><td><strong>変える。</strong> 名前付きのパラメータだけにする</td></tr>
+<tr><td>処理の中身は各スクリプトが決める</td><td><strong>変える。</strong> 説明と対象の意味を登録し、AIと検証が読めるようにする</td></tr>
+</tbody>
+</table>
+</div>
+<p>値の受け渡しを線にしなかったのは、流れの線と値の線が混ざると、ステートが10を超えたあたりから読みにくくなるためです。計算が必要なら、ゲーム側で計算した結果をパラメータに入れます。</p>
+<h2 id="s4">既製品を使う場合との比較</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">選択肢</th><th scope="col">向いている場合</th><th scope="col">弱いところ</th></tr></thead>
+<tbody>
+<tr><td>Arbor 3</td><td>小〜中規模。すぐに作り始めたい</td><td>GameObjectで動くため、千体規模には向かない</td></tr>
+<tr><td>Unity Behavior</td><td>敵AIをビヘイビアツリーで作りたい</td><td>演出の流れを追う用途には、ステートマシンの方が読みやすい</td></tr>
+<tr><td>Timeline</td><td>時間が決まった見せ場。カメラと動きを細かく合わせたい</td><td>途中の分岐や、条件を待つ表現が苦手</td></tr>
+<tr><td>この設計</td><td>数が多い、AIで量産したい、進行不能を自動で見つけたい</td><td>自分たちで保守する必要がある</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Timelineとは競合しません。</strong> 1分の見せ場はTimelineで作り、それを「再生して終わりを待つ」処理としてシーケンスから呼びます。シーケンスが流れを、Timelineが瞬間の演技を受け持ちます。</p>
+<p>作る人が2〜3人で、演出が100本以下なら、既製品で始める方が早く完成します。この設計の価値は、本数が増えてから効いてきます。</p>
+<h2 id="s5">「AIライク」の2つの意味</h2>
+<h3>状況を見て自分で選ぶ</h3>
+<p>遷移の選び方を <code>HighestScore</code> にすると、条件を満たす遷移の中から、点数の最も高いものを選びます。点数はパラメータに応じて変わるので、同じ図でも状況によって違う行動になります。</p>
+<p>ボスは距離と体力と緊張度を見て、次の攻撃を選びます。<a href="sequence-cookbook.html">作例集</a>で実際の動きを見られます。</p>
+<h3>文章から作る</h3>
+<p>「村人に近づくと頼みごとをされ、断っても後で受けられる会話」と書くと、AIがシーケンスを作ります。大切なのは生成そのものより、<strong>壊れたものを人に見せない仕組み</strong>です。機械が検証し、問題があれば自動で直させ、最後に人が承認します。詳しくは<a href="sequence-ai.html">AIによる生成</a>で説明します。</p>
+<h2 id="s6">どこまでをシーケンスで作るか</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">対象</th><th scope="col">使うか</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>会話、チュートリアル、見せ場</td><td>使う</td><td>企画担当が流れを直接触りたい</td></tr>
+<tr><td>ボスの行動</td><td>使う</td><td>段階と切り替えを目で確かめたい</td></tr>
+<tr><td>住民の生活</td><td>使う</td><td>1つの定義を多人数で使い回せる</td></tr>
+<tr><td>雑魚敵の瞬間の判断</td><td>使わない</td><td><a href="npc-ai.html">点数の計算</a>だけで足りる</td></tr>
+<tr><td>走る、跳ぶなどの移動状態</td><td>使わない</td><td>数が決まっていて、遅れが許されない</td></tr>
+<tr><td>画面の切り替え</td><td>使わない</td><td>ゲームの時間と切り離したい</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s7">5章の読み方</h2>
+<ul>
+<li><a href="sequence-runtime.html">実行系</a>：ステートを進める仕組みと、処理の追加方法</li>
+<li><a href="sequence-editor.html">グラフエディタ</a>：線をつないで作る画面</li>
+<li><a href="sequence-ai.html">AIによる生成</a>：文章から作り、検証して直す仕組み</li>
+<li><a href="sequence-cookbook.html">作例集</a>：実際に空回しで確かめた4つの例</li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="model-build.html" rel="prev">前: モデルの作り方</a>
+<a href="sequence-runtime.html" rel="next">次: 実行系</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

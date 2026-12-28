@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>テストとビルド</title>
+<meta name="claude:search" content="Unityゲーム開発の自動テストとビルドの仕組み。純粋関数のテスト、データの検査、識別子の衝突、自動走行、継続的インテグレーション、Content Directoriesによる配信。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="pipeline">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html" aria-current="page">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html" aria-current="page">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>テストとビルド</h1>
+<p class="lead">オープンワールドは、人の目で全部を確かめられる広さを超えています。間違いは機械に見つけさせ、人は面白さの確認に時間を使います。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">何をどこで確かめるか</a>
+<a href="#s2">計算はUnityの外でもテストできる</a>
+<a href="#s3">データも検査する</a>
+<a href="#s4">世界を自動で歩かせる</a>
+<a href="#s5">自動でテストとビルドを行う</a>
+<a href="#s6">配信の単位を決める</a>
+<a href="#s7">大人数で作業するために</a>
+<a href="#s8">できたかを確かめる</a>
+</nav>
+<h2 id="s1">何をどこで確かめるか</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">種類</th><th scope="col">確かめること</th><th scope="col">時間</th><th scope="col">動かす時点</th></tr></thead>
+<tbody>
+<tr><td>コンパイル</td><td>型、アセンブリの依存</td><td>数分</td><td>変更のたび</td></tr>
+<tr><td>単体テスト</td><td>計算、保存、シーケンスの規則</td><td>数秒</td><td>変更のたび</td></tr>
+<tr><td>データの検査</td><td>参照切れ、名前の重複、予算超過</td><td>数分</td><td>変更のたび</td></tr>
+<tr><td><a href="di-container.html#check-wiring">部品の配線と、画面の表</a> <span class="new">追記</span></td><td>登録の漏れ、依存の輪、行けない画面、戻れない画面</td><td>数秒</td><td>変更のたび</td></tr>
+<tr><td>再生テスト</td><td>ECSのシステムどうしの連携</td><td>10分ほど</td><td>取り込む前</td></tr>
+<tr><td>自動走行</td><td>落下、進行不能、性能</td><td>数時間</td><td>毎晩</td></tr>
+<tr><td>人の確認</td><td>面白さ、見た目、手触り</td><td>必要なだけ</td><td>毎週</td></tr>
+</tbody>
+</table>
+</div>
+<p>上ほど速く、原因が分かりやすい検査です。<strong>下で見つかった不具合は、できるだけ上の検査に移します。</strong></p>
+<h2 id="s2">計算はUnityの外でもテストできる</h2>
+<p><a href="solid.html">計算を純粋関数に分けた</a>効果が、ここで表れます。シーンもGameObjectも用意せず、数値を渡して結果を見るだけです。</p>
+<figure class="code">
+<figcaption><span>名前を読めば、守っている決まりが分かる（<code>WorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 境界付近では今の状態を保つ()
+{
+    <span class="t">Assert</span>.<span class="t">IsFalse</span>(<span class="t">StreamingMath</span>.<span class="t">IsWanted</span>(<span class="s">350f</span>, isResident: <span class="k">false</span>, <span class="t">Settings</span>));
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(<span class="t">StreamingMath</span>.<span class="t">IsWanted</span>(<span class="s">350f</span>, isResident: <span class="k">true</span>, <span class="t">Settings</span>));
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 進行方向のセルを先に読む()
+{
+    <span class="k">var</span> focus = <span class="k">new</span> <span class="t">StreamingFocus</span> { <span class="t">Position</span> = <span class="k">new</span> <span class="k">float3</span>(<span class="s">64f</span>, <span class="s">0f</span>, <span class="s">64f</span>), <span class="t">Velocity</span> = <span class="k">new</span> <span class="k">float3</span>(<span class="s">50f</span>, <span class="s">0f</span>, <span class="s">0f</span>) };
+    <span class="k">var</span> ahead = <span class="t">StreamingMath</span>.<span class="t">Priority</span>(<span class="k">new</span> int2(<span class="s">2</span>, <span class="s">0</span>), focus, <span class="t">Settings</span>);
+    <span class="k">var</span> behind = <span class="t">StreamingMath</span>.<span class="t">Priority</span>(<span class="k">new</span> int2(-<span class="s">2</span>, <span class="s">0</span>), focus, <span class="t">Settings</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(ahead, behind);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 時計は日をまたぐ()
+{
+    <span class="k">var</span> clock = <span class="k">new</span> <span class="t">WorldClock</span> { <span class="t">SecondsOfDay</span> = <span class="s">86000f</span>, <span class="t">TimeScale</span> = <span class="s">100f</span> };
+    clock.<span class="t">Advance</span>(<span class="s">10f</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">1</span>, clock.<span class="t">Day</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">600f</span>, clock.<span class="t">SecondsOfDay</span>, <span class="s">0.1f</span>);
+}</code></pre>
+</figure>
+<p>テストの名前は、日本語の文にしています。失敗したときに「境界付近では今の状態を保つ」と表示されれば、コードを読む前に何が壊れたか分かります。</p>
+<figure class="code">
+<figcaption><span>複数の機能をまとめて確かめる（<code>WorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 世界の変更とクエストの進行を保存して復元できる()
+{
+    <span class="k">var</span> chest = <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"chest.windmill-01"</span>);
+    <span class="k">var</span> quest = <span class="k">new</span> <span class="t">QuestDefinition</span>(<span class="s">"quest.harvest"</span>, <span class="k">new</span> <span class="t">QuestObjective</span>(<span class="s">"item.collected"</span>, <span class="s">"wind-flower"</span>, <span class="s">2</span>));
+
+    <span class="k">var</span> facts = <span class="k">new</span> <span class="t">EventChannel</span>&lt;<span class="t">WorldFact</span>&gt;();
+    <span class="k">var</span> world = <span class="k">new</span> <span class="t">WorldStateStore</span>();
+    <span class="k">using</span> <span class="k">var</span> log = <span class="k">new</span> <span class="t">QuestLog</span>(<span class="k">new</span>[] { quest }, facts, <span class="k">new</span> <span class="t">EventChannel</span>&lt;<span class="t">QuestDefinition</span>&gt;());
+    log.<span class="t">Accept</span>(quest.<span class="t">Id</span>);
+    facts.<span class="t">Publish</span>(<span class="k">new</span> <span class="t">WorldFact</span>(<span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"item.collected"</span>), <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"wind-flower"</span>)));
+    world.<span class="t">Set</span>(chest, <span class="s">1</span>, initialValue: <span class="s">0</span>);
+
+    <span class="k">using</span> <span class="k">var</span> stream = <span class="k">new</span> <span class="t">MemoryStream</span>();
+    <span class="k">new</span> <span class="t">SaveService</span>(<span class="k">new</span> <span class="t">ISaveSection</span>[] { world, log }).<span class="t">Write</span>(stream);
+    stream.<span class="t">Position</span> = <span class="s">0</span>;
+
+    <span class="k">var</span> restoredFacts = <span class="k">new</span> <span class="t">EventChannel</span>&lt;<span class="t">WorldFact</span>&gt;();
+    <span class="k">var</span> restoredWorld = <span class="k">new</span> <span class="t">WorldStateStore</span>();
+    <span class="k">using</span> <span class="k">var</span> restoredLog = <span class="k">new</span> <span class="t">QuestLog</span>(<span class="k">new</span>[] { quest }, restoredFacts, <span class="k">new</span> <span class="t">EventChannel</span>&lt;<span class="t">QuestDefinition</span>&gt;());
+    <span class="k">new</span> <span class="t">SaveService</span>(<span class="k">new</span> <span class="t">ISaveSection</span>[] { restoredWorld, restoredLog }).<span class="t">Read</span>(stream);
+
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">1</span>, restoredWorld.<span class="t">Get</span>(chest, <span class="s">0</span>));
+    <span class="t">Assert</span>.<span class="t">IsFalse</span>(restoredLog.<span class="t">IsCompleted</span>(quest.<span class="t">Id</span>));
+    restoredFacts.<span class="t">Publish</span>(<span class="k">new</span> <span class="t">WorldFact</span>(<span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"item.collected"</span>), <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"wind-flower"</span>)));
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(restoredLog.<span class="t">IsCompleted</span>(quest.<span class="t">Id</span>));
+}</code></pre>
+</figure>
+<p>この資料のコードには40件のテストがあり、すべてUnityの外で実行できます。</p>
+<aside class="note">
+<strong>note テストで分からないこと</strong>
+<p>Unityの外で動かせるのは、計算と規則だけです。ECSのシステムの順番、物理、描画は、Unityの再生テストで確かめる必要があります。この資料の範囲では、その部分は未確認です。</p>
+</aside>
+<div class="added">
+<span class="new">追記</span>
+<p>追加した分野にも、同じ考えでテストを付けています。姿勢の計算、揺れの計算、割れ方、見た目のレシピ、車の間隔、画面の移動は、どれも数値や文字を渡して結果を見るだけで確かめられます。</p>
+<p>ECSのシステムの連携も、エディタの中で小さなWorldを作れば、再生しなくても確かめられます。<a href="outgame-overview.html#world">インゲームの始まりと終わり</a>のテストは、Worldを作り、止め、消すところまでを1秒かからずに行います。</p>
+</div>
+<h2 id="s3">データも検査する</h2>
+<p>コードの間違いより、データの間違いの方がずっと多く起きます。</p>
+<figure class="code">
+<figcaption><span>別の名前が同じ番号になっていないかを調べる（<code>StableIdAudit.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 別の名前が偶然同じ識別子になっていないかを調べる。</span>
+<span class="c">/// 実行中に見つけても直せないため、ビルド時に全データの名前を渡して確かめる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">StableIdAudit</span>
+{
+    <span class="c">/// &lt;returns&gt;同じ識別子になった名前の組。空なら安全。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt;&gt; <span class="t">FindCollisions</span>(<span class="t">IEnumerable</span>&lt;<span class="k">string</span>&gt; names)
+    {
+        <span class="k">return</span> names
+            .<span class="t">Distinct</span>()
+            .<span class="t">GroupBy</span>(name =&gt; <span class="t">StableId</span>.<span class="t">From</span>(name).<span class="t">Value</span>)
+            .<span class="t">Where</span>(group =&gt; group.<span class="t">Count</span>() &gt; <span class="s">1</span>)
+            .<span class="t">Select</span>(group =&gt; (<span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt;)group.<span class="t">ToList</span>())
+            .<span class="t">ToList</span>();
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">検査</th><th scope="col">見つけるもの</th></tr></thead>
+<tbody>
+<tr><td>識別子の衝突</td><td>別の宝箱が同時に開く</td></tr>
+<tr><td>クエストの対象</td><td>存在しない敵や場所を指している</td></tr>
+<tr><td><a href="sequence-ai.html">シーケンス</a>の審査</td><td>進行不能、通らないステート</td></tr>
+<tr><td>台詞のキー</td><td>翻訳されていない文章</td></tr>
+<tr><td>テクスチャの大きさと形式</td><td>予算を超える画像</td></tr>
+<tr><td>セルのエンティティ数</td><td>重くなり過ぎた場所</td></tr>
+<tr><td>名前の付け方</td><td><code>_Toon</code> の付け忘れなど</td></tr>
+<tr><td><a href="destruction-overview.html">壊れる物の設定</a> <span class="new">追記</span></td><td>支えのない建物、破片が多過ぎる物、柱を失っても立ち続ける家</td></tr>
+<tr><td><a href="secondary-overview.html">揺れものの設定</a> <span class="new">追記</span></td><td>点の数の超過、体の当たりの形が無い骨、スマートフォンの予算を超えた衣装</td></tr>
+<tr><td><a href="model-build.html#check">人物のモデル</a> <span class="new">追記</span></td><td>三角形、骨、画像の大きさの超過、左右の不一致、名前の間違い</td></tr>
+<tr><td><a href="creator-outfit.html">服と髪の組み合わせ</a> <span class="new">追記</span></td><td>はみ出しやすい組み合わせ、まとめられないマテリアル</td></tr>
+</tbody>
+</table>
+</div>
+<p>間違いのあるデータは、<strong>取り込む前に止めます。</strong> 後から見つけると、誰が何のために入れたのかを調べるところから始まります。</p>
+<p>エラーの文章には、直し方を書きます。「参照が無効です」ではなく「クエスト『最初の収穫』の対象 <code>windflowr</code> が見つかりません。近い名前: <code>windflower</code>」と出せば、作った人が自分で直せます。</p>
+<h2 id="s4">世界を自動で歩かせる</h2>
+<p>毎晩、操作役のプログラムに世界を走らせます。</p>
+<ol>
+<li>全セルの中心へ順に移動し、落下しないか、止まらないかを見る</li>
+<li>決まった道を走り、<a href="performance.html">予算を超えたフレーム</a>を記録する</li>
+<li>決まった場所で画像を撮り、前日の画像と比べる</li>
+<li>主要なクエストを、受注から完了まで進める</li>
+</ol>
+<p>3の比較は、完全な一致を求めると草や雲の動きで必ず違いが出ます。時刻と風を止め、ずれの大きいものだけを人に見せます。</p>
+<h2 id="s5">自動でテストとビルドを行う</h2>
+<figure class="code">
+<figcaption><span>単体テストの実行（コマンドの形）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="t">Unity</span> -batchmode -projectPath . -runTests -testPlatform <span class="t">EditMode</span> -testResults results.xml</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">失敗したとき</th></tr></thead>
+<tbody>
+<tr><td>1. コンパイルと単体テスト</td><td>変更を取り込まない</td></tr>
+<tr><td>2. データの検査</td><td>変更を取り込まない</td></tr>
+<tr><td>3. 対象機種ごとのビルド</td><td>担当者に知らせる</td></tr>
+<tr><td>4. 起動して最初の街まで進む</td><td>配布しない</td></tr>
+<tr><td>5. 性能の計測</td><td>前日より5%以上遅ければ知らせる</td></tr>
+</tbody>
+</table>
+</div>
+<p>ビルドには時間がかかるため、アセットの変換結果を共有する仕組み（Unity Accelerator）を最初に用意します。人数が増えてからでは、毎日の待ち時間が積み重なってしまいます。</p>
+<h2 id="s6">配信の単位を決める</h2>
+<p>6.7には、AssetBundleの後継として<strong>Content Directories</strong>が入りました。中身の種類ごとにまとめて作り、後から追加で配信できます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">単位</th><th scope="col">中身</th><th scope="col">配信の時点</th></tr></thead>
+<tbody>
+<tr><td>起動に必要なもの</td><td>主人公、基本のUI、最初の街</td><td>本体に含める</td></tr>
+<tr><td>地域ごと</td><td>セル、その地域の敵と曲</td><td>入る前に取得する</td></tr>
+<tr><td>音声の言語ごと</td><td>台詞の音声</td><td>選んだ言語だけ</td></tr>
+<tr><td>高画質用</td><td>大きいテクスチャ</td><td>設定で選んだとき</td></tr>
+</tbody>
+</table>
+</div>
+<p>新しい機能なので、採用する前に、更新の差分の大きさと、対象の機種での動作を確かめてください。</p>
+<h2 id="s7">大人数で作業するために</h2>
+<ul>
+<li><strong>セルごとにシーンを分ける。</strong> 同じファイルを2人が同時に編集しない</li>
+<li><strong>大きなファイルはロックする。</strong> 画像やモデルは、変更を混ぜ合わせられない</li>
+<li><strong>1日で終わる大きさで取り込む。</strong> 2週間分をまとめると、原因を探せなくなる</li>
+<li><strong>壊れた状態を1時間以上残さない。</strong> 直せなければ、いったん元に戻す</li>
+</ul>
+<div class="added">
+<span class="new">追記</span>
+<p><strong>世界を先に作ると、待ち時間が減ります。</strong> 約200人で約7年をかけた『紅の砂漠』の開発者は、<a href="https://www.4gamer.net/games/484/G048495/20260729039/">クエストから作る順番をやめ、世界を3つの層で積む順番に変えた</a>と話しています。クエストが先だと、話が変わるたびに場所を作り直すことになるからです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">層</th><th scope="col">中身</th><th scope="col">待たなくてよい相手</th></tr></thead>
+<tbody>
+<tr><td>1. 環境</td><td>地形、植生、動物、目印になる建物</td><td>誰も待たない</td></tr>
+<tr><td>2. 置かれた遊び</td><td>宝箱、敵の野営地、住民の日課、仕掛け</td><td>話の完成を待たない</td></tr>
+<tr><td>3. 全体の仕組み</td><td>勢力、交易の拠点</td><td>個別のクエストを待たない</td></tr>
+</tbody>
+</table>
+</div>
+<p>クエストは「世界への入り口」ではなく「案内役」になります。ただし、良いことばかりではありません。同じ講演では、話が場所に合わせることになり、物語が弱いという批判を受けたと認めています。この資料では、<strong>物語の山場になる場所だけは、先に話を決めてから作る</strong>ことを勧めます。1地域に2〜3か所で足ります。</p>
+<p><strong>データは、文字で読める形にそろえます。</strong> 紅の砂漠は、動き、AI、仕掛け、場面のすべてを同じ書き方のXMLで持ちます。検索、差分、同時の編集がしやすく、専用の編集画面を作って保守する費用も減るためです。この資料の<a href="sequence-overview.html">シーケンスがJSON</a>である理由と同じです。形は何でも構いませんが、<strong>分野ごとに書き方を変えない</strong>ことが効きます。</p>
+<p><strong>動かしながら置き直せるようにします。</strong> 『ゼルダの伝説 ティアーズ オブ ザ キングダム』では、<a href="https://www.famitsu.com/article/202408/15204">ゲームを動かしたまま、物の配置や地形を変えて確かめる</a>道具が使われました。Unityなら、サブシーンを開いて編集すると、再生中でも変換の結果が反映されます。1回の確認が3分から3秒になると、試す回数が変わります。</p>
+<p><strong>見た目ができる前に、寸法を渡します。</strong> 『ファイナルファンタジーXVI』は、<a href="https://gamemakers.jp/article/2023_10_17_52272/">大きさと骨だけが決まった仮のモデル</a>を先に渡し、動きの担当を待たせませんでした。仮のモデルに要るのは、身長、関節の位置、武器の長さの3つだけです。色も顔も要りません。</p>
+</div>
+<h2 id="s8">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>単体テストが1分以内に終わる</span></label></li>
+<li><label><input type="checkbox"><span>新しく入った人が、初日に自分の変更をビルドして遊べる</span></label></li>
+<li><label><input type="checkbox"><span>過去に起きた進行不能が、すべて自動テストになっている</span></label></li>
+<li><label><input type="checkbox"><span>1週間前のビルドを、すぐに起動して比べられる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="performance.html" rel="prev">前: 性能予算と計測</a>
+<a href="audio-ui.html" rel="next">次: 音とUI</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

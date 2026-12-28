@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>MVPで画面を作る</title>
+<meta name="claude:search" content="画面をModel、View、Presenterの3役に分け、見た目の変更と決まりの変更がぶつからないようにする作り方。設定画面を例に、項目表から画面を作るModel、判断をしないView、橋渡しのPresenter、画面なしで1秒かからず回るテスト、UI Toolkitでの実装、一覧・通信中・多言語の扱い、キャラクリ画面のつなぎ方まで。動く図つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="outgame-mvp">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html" aria-current="page">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html" aria-current="page">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>MVPで画面を作る</h1>
+<p class="lead">画面は、ゲームの中で一番よく変わる部分です。文言、並び、色、出す条件が、発売の後も変わり続けます。1つのクラスに全部を書くと、色を変えるつもりで保存の処理を壊します。この章では、1枚の画面を「見せる」「覚える」「橋渡しする」の3つに分け、どれを直しても、ほかの2つに触らずに済むようにします。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#roles">3つの役割を決める</a>
+<a href="#model">Model：値と決まりを持つ</a>
+<a href="#view">View：見せて、知らせるだけ</a>
+<a href="#presenter">Presenter：操作と表示をつなぐ</a>
+<a href="#test">画面なしでテストする</a>
+<a href="#cases">よく出てくる場面</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>Viewは判断しない。</strong>押されたことを知らせ、渡された文字を出すだけ。だから見た目を自由に作り直せます。</li>
+<li><strong>Modelは画面を知らない。</strong>値と決まりを持ち、変わったら知らせます。同じ値を、画面も音もECSも聞けます。</li>
+<li><strong>Presenterが両方をつなぐ。</strong>画面の移動は、合図を送るだけ。行き先は<a href="outgame-flow.html">画面の表</a>が決めます。</li>
+<li><strong>画面なしでテストできる。</strong>偽物のViewを渡せば、「つまみを動かすと50%と出る」を、Unityを起動せずに確かめられます。</li>
+</ul>
+<figure class="demo" id="demo-outgame-mvp">
+<figcaption>つまみを動かすと、中途半端な値がViewからModelまで進み、5%刻みに直って戻ってきます。「偽物に替える」を押しても、右の3つは何も変わりません。</figcaption>
+</figure>
+<h2 id="roles">3つの役割を決める</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">知っていること</th><th scope="col">知らないこと</th><th scope="col">中身</th></tr></thead>
+<tbody>
+<tr><td>Model</td><td>値、範囲、刻み、保存の形</td><td>画面があること</td><td>普通のC#のクラス</td></tr>
+<tr><td>View</td><td>部品の名前、動き、並べ方</td><td>値の意味、保存、次の画面</td><td>インターフェースと、UI Toolkitの実装</td></tr>
+<tr><td>Presenter</td><td>ModelとViewのインターフェース</td><td><code>VisualElement</code>、<code>GameObject</code>、次の画面</td><td>普通のC#のクラス</td></tr>
+</tbody>
+</table>
+</div>
+<p>判断に迷ったら、次の質問で決めます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">質問</th><th scope="col">「はい」なら</th></tr></thead>
+<tbody>
+<tr><td>画面をなくしても、この決まりは残るか</td><td>Model</td></tr>
+<tr><td>絵や文字の並びを変えたら、直すことになるか</td><td>View</td></tr>
+<tr><td>「押されたら何をするか」か</td><td>Presenter</td></tr>
+</tbody>
+</table>
+</div>
+<p>「音量は5%刻み」は、画面がなくても残る決まりなのでModelです。「つまみの色」はView、「閉じるときに保存する」はPresenterです。</p>
+<aside class="note">
+<strong>MVVMや、データの自動の結び付けを使わない理由</strong>
+<p>UI Toolkitには、値と表示を自動で結び付ける機能もあります。この設計で手で結んでいるのは、動いた順番を1行ずつ追えるようにするためです。「画面に出ている値が違う」という不具合のとき、<code>ShowRow</code> に印を付けて止めれば、誰が渡したかが必ず分かります。項目が数百ある管理画面のように、結び付けの量そのものが問題になったら、Viewの中でだけ自動の結び付けを使います。Presenterから見える約束は変わりません。</p>
+</aside>
+<h2 id="model">Model：値と決まりを持つ</h2>
+<p>設定の項目は、1つずつクラスにせず、表で持ちます。項目を足すのは1行で済み、画面もそれに合わせて増えます。</p>
+<figure class="code">
+<figcaption><span>設定1項目の決まり（GameSettings.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;設定1項目の決まり。項目を足すときは、GameSettings.Definitions に1行足す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SettingDefinition</span>
+{
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Key</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">TextId</span> <span class="t">Label</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">SettingPage</span> <span class="t">Page</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">SettingWidget</span> <span class="t">Widget</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Min</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Max</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; } = 1f;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Step</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; } = 1f;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Default</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="c">/// &lt;summary&gt;選ぶ物の名前。保存には、並び順ではなくこの名前を使う。間に足しても、選んだ物がずれない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; <span class="t">Names</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">private</span> <span class="t">TextId</span>[] _labels;
+
+    <span class="k">private</span> <span class="t">SettingDefinition</span>(<span class="k">string</span> key, <span class="t">TextId</span> label, <span class="t">SettingPage</span> page, <span class="t">SettingWidget</span> widget)
+    {
+        <span class="t">Key</span> = key;
+        <span class="t">Label</span> = label;
+        <span class="t">Page</span> = page;
+        <span class="t">Widget</span> = widget;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SettingDefinition</span> <span class="t">Slider</span>(<span class="k">string</span> key, <span class="t">TextId</span> label, <span class="t">SettingPage</span> page, <span class="k">float</span> min, <span class="k">float</span> max, <span class="k">float</span> step, <span class="k">float</span> standard) =&gt;
+        <span class="k">new</span>(key, label, page, <span class="t">SettingWidget</span>.<span class="t">Slider</span>) { <span class="t">Min</span> = min, <span class="t">Max</span> = max, <span class="t">Step</span> = step, <span class="t">Default</span> = standard };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SettingDefinition</span> <span class="t">Toggle</span>(<span class="k">string</span> key, <span class="t">TextId</span> label, <span class="t">SettingPage</span> page, <span class="k">bool</span> standard) =&gt;
+        <span class="k">new</span>(key, label, page, <span class="t">SettingWidget</span>.<span class="t">Toggle</span>) { <span class="t">Default</span> = standard ? 1f : 0f };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SettingDefinition</span> <span class="t">Choice</span>(<span class="k">string</span> key, <span class="t">TextId</span> label, <span class="t">SettingPage</span> page, <span class="k">int</span> standard, <span class="k">params</span> (<span class="k">string</span> <span class="t">Name</span>, <span class="t">TextId</span> <span class="t">Label</span>)[] options) =&gt;
+        <span class="k">new</span>(key, label, page, <span class="t">SettingWidget</span>.<span class="t">Choice</span>)
+        {
+            <span class="t">Max</span> = options.<span class="t">Length</span> - 1, <span class="t">Default</span> = standard,
+            <span class="t">Names</span> = <span class="t">Array</span>.<span class="t">ConvertAll</span>(options, option =&gt; option.<span class="t">Name</span>), _labels = <span class="t">Array</span>.<span class="t">ConvertAll</span>(options, option =&gt; option.<span class="t">Label</span>),
+        };
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Format</span>(<span class="k">float</span> value, <span class="t">TextTable</span> texts) =&gt; <span class="t">Widget</span> <span class="k">switch</span>
+    {
+        <span class="t">SettingWidget</span>.<span class="t">Slider</span> =&gt; <span class="t">NumberText</span>.<span class="t">Of</span>((<span class="k">int</span>)<span class="t">MathF</span>.<span class="t">Round</span>(value * 100f)) + <span class="s">"%"</span>,
+        <span class="t">SettingWidget</span>.<span class="t">Toggle</span> =&gt; texts[value &gt; 0.5f ? <span class="t">TextId</span>.<span class="t">On</span> : <span class="t">TextId</span>.<span class="t">Off</span>],
+        _ =&gt; texts[_labels[(<span class="k">int</span>)value]],
+    };
+
+    <span class="c">/// &lt;summary&gt;範囲の外と、刻みの途中の値を直す。壊れた保存データもここで直る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Correct</span>(<span class="k">float</span> value)
+    {
+        <span class="k">if</span> (<span class="k">float</span>.<span class="t">IsNaN</span>(value)) <span class="k">return</span> <span class="t">Default</span>;
+        <span class="k">var</span> steps = <span class="t">MathF</span>.<span class="t">Round</span>((value - <span class="t">Min</span>) / <span class="t">Step</span>);
+        <span class="k">return</span> <span class="t">Math</span>.<span class="t">Clamp</span>(<span class="t">Min</span> + steps * <span class="t">Step</span>, <span class="t">Min</span>, <span class="t">Max</span>);
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>設定の本体（GameSettings.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;設定の Model。画面も Unity も知らない。変わったことだけを知らせる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">GameSettings</span> : <span class="t">ISaveSection</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">SettingDefinition</span>&gt; <span class="t">Definitions</span> = <span class="k">new</span>[]
+    {
+        <span class="t">SettingDefinition</span>.<span class="t">Choice</span>(<span class="s">"graphics.quality"</span>, <span class="t">TextId</span>.<span class="t">Quality</span>, <span class="t">SettingPage</span>.<span class="t">Screen</span>, 0,
+            (<span class="s">"auto"</span>, <span class="t">TextId</span>.<span class="t">QualityAuto</span>), (<span class="s">"low"</span>, <span class="t">TextId</span>.<span class="t">QualityLow</span>), (<span class="s">"middle"</span>, <span class="t">TextId</span>.<span class="t">QualityMiddle</span>), (<span class="s">"high"</span>, <span class="t">TextId</span>.<span class="t">QualityHigh</span>)),
+        <span class="t">SettingDefinition</span>.<span class="t">Choice</span>(<span class="s">"graphics.fps"</span>, <span class="t">TextId</span>.<span class="t">FrameRate</span>, <span class="t">SettingPage</span>.<span class="t">Screen</span>, 1, (<span class="s">"30"</span>, <span class="t">TextId</span>.<span class="t">Fps30</span>), (<span class="s">"60"</span>, <span class="t">TextId</span>.<span class="t">Fps60</span>)),
+        <span class="t">SettingDefinition</span>.<span class="t">Slider</span>(<span class="s">"graphics.brightness"</span>, <span class="t">TextId</span>.<span class="t">Brightness</span>, <span class="t">SettingPage</span>.<span class="t">Screen</span>, 0.5f, 1.5f, 0.05f, 1f),
+        <span class="t">SettingDefinition</span>.<span class="t">Slider</span>(<span class="s">"camera.shake"</span>, <span class="t">TextId</span>.<span class="t">Shake</span>, <span class="t">SettingPage</span>.<span class="t">Screen</span>, 0f, 1f, 0.25f, 1f),
+
+        <span class="t">SettingDefinition</span>.<span class="t">Slider</span>(<span class="s">"volume.music"</span>, <span class="t">TextId</span>.<span class="t">VolumeMusic</span>, <span class="t">SettingPage</span>.<span class="t">Sound</span>, 0f, 1f, 0.05f, 0.8f),
+        <span class="t">SettingDefinition</span>.<span class="t">Slider</span>(<span class="s">"volume.effect"</span>, <span class="t">TextId</span>.<span class="t">VolumeEffect</span>, <span class="t">SettingPage</span>.<span class="t">Sound</span>, 0f, 1f, 0.05f, 0.9f),
+        <span class="t">SettingDefinition</span>.<span class="t">Slider</span>(<span class="s">"volume.voice"</span>, <span class="t">TextId</span>.<span class="t">VolumeVoice</span>, <span class="t">SettingPage</span>.<span class="t">Sound</span>, 0f, 1f, 0.05f, 0.9f),
+        <span class="t">SettingDefinition</span>.<span class="t">Toggle</span>(<span class="s">"sound.mute-in-back"</span>, <span class="t">TextId</span>.<span class="t">MuteInBack</span>, <span class="t">SettingPage</span>.<span class="t">Sound</span>, <span class="k">true</span>),
+
+        <span class="t">SettingDefinition</span>.<span class="t">Slider</span>(<span class="s">"look.speed"</span>, <span class="t">TextId</span>.<span class="t">LookSpeed</span>, <span class="t">SettingPage</span>.<span class="t">Controls</span>, 0.4f, 2f, 0.1f, 1f),
+        <span class="t">SettingDefinition</span>.<span class="t">Toggle</span>(<span class="s">"hold.toggle"</span>, <span class="t">TextId</span>.<span class="t">HoldToggle</span>, <span class="t">SettingPage</span>.<span class="t">Controls</span>, <span class="k">false</span>),
+        <span class="t">SettingDefinition</span>.<span class="t">Toggle</span>(<span class="s">"vibration"</span>, <span class="t">TextId</span>.<span class="t">Vibration</span>, <span class="t">SettingPage</span>.<span class="t">Controls</span>, <span class="k">true</span>),
+
+        <span class="t">SettingDefinition</span>.<span class="t">Slider</span>(<span class="s">"text.scale"</span>, <span class="t">TextId</span>.<span class="t">TextScale</span>, <span class="t">SettingPage</span>.<span class="t">Reading</span>, 1f, 1.5f, 0.1f, 1f),
+        <span class="t">SettingDefinition</span>.<span class="t">Choice</span>(<span class="s">"vision"</span>, <span class="t">TextId</span>.<span class="t">Vision</span>, <span class="t">SettingPage</span>.<span class="t">Reading</span>, 0,
+            (<span class="s">"none"</span>, <span class="t">TextId</span>.<span class="t">VisionNone</span>), (<span class="s">"protan"</span>, <span class="t">TextId</span>.<span class="t">VisionProtan</span>), (<span class="s">"deutan"</span>, <span class="t">TextId</span>.<span class="t">VisionDeutan</span>), (<span class="s">"tritan"</span>, <span class="t">TextId</span>.<span class="t">VisionTritan</span>)),
+        <span class="t">SettingDefinition</span>.<span class="t">Toggle</span>(<span class="s">"subtitles"</span>, <span class="t">TextId</span>.<span class="t">Subtitles</span>, <span class="t">SettingPage</span>.<span class="t">Reading</span>, <span class="k">true</span>),
+        <span class="t">SettingDefinition</span>.<span class="t">Choice</span>(<span class="s">"language"</span>, <span class="t">TextId</span>.<span class="t">Language</span>, <span class="t">SettingPage</span>.<span class="t">Reading</span>, 0,
+            (<span class="s">"auto"</span>, <span class="t">TextId</span>.<span class="t">QualityAuto</span>), (<span class="s">"ja"</span>, <span class="t">TextId</span>.<span class="t">LanguageJa</span>), (<span class="s">"en"</span>, <span class="t">TextId</span>.<span class="t">LanguageEn</span>), (<span class="s">"de"</span>, <span class="t">TextId</span>.<span class="t">LanguageDe</span>)),
+    };
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">float</span>[] _values = <span class="k">new</span> <span class="k">float</span>[<span class="t">Definitions</span>.<span class="t">Count</span>];
+
+    <span class="c">/// &lt;summary&gt;変わった項目の番号。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>&gt; <span class="t">Changed</span>;
+
+    <span class="k">public</span> <span class="t">GameSettings</span>() =&gt; <span class="t">ResetAll</span>();
+
+    <span class="k">public</span> <span class="k">float</span> <span class="k">this</span>[<span class="k">int</span> index] =&gt; _values[index];
+
+    <span class="k">public</span> <span class="k">float</span> <span class="k">this</span>[<span class="k">string</span> key] =&gt; _values[<span class="t">IndexOf</span>(key)];
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsOn</span>(<span class="k">string</span> key) =&gt; <span class="k">this</span>[key] &gt; 0.5f;
+
+    <span class="c">/// &lt;summary&gt;選んだ物の名前。並びが変わっても同じ意味になる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">string</span> <span class="t">NameOf</span>(<span class="k">string</span> key) =&gt; <span class="t">Definitions</span>[<span class="t">IndexOf</span>(key)].<span class="t">Names</span>[(<span class="k">int</span>)<span class="k">this</span>[key]];
+
+    <span class="c">/// &lt;returns&gt;実際に値が変わったら true。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">Set</span>(<span class="k">int</span> index, <span class="k">float</span> value)
+    {
+        <span class="k">var</span> corrected = <span class="t">Definitions</span>[index].<span class="t">Correct</span>(value);
+        <span class="k">if</span> (_values[index].<span class="t">Equals</span>(corrected)) <span class="k">return</span> <span class="k">false</span>;
+        _values[index] = corrected;
+        <span class="t">Changed</span>?.<span class="t">Invoke</span>(index);
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">Set</span>(<span class="k">string</span> key, <span class="k">float</span> value) =&gt; <span class="t">Set</span>(<span class="t">IndexOf</span>(key), value);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ResetAll</span>()
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _values.<span class="t">Length</span>; i++) <span class="t">Set</span>(i, <span class="t">Definitions</span>[i].<span class="t">Default</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ResetPage</span>(<span class="t">SettingPage</span> page)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _values.<span class="t">Length</span>; i++)
+        {
+            <span class="k">if</span> (<span class="t">Definitions</span>[i].<span class="t">Page</span> == page) <span class="t">Set</span>(i, <span class="t">Definitions</span>[i].<span class="t">Default</span>);
+        }
+    }</code></pre>
+</figure>
+<ul>
+<li><strong>値を直すのはModel</strong>：範囲外の値や、刻みの途中の値を、入り口の <code>Set</code> で直します。画面からも、保存データからも、テストからも同じ所を通るので、おかしな値が入り込む隙間がありません</li>
+<li><strong>変わったときだけ知らせる</strong>：同じ値を入れ直しても <code>Changed</code> は鳴りません。知らせを受けた側がまた <code>Set</code> を呼んでも、そこで止まります</li>
+<li><strong>名前で保存する</strong>：並び順で保存すると、間に1項目足しただけで、効果音の大きさがカメラの揺れとして読まれます</li>
+</ul>
+<h2 id="view">View：見せて、知らせるだけ</h2>
+<p>先に、画面との約束をインターフェースにします。これが、作る人どうしの契約になります。</p>
+<figure class="code">
+<figcaption><span>設定画面との約束（SettingsPresenter.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;設定画面の1行。文字はすべて表示できる形に直してある。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">SettingRow</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">string</span> <span class="t">Label</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">string</span> <span class="t">ValueText</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">SettingWidget</span> <span class="t">Widget</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Min</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Max</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Value</span>;
+
+    <span class="k">public</span> <span class="t">SettingRow</span>(<span class="t">SettingDefinition</span> definition, <span class="k">float</span> value, <span class="t">TextTable</span> texts)
+    {
+        <span class="t">Label</span> = texts[definition.<span class="t">Label</span>];
+        <span class="t">ValueText</span> = definition.<span class="t">Format</span>(value, texts);
+        <span class="t">Widget</span> = definition.<span class="t">Widget</span>;
+        <span class="t">Min</span> = definition.<span class="t">Min</span>;
+        <span class="t">Max</span> = definition.<span class="t">Max</span>;
+        <span class="t">Value</span> = value;
+    }
+}
+
+<span class="c">/// &lt;summary&gt;画面にできること。操作を知らせ、渡された物を見せるだけで、判断はしない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">ISettingsView</span> : <span class="t">IScreenView</span>
+{
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>&gt; <span class="t">PagePressed</span>;
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>, <span class="k">float</span>&gt; <span class="t">RowMoved</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">EditControlsPressed</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">ResetPressed</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">ClosePressed</span>;
+
+    <span class="k">void</span> <span class="t">ShowPages</span>(<span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; names, <span class="k">int</span> selected);
+    <span class="k">void</span> <span class="t">ShowRows</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">SettingRow</span>&gt; rows, <span class="k">bool</span> canEditControls);
+    <span class="k">void</span> <span class="t">ShowRow</span>(<span class="k">int</span> row, <span class="t">SettingRow</span> content);
+}</code></pre>
+</figure>
+<p><code>SettingRow</code> に入っている文字は、<code>"50%"</code> のように、そのまま出せる形です。Viewに <code>0.5</code> を渡して「%を付けて出す」を任せると、判断がViewに漏れます。</p>
+<figure class="code">
+<figcaption><span>UI Toolkitでの実装（SettingsView.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;設定画面の View。項目の数も意味も知らず、渡された行を並べるだけ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SettingsView</span> : <span class="t">ToolkitView</span>, <span class="t">ISettingsView</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">TabBar</span> _pages;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ScrollView</span> _list;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Button</span> _editControls;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">Line</span>&gt; _lines = <span class="k">new</span>();
+
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>&gt; <span class="t">PagePressed</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>, <span class="k">float</span>&gt; <span class="t">RowMoved</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">EditControlsPressed</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">ResetPressed</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">ClosePressed</span>;
+
+    <span class="k">public</span> <span class="t">SettingsView</span>(<span class="t">ScreenLayer</span> layer, <span class="t">VisualElement</span> root) : <span class="k">base</span>(layer, root)
+    {
+        _pages = <span class="k">new</span> <span class="t">TabBar</span>(<span class="t">Find</span>&lt;<span class="t">VisualElement</span>&gt;(<span class="s">"tabs"</span>), index =&gt; <span class="t">PagePressed</span>?.<span class="t">Invoke</span>(index));
+        _list = <span class="t">Find</span>&lt;<span class="t">ScrollView</span>&gt;(<span class="s">"rows"</span>);
+        _editControls = <span class="t">Find</span>(<span class="s">"edit-controls"</span>, () =&gt; <span class="t">EditControlsPressed</span>?.<span class="t">Invoke</span>());
+        <span class="t">Find</span>(<span class="s">"reset"</span>, () =&gt; <span class="t">ResetPressed</span>?.<span class="t">Invoke</span>());
+        <span class="t">Find</span>(<span class="s">"close"</span>, () =&gt; <span class="t">ClosePressed</span>?.<span class="t">Invoke</span>());
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowPages</span>(<span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; names, <span class="k">int</span> selected) =&gt; _pages.<span class="t">Show</span>(names, selected);
+
+    <span class="c">/// &lt;summary&gt;行の部品は使い回す。足りない分だけを作り、余った分は隠す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowRows</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">SettingRow</span>&gt; rows, <span class="k">bool</span> canEditControls)
+    {
+        <span class="k">while</span> (_lines.<span class="t">Count</span> &lt; rows.<span class="t">Count</span>) <span class="t">AddLine</span>();
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _lines.<span class="t">Count</span>; i++)
+        {
+            _lines[i].style.display = i &lt; rows.<span class="t">Count</span> ? <span class="t">DisplayStyle</span>.<span class="t">Flex</span> : <span class="t">DisplayStyle</span>.<span class="t">None</span>;
+            <span class="k">if</span> (i &lt; rows.<span class="t">Count</span>) _lines[i].<span class="t">Show</span>(rows[i]);
+        }
+        _editControls.style.display = canEditControls ? <span class="t">DisplayStyle</span>.<span class="t">Flex</span> : <span class="t">DisplayStyle</span>.<span class="t">None</span>;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowRow</span>(<span class="k">int</span> index, <span class="t">SettingRow</span> row) =&gt; _lines[index].<span class="t">Show</span>(row);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">AddLine</span>()
+    {
+        <span class="k">var</span> index = _lines.<span class="t">Count</span>;
+        <span class="k">var</span> line = <span class="k">new</span> <span class="t">Line</span>(value =&gt; <span class="t">RowMoved</span>?.<span class="t">Invoke</span>(index, value));
+        _lines.<span class="t">Add</span>(line);
+        _list.<span class="t">Add</span>(line);
+    }
+
+    <span class="c">/// &lt;summary&gt;1行。つまみ、オンとオフ、左右で選ぶ物の3通りを持ち、使う1つだけを見せる。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Line</span> : <span class="t">VisualElement</span>
+    {
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Label</span> _name = <span class="k">new</span>(), _value = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Slider</span> _slider = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Button</span> _toggle, _before, _after;
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">VisualElement</span> _choice = <span class="k">new</span>();
+        <span class="k">private</span> <span class="t">SettingRow</span> _row;
+
+        <span class="k">public</span> <span class="t">Line</span>(<span class="t">Action</span>&lt;<span class="k">float</span>&gt; moved)
+        {
+            <span class="t">AddToClassList</span>(<span class="s">"setting-row"</span>);
+            _name.<span class="t">AddToClassList</span>(<span class="s">"setting-name"</span>);
+            _value.<span class="t">AddToClassList</span>(<span class="s">"setting-value"</span>);
+            _slider.<span class="t">AddToClassList</span>(<span class="s">"setting-slider"</span>);
+            _slider.<span class="t">RegisterValueChangedCallback</span>(change =&gt; moved(change.newValue));
+            _toggle = <span class="k">new</span> <span class="t">Button</span>(() =&gt; moved(_row.<span class="t">Value</span> &gt; 0.5f ? 0f : 1f));
+            _toggle.<span class="t">AddToClassList</span>(<span class="s">"setting-toggle"</span>);
+            _before = <span class="k">new</span> <span class="t">Button</span>(() =&gt; moved(<span class="t">Step</span>(-1))) { text = <span class="s">"‹"</span> };
+            _after = <span class="k">new</span> <span class="t">Button</span>(() =&gt; moved(<span class="t">Step</span>(1))) { text = <span class="s">"›"</span> };
+            _before.<span class="t">AddToClassList</span>(<span class="s">"setting-step"</span>);
+            _after.<span class="t">AddToClassList</span>(<span class="s">"setting-step"</span>);
+            _choice.<span class="t">AddToClassList</span>(<span class="s">"setting-choice"</span>);
+            <span class="t">Add</span>(_name);
+            <span class="t">Add</span>(_slider);
+            <span class="t">Add</span>(_toggle);
+            _choice.<span class="t">Add</span>(_before);
+            <span class="t">Add</span>(_choice);
+            <span class="t">Add</span>(_value);
+        }
+
+        <span class="k">private</span> <span class="k">float</span> <span class="t">Step</span>(<span class="k">int</span> direction)
+        {
+            <span class="k">var</span> count = (<span class="k">int</span>)_row.<span class="t">Max</span> + 1;
+            <span class="k">return</span> ((<span class="k">int</span>)_row.<span class="t">Value</span> + direction + count) % count; <span class="c">// 端まで行ったら、反対側へ回る</span>
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Show</span>(<span class="k">in</span> <span class="t">SettingRow</span> row)
+        {
+            _row = row;
+            _name.text = row.<span class="t">Label</span>;
+            <span class="k">var</span> widget = row.<span class="t">Widget</span>;
+            _slider.style.display = widget == <span class="t">SettingWidget</span>.<span class="t">Slider</span> ? <span class="t">DisplayStyle</span>.<span class="t">Flex</span> : <span class="t">DisplayStyle</span>.<span class="t">None</span>;
+            _toggle.style.display = widget == <span class="t">SettingWidget</span>.<span class="t">Toggle</span> ? <span class="t">DisplayStyle</span>.<span class="t">Flex</span> : <span class="t">DisplayStyle</span>.<span class="t">None</span>;
+            _choice.style.display = widget == <span class="t">SettingWidget</span>.<span class="t">Choice</span> ? <span class="t">DisplayStyle</span>.<span class="t">Flex</span> : <span class="t">DisplayStyle</span>.<span class="t">None</span>;
+            _value.style.display = widget == <span class="t">SettingWidget</span>.<span class="t">Toggle</span> ? <span class="t">DisplayStyle</span>.<span class="t">None</span> : <span class="t">DisplayStyle</span>.<span class="t">Flex</span>;
+            <span class="k">if</span> (widget == <span class="t">SettingWidget</span>.<span class="t">Slider</span>)
+            {
+                (_slider.lowValue, _slider.highValue) = (row.<span class="t">Min</span>, row.<span class="t">Max</span>);
+                _slider.<span class="t">SetValueWithoutNotify</span>(row.<span class="t">Value</span>); <span class="c">// 通知すると、Presenter との間で呼び合いが終わらなくなる</span>
+            }
+            <span class="c">// 選ぶ項目の値は、左右の矢印の間に置く</span>
+            <span class="k">if</span> (widget == <span class="t">SettingWidget</span>.<span class="t">Choice</span> &amp;&amp; _value.parent != _choice)
+            {
+                _choice.<span class="t">Add</span>(_value);
+                _choice.<span class="t">Add</span>(_after);
+            }
+            <span class="k">else</span> <span class="k">if</span> (widget != <span class="t">SettingWidget</span>.<span class="t">Choice</span> &amp;&amp; _value.parent != <span class="k">this</span>) <span class="t">Add</span>(_value);
+            _value.text = row.<span class="t">ValueText</span>;
+            _toggle.text = row.<span class="t">ValueText</span>;
+            _toggle.<span class="t">EnableInClassList</span>(<span class="s">"is-on"</span>, row.<span class="t">Value</span> &gt; 0.5f);
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong><code>SetValueWithoutNotify</code> を使う</strong>：表示を直すたびに「動かされた」と知らせると、Presenterと呼び合いが続きます。人が動かしたときだけ知らせます</li>
+<li><strong>部品は名前で探し、無ければ開いた瞬間に止める</strong>：UXMLの名前を変えると、ボタンが効かないだけの静かな不具合になりがちです。下の土台の <code>Find</code> は、名前が見つからないと画面の名前つきで止まります</li>
+<li><strong>動きはUSSに書く</strong>：コードがするのは、印（クラス）の付け外しだけです。動きの速さや形は、デザイナーがC#を触らずに直せます</li>
+</ul>
+<figure class="code">
+<figcaption><span>すべてのViewの土台（ScreenLayer.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;UI Toolkit で作る View の土台。動きは USS に任せ、付け外しだけを行う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">abstract</span> <span class="k">class</span> <span class="t">ToolkitView</span> : <span class="t">IScreenView</span>, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">VisibleClass</span> = <span class="s">"is-visible"</span>;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">TransitionMilliseconds</span> = 200;
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ScreenLayer</span> _layer;
+    <span class="k">protected</span> <span class="k">readonly</span> <span class="t">VisualElement</span> <span class="t">Root</span>;
+
+    <span class="k">protected</span> <span class="k">float</span> <span class="t">TextScale</span> =&gt; _layer?.<span class="t">TextScale</span> ?? 1f;
+
+    <span class="k">protected</span> <span class="t">ToolkitView</span>(<span class="t">VisualElement</span> root) : <span class="k">this</span>(<span class="k">null</span>, root) { }
+
+    <span class="k">protected</span> <span class="t">ToolkitView</span>(<span class="t">ScreenLayer</span> layer, <span class="t">VisualElement</span> root)
+    {
+        _layer = layer;
+        <span class="t">Root</span> = root;
+        <span class="t">Root</span>.style.display = <span class="t">DisplayStyle</span>.<span class="t">None</span>; <span class="c">// 先に作っておいた画面が、見せる前に出てしまわないように</span>
+    }
+
+    <span class="k">public</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">ShowAsync</span>(<span class="t">CancellationToken</span> cancellation)
+    {
+        <span class="t">Root</span>.<span class="t">BringToFront</span>(); <span class="c">// 使い回した画面は、下に残っていることがある</span>
+        <span class="t">Root</span>.style.display = <span class="t">DisplayStyle</span>.<span class="t">Flex</span>;
+        <span class="k">if</span> (_layer <span class="k">is</span> { <span class="t">IsInstant</span>: <span class="k">true</span> })
+        {
+            <span class="t">Root</span>.<span class="t">AddToClassList</span>(<span class="t">VisibleClass</span>);
+            <span class="k">return</span>;
+        }
+        <span class="k">await</span> <span class="t">Task</span>.<span class="t">Yield</span>(); <span class="c">// 1フレーム待たないと、USS の動きが始まりの形を持てない</span>
+        <span class="t">Root</span>.<span class="t">AddToClassList</span>(<span class="t">VisibleClass</span>);
+        <span class="k">await</span> <span class="t">Task</span>.<span class="t">Delay</span>(<span class="t">TransitionMilliseconds</span>, cancellation);
+    }
+
+    <span class="k">public</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">HideAsync</span>()
+    {
+        <span class="t">Root</span>.<span class="t">RemoveFromClassList</span>(<span class="t">VisibleClass</span>);
+        <span class="k">if</span> (_layer <span class="k">is</span> <span class="k">not</span> { <span class="t">IsInstant</span>: <span class="k">true</span> }) <span class="k">await</span> <span class="t">Task</span>.<span class="t">Delay</span>(<span class="t">TransitionMilliseconds</span>);
+        <span class="t">Root</span>.style.display = <span class="t">DisplayStyle</span>.<span class="t">None</span>; <span class="c">// 透明なだけでは、毎フレーム配置と描画が続く</span>
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SetInteractive</span>(<span class="k">bool</span> isInteractive) =&gt; <span class="t">Root</span>.<span class="t">SetEnabled</span>(isInteractive);
+
+    <span class="c">/// &lt;summary&gt;名前の書き間違いを、画面を開いた瞬間に見つける。&lt;/summary&gt;</span>
+    <span class="k">protected</span> <span class="t">T</span> <span class="t">Find</span>&lt;<span class="t">T</span>&gt;(<span class="k">string</span> name) <span class="k">where</span> <span class="t">T</span> : <span class="t">VisualElement</span>
+    {
+        <span class="k">return</span> <span class="t">Root</span>.<span class="t">Q</span>&lt;<span class="t">T</span>&gt;(name) ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"{GetType().Name}: 「{name}」が UXML にありません。"</span>);
+    }
+
+    <span class="k">protected</span> <span class="t">Button</span> <span class="t">Find</span>(<span class="k">string</span> name, <span class="t">Action</span> pressed)
+    {
+        <span class="k">var</span> button = <span class="t">Find</span>&lt;<span class="t">Button</span>&gt;(name);
+        button.clicked += pressed;
+        <span class="k">return</span> button;
+    }
+
+    <span class="c">/// &lt;summary&gt;文字が null なら、ボタンごと隠す。&lt;/summary&gt;</span>
+    <span class="k">protected</span> <span class="k">static</span> <span class="k">void</span> <span class="t">SetButton</span>(<span class="t">Button</span> button, <span class="k">string</span> text)
+    {
+        button.style.display = text == <span class="k">null</span> ? <span class="t">DisplayStyle</span>.<span class="t">None</span> : <span class="t">DisplayStyle</span>.<span class="t">Flex</span>;
+        button.text = text ?? <span class="s">""</span>;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; <span class="t">Root</span>.<span class="t">RemoveFromHierarchy</span>();
+}</code></pre>
+</figure>
+<h2 id="presenter">Presenter：操作と表示をつなぐ</h2>
+<figure class="code">
+<figcaption><span>設定画面のPresenter（SettingsPresenter.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 設定画面の Presenter。操作を Model の変更に直し、Model の変化を表示に直す。</span>
+<span class="c">/// 音量や画質を実際に変えるのは、Model の変化を聞いている別の部品。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SettingsPresenter</span> : <span class="t">ScreenPresenter</span>&lt;<span class="t">ISettingsView</span>&gt;, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">TextId</span>[] <span class="t">PageNames</span> = { <span class="t">TextId</span>.<span class="t">PageScreen</span>, <span class="t">TextId</span>.<span class="t">PageSound</span>, <span class="t">TextId</span>.<span class="t">PageControls</span>, <span class="t">TextId</span>.<span class="t">PageReading</span> };
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">GameSettings</span> _settings;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">TextTable</span> _texts;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IGameSaver</span> _saver;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IDialogs</span> _dialogs;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt; _flow;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt; _shown = <span class="k">new</span>(); <span class="c">// 画面の行 → 項目の番号</span>
+    <span class="k">private</span> <span class="t">SettingPage</span> _page;
+    <span class="k">private</span> <span class="k">bool</span> _hasChanged;
+
+    <span class="k">public</span> <span class="t">SettingsPresenter</span>(<span class="t">GameSettings</span> settings, <span class="t">TextTable</span> texts, <span class="t">ISettingsView</span> view, <span class="t">IGameSaver</span> saver, <span class="t">IDialogs</span> dialogs, <span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt; flow) : <span class="k">base</span>(view)
+    {
+        _settings = settings;
+        _texts = texts;
+        _saver = saver;
+        _dialogs = dialogs;
+        _flow = flow;
+
+        <span class="t">View</span>.<span class="t">PagePressed</span> += <span class="t">OnPagePressed</span>;
+        <span class="t">View</span>.<span class="t">RowMoved</span> += <span class="t">OnRowMoved</span>;
+        <span class="t">View</span>.<span class="t">EditControlsPressed</span> += <span class="t">OnEditControlsPressed</span>;
+        <span class="t">View</span>.<span class="t">ResetPressed</span> += <span class="t">OnResetPressed</span>;
+        <span class="t">View</span>.<span class="t">ClosePressed</span> += <span class="t">OnClosePressed</span>;
+        _settings.<span class="t">Changed</span> += <span class="t">OnChanged</span>;
+        _texts.<span class="t">Changed</span> += <span class="t">Render</span>;
+    }
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">Render</span>()
+    {
+        _shown.<span class="t">Clear</span>();
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">GameSettings</span>.<span class="t">Definitions</span>.<span class="t">Count</span>; i++)
+        {
+            <span class="k">if</span> (<span class="t">GameSettings</span>.<span class="t">Definitions</span>[i].<span class="t">Page</span> == _page) _shown.<span class="t">Add</span>(i);
+        }
+        <span class="t">View</span>.<span class="t">ShowPages</span>(<span class="t">Array</span>.<span class="t">ConvertAll</span>(<span class="t">PageNames</span>, id =&gt; _texts[id]), (<span class="k">int</span>)_page);
+        <span class="t">View</span>.<span class="t">ShowRows</span>(_shown.<span class="t">ConvertAll</span>(<span class="t">CreateRow</span>), canEditControls: _page == <span class="t">SettingPage</span>.<span class="t">Controls</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnPagePressed</span>(<span class="k">int</span> page)
+    {
+        _page = (<span class="t">SettingPage</span>)page;
+        <span class="t">Render</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnRowMoved</span>(<span class="k">int</span> row, <span class="k">float</span> value)
+    {
+        <span class="c">// 刻みに合わせて直した値を見せるため、変わらなかったときも表示は戻す</span>
+        <span class="k">if</span> (!_settings.<span class="t">Set</span>(_shown[row], value)) <span class="t">View</span>.<span class="t">ShowRow</span>(row, <span class="t">CreateRow</span>(_shown[row]));
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnChanged</span>(<span class="k">int</span> index)
+    {
+        _hasChanged = <span class="k">true</span>;
+        <span class="k">var</span> row = _shown.<span class="t">IndexOf</span>(index);
+        <span class="k">if</span> (row &gt;= 0) <span class="t">View</span>.<span class="t">ShowRow</span>(row, <span class="t">CreateRow</span>(index));
+    }
+
+    <span class="k">private</span> <span class="k">async</span> <span class="k">void</span> <span class="t">OnResetPressed</span>()
+    {
+        <span class="k">var</span> answer = <span class="k">await</span> _dialogs.<span class="t">AskAsync</span>(<span class="k">new</span> <span class="t">DialogRequest</span>
+        {
+            <span class="t">Title</span> = _texts[<span class="t">TextId</span>.<span class="t">ResetTitle</span>], <span class="t">Body</span> = _texts.<span class="t">Format</span>(<span class="t">TextId</span>.<span class="t">ResetBody</span>, _texts[<span class="t">PageNames</span>[(<span class="k">int</span>)_page]]),
+            <span class="t">Yes</span> = _texts[<span class="t">TextId</span>.<span class="t">ResetYes</span>], <span class="t">No</span> = _texts[<span class="t">TextId</span>.<span class="t">Cancel</span>],
+        });
+        <span class="k">if</span> (answer == <span class="t">DialogAnswer</span>.<span class="t">Yes</span>) _settings.<span class="t">ResetPage</span>(_page);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEditControlsPressed</span>() =&gt; <span class="t">Leave</span>(<span class="t">Signal</span>.<span class="t">OpenControls</span>);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnClosePressed</span>() =&gt; <span class="t">Leave</span>(<span class="t">Signal</span>.<span class="t">Close</span>);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Leave</span>(<span class="t">Signal</span> signal)
+    {
+        <span class="k">if</span> (!_flow.<span class="t">Fire</span>(signal) || !_hasChanged) <span class="k">return</span>;
+        _hasChanged = <span class="k">false</span>;
+        _saver.<span class="t">SaveSettings</span>(); <span class="c">// 動かすたびではなく、画面を離れるときに1回だけ保存する</span>
+    }
+
+    <span class="k">private</span> <span class="t">SettingRow</span> <span class="t">CreateRow</span>(<span class="k">int</span> index) =&gt; <span class="k">new</span>(<span class="t">GameSettings</span>.<span class="t">Definitions</span>[index], _settings[index], _texts);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        <span class="t">View</span>.<span class="t">PagePressed</span> -= <span class="t">OnPagePressed</span>;
+        <span class="t">View</span>.<span class="t">RowMoved</span> -= <span class="t">OnRowMoved</span>;
+        <span class="t">View</span>.<span class="t">EditControlsPressed</span> -= <span class="t">OnEditControlsPressed</span>;
+        <span class="t">View</span>.<span class="t">ResetPressed</span> -= <span class="t">OnResetPressed</span>;
+        <span class="t">View</span>.<span class="t">ClosePressed</span> -= <span class="t">OnClosePressed</span>;
+        _settings.<span class="t">Changed</span> -= <span class="t">OnChanged</span>; <span class="c">// Model は画面より長生きするので、外さないと画面が残り続ける</span>
+        _texts.<span class="t">Changed</span> -= <span class="t">Render</span>;
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>表示を直接書き換えない</strong>：つまみが動いたら、まずModelを変えます。表示が変わるのは、Modelが「変わった」と言ったときだけです。「既定に戻す」も、保存データの読み込みも、同じ道を通って画面に届きます</li>
+<li><strong>保存は閉じるときに1回</strong>：つまみを動かすたびに書き込むと、1回の操作で数十回の保存になります</li>
+<li><strong>登録したら、必ず外す</strong>：Modelは画面より長生きします。外し忘れると、閉じた画面がModelに握られたまま残り、次に開いたときに2枚分の処理が走ります。<a href="di-container.html">コンテナ</a>が、範囲を閉じるときに <code>Dispose</code> を必ず呼びます</li>
+</ul>
+<p>どのPresenterにも共通する「開く、止める、閉じる」は、土台にまとめます。</p>
+<figure class="code">
+<figcaption><span>Presenterの土台（ScreenPresenter.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面の Presenter の土台。開くときに必ず Render を通るので、古い表示が一瞬見えることがない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">abstract</span> <span class="k">class</span> <span class="t">ScreenPresenter</span>&lt;<span class="t">TView</span>&gt; : <span class="t">IScreen</span> <span class="k">where</span> <span class="t">TView</span> : <span class="k">class</span>, <span class="t">IScreenView</span>
+{
+    <span class="k">protected</span> <span class="k">readonly</span> <span class="t">TView</span> <span class="t">View</span>;
+
+    <span class="k">protected</span> <span class="t">ScreenPresenter</span>(<span class="t">TView</span> view) =&gt; <span class="t">View</span> = view;
+
+    <span class="c">/// &lt;summary&gt;Model の今の値を、表示用の形に直して View へ渡す。&lt;/summary&gt;</span>
+    <span class="k">protected</span> <span class="k">abstract</span> <span class="k">void</span> <span class="t">Render</span>();
+
+    <span class="k">public</span> <span class="t">Task</span> <span class="t">OpenAsync</span>(<span class="t">CancellationToken</span> cancellation)
+    {
+        <span class="t">Render</span>();
+        <span class="k">return</span> <span class="t">View</span>.<span class="t">ShowAsync</span>(cancellation);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SetActive</span>(<span class="k">bool</span> isTop) =&gt; <span class="t">View</span>.<span class="t">SetInteractive</span>(isTop);
+
+    <span class="k">public</span> <span class="t">Task</span> <span class="t">CloseAsync</span>() =&gt; <span class="t">View</span>.<span class="t">HideAsync</span>();
+}</code></pre>
+</figure>
+<h2 id="test">画面なしでテストする</h2>
+<p>Viewがインターフェースなので、偽物を渡せます。偽物は、押された振りと、最後に渡された表示の記録だけをします。</p>
+<figure class="code">
+<figcaption><span>画面の偽物（PresenterTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面の代わり。押された振りができ、最後に渡された表示を覚えている。&lt;/summary&gt;</span>
+<span class="k">internal</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FakeSettingsView</span> : <span class="t">ISettingsView</span>
+{
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>&gt; <span class="t">PagePressed</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>, <span class="k">float</span>&gt; <span class="t">RowMoved</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">EditControlsPressed</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">ResetPressed</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">ClosePressed</span>;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">SettingRow</span>&gt; <span class="t">Rows</span> = <span class="k">new</span>();
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">CanEditControls</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">ListenerCount</span> =&gt; (<span class="t">RowMoved</span>?.<span class="t">GetInvocationList</span>().<span class="t">Length</span> ?? 0) + (<span class="t">ResetPressed</span>?.<span class="t">GetInvocationList</span>().<span class="t">Length</span> ?? 0);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">PressPage</span>(<span class="t">SettingPage</span> page) =&gt; <span class="t">PagePressed</span>?.<span class="t">Invoke</span>((<span class="k">int</span>)page);
+    <span class="k">public</span> <span class="k">void</span> <span class="t">PressEditControls</span>() =&gt; <span class="t">EditControlsPressed</span>?.<span class="t">Invoke</span>();
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Move</span>(<span class="k">int</span> row, <span class="k">float</span> value) =&gt; <span class="t">RowMoved</span>?.<span class="t">Invoke</span>(row, value);
+    <span class="k">public</span> <span class="k">void</span> <span class="t">PressReset</span>() =&gt; <span class="t">ResetPressed</span>?.<span class="t">Invoke</span>();
+    <span class="k">public</span> <span class="k">void</span> <span class="t">PressClose</span>() =&gt; <span class="t">ClosePressed</span>?.<span class="t">Invoke</span>();
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowPages</span>(<span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; names, <span class="k">int</span> selected) { }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowRows</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">SettingRow</span>&gt; rows, <span class="k">bool</span> canEditControls)
+    {
+        <span class="t">Rows</span>.<span class="t">Clear</span>();
+        <span class="t">Rows</span>.<span class="t">AddRange</span>(rows);
+        <span class="t">CanEditControls</span> = canEditControls;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowRow</span>(<span class="k">int</span> index, <span class="t">SettingRow</span> row) =&gt; <span class="t">Rows</span>[index] = row;
+
+    <span class="k">public</span> <span class="t">Task</span> <span class="t">ShowAsync</span>(<span class="t">CancellationToken</span> cancellation) =&gt; <span class="t">Task</span>.<span class="t">CompletedTask</span>;
+    <span class="k">public</span> <span class="t">Task</span> <span class="t">HideAsync</span>() =&gt; <span class="t">Task</span>.<span class="t">CompletedTask</span>;
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SetInteractive</span>(<span class="k">bool</span> isInteractive) { }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>「動かすと50%と出る」をそのまま書く（PresenterTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> つまみを動かすと_刻みに合わせた値と文字が表示される()
+{
+    _view.<span class="t">Move</span>(0, 0.512f);
+
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0.5f, _settings[<span class="s">"volume.music"</span>], 0.0001f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"50%"</span>, _view.<span class="t">Rows</span>[0].<span class="t">ValueText</span>);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 保存は_変えて閉じたときに1回だけ()
+{
+    _view.<span class="t">Move</span>(0, 0.3f);
+    _view.<span class="t">Move</span>(0, 0.4f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, _saver.<span class="t">SettingsSaveCount</span>);
+
+    _view.<span class="t">PressClose</span>();
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, _saver.<span class="t">SettingsSaveCount</span>);
+    <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="t">Signal</span>.<span class="t">Close</span> }, _flow.<span class="t">Fired</span>);
+}</code></pre>
+</figure>
+<p>偽物が作れると、画面を1枚だけ開くこともできます。アプリボットの講演（CEDEC 2021）では、<a href="https://speakerdeck.com/sgeengineer/cedec2021-ddd">画面の部品を、ゲーム全体を起動せずに単体で動かす</a>作り方が柱になっています。この資料なら、偽物のModelを渡す小さなシーンを画面ごとに1つ置きます。ログインとタイトルを通らずに「所持品が999個ある画面」や「名前がいちばん長い画面」を、5秒で開けます。</p>
+<p>テストは、実機でしか分からないことを減らすために書きます。画面が正しく見えるか、押しやすいかは、テストでは分かりません。そちらは実機で見ます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">確かめること</th><th scope="col">どこで</th></tr></thead>
+<tbody>
+<tr><td>押したら何が起きるか、何が表示されるか</td><td>Presenterのテスト</td></tr>
+<tr><td>値の範囲、保存と読み戻し</td><td>Modelのテスト</td></tr>
+<tr><td>UXMLに必要な部品がそろっているか</td><td>画面を実際に開くテスト。<code>Find</code> が知らせる</td></tr>
+<tr><td>見やすさ、押しやすさ、文字のはみ出し</td><td>実機と、画面の写真の比較</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="cases">よく出てくる場面</h2>
+<details class="more"><summary>通信や読み込みを待つ画面</summary>
+
+「通信中、空、一覧、失敗」の4つは、必ず全部作ります。Presenterの中に `enum` を1つ置き、Viewには状態ごとに1つの命令を用意します。
+
+{{text:cs|待つ画面のViewとの約束}}
+public interface INewsView : IScreenView
+{
+    event Action RetryPressed;
+
+    void ShowLoading();
+    void ShowEmpty(string message);
+    void ShowItems(IReadOnlyList<NewsRow> rows);
+    void ShowError(string message, bool canRetry);
+}
+{{end}}
+
+`SetLoading(bool)`、`SetError(bool)` のように旗を並べると、「通信中なのに失敗も出ている」という組み合わせができてしまいます。命令が1つなら、必ずどれか1つの姿になります。
+
+画面が閉じられた後に通信が終わることもあります。`OpenAsync` に渡される `CancellationToken` を通信に渡し、閉じたら結果を捨てます。
+
+</details>
+<details class="more"><summary>持ち物や図鑑のような、長い一覧</summary>
+
+1,000件の行を全部作ると、開くだけで数百ミリ秒かかります。UI Toolkitの `ListView` は、見えている行だけを作って使い回します。
+
+Presenterが渡すのは、表示する行の一覧だけです。スクロールの位置、行の使い回し、慣性は、すべてViewの仕事です。並べ替えと絞り込みはModelの決まりなので、Modelが済ませてから渡します。
+
+</details>
+<details class="more"><summary>多言語と、文字の大きさ</summary>
+
+Modelの表の `Label` は、この資料では日本語をそのまま入れています。多言語にするときは、ここを文言の番号に替え、Presenterが文字に直してからViewへ渡します。Viewは文字しか受け取らないので、変わりません。
+
+文字を1.5倍にすると、日本語より長いドイツ語では2行になります。画面の部品は、高さを固定せず、文字に合わせて伸びるように作ります。
+
+</details>
+<details class="more"><summary>キャラクタークリエイトの画面</summary>
+
+144項目あるキャラクリも、同じ形です。`CreatorModel` が見た目の番号と「元に戻す」の履歴を持ち、`CreatorPresenter` が橋渡しをし、`ICharacterPreview` が立体の表示を受け持ちます。中身は[キャラクリの全体像](creator-overview.html)にあります。
+
+キャラクリの部品は、画面のステートマシンもコンテナも知りません。「決定した」「やめた」を知らせるだけです。つなぐのは、次の小さなクラスです。
+
+{{code:App/Creator/CreatorScreen.cs#screen|キャラクリを画面の1枚としてつなぐ（CreatorScreen.cs）}}
+
+こうしておくと、キャラクリだけを開く開発用のシーンや、ゲームの途中で開く「鏡」の画面にも、同じ部品をそのまま使えます。
+
+</details>
+<h2 id="mistakes">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">何が起きるか</th><th scope="col">避け方</th></tr></thead>
+<tbody>
+<tr><td>Viewの中で <code>if</code> を書く</td><td>同じ条件が画面ごとに少しずつ違ってくる</td><td>Presenterが決めて、結果だけを渡す</td></tr>
+<tr><td>ViewにModelをそのまま渡す</td><td>画面を直すと、保存の形まで変わる</td><td>表示用の小さな構造体を渡す</td></tr>
+<tr><td>Presenterが <code>UnityEngine</code> を使う</td><td>テストにUnityの起動が要り、誰も書かなくなる</td><td><code>OutGame</code> アセンブリでは参照できないようにする</td></tr>
+<tr><td>Presenterどうしが呼び合う</td><td>片方の画面がないと、もう片方も動かない</td><td>共通のModelを通す</td></tr>
+<tr><td>小さな部品まで3つに分ける</td><td>ファイルだけが増える</td><td>分けるのは画面の単位。中のボタンや行は、Viewの中の部品にする</td></tr>
+<tr><td>登録した知らせを外さない</td><td>開くたびに反応が1回ずつ増える</td><td><code>Dispose</code> で外し、テストで登録の数を数える</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>Presenterのファイルを検索して、<code>UnityEngine</code> が1つも出てこない</span></label></li>
+<li><label><input type="checkbox"><span>色や並びを変えるとき、C#のファイルを1つも開かずに済む</span></label></li>
+<li><label><input type="checkbox"><span>設定の項目を1つ足すとき、<code>GameSettings</code> の1行だけで画面まで出る</span></label></li>
+<li><label><input type="checkbox"><span>画面を10回開いて閉じても、Modelに登録されている知らせの数が0に戻る</span></label></li>
+<li><label><input type="checkbox"><span>画面のテストが、Unityを起動せずに数秒で終わる</span></label></li>
+</ul>
+<details class="more">
+<summary>Presenterのテストの全体（PresenterTests.cs） <small>153行</small></summary>
+<figure class="code">
+<figcaption><span>Presenterのテストの全体（PresenterTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>.<span class="t">Tasks</span>;
+<span class="k">using</span> <span class="t">NUnit</span>.<span class="t">Framework</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">OutGame</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Tests</span>
+{
+    <span class="c">/// &lt;summary&gt;画面の代わり。押された振りができ、最後に渡された表示を覚えている。&lt;/summary&gt;</span>
+    <span class="k">internal</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FakeSettingsView</span> : <span class="t">ISettingsView</span>
+    {
+        <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>&gt; <span class="t">PagePressed</span>;
+        <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">int</span>, <span class="k">float</span>&gt; <span class="t">RowMoved</span>;
+        <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">EditControlsPressed</span>;
+        <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">ResetPressed</span>;
+        <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">ClosePressed</span>;
+
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">SettingRow</span>&gt; <span class="t">Rows</span> = <span class="k">new</span>();
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">CanEditControls</span>;
+        <span class="k">public</span> <span class="k">int</span> <span class="t">ListenerCount</span> =&gt; (<span class="t">RowMoved</span>?.<span class="t">GetInvocationList</span>().<span class="t">Length</span> ?? 0) + (<span class="t">ResetPressed</span>?.<span class="t">GetInvocationList</span>().<span class="t">Length</span> ?? 0);
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">PressPage</span>(<span class="t">SettingPage</span> page) =&gt; <span class="t">PagePressed</span>?.<span class="t">Invoke</span>((<span class="k">int</span>)page);
+        <span class="k">public</span> <span class="k">void</span> <span class="t">PressEditControls</span>() =&gt; <span class="t">EditControlsPressed</span>?.<span class="t">Invoke</span>();
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Move</span>(<span class="k">int</span> row, <span class="k">float</span> value) =&gt; <span class="t">RowMoved</span>?.<span class="t">Invoke</span>(row, value);
+        <span class="k">public</span> <span class="k">void</span> <span class="t">PressReset</span>() =&gt; <span class="t">ResetPressed</span>?.<span class="t">Invoke</span>();
+        <span class="k">public</span> <span class="k">void</span> <span class="t">PressClose</span>() =&gt; <span class="t">ClosePressed</span>?.<span class="t">Invoke</span>();
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">ShowPages</span>(<span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; names, <span class="k">int</span> selected) { }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">ShowRows</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">SettingRow</span>&gt; rows, <span class="k">bool</span> canEditControls)
+        {
+            <span class="t">Rows</span>.<span class="t">Clear</span>();
+            <span class="t">Rows</span>.<span class="t">AddRange</span>(rows);
+            <span class="t">CanEditControls</span> = canEditControls;
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">ShowRow</span>(<span class="k">int</span> index, <span class="t">SettingRow</span> row) =&gt; <span class="t">Rows</span>[index] = row;
+
+        <span class="k">public</span> <span class="t">Task</span> <span class="t">ShowAsync</span>(<span class="t">CancellationToken</span> cancellation) =&gt; <span class="t">Task</span>.<span class="t">CompletedTask</span>;
+        <span class="k">public</span> <span class="t">Task</span> <span class="t">HideAsync</span>() =&gt; <span class="t">Task</span>.<span class="t">CompletedTask</span>;
+        <span class="k">public</span> <span class="k">void</span> <span class="t">SetInteractive</span>(<span class="k">bool</span> isInteractive) { }
+    }
+
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">PresenterTests</span> : <span class="t">OutGameTest</span>
+    {
+        <span class="k">private</span> <span class="t">GameSettings</span> _settings;
+        <span class="k">private</span> <span class="t">FakeSettingsView</span> _view;
+        <span class="k">private</span> <span class="t">FakeSaver</span> _saver;
+        <span class="k">private</span> <span class="t">FakeFlow</span> _flow;
+        <span class="k">private</span> <span class="t">FakeDialogView</span> _dialog;
+        <span class="k">private</span> <span class="t">TextTable</span> _texts;
+        <span class="k">private</span> <span class="t">SettingsPresenter</span> _presenter;
+
+        [<span class="t">SetUp</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">SetUp</span>()
+        {
+            _settings = <span class="k">new</span> <span class="t">GameSettings</span>();
+            _view = <span class="k">new</span> <span class="t">FakeSettingsView</span>();
+            _saver = <span class="k">new</span> <span class="t">FakeSaver</span>();
+            _flow = <span class="k">new</span> <span class="t">FakeFlow</span>();
+            _dialog = <span class="k">new</span> <span class="t">FakeDialogView</span>();
+            _texts = <span class="t">Texts</span>();
+            _presenter = <span class="k">new</span> <span class="t">SettingsPresenter</span>(_settings, _texts, _view, _saver, <span class="k">new</span> <span class="t">DialogStack</span>(_dialog), _flow);
+            _presenter.<span class="t">OpenAsync</span>(<span class="t">CancellationToken</span>.<span class="t">None</span>).<span class="t">Wait</span>();
+            _view.<span class="t">PressPage</span>(<span class="t">SettingPage</span>.<span class="t">Sound</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> つまみを動かすと_刻みに合わせた値と文字が表示される()
+        {
+            _view.<span class="t">Move</span>(0, 0.512f);
+
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0.5f, _settings[<span class="s">"volume.music"</span>], 0.0001f);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"50%"</span>, _view.<span class="t">Rows</span>[0].<span class="t">ValueText</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 保存は_変えて閉じたときに1回だけ()
+        {
+            _view.<span class="t">Move</span>(0, 0.3f);
+            _view.<span class="t">Move</span>(0, 0.4f);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, _saver.<span class="t">SettingsSaveCount</span>);
+
+            _view.<span class="t">PressClose</span>();
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, _saver.<span class="t">SettingsSaveCount</span>);
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="t">Signal</span>.<span class="t">Close</span> }, _flow.<span class="t">Fired</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 変えずに閉じると_保存しない()
+        {
+            _view.<span class="t">PressClose</span>();
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, _saver.<span class="t">SettingsSaveCount</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 同じ刻みに収まる動きでも_つまみは正しい位置に戻る()
+        {
+            _view.<span class="t">Rows</span>[0] = <span class="k">default</span>;
+            _view.<span class="t">Move</span>(0, 0.81f);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0.8f, _view.<span class="t">Rows</span>[0].<span class="t">Value</span>, 0.0001f);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 初めの値に戻すのは_確かめてから_今のページだけ()
+        {
+            _view.<span class="t">Move</span>(0, 0.1f);
+            _settings.<span class="t">Set</span>(<span class="s">"text.scale"</span>, 1.3f);
+            _view.<span class="t">PressReset</span>();
+            _dialog.<span class="t">Press</span>(<span class="t">DialogAnswer</span>.<span class="t">No</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0.1f, _settings[<span class="s">"volume.music"</span>], 0.001f);
+
+            _view.<span class="t">PressReset</span>();
+            _dialog.<span class="t">Press</span>(<span class="t">DialogAnswer</span>.<span class="t">Yes</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"80%"</span>, _view.<span class="t">Rows</span>[0].<span class="t">ValueText</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(1.3f, _settings[<span class="s">"text.scale"</span>], 0.001f);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 選ぶ項目は_名前で見せ_言語を変えるとその場で画面も変わる()
+        {
+            _view.<span class="t">PressPage</span>(<span class="t">SettingPage</span>.<span class="t">Screen</span>);
+            _view.<span class="t">Move</span>(0, 3f);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"high"</span>, _settings.<span class="t">NameOf</span>(<span class="s">"graphics.quality"</span>));
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"きれい"</span>, _view.<span class="t">Rows</span>[0].<span class="t">ValueText</span>);
+            _texts.<span class="t">Use</span>(<span class="s">"en"</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"Graphics quality"</span>, _view.<span class="t">Rows</span>[0].<span class="t">Label</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"High"</span>, _view.<span class="t">Rows</span>[0].<span class="t">ValueText</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 操作のページだけに_配置の編集への入口がある()
+        {
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(_view.<span class="t">CanEditControls</span>);
+            _view.<span class="t">PressPage</span>(<span class="t">SettingPage</span>.<span class="t">Controls</span>);
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(_view.<span class="t">CanEditControls</span>);
+            _view.<span class="t">PressEditControls</span>();
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="t">Signal</span>.<span class="t">OpenControls</span> }, _flow.<span class="t">Fired</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 片付けた後は_Modelが変わっても画面に触らない()
+        {
+            _presenter.<span class="t">Dispose</span>();
+            _view.<span class="t">Rows</span>.<span class="t">Clear</span>();
+
+            <span class="t">Assert</span>.<span class="t">DoesNotThrow</span>(() =&gt; _settings.<span class="t">Set</span>(<span class="s">"volume.music"</span>, 0.1f));
+            <span class="t">Assert</span>.<span class="t">DoesNotThrow</span>(() =&gt; _texts.<span class="t">Use</span>(<span class="s">"de"</span>));
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, _view.<span class="t">ListenerCount</span>);
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>もう1つの例。タイトル画面（TitlePresenter.cs） <small>88行</small></summary>
+<figure class="code">
+<figcaption><span>もう1つの例。タイトル画面（TitlePresenter.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">OutGame</span>
+{
+    <span class="c">/// &lt;summary&gt;タイトルのボタンの文字。続きがなければ Continue は null。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">TitleTexts</span>
+    {
+        <span class="k">public</span> <span class="k">string</span> <span class="t">GameName</span>;
+        <span class="k">public</span> <span class="k">string</span> <span class="t">Continue</span>;
+        <span class="k">public</span> <span class="k">string</span> <span class="t">Caption</span>;
+        <span class="k">public</span> <span class="k">string</span> <span class="t">NewGame</span>;
+        <span class="k">public</span> <span class="k">string</span> <span class="t">Slots</span>;
+        <span class="k">public</span> <span class="k">string</span> <span class="t">News</span>;
+        <span class="k">public</span> <span class="k">string</span> <span class="t">Settings</span>;
+    }
+
+    <span class="k">public</span> <span class="k">interface</span> <span class="t">ITitleView</span> : <span class="t">IScreenView</span>
+    {
+        <span class="k">event</span> <span class="t">Action</span> <span class="t">ContinuePressed</span>;
+        <span class="k">event</span> <span class="t">Action</span> <span class="t">NewGamePressed</span>;
+        <span class="k">event</span> <span class="t">Action</span> <span class="t">SlotsPressed</span>;
+        <span class="k">event</span> <span class="t">Action</span> <span class="t">NewsPressed</span>;
+        <span class="k">event</span> <span class="t">Action</span> <span class="t">SettingsPressed</span>;
+        <span class="k">void</span> <span class="t">Show</span>(<span class="k">in</span> <span class="t">TitleTexts</span> texts);
+    }
+
+    <span class="c">/// &lt;summary&gt;タイトル。続きがあれば、一番大きいボタンは「続きから」になる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">TitlePresenter</span> : <span class="t">ScreenPresenter</span>&lt;<span class="t">ITitleView</span>&gt;, <span class="t">IDisposable</span>
+    {
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">ISlotStore</span> _store;
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">PlayingSlot</span> _playing;
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">TextTable</span> _texts;
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">IDialogs</span> _dialogs;
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt; _flow;
+
+        <span class="k">public</span> <span class="t">TitlePresenter</span>(<span class="t">ITitleView</span> view, <span class="t">ISlotStore</span> store, <span class="t">PlayingSlot</span> playing, <span class="t">TextTable</span> texts, <span class="t">IDialogs</span> dialogs, <span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt; flow) : <span class="k">base</span>(view)
+        {
+            _store = store;
+            _playing = playing;
+            _texts = texts;
+            _dialogs = dialogs;
+            _flow = flow;
+            <span class="t">View</span>.<span class="t">ContinuePressed</span> += <span class="t">OnContinuePressed</span>;
+            <span class="t">View</span>.<span class="t">NewGamePressed</span> += <span class="t">OnNewGamePressed</span>;
+            <span class="t">View</span>.<span class="t">SlotsPressed</span> += () =&gt; _flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenSlots</span>);
+            <span class="t">View</span>.<span class="t">NewsPressed</span> += () =&gt; _flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenNews</span>);
+            <span class="t">View</span>.<span class="t">SettingsPressed</span> += () =&gt; _flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenSettings</span>);
+            _texts.<span class="t">Changed</span> += <span class="t">Render</span>; <span class="c">// 設定の画面を重ねたまま言語を変えると、下に見えているこの画面も変わる</span>
+        }
+
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">Render</span>()
+        {
+            <span class="k">var</span> hasSave = _store.<span class="t">TryFindLatest</span>(<span class="k">out</span> <span class="k">var</span> latest);
+            <span class="t">View</span>.<span class="t">Show</span>(<span class="k">new</span> <span class="t">TitleTexts</span>
+            {
+                <span class="t">GameName</span> = _texts[<span class="t">TextId</span>.<span class="t">GameName</span>],
+                <span class="t">Continue</span> = hasSave ? _texts[<span class="t">TextId</span>.<span class="t">Continue</span>] : <span class="k">null</span>,
+                <span class="t">Caption</span> = hasSave ? <span class="s">$"{latest.Summary.PlaceName}　{_texts.FormatPlayTime(latest.Summary.PlayTime)}"</span> : <span class="s">""</span>,
+                <span class="t">NewGame</span> = _texts[<span class="t">TextId</span>.<span class="t">NewGame</span>], <span class="t">Slots</span> = _texts[<span class="t">TextId</span>.<span class="t">ChooseSave</span>], <span class="t">News</span> = _texts[<span class="t">TextId</span>.<span class="t">News</span>], <span class="t">Settings</span> = _texts[<span class="t">TextId</span>.<span class="t">Settings</span>],
+            });
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">OnContinuePressed</span>()
+        {
+            <span class="k">if</span> (!_store.<span class="t">TryFindLatest</span>(<span class="k">out</span> <span class="k">var</span> latest)) <span class="k">return</span>;
+            _playing.<span class="t">Value</span> = latest.<span class="t">Slot</span>;
+            _flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Continue</span>, <span class="k">new</span> <span class="t">StageRequest</span>(latest.<span class="t">Summary</span>.<span class="t">Stage</span>, <span class="k">null</span>));
+        }
+
+        <span class="c">/// &lt;summary&gt;空いた枠で始める。一杯なら、どれかを消してもらう。黙って上書きしない。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">async</span> <span class="k">void</span> <span class="t">OnNewGamePressed</span>()
+        {
+            <span class="k">if</span> (_store.<span class="t">TryFindEmpty</span>(<span class="k">out</span> <span class="k">var</span> slot))
+            {
+                _playing.<span class="t">Value</span> = slot;
+                _flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">NewGame</span>);
+                <span class="k">return</span>;
+            }
+            <span class="k">var</span> answer = <span class="k">await</span> _dialogs.<span class="t">AskAsync</span>(<span class="k">new</span> <span class="t">DialogRequest</span>
+            {
+                <span class="t">Title</span> = _texts[<span class="t">TextId</span>.<span class="t">NoSlotTitle</span>], <span class="t">Body</span> = _texts[<span class="t">TextId</span>.<span class="t">NoSlotBody</span>], <span class="t">Yes</span> = _texts[<span class="t">TextId</span>.<span class="t">NoSlotYes</span>], <span class="t">No</span> = _texts[<span class="t">TextId</span>.<span class="t">Cancel</span>],
+            });
+            <span class="k">if</span> (answer == <span class="t">DialogAnswer</span>.<span class="t">Yes</span>) _flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenSlots</span>);
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _texts.<span class="t">Changed</span> -= <span class="t">Render</span>;
+    }
+}</code></pre>
+</figure>
+</details>
+<nav class="pager" aria-label="前後のページ">
+<a href="outgame-flow.html" rel="prev">前: 画面のステートマシン</a>
+<a href="di-container.html" rel="next">次: 自作DIコンテナ</a>
+</nav>
+</main>
+</div>
+<script src="demo/outgame-mvp.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

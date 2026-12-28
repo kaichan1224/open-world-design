@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>自作DIコンテナで依存を組み立てる</title>
+<meta name="claude:search" content="部品どうしの依存を1か所で組み立てる、Unity用の自作DIコンテナの使い方。ラムダ式の引数の型がそのまま依存関係になる登録、画面1枚につき1つの範囲、寿命は2つだけ、足りない部品や輪を起動時に全部まとめて報告する検査、ソース生成器で登録を1行にする方法、ECSには持ち込まない決まりまで。動く図つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="di-container">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html" aria-current="page">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html" aria-current="page">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>自作DIコンテナで依存を組み立てる</h1>
+<p class="lead">部品が数十個のうちは、<code>new</code> を並べた1つのファイルで組み立てられます。画面が増え、「この画面の間だけ要る部品」が増えてくると、作る順番と片付ける順番を手で守るのが難しくなります。この章では、それを引き受けるDIコンテナを自作し、アウトゲームとインゲームの管理コードの部品を、すべてここで組み立てます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#why">なぜ使うのか、なぜ自作するのか</a>
+<a href="#wiring">配線を書く</a>
+<a href="#check-wiring">間違いを、起動したときに全部出す</a>
+<a href="#host">画面と範囲をつなぐ</a>
+<a href="#rules">コンテナを使ってよい場所</a>
+<a href="#generator">登録を1行にするソース生成器</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>部品は、要るものを引数で受け取るだけ。</strong>どう作られるかも、コンテナがあることも知りません。</li>
+<li><strong>画面1枚が、範囲1つ。</strong>開くと部品ができ、閉じると作ったのと逆の順に、すべて片付きます。</li>
+<li><strong>間違いは、起動したときに全部出る。</strong>足りない、重なっている、輪になっている。押して初めて気付くことがありません。</li>
+<li><strong>コンテナに触れるのは、組み立て担当のAppだけ。</strong>画面からも、ECSからも呼びません。</li>
+</ul>
+<figure class="demo" id="demo-di-container">
+<figcaption>「設定画面を開く」を押すと、足りない部品から順に作られます。閉じてからもう一度開くと、画面の2つだけが作り直されます。配線をわざと間違えると、開く前に止まります。</figcaption>
+</figure>
+<h2 id="why">なぜ使うのか、なぜ自作するのか</h2>
+<p>依存性の注入（DI）は、「要る部品を自分で探しに行かず、作られるときに受け取る」という書き方です。コンテナがなくてもできます。コンテナが引き受けるのは、受け渡しの面倒なところだけです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">手で組み立てると</th><th scope="col">コンテナに任せると</th></tr></thead>
+<tbody>
+<tr><td>作る順番を、人が考えて並べる</td><td>引数の型から、順番が決まる</td></tr>
+<tr><td>片付ける順番を、逆に書く</td><td>作った順を覚えていて、逆に片付ける</td></tr>
+<tr><td>1か所引数を足すと、<code>new</code> している所を全部直す</td><td>直すのは、そのクラスだけ</td></tr>
+<tr><td>渡し忘れは、使ったときに <code>null</code> で落ちる</td><td>起動時に、名前つきで全部出る</td></tr>
+</tbody>
+</table>
+</div>
+<p>Unityで使えるDIコンテナは、VContainerをはじめ、すでにいくつもあります。この設計で自作するのは、次の3つを確実にしたいからです。</p>
+<ul>
+<li><strong>中身を全部読める</strong>：約560行です。止まったときに、ライブラリの中で何が起きているかを推測しなくて済みます</li>
+<li><strong>機能を絞れる</strong>：寿命は2種類、登録の方法は4つ。使い方の議論が起きません</li>
+<li><strong>iOSで使えない仕組みを避けられる</strong>：IL2CPPでは、実行中に新しいコードを作れません。最初から、実行中に型を調べない作りにします</li>
+</ul>
+<p>自作を選んでも、部品の側にはコンテナの型が1つも出てきません。あとで既存のライブラリに替えることになっても、直すのは配線のファイルだけです。</p>
+<h2 id="wiring">配線を書く</h2>
+<p>アプリが動いている間ずっと要る部品と、画面ごとの部品を、別々の範囲に登録します。</p>
+<figure class="code">
+<figcaption><span>アプリ全体の範囲（GameWiring.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;アプリが動いている間ずっとある物。画面をまたいで残す必要がある物だけを置く。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="t">ContainerPlan</span> <span class="t">CreateApp</span>(<span class="t">AppParts</span> parts, <span class="t">Swaps</span> swaps)
+{
+    <span class="k">var</span> app = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>, swaps: swaps);
+    app.<span class="t">Give</span>(parts.<span class="t">Layer</span>);
+    app.<span class="t">Give</span>(parts.<span class="t">Assets</span>);
+    app.<span class="t">Give</span>(parts.<span class="t">Folder</span>);
+    app.<span class="t">Give</span>(parts.<span class="t">Looks</span>);
+    app.<span class="t">Give</span>(parts.<span class="t">Preview</span>);
+    app.<span class="t">Give</span>(parts.<span class="t">Device</span>);
+    app.<span class="t">Give</span>(parts.<span class="t">Log</span>);
+    app.<span class="t">Expect</span>&lt;<span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt;&gt;();
+    app.<span class="t">Expect</span>&lt;<span class="t">AppScope</span>&gt;();
+
+    <span class="c">// 設定。ファイルを読み終わってから、画質や音に当てる</span>
+    app.<span class="t">Add</span>&lt;<span class="t">GameSettings</span>&gt;(<span class="t">Single</span>);
+    app.<span class="t">Add</span>&lt;<span class="t">SettingsFile</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IGameSaver</span>&gt;().<span class="t">Starts</span>&lt;<span class="t">SettingsFile</span>&gt;((file, stop) =&gt; file.<span class="t">LoadAsync</span>(stop));
+    app.<span class="t">Add</span>&lt;<span class="t">PreferenceApplier</span>&gt;(<span class="t">Single</span>).<span class="t">Starts</span>&lt;<span class="t">PreferenceApplier</span>&gt;((applier, _) =&gt; applier.<span class="t">StartAsync</span>());
+
+    <span class="c">// 文言と表</span>
+    app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">ScreenAssets</span> assets) =&gt; <span class="t">TextTable</span>.<span class="t">Parse</span>(assets.<span class="t">Texts</span>.text));
+    app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">ScreenAssets</span> assets) =&gt; <span class="t">ItemCatalog</span>.<span class="t">Parse</span>(assets.<span class="t">Items</span>.text));
+    app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">TextTable</span> texts) =&gt; <span class="t">QuestBook</span>.<span class="t">From</span>(texts));
+
+    <span class="c">// セーブ</span>
+    app.<span class="t">Add</span>&lt;<span class="t">SlotStore</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">ISlotStore</span>&gt;().<span class="t">As</span>&lt;<span class="t">SlotStore</span>&gt;();
+    app.<span class="t">Add</span>&lt;<span class="t">PlayingSlot</span>&gt;(<span class="t">Single</span>);
+    app.<span class="t">Add</span>&lt;<span class="t">ResumeFile</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IResumeStore</span>&gt;();
+    app.<span class="t">Add</span>&lt;<span class="t">PlayDataPort</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IPlayData</span>&gt;().<span class="t">As</span>&lt;<span class="t">PlayDataPort</span>&gt;();
+    app.<span class="t">Add</span>&lt;<span class="t">LastFailure</span>&gt;(<span class="t">Single</span>);
+
+    <span class="c">// 通信</span>
+    app.<span class="t">Add</span>&lt;<span class="t">RealTime</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">ITimeSource</span>&gt;();
+    app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">ScreenAssets</span> assets) =&gt; <span class="k">new</span> <span class="t">HttpRemote</span>(assets.<span class="t">ServerAddress</span>)).<span class="t">As</span>&lt;<span class="t">IRemote</span>&gt;();
+    app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">IRemote</span> remote, <span class="t">ITimeSource</span> time) =&gt; <span class="k">new</span> <span class="t">RemoteGate</span>(remote, time, <span class="k">new</span> <span class="t">Random</span>().<span class="t">NextDouble</span>));
+    app.<span class="t">Add</span>&lt;<span class="t">NewsService</span>&gt;(<span class="t">Single</span>);
+
+    <span class="c">// 一番上の板。小窓、知らせ、読み込み</span>
+    app.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">ScreenLayer</span> layer, <span class="t">ScreenAssets</span> assets) =&gt; <span class="k">new</span> <span class="t">OverlayView</span>(layer, layer.<span class="t">AddOnTop</span>(assets.<span class="t">Overlay</span>)))
+        .<span class="t">As</span>&lt;<span class="t">IDialogView</span>&gt;().<span class="t">As</span>&lt;<span class="t">IToastView</span>&gt;().<span class="t">As</span>&lt;<span class="t">ILoadingView</span>&gt;().<span class="t">As</span>&lt;<span class="t">OverlayView</span>&gt;();
+    app.<span class="t">Add</span>&lt;<span class="t">DialogStack</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IDialogs</span>&gt;().<span class="t">As</span>&lt;<span class="t">DialogStack</span>&gt;();
+    app.<span class="t">Add</span>&lt;<span class="t">ToastQueue</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IToasts</span>&gt;().<span class="t">As</span>&lt;<span class="t">ToastQueue</span>&gt;();
+    app.<span class="t">Add</span>&lt;<span class="t">LoadingModel</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">ILoadProgress</span>&gt;().<span class="t">As</span>&lt;<span class="t">LoadingModel</span>&gt;();
+    app.<span class="t">Add</span>&lt;<span class="t">LinkInbox</span>&gt;(<span class="t">Single</span>);
+
+    <span class="c">// 指とパッド。遊びの中と、配置を変える画面の両方が使う</span>
+    app.<span class="t">Add</span>&lt;<span class="t">ControlsFile</span>&gt;(<span class="t">Single</span>).<span class="t">Starts</span>&lt;<span class="t">ControlsFile</span>&gt;((file, stop) =&gt; file.<span class="t">LoadAsync</span>(stop));
+    <span class="k">return</span> app.<span class="t">BuildUnchecked</span>();
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>画面ごとの範囲（GameWiring.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">static</span> <span class="t">ContainerPlan</span> <span class="t">Settings</span>(<span class="t">ContainerPlan</span> app)
+{
+    <span class="k">var</span> screen = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"Settings"</span>, app);
+    screen.<span class="t">Add</span>(<span class="t">Single</span>, (<span class="t">ScreenLayer</span> layer, <span class="t">ScreenAssets</span> assets) =&gt; <span class="k">new</span> <span class="t">SettingsView</span>(layer, layer.<span class="t">Add</span>(assets.<span class="t">Settings</span>))).<span class="t">As</span>&lt;<span class="t">ISettingsView</span>&gt;();
+    screen.<span class="t">Add</span>&lt;<span class="t">SettingsPresenter</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IScreen</span>&gt;();
+    <span class="k">return</span> screen.<span class="t">BuildUnchecked</span>();
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="t">ContainerPlan</span> <span class="t">InGame</span>(<span class="t">ContainerPlan</span> app, <span class="t">Swaps</span> swaps)
+{
+    <span class="k">var</span> game = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"InGame"</span>, app, swaps);
+    game.<span class="t">Expect</span>&lt;<span class="t">StageRequest</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">DefaultWorldFactory</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IWorldFactory</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">SceneStageLoader</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IStageLoader</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">EcsGameSession</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IGameSession</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">InGameScreen</span>&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IScreen</span>&gt;();
+
+    <span class="c">// World を作った直後に渡す物。機能を足すときは、ここに1行足す</span>
+    game.<span class="t">Add</span>&lt;<span class="t">TierSetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">PreferenceSetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">SwaySetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">DestructionSetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">TouchSetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();
+    game.<span class="t">Add</span>&lt;<span class="t">PlaySetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();
+
+    game.<span class="t">Add</span>&lt;<span class="t">StructureSaveSection</span>&gt;(<span class="t">Single</span>);
+    game.<span class="t">Add</span>(<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">StructureViewPool</span>(parent: <span class="k">null</span>));
+    game.<span class="t">Add</span>&lt;<span class="t">EventChannel</span>&lt;<span class="t">StructureEvent</span>&gt;&gt;(<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">IEventPublisher</span>&lt;<span class="t">StructureEvent</span>&gt;&gt;().<span class="t">As</span>&lt;<span class="t">IEventSource</span>&lt;<span class="t">StructureEvent</span>&gt;&gt;();
+    <span class="k">return</span> game.<span class="t">BuildUnchecked</span>();
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">書き方</th><th scope="col">意味</th></tr></thead>
+<tbody>
+<tr><td><code>Give(物)</code></td><td>すでにある物を登録する。作ったのは外側なので、片付けもしない</td></tr>
+<tr><td><code>Expect&lt;型&gt;()</code></td><td>範囲を開くときに、<code>With</code> で渡される値の席</td></tr>
+<tr><td><code>Add&lt;型&gt;(寿命)</code></td><td>コンストラクタを呼んで作る。引数はコンテナが埋める</td></tr>
+<tr><td><code>Add(寿命, ラムダ式)</code></td><td>作り方を自分で書く。ラムダ式の引数の型が、そのまま依存関係になる</td></tr>
+<tr><td><code>.As&lt;役割&gt;()</code></td><td>この型として公開する。書くと、元のクラス名では取り出せなくなる</td></tr>
+<tr><td><code>.InList&lt;役割&gt;()</code></td><td>同じ役割の部品の一覧に加える</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>As</code> を書くと元の型を隠すのは、わざとです。隠さないと、誰かが <code>SettingsView</code> を直接受け取り、画面の偽物に差し替えられなくなります。</p>
+<h3>寿命は2つだけ</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">寿命</th><th scope="col">いつ作るか</th><th scope="col">片付け</th></tr></thead>
+<tbody>
+<tr><td><code>Single</code></td><td>登録した範囲で1つ。最初に要るとき</td><td>範囲を閉じるとき</td></tr>
+<tr><td><code>Transient</code></td><td>要るたびに</td><td>しない。受け取った側の責任</td></tr>
+</tbody>
+</table>
+</div>
+<p>多くのコンテナには「範囲ごとに1つ」という3つ目の寿命があります。ここにはありません。<strong>どの範囲に登録したか</strong>で決まるからです。Appに登録すればアプリで1つ、設定画面に登録すれば設定画面で1つです。</p>
+<p>この割り切りで、DIコンテナの代表的な事故が起きなくなります。長生きする部品が、短命な部品を握ってしまう事故です。外側の範囲を組み立てるとき、内側の範囲の部品はまだ見えません。だから、<code>GameSettings</code> が <code>SettingsView</code> を受け取るような配線は、書いた時点で「登録されていません」と止まります。</p>
+<h3 id="list">同じ役割の部品を集める</h3>
+<p>ECSに渡す部品は、機能ごとに1つずつ増えていきます。1つ足すたびに <code>EcsGameSession</code> を直さなくて済むように、一覧で受け取ります。</p>
+<figure class="code">
+<figcaption><span>足すのは登録の1行だけ</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>game.<span class="t">Add</span>&lt;<span class="t">PreferenceSetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();    <span class="c">// 設定</span>
+game.<span class="t">Add</span>&lt;<span class="t">SwaySetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();          <span class="c">// 揺れもの</span>
+game.<span class="t">Add</span>&lt;<span class="t">DestructionSetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();   <span class="c">// 破壊</span>
+game.<span class="t">Add</span>&lt;<span class="t">DialogueSetup</span>&gt;(<span class="t">Single</span>).<span class="t">InList</span>&lt;<span class="t">IWorldSetup</span>&gt;();      <span class="c">// 台詞を足すとき</span>
+
+<span class="c">// 受け取る側は、いくつ来るかを知らない</span>
+<span class="k">public</span> <span class="t">EcsGameSession</span>(<span class="t">IWorldFactory</span> worlds, <span class="t">IReadOnlyList</span>&lt;<span class="t">IWorldSetup</span>&gt; setups)</code></pre>
+</figure>
+<p>保存する区画（<code>ISaveSection</code>）や、シーケンスの処理の担当も、同じ形で集められます。</p>
+<h2 id="check-wiring">間違いを、起動したときに全部出す</h2>
+<p><code>Build()</code> は、登録を締め切って検査し、問題があれば全部まとめて知らせます。1つ直すたびに次の1つが出る、という繰り返しになりません。</p>
+<figure class="code">
+<figcaption><span>検査の結果の例</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>「Settings」の配線に問題が 2 件あります。
+- SettingsPresenter に必要な IGameSaver が登録されていません。
+- ISettingsView が2回登録されています（外側の範囲も数えます）。</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">見つけるもの</th><th scope="col">放っておくと</th></tr></thead>
+<tbody>
+<tr><td>足りない部品</td><td>その画面を開いた人だけが落ちる</td></tr>
+<tr><td>二重の登録</td><td>後に書いた方が黙って勝ち、設定が効かない</td></tr>
+<tr><td>輪（AがBを、BがAを要る）</td><td>作り始めて、終わらずに落ちる</td></tr>
+<tr><td>片付けが要るのに <code>Transient</code></td><td>作るたびに増え、誰も片付けない</td></tr>
+</tbody>
+</table>
+</div>
+<p>画面の配線はすべて起動時に組み立てるので、画面を1枚も開かなくても検査が終わります。これを自動テストに入れておくと、配線の漏れは、出荷物に入る前に必ず止まります。</p>
+<figure class="code">
+<figcaption><span>全部の画面の配線を、開かずに確かめる（WiringTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面を1枚も開かずに、全部の画面の配線を確かめる。登録の漏れは、ここで必ず止まる。&lt;/summary&gt;</span>
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> すべての画面の配線に_漏れがない()
+{
+    <span class="k">var</span> wiring = <span class="k">new</span> <span class="t">GameWiring</span>(<span class="t">Parts</span>());
+    <span class="k">using</span> <span class="k">var</span> app = wiring.<span class="t">App</span>.<span class="t">Open</span>();
+    <span class="k">var</span> host = wiring.<span class="t">Screens</span>(app);
+
+    <span class="t">Assert</span>.<span class="t">IsEmpty</span>(wiring.<span class="t">Report</span>.<span class="t">Problems</span>);
+    <span class="t">Assert</span>.<span class="t">IsEmpty</span>(<span class="t">Enum</span>.<span class="t">GetValues</span>(<span class="k">typeof</span>(<span class="t">ScreenId</span>)).<span class="t">Cast</span>&lt;<span class="t">ScreenId</span>&gt;().<span class="t">Where</span>(id =&gt; !host.<span class="t">Has</span>(id)));
+    <span class="t">Assert</span>.<span class="t">IsEmpty</span>(<span class="t">GameFlow</span>.<span class="t">Create</span>().<span class="t">FindProblems</span>());
+}</code></pre>
+</figure>
+<h2 id="host">画面と範囲をつなぐ</h2>
+<p><a href="outgame-flow.html">画面のステートマシン</a>は、コンテナを知りません。次のクラスが、間をつなぎます。</p>
+<figure class="code">
+<figcaption><span>画面を開くと範囲が開き、閉じると片付く（ScreenHost.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 画面とコンテナのつなぎ目。画面1枚につき範囲を1つ開き、閉じるときに丸ごと片付ける。</span>
+<span class="c">/// 画面の側は、コンテナがあることを知らない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ScreenHost</span> : <span class="t">IScreenHost</span>&lt;<span class="t">ScreenId</span>&gt;, <span class="t">IScreenWarmer</span>&lt;<span class="t">ScreenId</span>&gt;, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Route</span>
+    {
+        <span class="k">public</span> <span class="t">ContainerPlan</span> <span class="t">Plan</span>;
+        <span class="k">public</span> <span class="t">Action</span>&lt;<span class="t">Scope</span>, <span class="k">object</span>&gt; <span class="t">Pass</span>;
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsKept</span>;
+    }
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">ScreenId</span>, <span class="t">Route</span>&gt; _routes = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">Kept</span>&gt; _resting = <span class="k">new</span>(); <span class="c">// 閉じたまま取ってある画面。後ろほど新しい</span>
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Scope</span> _app;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">int</span> _limit;
+
+    <span class="c">/// &lt;summary&gt;画面を新しく作った回数と、取ってあった物を使えた回数。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">CreatedCount</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">int</span> <span class="t">ReusedCount</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">int</span> <span class="t">RestingCount</span> =&gt; _resting.<span class="t">Count</span>;
+
+    <span class="c">/// &lt;param name="limit"&gt;閉じた後も取っておく画面の数。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="t">ScreenHost</span>(<span class="t">Scope</span> app, <span class="k">int</span> limit = 4)
+    {
+        _app = app;
+        _limit = limit;
+    }
+
+    <span class="k">public</span> <span class="t">ScreenHost</span> <span class="t">Add</span>(<span class="t">ScreenId</span> id, <span class="t">ContainerPlan</span> plan)
+    {
+        _routes.<span class="t">Add</span>(id, <span class="k">new</span> <span class="t">Route</span> { <span class="t">Plan</span> = plan });
+        <span class="k">return</span> <span class="k">this</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;開くときに値を受け取る画面。渡した値を持ち続けるので、使い回さない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">ScreenHost</span> <span class="t">Add</span>&lt;<span class="t">TArgument</span>&gt;(<span class="t">ScreenId</span> id, <span class="t">ContainerPlan</span> plan) <span class="k">where</span> <span class="t">TArgument</span> : <span class="k">class</span>
+    {
+        _routes.<span class="t">Add</span>(id, <span class="k">new</span> <span class="t">Route</span> { <span class="t">Plan</span> = plan, <span class="t">Pass</span> = (scope, argument) =&gt; scope.<span class="t">With</span>((<span class="t">TArgument</span>)argument) });
+        <span class="k">return</span> <span class="k">this</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;何度も開く画面。閉じても捨てずに取っておき、次は作らずに見せる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">ScreenHost</span> <span class="t">AddKept</span>(<span class="t">ScreenId</span> id, <span class="t">ContainerPlan</span> plan)
+    {
+        _routes.<span class="t">Add</span>(id, <span class="k">new</span> <span class="t">Route</span> { <span class="t">Plan</span> = plan, <span class="t">IsKept</span> = <span class="k">true</span> });
+        <span class="k">return</span> <span class="k">this</span>;
+    }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">Has</span>(<span class="t">ScreenId</span> id) =&gt; _routes.<span class="t">ContainsKey</span>(id);
+
+    <span class="k">public</span> <span class="t">IOpenedScreen</span> <span class="t">Create</span>(<span class="t">ScreenId</span> id, <span class="k">object</span> argument)
+    {
+        <span class="k">var</span> at = _resting.<span class="t">FindIndex</span>(kept =&gt; kept.<span class="t">Id</span> == id);
+        <span class="k">if</span> (at &gt;= 0)
+        {
+            <span class="k">var</span> kept = _resting[at];
+            _resting.<span class="t">RemoveAt</span>(at);
+            <span class="t">ReusedCount</span>++;
+            <span class="k">return</span> kept;
+        }
+        <span class="k">var</span> route = _routes[id];
+        <span class="k">var</span> scope = <span class="t">Open</span>(route, argument, <span class="k">out</span> <span class="k">var</span> screen);
+        <span class="k">return</span> route.<span class="t">IsKept</span> ? <span class="k">new</span> <span class="t">Kept</span>(<span class="k">this</span>, id, scope, screen) : <span class="k">new</span> <span class="t">Once</span>(scope, screen);
+    }
+
+    <span class="k">private</span> <span class="t">Scope</span> <span class="t">Open</span>(<span class="t">Route</span> route, <span class="k">object</span> argument, <span class="k">out</span> <span class="t">IScreen</span> screen)
+    {
+        <span class="k">var</span> scope = _app.<span class="t">Open</span>(route.<span class="t">Plan</span>);
+        <span class="k">try</span>
+        {
+            route.<span class="t">Pass</span>?.<span class="t">Invoke</span>(scope, argument);
+            screen = scope.<span class="t">Get</span>&lt;<span class="t">IScreen</span>&gt;();
+            <span class="t">CreatedCount</span>++;
+            <span class="k">return</span> scope;
+        }
+        <span class="k">catch</span>
+        {
+            scope.<span class="t">Dispose</span>(); <span class="c">// 途中まで作った部品を残さない</span>
+            <span class="k">throw</span>;
+        }
+    }</code></pre>
+</figure>
+<p>起動処理は、短くなります。</p>
+<figure class="code">
+<figcaption><span>アプリの入口（GameBootstrap.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;アプリの入口。最初の場面に1つだけ置く。Unity から来る出来事を、アウトゲームの言葉に直して渡す。&lt;/summary&gt;</span>
+[<span class="t">AddComponentMenu</span>(<span class="s">"OpenWorld/アウトゲーム/アプリの入口"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">GameBootstrap</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">UIDocument</span> _document;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">ScreenAssets</span> _assets;
+    [<span class="t">SerializeField</span>, <span class="t">Tooltip</span>(<span class="s">"ICharacterPreview を持つ部品。空なら、キャラクリの体は出ない。"</span>)] <span class="k">private</span> <span class="t">MonoBehaviour</span> _characterPreview;
+
+    <span class="k">private</span> <span class="t">GameApp</span> _game;
+    <span class="k">private</span> <span class="t">ScreenLayer</span> _layer;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">BackGesture</span> _edge = <span class="k">new</span>();
+
+    <span class="c">/// &lt;summary&gt;動いているアプリ。編集画面が、直近の移動を読む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">GameApp</span> <span class="t">Game</span> =&gt; _game;
+
+    <span class="k">private</span> <span class="k">async</span> <span class="k">void</span> <span class="t">Start</span>()
+    {
+        _game = <span class="k">new</span> <span class="t">GameApp</span>(<span class="k">new</span> <span class="t">AppParts</span>
+        {
+            <span class="t">Layer</span> = _layer = <span class="k">new</span> <span class="t">ScreenLayer</span>(_document.rootVisualElement), <span class="t">Assets</span> = _assets, <span class="t">Folder</span> = <span class="k">new</span> <span class="t">SaveFolder</span>(<span class="t">Application</span>.persistentDataPath),
+            <span class="t">Preview</span> = _characterPreview <span class="k">as</span> <span class="t">ICharacterPreview</span> ?? <span class="k">new</span> <span class="t">NoPreview</span>(), <span class="t">Device</span> = <span class="t">DeviceProfile</span>.<span class="t">Current</span>, <span class="t">Log</span> = <span class="k">new</span> <span class="t">WarningLog</span>(<span class="t">Debug</span>.<span class="t">LogWarning</span>),
+        });
+        _game.<span class="t">Shell</span>.<span class="t">ExitAccepted</span> += <span class="t">Application</span>.<span class="t">Quit</span>;
+        <span class="t">Application</span>.deepLinkActivated += <span class="t">OnLink</span>;
+        <span class="t">Application</span>.lowMemory += _game.<span class="t">Host</span>.<span class="t">Trim</span>;
+        <span class="k">var</span> root = _document.rootVisualElement;
+        root.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerDownEvent</span>&gt;(finger =&gt; _edge.<span class="t">Down</span>(finger.position.x, finger.position.y, <span class="t">Time</span>.unscaledTimeAsDouble), <span class="t">TrickleDown</span>.<span class="t">TrickleDown</span>);
+        root.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerMoveEvent</span>&gt;(finger =&gt;
+        {
+            <span class="c">// 遊んでいる最中の左端は、移動のスティックが使う</span>
+            <span class="k">if</span> (_edge.<span class="t">Move</span>(finger.position.x, finger.position.y, <span class="t">Time</span>.unscaledTimeAsDouble) &amp;&amp; _game.<span class="t">Flow</span>.<span class="t">Current</span> != <span class="t">ScreenId</span>.<span class="t">InGame</span>) _game.<span class="t">Shell</span>.<span class="t">OnBack</span>();
+        }, <span class="t">TrickleDown</span>.<span class="t">TrickleDown</span>);
+        root.<span class="t">RegisterCallback</span>&lt;<span class="t">NavigationCancelEvent</span>&gt;(_ =&gt; _game.<span class="t">Shell</span>.<span class="t">OnBack</span>()); <span class="c">// Android の「戻る」、Esc、パッドの取り消し</span>
+
+        <span class="k">if</span> (!<span class="k">string</span>.<span class="t">IsNullOrEmpty</span>(<span class="t">Application</span>.absoluteURL)) _game.<span class="t">Shell</span>.<span class="t">OpenLink</span>(<span class="t">Application</span>.absoluteURL);
+        <span class="k">await</span> _game.<span class="t">StartAsync</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnLink</span>(<span class="k">string</span> url) =&gt; _game.<span class="t">Shell</span>.<span class="t">OpenLink</span>(url);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Update</span>()
+    {
+        <span class="k">if</span> (_game == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">var</span> safe = <span class="t">Screen</span>.safeArea;
+        <span class="k">var</span> scale = _document.rootVisualElement.layout.width / <span class="t">Screen</span>.width; <span class="c">// 画素から、画面の部品の長さへ</span>
+        <span class="k">if</span> (scale &gt; 0f) _layer.<span class="t">UseInsets</span>(safe.xMin * scale, (<span class="t">Screen</span>.height - safe.yMax) * scale, (<span class="t">Screen</span>.width - safe.xMax) * scale, safe.yMin * scale);
+        _game.<span class="t">Shell</span>.<span class="t">Tick</span>(<span class="t">Time</span>.unscaledDeltaTime);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnApplicationPause</span>(<span class="k">bool</span> isPaused)
+    {
+        <span class="k">if</span> (isPaused) _game?.<span class="t">OnSuspend</span>();
+        <span class="k">else</span> _game?.<span class="t">Shell</span>.<span class="t">OnResume</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnApplicationFocus</span>(<span class="k">bool</span> hasFocus) =&gt; _game?.<span class="t">OnFocus</span>(hasFocus);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDestroy</span>()
+    {
+        <span class="t">Application</span>.deepLinkActivated -= <span class="t">OnLink</span>;
+        <span class="k">if</span> (_game == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="t">Application</span>.lowMemory -= _game.<span class="t">Host</span>.<span class="t">Trim</span>;
+        _game.<span class="t">Dispose</span>();
+    }
+}</code></pre>
+</figure>
+<p><code>DeviceProfile.Current</code> は、<a href="outgame-overview.html#features">端末ごとの上限を集めた表</a>です。端末を見分けるのは、アプリ全体でこの1回だけにします。</p>
+<p>Inspectorで割り当てるのは、画面の見た目のファイルと、立体の表示係だけです。UnityのシーンにあるMonoBehaviourは、<code>Give</code> で渡します。MonoBehaviourがコンテナを受け取りに行くことはありません。</p>
+<aside class="note">
+<strong><code>GameInstaller</code> からの移り方</strong>
+<p><a href="architecture.html">全体設計</a>の <code>GameInstaller</code> が <code>new</code> していた部品は、すべて <code>InGame</code> の範囲に移します。イベント経路は <code>Single</code>、<code>QuestLog</code> は <code>InList&lt;ISaveSection&gt;</code>、シーケンスの処理の担当は、それらをまとめて登録する <code>IWorldSetup</code> を1つ作って受け取ります。最後の「担当者がいない処理を数える」検査も、その中で行います。</p>
+</aside>
+<h2 id="rules">コンテナを使ってよい場所</h2>
+<p>便利なので、どこからでも <code>Get</code> したくなります。それを許すと、依存が引数に現れなくなり、「何が要るか」がまた見えなくなります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">コンテナに触れるか</th><th scope="col">部品の受け取り方</th></tr></thead>
+<tbody>
+<tr><td>App（配線、画面とのつなぎ）</td><td>触れる</td><td></td></tr>
+<tr><td>Presenter、Model</td><td>触れない</td><td>コンストラクタの引数</td></tr>
+<tr><td>View</td><td>触れない</td><td>コンストラクタの引数。部品は <code>Find</code> で探す</td></tr>
+<tr><td>ECSの <code>SystemBase</code></td><td>触れない</td><td><code>IWorldSetup</code> が、World作成の直後に渡す</td></tr>
+<tr><td>ECSの <code>ISystem</code> とジョブ</td><td>触れない</td><td>コンポーネントと <code>BlobAsset</code></td></tr>
+<tr><td>シーンに置いたMonoBehaviour</td><td>触れない</td><td><code>Give</code> で登録される側になる</td></tr>
+</tbody>
+</table>
+</div>
+<p>大きなゲームでも、同じ所に線を引いた例があります。アプリボットは、<a href="https://speakerdeck.com/sgeengineer/cedec2021-ddd">コンテナに登録するのを「根元」の部品だけに絞り</a>、その下で使う小さな部品は普通に作る形を紹介しました（CEDEC 2021）。何でも登録すると、配線が読めない長さになるからです。この資料でも、1つの画面で登録するのは<strong>View、Model、Presenterと、外の世界に触る部品だけ</strong>です。計算用の小さなクラスや値は、使う側がその場で <code>new</code> します。</p>
+<p>この表は、人の注意ではなくテストで守ります。</p>
+<figure class="code">
+<figcaption><span>コンテナを使ってよいアセンブリの見張り（AssemblyRuleTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;コンテナを使ってよいのは、組み立て担当の App とテストだけ。&lt;/summary&gt;</span>
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> コンテナを参照しているのは_Appとテストだけ()
+{
+    <span class="k">var</span> users = <span class="t">AppDomain</span>.<span class="t">CurrentDomain</span>.<span class="t">GetAssemblies</span>()
+        .<span class="t">Where</span>(assembly =&gt; assembly.<span class="t">GetName</span>().<span class="t">Name</span>.<span class="t">StartsWith</span>(<span class="s">"OpenWorld."</span>))
+        .<span class="t">Where</span>(assembly =&gt; assembly.<span class="t">GetReferencedAssemblies</span>().<span class="t">Any</span>(name =&gt; name.<span class="t">Name</span> == <span class="s">"OpenWorld.Injection"</span>))
+        .<span class="t">Select</span>(assembly =&gt; assembly.<span class="t">GetName</span>().<span class="t">Name</span>)
+        .<span class="t">Where</span>(name =&gt; name != <span class="s">"OpenWorld.App"</span> &amp;&amp; !name.<span class="t">EndsWith</span>(<span class="s">".Tests"</span>));
+
+    <span class="t">Assert</span>.<span class="t">IsEmpty</span>(users);
+}</code></pre>
+</figure>
+<p>インゲームで毎フレーム作られるもの（弾、破片、効果）も、コンテナでは作りません。それらはエンティティか、<a href="performance.html">使い回しの仕組み</a>の仕事です。コンテナが作るのは、「画面の間」「1回の遊びの間」といった、長く居る部品だけです。</p>
+<h2 id="generator">登録を1行にするソース生成器</h2>
+<p><code>Add&lt;SettingsPresenter&gt;(Single)</code> と書けるのは、コンパイルのときに、ソース生成器が次のコードを足しているからです。</p>
+<figure class="code">
+<figcaption><span>生成されるコード（1件分）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="t">Way</span>&lt;<span class="t">SettingsPresenter</span>&gt;.<span class="t">Add</span> = (b, l) =&gt; b.<span class="t">AddMade</span>&lt;<span class="t">SettingsPresenter</span>&gt;(l, (s, n) =&gt; <span class="k">new</span> <span class="t">SettingsPresenter</span>(
+        (<span class="t">GameSettings</span>)s.<span class="t">At</span>(n[0]), (<span class="t">ISettingsView</span>)s.<span class="t">At</span>(n[1]), (<span class="t">IGameSaver</span>)s.<span class="t">At</span>(n[2]), (<span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt;)s.<span class="t">At</span>(n[3])),
+    <span class="t">ContainerBuilder</span>.<span class="t">IdOf</span>&lt;<span class="t">GameSettings</span>&gt;(), <span class="t">ContainerBuilder</span>.<span class="t">IdOf</span>&lt;<span class="t">ISettingsView</span>&gt;(),
+    <span class="t">ContainerBuilder</span>.<span class="t">IdOf</span>&lt;<span class="t">IGameSaver</span>&gt;(), <span class="t">ContainerBuilder</span>.<span class="t">IdOf</span>&lt;<span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt;&gt;());</code></pre>
+</figure>
+<p>実際の生成コードでは、型の名前がすべて <code>global::</code> から始まる完全な名前になります。引数を足すとコンパイルのたびに作り直されるので、配線のファイルは直しません。普通のC#なので、止めて中を見られ、iOSでも動きます。</p>
+<p>コンテナで作れない形のクラスは、その場でコンパイルエラーになります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">番号</th><th scope="col">知らせること</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>OWDI01</td><td>そのままでは作れない（インターフェース、抽象クラス）</td><td>作り方をラムダ式で渡す</td></tr>
+<tr><td>OWDI02</td><td>公開コンストラクタが2つ以上ある</td><td>1つにするか、ラムダ式で渡す</td></tr>
+<tr><td>OWDI03</td><td>引数に <code>string</code> や <code>int</code> がある</td><td>設定用のクラスにまとめる</td></tr>
+<tr><td>OWDI04</td><td>引数が9個以上ある</td><td>役割を分ける</td></tr>
+</tbody>
+</table>
+</div>
+<p>4つ目は、道具の都合ではありません。9個の部品を要るクラスは、たいてい2つの仕事をしています。</p>
+<p>生成器がなくても、ラムダ式で全部書けます。生成器の導入や更新で困ったときは、書き方を戻せば動き続けます。</p>
+<h2 id="mistakes">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">何が起きるか</th><th scope="col">避け方</th></tr></thead>
+<tbody>
+<tr><td>コンテナを引数で渡す、<code>static</code> に置く</td><td>何でも取り出せる倉庫になり、依存が隠れる</td><td><code>Get</code> を呼べるのはAppだけにする</td></tr>
+<tr><td>何でもAppの範囲に登録する</td><td>画面を閉じても残り、2回目に前回の値が見える</td><td>一番狭い範囲から考え、足りなければ外へ出す</td></tr>
+<tr><td>コンストラクタで重い処理をする</td><td>画面を開く瞬間に引っかかる。失敗しても途中で止められない</td><td>作るだけにし、処理は <code>OpenAsync</code> で始める</td></tr>
+<tr><td>1つしかない部品にも、全部インターフェースを作る</td><td>ファイルが2倍になり、読む手間だけが増える</td><td>差し替える予定があるもの、テストで偽物にするものだけ</td></tr>
+<tr><td>弾や敵をコンテナで作る</td><td>毎フレームの割り当てと、片付け待ちの列ができる</td><td>ECSに任せる</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span><code>OpenWorld.Injection</code> を参照しているアセンブリが、Appとテストだけになっている</span></label></li>
+<li><label><input type="checkbox"><span>登録を1行消すと、テストが部品の名前つきで止まる</span></label></li>
+<li><label><input type="checkbox"><span>画面を開いて閉じた後、その画面の <code>Dispose</code> がすべて呼ばれている</span></label></li>
+<li><label><input type="checkbox"><span>新しい画面を足すとき、直すファイルが表と配線の2つで済む</span></label></li>
+<li><label><input type="checkbox"><span>「この部品は、いつ作られて、いつ消えるか」を、配線のファイルだけで答えられる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="outgame-mvp.html" rel="prev">前: MVPで画面を作る</a>
+<a href="di-internals.html" rel="next">次: DIコンテナの中身と速さ</a>
+</nav>
+</main>
+</div>
+<script src="demo/di-container.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

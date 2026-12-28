@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>モデルの作り方</title>
+<meta name="claude:search" content="設定画から登録まで、キャラクターモデルを作る15の工程と合格条件を示します。曲げても潰れない補助骨、ねじれの分け方、皮膚の揺れ、顔の法線、見る角度の補正、輪郭線の塗り、繰り返しの柄と縫い目、自動の検査を、動くコード付きで説明します。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="model-build">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html" aria-current="page">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html" aria-current="page">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>モデルの作り方</h1>
+<p class="lead">良いモデルは、最後の磨き込みではなく、順番で決まります。先に動かし、曲げて、壊れる所を見つけてから細部を作ります。この章は、工程ごとに「何ができたら次へ進むか」「駄目ならどこへ戻るか」を決めます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#steps">15の工程</a>
+<a href="#body">素体を作る</a>
+<a href="#normals">法線を整える</a>
+<a href="#textures">画像を作る</a>
+<a href="#paint">頂点に塗る8つの値</a>
+<a href="#outline">輪郭線を整える</a>
+<a href="#helpers">曲げても崩れない骨</a>
+<a href="#slide">皮膚を揺らす</a>
+<a href="#face">顔を、見る角度で直す</a>
+<a href="#eyes">目を作る</a>
+<a href="#hair">髪を作る</a>
+<a href="#lods">距離ごとの段を作る</a>
+<a href="#check">自動で検査して登録する</a>
+<a href="#measured">実測</a>
+<a href="#s15">よくある失敗</a>
+<a href="#s16">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>灰色の箱の人形を、最初に渡す。</strong> 動き、カメラ、当たり判定の作業を、モデルの完成を待たずに始められます。</li>
+<li><strong>同じ工程を5周するつもりで組む。</strong> 1周で完成させる計画は、必ず遅れます。</li>
+<li><strong>曲がる所には、助ける骨を足す。</strong> 前腕を150度ひねると太さは26%まで潰れますが、補助骨2本で91%に戻ります。</li>
+<li><strong>数字の検査は機械に任せる。</strong> 人は、形と印象だけを見ます。</li>
+</ul>
+<script src="demo/secondary-core.js"></script>
+<figure class="demo" id="demo-model-build">
+<figcaption>点線が、補助骨があるときの輪郭です。体の骨だけで曲げると、関節が内側へ潰れます</figcaption>
+</figure>
+<p>左右の腕は、同じ形、同じ角度です。違うのは骨の数と、頂点の重みだけです。「曲げる量」を0から動かすと、途中までは差がなく、深く曲げた所から急に潰れることが分かります。立った姿だけで合格にすると、ここを見落とします。</p>
+<h2 id="steps">15の工程</h2>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 300" role="img" aria-label="工程の流れ。灰色の人形から動きとカメラの作業が始まり、形、骨、見た目、組み込みの4つのまとまりを、何度も回る。">
+<defs><marker id="mb1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="30" width="180" height="84" rx="6" class="warm"/><text x="110" y="62" text-anchor="middle" class="strong">決める</text><text x="110" y="88" text-anchor="middle" class="sub">1 設定画、2 灰色の人形</text>
+<rect x="240" y="30" width="180" height="84" rx="6" class="box"/><text x="330" y="62" text-anchor="middle" class="strong">形を作る</text><text x="330" y="88" text-anchor="middle" class="sub">3 素体 〜 8 法線</text>
+<rect x="460" y="30" width="180" height="84" rx="6" class="box"/><text x="550" y="62" text-anchor="middle" class="strong">曲げる</text><text x="550" y="88" text-anchor="middle" class="sub">9 重み 〜 11 顔</text>
+<rect x="680" y="30" width="200" height="84" rx="6" class="box"/><text x="780" y="62" text-anchor="middle" class="strong">塗る、そろえる</text><text x="780" y="88" text-anchor="middle" class="sub">12 画像 〜 15 検査と登録</text>
+<path d="M200 72 L236 72" class="rule" marker-end="url(#mb1)"/><path d="M420 72 L456 72" class="rule" marker-end="url(#mb1)"/><path d="M640 72 L676 72" class="rule" marker-end="url(#mb1)"/>
+<path d="M780 114 L780 160 L330 160 L330 120" class="hot" marker-end="url(#mb1)"/><path d="M550 160 L550 120" class="hot" marker-end="url(#mb1)"/><text x="565" y="184" class="sub">部屋で見て、いちばん低い点の工程へ戻る。5周を見込む</text>
+<path d="M110 114 L110 216" class="rule" marker-end="url(#mb1)"/><rect x="20" y="220" width="860" height="52" rx="6" class="soft"/><text x="40" y="252" class="strong">同時に進む作業</text><text x="190" y="252" class="sub">動き、IK、カメラ、当たり判定、揺れもの。灰色の人形で始め、モデルが1周するたびに差し替える</text>
+</svg></div><figcaption>モデルの完成を待つ人を作らないことが、いちばんの時間の節約です。</figcaption></figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">工程</th><th scope="col">作るもの</th><th scope="col">次へ進む条件</th><th scope="col">駄目なら戻る先</th></tr></thead>
+<tbody>
+<tr><td>1. 設定画</td><td>正面、横、後ろ、斜め。表情6つ。素材の指定</td><td>3方向で、目、あご、膝の高さが合っている</td><td>1</td></tr>
+<tr><td>2. 灰色の人形</td><td>箱と筒の体。本番と同じ骨と身長</td><td>歩き、戦い、登りが、全部再生できる</td><td>1</td></tr>
+<tr><td>3. 素体</td><td>裸の体と頭。左右対称</td><td>12個の動きの半分以上で、関節が潰れない</td><td>2</td></tr>
+<tr><td>4. 服</td><td>型紙から起こした、しわのある服</td><td>着た順番と、縫い目の位置を説明できる</td><td>1</td></tr>
+<tr><td>5. 高解像度の形</td><td>しわ、縫い目、留め具を彫った形</td><td>灰色で見て、大中小の形がそろう</td><td>4</td></tr>
+<tr><td>6. 軽い形</td><td>予算どおりの三角形</td><td>輪郭が、5の形と0.5画素以内で重なる</td><td>5</td></tr>
+<tr><td>7. UV</td><td>面を平らに開いた図</td><td><a href="model-standard.html#textures">1cmあたりの画素数</a>が、部位ごとにそろう</td><td>6</td></tr>
+<tr><td>8. 法線</td><td>光の向きを整えた面</td><td>太陽を1周させて、汚れた影が出ない</td><td>6</td></tr>
+<tr><td>9. 重み</td><td>頂点が、どの骨にどれだけ付くか</td><td>1頂点に4本まで。合計が1</td><td>6</td></tr>
+<tr><td>10. 補助骨</td><td>ねじれ、膨らみ、皮膚の骨と表</td><td>12個の動きで、太さが85%以上</td><td>9、直らなければ3</td></tr>
+<tr><td>11. 顔の形</td><td>表情、体形、見る角度の補正</td><td>8方向から見て、設定画に似ている</td><td>3</td></tr>
+<tr><td>12. 画像と頂点の塗り</td><td>色、制御、線の太さ、風の量</td><td>色を消しても、素材が4つ見分けられる</td><td>7</td></tr>
+<tr><td>13. 揺れもの</td><td>髪と服の骨、当たり判定</td><td>走って止まる動きで、体に刺さらない</td><td>9</td></tr>
+<tr><td>14. 距離ごとの段</td><td>24,000、8,000、500、影用</td><td>切り替わる瞬間が、距離の部屋で分からない</td><td>6</td></tr>
+<tr><td>15. 検査と登録</td><td>予算の検査、72枚の写真、一覧への登録</td><td>自動の検査が0件、点数表で合格</td><td>点が低い工程</td></tr>
+</tbody>
+</table>
+</div>
+<p>戻る先が決まっていると、「肘が変だ」と言われたとき、重みを塗り直すのか、形から直すのかで迷いません。</p>
+<p>FINAL FANTASY XVI の制作では、<a href="https://gamemakers.jp/article/2023_12_12_57060/">ブロックモデルを先に渡し、モデル、リグ、動きの間を何度も往復</a>しています。想定は2周でしたが、実際には5周したと話しています。計画には、最初から5周分の時間を入れます。</p>
+<h3>5周の中身</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">周</th><th scope="col">見るもの</th><th scope="col">使う工程</th><th scope="col">合格</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>灰色の人形で遊べるか</td><td>2</td><td>身長、手足の長さを固定する</td></tr>
+<tr><td>2</td><td>素体で、動きが成り立つか</td><td>3、9、10</td><td>関節の位置を固定する</td></tr>
+<tr><td>3</td><td>服を着て、破れないか</td><td>4〜10</td><td>服の作りを固定する</td></tr>
+<tr><td>4</td><td>色と線が付いて、作品に見えるか</td><td>11〜13</td><td>絵柄を固定する</td></tr>
+<tr><td>5</td><td>本番の重さで動くか</td><td>14、15</td><td>全部を固定する</td></tr>
+</tbody>
+</table>
+</div>
+<p>周ごとに「固定する」ものを決めます。5周目で手足の長さを変えると、動きと当たり判定を全部作り直すことになるからです。</p>
+<h2 id="body">素体を作る</h2>
+<h3>作る姿勢は、腕を45度下げる</h3>
+<p>腕を真横に広げた姿勢で作ると、腕を下ろしたときに肩が82度も曲がります。図の「腕を下ろす」が、その状態です。遊んでいる間、腕はほとんど下りています。<strong>いちばん長く見る姿勢で、いちばん潰れる</strong>ことになります。</p>
+<p>腕を45度下げた姿勢で作れば、下ろすときも、真横に上げるときも、曲げる角度が半分で済みます。</p>
+<figure class="code">
+<figcaption><span>素体の約束</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>身長      1.6m（動きと当たり判定の基準の体）
+姿勢      腕は45度下げる。肘は5度、膝は3度だけ曲げる。手のひらは下
+指        力を抜いた形。指の間を15度開く
+向き      +Z が正面、+Y が上。単位はメートル、拡縮は1
+左右      X の正負で対称。ずれは0.2mm以内
+口と目    口は軽く開き、目は半分まで開いた形を基準にする
+頂点      体と顔は、全員で同じ番号の並び</code></pre>
+</figure>
+<p>肘と膝を少しだけ曲げておくのは、IKが曲がる向きを決めるためです。真っすぐだと、どちらに曲げてよいか分かりません。</p>
+<h3>面の流れは、曲がる向きに合わせる</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">輪の入れ方</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>口、目</td><td>周りを囲む輪を3本以上</td><td>開け閉めの形が、放射状に広がる</td></tr>
+<tr><td>肘、膝</td><td>外側に5本、内側に3本</td><td>外は伸び、内は縮む。外へ多く配る</td></tr>
+<tr><td>肩</td><td>胸から二の腕の外へ回る輪</td><td>腕を上げたとき、脇の面が引っ張られる</td></tr>
+<tr><td>手首、足首</td><td>ねじれの骨の数＋1本以上</td><td>面が足りないと、骨を足しても効かない</td></tr>
+<tr><td>尻、股</td><td>太ももの付け根を斜めに回る輪</td><td>しゃがむと、最も大きく動く</td></tr>
+<tr><td>指</td><td>関節ごとに3本</td><td>握ったときに、角を保つ</td></tr>
+</tbody>
+</table>
+</div>
+<h3>軽い版は、細かい版の頂点を選んで作る</h3>
+<p>自動で面を減らす道具は、残した頂点も少しずつ動かします。すると、細かい版で作った表情や体形の差を、軽い版へ移せません。表情を、段の数だけ作り直すことになります。</p>
+<p>顔と体は、輪を1本おきに抜いて作ります。<strong>残った頂点は、1つも動かしません。</strong> 番号の対応表だけで、表情と体形の差を全部写せます。</p>
+<details class="more">
+<summary>軽い版の頂点が、細かい版にあるかを調べる（<code>ModelShape.cs</code>） <small>14行</small></summary>
+<figure class="code">
+<figcaption><span>軽い版の頂点が、細かい版にあるかを調べる（<code>ModelShape.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 粗い版の頂点のうち、細かい版の頂点と同じ場所にない数。0 なら、細かい版で作った表情や体形の差を、</span>
+<span class="c">/// 番号の対応だけで粗い版へ写せる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">VerticesOutside</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">Vector3</span>&gt; coarse, <span class="t">IReadOnlyList</span>&lt;<span class="t">Vector3</span>&gt; fine, <span class="k">float</span> tolerance = 0.00005f)
+{
+    <span class="k">var</span> cells = <span class="k">new</span> <span class="t">PositionSet</span>(fine, tolerance);
+    <span class="k">var</span> outside = 0;
+    <span class="k">foreach</span> (<span class="k">var</span> position <span class="k">in</span> coarse)
+    {
+        <span class="k">if</span> (!cells.<span class="t">Contains</span>(position)) outside++;
+    }
+    <span class="k">return</span> outside;
+}</code></pre>
+</figure>
+</details>
+<p>髪、靴、飾りは変形しないので、自動で減らして構いません。</p>
+<h2 id="normals">法線を整える</h2>
+<p>アニメ調では、影が2段しかありません。面の向きのわずかな乱れが、そのまま汚れた影になります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部位</th><th scope="col">法線の作り方</th></tr></thead>
+<tbody>
+<tr><td>顔</td><td>なめらかな簡単な形から写し、鼻先、唇の下、まぶただけを手で直す</td></tr>
+<tr><td>髪</td><td>頭を包む大きな丸い形から写し、束の先へ向かって元の法線に戻す</td></tr>
+<tr><td>首</td><td>顔と体の間を、10cmかけて混ぜる。境目に線を出さない</td></tr>
+<tr><td>体、服</td><td>形どおり。細かいしわは、大きな影を切らない所だけに残す</td></tr>
+<tr><td>指</td><td>形どおり。関節の影は、制御の画像で描く</td></tr>
+</tbody>
+</table>
+</div>
+<p>モンスターハンターストーリーズ3は、<a href="https://www.famitsu.com/article/202608/83946">汎用の形から顔の法線を写し、キャラクターごとに微調整</a>しています。学園アイドルマスターも、<a href="https://cgworld.jp/article/202410-cedec-imas.html">顔の法線だけは手作業</a>で直しています。</p>
+<h3>顔の影を、絵で決めるか、法線で決めるか</h3>
+<p>元の章では、<a href="anime-character.html#s4">光の角度ごとの影の形を1枚の画像</a>に焼きます。モンスターハンターストーリーズ3はこの方法を検討し、<a href="https://www.famitsu.com/article/202608/83946">光源が多い方針に合わないため採用しませんでした</a>。どちらが正しいかではなく、光の数で選びます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">向く方法</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>屋外。太陽か月が1つ</td><td>どちらでもよい。この資料は影の画像</td><td>影の形を、描き手が完全に決められる</td></tr>
+<tr><td>屋内。明かりが3つ以上ある</td><td>法線の写し</td><td>影の画像は、1つの光の角度しか表せない</td></tr>
+<tr><td>焚き火、魔法の光を足す</td><td>主な光は影の画像、足す光は法線の写し</td><td>足す光は弱いので、形の乱れが目立たない</td></tr>
+</tbody>
+</table>
+</div>
+<p>どちらの場合も、写した法線は必ず用意します。影の画像を使っても、足す光とリムの計算には法線を使うからです。</p>
+<h2 id="textures">画像を作る</h2>
+<p>作業データは4096で描き、<a href="model-standard.html#textures">場面ごとに縮めて</a>書き出します。縮めた後の絵を必ず目で見ます。線は、縮めると薄くなるためです。</p>
+<h3>UVの切れ目</h3>
+<ul>
+<li><strong>顔は、左右を重ねない:</strong> 傷、化粧、ほくろを片方だけに置けるようにする</li>
+<li><strong>手、靴、左右対称の飾りは重ねる:</strong> 空いた場所を、胸と襟に使う</li>
+<li><strong>切れ目は、縫い目に合わせる:</strong> 服の縫い目に置けば、画像のずれが見えない</li>
+<li><strong>まつげと眉の線は、横に真っすぐ並べる:</strong> 斜めの線は、縮めたときにぎざぎざになる</li>
+</ul>
+<h3 id="detail">繰り返しの柄と縫い目を、後から重ねる</h3>
+<p>布目や縫い目を1枚の大きな画像に描き込むと、スマートフォンでは全部つぶれます。小さな柄を、別の座標で繰り返して重ねます。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 250" role="img" aria-label="服の見た目の重ね方。元の画像、マスク2種類、繰り返しの柄、縫い目の帯を重ねて、寄っても細かい服になる。">
+<rect x="20" y="40" width="170" height="120" rx="6" class="box"/><text x="105" y="76" text-anchor="middle" class="strong">元の画像</text><text x="105" y="104" text-anchor="middle" class="sub">色と、大きな影</text><text x="105" y="130" text-anchor="middle" class="sub">1cmに5画素</text>
+<text x="210" y="108" class="strong">＋</text>
+<rect x="240" y="40" width="190" height="120" rx="6" class="soft"/><text x="335" y="76" text-anchor="middle" class="strong">マスク</text><text x="335" y="104" text-anchor="middle" class="sub">色の画像のアルファ</text><text x="335" y="130" text-anchor="middle" class="sub">白い側と黒い側で2種類</text>
+<text x="446" y="108" class="strong">×</text>
+<rect x="476" y="40" width="190" height="120" rx="6" class="warm"/><text x="571" y="76" text-anchor="middle" class="strong">繰り返しの柄</text><text x="571" y="104" text-anchor="middle" class="sub">4cmごと。全員で共有</text><text x="571" y="130" text-anchor="middle" class="sub">1cmに64画素</text>
+<text x="682" y="108" class="strong">＋</text>
+<rect x="712" y="40" width="168" height="120" rx="6" class="warm"/><text x="796" y="76" text-anchor="middle" class="strong">縫い目の帯</text><text x="796" y="104" text-anchor="middle" class="sub">UV2に沿って並べる</text><text x="796" y="130" text-anchor="middle" class="sub">画像なし。式で描く</text>
+<text x="20" y="206" class="sub">柄は色を変えず、「影の付きやすさ」を揺らす。光が回ると、影の境目にだけ布目が現れる</text>
+</svg></div><figcaption>キャラクターが増えても、増えるのは元の画像だけです。柄は1.4MBのままです。</figcaption></figure>
+<p>ELDEN RING は、<a href="https://www.4gamer.net/games/463/G046388/20220827012/">汎用の素材をマスクで割り当て、法線の画像のアルファ1つに、白い側と黒い側で2種類のマスク</a>を入れています。この資料には法線の画像がないので、色の画像の空いているアルファを使います。</p>
+<figure class="code">
+<figcaption><span>1つの値から、2種類のマスクを取り出す（<code>ToonMask.hlsl</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">// 1つの値から、2種類のマスクを取り出す。灰色（0.5）は「どちらでもない」、白い側が1つ目、黒い側が2つ目。</span>
+<span class="c">// 同じ場所に両方は塗れないが、布と革のように重ならない素材なら、画像を増やさずに済む。</span>
+<span class="k">half2</span> <span class="t">SplitMask</span>(<span class="k">half</span> packed)
+{
+    <span class="k">half</span> signed2 = packed * 2.0h - 1.0h;
+    <span class="k">return</span> saturate(<span class="k">half2</span>(signed2, -signed2));
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>柄を足す、縫い目を描く（<code>ToonDetail.hlsl</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">// 細かい柄を、制御の値へ足す。色ではなく「影の付きやすさ」を動かすので、光が回ると布目が影の境目に現れる。</span>
+<span class="c">//   control.r … 影の付きやすさ、control.g … ハイライト（どちらも 0.5 を中心にした柄を足す）</span>
+<span class="k">half4</span> <span class="t">AddDetail</span>(<span class="k">half4</span> control, <span class="k">half2</span> pattern, <span class="k">half</span> amount)
+{
+    <span class="k">half2</span> offset = (pattern - 0.5h) * amount;
+    control.rg = saturate(control.rg + offset);
+    <span class="k">return</span> control;
+}
+
+<span class="c">// 縫い目の帯。seamUv.x は縫い目に沿った長さ（1で1目）、seamUv.y は帯の幅（0〜1）。帯の外は 0 未満か 1 より大きい。</span>
+<span class="k">half</span> <span class="t">SeamMask</span>(<span class="k">float2</span> seamUv)
+{
+    <span class="k">half</span> inside = step(0.0, seamUv.y) * step(seamUv.y, 1.0);
+    <span class="c">// 画素の幅だけぼかし、離れても糸がちらつかないようにする</span>
+    <span class="k">half2</span> width = max(fwidth(seamUv), 1e-4);
+    <span class="k">half2</span> center = abs(frac(seamUv) - 0.5h);
+    <span class="k">half</span> stitch = smoothstep(0.32h + width.x, 0.32h - width.x, center.x) * smoothstep(0.14h + width.y, 0.14h - width.y, center.y);
+    <span class="c">// 1画素に2目以上入る距離では、糸の形を諦めて平均の濃さにする</span>
+    <span class="k">return</span> inside * lerp(stitch, 0.18h, saturate(width.x * 2.0h - 0.5h));
+}</code></pre>
+</figure>
+<p>縫い目は、FINAL FANTASY XVI も <a href="https://gamemakers.jp/article/2023_10_17_52272/">追加のUVに汎用の模様を繰り返して</a>います。UV2の横方向を「縫い目に沿った長さ」にし、1が1目になるよう伸ばします。糸の幅を変えたいときも、画像を描き直しません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">UV</th><th scope="col">使い道</th></tr></thead>
+<tbody>
+<tr><td>UV0</td><td>元の画像</td></tr>
+<tr><td>UV1</td><td>繰り返しの柄。体の表面に沿って、1が4cm</td></tr>
+<tr><td>UV2</td><td>縫い目の帯。縫い目のない頂点は、縦を-1にする</td></tr>
+<tr><td>UV3</td><td><a href="anime-character.html#s7">輪郭線の法線</a>。道具が自動で入れる。作業者は使わない</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="paint">頂点に塗る8つの値</h2>
+<p>場所ごとの調整は、画像よりも頂点に塗るほうが軽く、直すのも速いです。元の章では赤に線の太さだけを入れ、残りを空けてありました。ここへ8つの値を詰めます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">上の4ビット</th><th scope="col">下の4ビット</th></tr></thead>
+<tbody>
+<tr><td>赤</td><td>輪郭線の太さ</td><td>輪郭線を奥へずらす量</td></tr>
+<tr><td>緑</td><td>質感の列（0〜15）</td><td>縁の光を受ける量</td></tr>
+<tr><td>青</td><td>線の色の赤</td><td>線の色の緑</td></tr>
+<tr><td>アルファ</td><td>線の色の青</td><td>風で揺れる量</td></tr>
+</tbody>
+</table>
+</div>
+<p>どれも16段で足ります。人の目は、線の太さの6%の違いに気づきません。学園アイドルマスターも、<a href="https://cgworld.jp/article/202410-cedec-imas.html">線の色、太さ、ずらし、質感の番号、リムのマスクの7つを4ビットずつに詰め</a>ています。風で揺れる量を頂点に塗る方法は、<a href="https://gamemakers.jp/article/2023_10_17_52272/">FINAL FANTASY XVI の髪</a>から取りました。</p>
+<figure class="code">
+<figcaption><span>8つの値を4バイトに詰める（<code>VertexPaint.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 頂点に塗る8つの値。どれも16段で足りるので、2つずつ組にして、頂点カラー1つ（4バイト）に詰める。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">VertexPaint</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Steps</span> = 16;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Last</span> = <span class="t">Steps</span> - 1;
+
+    <span class="c">/// &lt;summary&gt;輪郭線の太さ。0 で線が消える。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LineWidth</span>;
+
+    <span class="c">/// &lt;summary&gt;輪郭線を奥へずらす量。髪の束の間や口の周りで、余計な線だけを隠す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LinePush</span>;
+
+    <span class="c">/// &lt;summary&gt;質感ランプの列。0 が布、1 が革、2 が金属、のように部品ごとに塗り分ける。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Material</span>;
+
+    <span class="c">/// &lt;summary&gt;縁の光を受ける量。口の中や脇の下は 0 にする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Rim</span>;
+
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">LineColor</span>;
+
+    <span class="c">/// &lt;summary&gt;風で揺れる量。毛先と裾の端だけに塗る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Wind</span>;
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 太さは赤の上の桁に置く。詰める前の約束（赤＝線の太さ）で書いたシェーダーでも、</span>
+    <span class="c">/// 誤差は最大で16分の1に収まり、そのまま読める。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">Color32</span> <span class="t">Pack</span>() =&gt; <span class="k">new</span>(
+        <span class="t">Join</span>(<span class="t">Quantize</span>(<span class="t">LineWidth</span>), <span class="t">Quantize</span>(<span class="t">LinePush</span>)),
+        <span class="t">Join</span>(math.clamp(<span class="t">Material</span>, 0, <span class="t">Last</span>), <span class="t">Quantize</span>(<span class="t">Rim</span>)),
+        <span class="t">Join</span>(<span class="t">Quantize</span>(<span class="t">LineColor</span>.x), <span class="t">Quantize</span>(<span class="t">LineColor</span>.y)),
+        <span class="t">Join</span>(<span class="t">Quantize</span>(<span class="t">LineColor</span>.z), <span class="t">Quantize</span>(<span class="t">Wind</span>)));
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">VertexPaint</span> <span class="t">Unpack</span>(<span class="t">Color32</span> packed) =&gt; <span class="k">new</span>()
+    {
+        <span class="t">LineWidth</span> = <span class="t">High</span>(packed.r), <span class="t">LinePush</span> = <span class="t">Low</span>(packed.r),
+        <span class="t">Material</span> = packed.g &gt;&gt; 4, <span class="t">Rim</span> = <span class="t">Low</span>(packed.g),
+        <span class="t">LineColor</span> = <span class="k">new</span> <span class="k">float3</span>(<span class="t">High</span>(packed.b), <span class="t">Low</span>(packed.b), <span class="t">High</span>(packed.a)),
+        <span class="t">Wind</span> = <span class="t">Low</span>(packed.a),
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Quantize</span>(<span class="k">float</span> value) =&gt; (<span class="k">int</span>)math.round(math.saturate(value) * <span class="t">Last</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">byte</span> <span class="t">Join</span>(<span class="k">int</span> high, <span class="k">int</span> low) =&gt; (<span class="k">byte</span>)((high &lt;&lt; 4) | low);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">High</span>(<span class="k">byte</span> value) =&gt; (value &gt;&gt; 4) / (<span class="k">float</span>)<span class="t">Last</span>;
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Low</span>(<span class="k">byte</span> value) =&gt; (value &amp; <span class="t">Last</span>) / (<span class="k">float</span>)<span class="t">Last</span>;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>頂点シェーダーで戻す（<code>ToonVertexPaint.hlsl</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">struct</span> <span class="t">VertexPaint</span>
+{
+    <span class="k">float</span> lineWidth;
+    <span class="k">float</span> linePush;
+    <span class="k">uint</span> material;
+    <span class="k">float</span> rim;
+    <span class="k">float3</span> lineColor;
+    <span class="k">float</span> wind;
+};
+
+<span class="c">// VertexPaint.Pack（C#）で詰めた値を戻す。必ず頂点シェーダーで呼ぶ。</span>
+<span class="c">// 詰めたままの色を画素へ渡すと、頂点の間で2つの値が混ざり、でたらめな数になる。</span>
+<span class="t">VertexPaint</span> <span class="t">UnpackVertexPaint</span>(<span class="k">float4</span> color)
+{
+    <span class="k">uint4</span> packed = (<span class="k">uint4</span>)round(color * 255.0);
+    <span class="k">float4</span> high = (packed &gt;&gt; 4) / 15.0;
+    <span class="k">float4</span> low = (packed &amp; 15) / 15.0;
+
+    <span class="t">VertexPaint</span> paint;
+    paint.lineWidth = high.r;
+    paint.linePush = low.r;
+    paint.material = packed.g &gt;&gt; 4;
+    paint.rim = low.g;
+    paint.lineColor = <span class="k">float3</span>(high.b, low.b, high.a);
+    paint.wind = low.a;
+    <span class="k">return</span> paint;
+}</code></pre>
+</figure>
+<p>作業中の塗りは、2つのカラーセットに分け、普通の色として扱います。詰めるのは書き出しのときだけです。詰めた色を手で塗ると、隣の値が一緒に壊れます。</p>
+<aside class="note">
+<strong>圧縮を切っておく</strong>
+<p>メッシュの圧縮や、頂点の自動の結合で色が変わると、2つの値が入れ替わります。取り込みの設定でメッシュの圧縮を切り、Player の設定の Vertex Compression から Color を外します。</p>
+</aside>
+<h2 id="outline">輪郭線を整える</h2>
+<p>輪郭線は、体を少し広げて裏側だけを描く方法です。<a href="anime-character.html#s7">線の太さと途切れ</a>は元の章で解いてあります。ここでは、余計な線を消します。</p>
+<p>髪の束の間、口の周り、指の間では、線が重なって黒いかたまりになります。太さを0にすると、外側の線まで消えます。そこで、<strong>太さはそのままで、線を奥へずらします。</strong> 奥の線は手前の面に隠れ、外側だけが残ります。</p>
+<figure class="code">
+<figcaption><span>画面の位置を変えずに、線を奥へずらす（<code>ToonVertexPaint.hlsl</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">// 輪郭線の面を、カメラから遠ざける。画面上の位置は変えず、奥行きだけをずらす。</span>
+<span class="c">// 手前の面に隠れるので、外側の線は残り、内側の余計な線だけが消える。</span>
+<span class="c">//   projectionZ … UNITY_MATRIX_P._m22_m23。奥行きの向きが機種で違っても、同じ式で済む</span>
+<span class="k">float4</span> <span class="t">PushOutline</span>(<span class="k">float4</span> positionCS, <span class="k">float</span> linePush, <span class="k">float</span> maxPushMeters, <span class="k">float2</span> projectionZ)
+{
+    <span class="k">float</span> pushed = positionCS.w + linePush * maxPushMeters;  <span class="c">// w は、カメラからの距離（メートル）</span>
+    positionCS.z = (projectionZ.y - pushed * projectionZ.x) / pushed * positionCS.w;
+    <span class="k">return</span> positionCS;
+}</code></pre>
+</figure>
+<p>GUILTY GEAR の開発でも、<a href="https://game.watch.impress.co.jp/docs/kikaku/1617901.html">線の頂点の奥行きをずらすと外側の輪郭だけが残る</a>性質を使い、服の裏地の側だけを奥へ飛ばしています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">太さ</th><th scope="col">奥へずらす量</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>顔の外側</td><td>0.6</td><td>0</td><td>細く、確実に出す</td></tr>
+<tr><td>目の周り、唇</td><td>0</td><td>0</td><td>線は、形で作ったまつげと唇の線に任せる</td></tr>
+<tr><td>前髪の先</td><td>0.3</td><td>0.2</td><td>先へ細くする</td></tr>
+<tr><td>後ろ髪の内側</td><td>0.7</td><td>1.0</td><td>束どうしの線を消し、外側だけ残す</td></tr>
+<tr><td>指の間</td><td>0.5</td><td>0.6</td><td>黒いかたまりにしない</td></tr>
+<tr><td>上着の外側</td><td>0.8</td><td>0</td><td>体の外形を強く見せる</td></tr>
+<tr><td>裏地</td><td>0.8</td><td>1.0</td><td>表の線と重ねない</td></tr>
+</tbody>
+</table>
+</div>
+<p>奥へずらす量の1は5cmです。大きくし過ぎると、体の後ろにある腕の線まで消えます。</p>
+<p>顔の中の線は、広げる方法だけでは足りません。モンスターハンターストーリーズ3は、<a href="https://cgworld.jp/article/202609-cedec-mhs3.html">顔に線用のメッシュを入れ、まぶた、あご、首の線をポリゴンで足し</a>ています。この資料でも、二重の線、下唇の影、首の筋は、細い帯の形で作ります。寄ってもぼけず、表情と一緒に動きます。</p>
+<h2 id="helpers">曲げても崩れない骨</h2>
+<h3>なぜ潰れるのか</h3>
+<p>頂点は、複数の骨に「半分ずつ」のように付いています。骨が別々の向きへ回ると、頂点は2つの行き先の真ん中へ移ります。円の上の2点の真ん中は、円の内側です。だから、曲げるほど細くなります。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 290" role="img" aria-label="円の上の2点の真ん中が、内側に入る図。150度離れていると中心から26%の距離になる。途中に骨を2本足して50度ずつに分けると、91%の距離で済む。">
+<circle cx="190" cy="145" r="110" class="faint"/><path d="M190 145 L190 35" class="rule"/><path d="M190 145 L245 240.3" class="rule"/><path d="M190 35 L245 240.3" class="faint"/><circle cx="190" cy="35" r="7" class="soft"/><circle cx="245" cy="240.3" r="7" class="soft"/><circle cx="217.5" cy="137.6" r="8" class="hot-fill"/><text x="232" y="134" class="strong">26%</text>
+<text x="330" y="60" class="strong">骨2本で150度</text><text x="330" y="84" class="sub">真ん中の頂点が、中心近くへ</text><text x="330" y="106" class="sub">落ちる。手首がねじ切れる</text>
+<circle cx="630" cy="145" r="110" class="faint"/><path d="M630 145 L630 35" class="rule"/><path d="M630 145 L714.3 74.3" class="faint"/><path d="M630 145 L738.3 164.1" class="faint"/><path d="M630 145 L685 240.3" class="rule"/><path d="M630 35 L714.3 74.3 L738.3 164.1 L685 240.3" class="hot"/><circle cx="630" cy="35" r="7" class="soft"/><circle cx="714.3" cy="74.3" r="7" class="warm"/><circle cx="738.3" cy="164.1" r="7" class="warm"/><circle cx="685" cy="240.3" r="7" class="soft"/><circle cx="672.1" cy="54.6" r="8" class="hot-fill"/><text x="640" y="82" class="strong">91%</text>
+<text x="766" y="60" class="strong">間に2本足す</text><text x="766" y="84" class="sub">1か所は50度ずつ</text>
+</svg></div><figcaption>角度を小さく分けるほど、真ん中の点は円に近づきます。残る太さは、分けた角度の半分のコサインです。</figcaption></figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">間に足す骨</th><th scope="col">前腕を150度ひねったときの、いちばん細い所</th></tr></thead>
+<tbody>
+<tr><td>0本</td><td>26%</td></tr>
+<tr><td>1本</td><td>79%</td></tr>
+<tr><td>2本</td><td>91%</td></tr>
+<tr><td>3本</td><td>95%</td></tr>
+</tbody>
+</table>
+</div>
+<p>スマートフォンは2本、PCは3本にします。4本目からは差が見えません。</p>
+<details class="more">
+<summary>残る太さを測るテスト（<code>HelperRigTests.cs</code>） <small>31行</small></summary>
+<figure class="code">
+<figcaption><span>残る太さを測るテスト（<code>HelperRigTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCase</span>(0, 0.26f)]
+[<span class="t">TestCase</span>(1, 0.79f)]
+[<span class="t">TestCase</span>(2, 0.91f)]
+[<span class="t">TestCase</span>(3, 0.95f)]
+<span class="k">public</span> <span class="k">void</span> 前腕を150度ひねったときに残る太さ(<span class="k">int</span> helperBones, <span class="k">float</span> expected)
+{
+    <span class="k">var</span> thinnest = 1f;
+    <span class="k">for</span> (<span class="k">var</span> place = 0f; place &lt;= 1f; place += 0.005f)
+    {
+        thinnest = math.min(thinnest, <span class="t">SkinnedRadius</span>(place, math.radians(150f), helperBones));
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"補助骨 {helperBones} 本: いちばん細い所で {thinnest * 100f:F0}%"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(expected, thinnest, 0.01f);
+}
+
+<span class="c">/// &lt;summary&gt;前腕の途中の点が、骨2本の重みで混ざった後に、軸からどれだけ離れているか。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">SkinnedRadius</span>(<span class="k">float</span> place, <span class="k">float</span> twist, <span class="k">int</span> helperBones)
+{
+    <span class="k">var</span> bones = helperBones + 2; <span class="c">// 肘の側、補助骨、手首の側</span>
+    <span class="k">var</span> scaled = place * (bones - 1);
+    <span class="k">var</span> first = math.min((<span class="k">int</span>)scaled, bones - 2);
+    <span class="k">var</span> weight = scaled - first;
+    <span class="k">var</span> skin = <span class="k">new</span> <span class="k">float3</span>(0f, 1f, 0f);
+    <span class="k">return</span> math.length(math.lerp(<span class="t">Turn</span>(first), <span class="t">Turn</span>(first + 1), weight));
+
+    <span class="k">float3</span> <span class="t">Turn</span>(<span class="k">int</span> bone)
+    {
+        <span class="k">var</span> share = bone / (bones - 1f);
+        <span class="k">return</span> math.rotate(<span class="t">HelperMath</span>.<span class="t">ShareTwist</span>(<span class="k">quaternion</span>.identity, <span class="t">Along</span>, twist, share), skin);
+    }
+}</code></pre>
+</figure>
+</details>
+<h3>ねじれと曲げを、同じ式で取り出す</h3>
+<p>手首の回転には、曲げとねじれが混ざっています。そのまま補助骨に渡すと、手首を曲げただけで前腕が回ります。軸の周りの分だけを取り出します。</p>
+<figure class="code">
+<figcaption><span>軸の周りに回った分だけを取り出す（<code>HelperMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 回転のうち、軸の周りに回った分だけを取り出す（ラジアン、-π から π）。</span>
+<span class="c">/// 前腕の軸で測れば「ねじれ」、肘の軸で測れば「曲げ」になる。同じ式を両方に使う。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">AngleAround</span>(<span class="k">quaternion</span> rotation, <span class="k">float3</span> axis)
+{
+    <span class="k">var</span> q = rotation.value;
+    <span class="k">var</span> along = math.dot(q.xyz, axis);
+    <span class="k">if</span> (along * along + q.w * q.w &lt; <span class="t">Tiny</span>) <span class="k">return</span> 0f; <span class="c">// 軸と直角に180度回ると、ねじれは決まらない</span>
+    <span class="c">// 同じ姿勢を表す四元数は2つある。w が負なら裏返して、いつも短い方の角度を返す</span>
+    <span class="k">return</span> 2f * math.atan2(q.w &lt; 0f ? -along : along, math.abs(q.w));
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// ねじれを分け合う補助骨の向き。share が正なら親と一緒に回り、負なら親の回転を打ち消す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">quaternion</span> <span class="t">ShareTwist</span>(<span class="k">quaternion</span> rest, <span class="k">float3</span> axis, <span class="k">float</span> twist, <span class="k">float</span> share)
+{
+    <span class="k">return</span> math.mul(rest, <span class="k">quaternion</span>.<span class="t">AxisAngle</span>(axis, twist * share));
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">骨</th><th scope="col">読む回転</th><th scope="col">割合</th><th scope="col">結果</th></tr></thead>
+<tbody>
+<tr><td>前腕</td><td>手首のねじれ</td><td>1/3、2/3</td><td>手首へ向かって、だんだん回る</td></tr>
+<tr><td>上腕</td><td>上腕自身のねじれ</td><td>-1、-1/2</td><td>肩の側は、胴に付いたまま回らない</td></tr>
+<tr><td>太もも</td><td>太もも自身のねじれ</td><td>-1、-1/2</td><td>股の布が、ねじれない</td></tr>
+<tr><td>肘、膝、肩</td><td>曲げる軸の回転</td><td>1/2</td><td>曲げの半分だけ回り、外側の出っ張りを保つ</td></tr>
+</tbody>
+</table>
+</div>
+<p>肘の先は、体の骨だけだと元の30%まで潰れます。半分だけ回る骨を1本入れると、100%に戻ります。</p>
+<p><strong>半分だけ回る骨の重みは、外側だけに塗ります。</strong> 折れる内側にも塗ると、しわになるはずの所が支えられ、四角いへこみができます。内側は、体の骨だけに任せます。</p>
+<aside class="note">
+<strong>補助骨は、手足の骨の間に挟まない</strong>
+<p>前腕の補助骨は、肘と手首の間に入れず、前腕の骨の子として横に置きます。間に挟むと、<a href="motion-ik.html#two-bone">二本骨のIK</a>が、骨の長さを正しく測れなくなります。</p>
+</aside>
+<h3>曲げた角度から、膨らみを引く</h3>
+<p>骨は、曲げると外へ出っ張ります。筋肉は縮むと太くなります。どれだけ動かすかは式で決めず、作る人が3〜5つの角度で形を合わせ、表にします。</p>
+<figure class="code">
+<figcaption><span>角度から位置を引く表（<code>CorrectiveTable.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;「この角度のとき、補助骨はここにいてほしい」を1行で表す。角度は度、位置はメートル。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">CorrectiveKey</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Angle</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Move</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Scale</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">CorrectiveKey</span> <span class="t">Of</span>(<span class="k">float</span> angle, <span class="k">float3</span> move, <span class="k">float</span> scale = 1f) =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Angle</span> = angle, <span class="t">Move</span> = move, <span class="t">Scale</span> = scale,
+    };
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 曲げた角度から、補助骨の位置を引く表。式で決めず、モデルを作る人が3〜5つの角度で形を合わせる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">CorrectiveTable</span>
+{
+    <span class="c">/// &lt;param name="keys"&gt;角度の小さい順。1つ以上。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">CorrectiveKey</span> <span class="t">Sample</span>(<span class="t">NativeSlice</span>&lt;<span class="t">CorrectiveKey</span>&gt; keys, <span class="k">float</span> degrees)
+    {
+        <span class="k">if</span> (degrees &lt;= keys[0].<span class="t">Angle</span>) <span class="k">return</span> keys[0];
+        <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; keys.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> after = keys[i];
+            <span class="k">if</span> (degrees &gt; after.<span class="t">Angle</span>) <span class="k">continue</span>;
+            <span class="k">var</span> before = keys[i - 1];
+            <span class="c">// 区切りで向きが急に変わると、曲げる途中で肌が「かくん」と動く。両端で速さを0にしてつなぐ</span>
+            <span class="k">var</span> t = math.smoothstep(before.<span class="t">Angle</span>, after.<span class="t">Angle</span>, degrees);
+            <span class="k">return</span> <span class="k">new</span> <span class="t">CorrectiveKey</span>
+            {
+                <span class="t">Angle</span> = degrees,
+                <span class="t">Move</span> = math.lerp(before.<span class="t">Move</span>, after.<span class="t">Move</span>, t),
+                <span class="t">Scale</span> = math.lerp(before.<span class="t">Scale</span>, after.<span class="t">Scale</span>, t),
+            };
+        }
+        <span class="k">return</span> keys[keys.<span class="t">Length</span> - 1];
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">補助骨</th><th scope="col">表の角度</th><th scope="col">動かす量</th></tr></thead>
+<tbody>
+<tr><td>肘の先</td><td>0、60、110、145度</td><td>外へ 0、1、3、5mm</td></tr>
+<tr><td>膝の皿</td><td>0、45、90、140度</td><td>前へ 0、2、5、8mm。90度から下へも動かす</td></tr>
+<tr><td>肩の丸み</td><td>-45、0、60、120度</td><td>上へ 0、0、6、10mm</td></tr>
+<tr><td>脇</td><td>0、60、120度</td><td>外へ 0、5、12mm</td></tr>
+<tr><td>尻</td><td>0、60、110度</td><td>後ろへ 0、8、18mm</td></tr>
+<tr><td>股の布</td><td>0、60、110度</td><td>前へ 0、4、9mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>数字は出発点です。体形と服の厚みで変わるので、必ず12個の動きを見て直します。図では見やすいように、肘の補助骨を「半分回る骨」と「外へ押す骨」の2本に分けました。スマートフォンでは1本に両方の役をさせます。</p>
+<details class="more">
+<summary>補助骨の一覧。左だけを書き、右は裏返して作る（<code>HelperRigLayout.cs</code>） <small>74行</small></summary>
+<figure class="code">
+<figcaption><span>補助骨の一覧。左だけを書き、右は裏返して作る（<code>HelperRigLayout.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 回転を分け合う骨。前腕なら、手首のねじれを読み、前腕の途中の骨へ配る。</span>
+<span class="c">/// 軸に肘の曲がる向きを入れ、割合を0.5にすると、「曲げの半分だけ回る骨」になる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">TwistEntry</span>
+{
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Driver</span>;
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Target</span>;
+    <span class="k">public</span> <span class="t">Vector3</span> <span class="t">Axis</span>;
+
+    [<span class="t">Range</span>(-1f, 1f), <span class="t">Tooltip</span>(<span class="s">"前腕は正（手首に近いほど1）。上腕と太ももは負（付け根に近いほど-1）"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Share</span>;
+}
+
+<span class="c">/// &lt;summary&gt;曲げると押し出す骨。肘の先、膝の皿、肩の丸み、脇、尻に置く。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">CorrectiveEntry</span>
+{
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Driver</span>;
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Target</span>;
+    <span class="k">public</span> <span class="t">Vector3</span> <span class="t">HingeAxis</span>;
+    <span class="k">public</span> <span class="t">CorrectivePose</span>[] <span class="t">Poses</span>;
+}
+
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">CorrectivePose</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Angle</span>;
+    <span class="k">public</span> <span class="t">Vector3</span> <span class="t">Move</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Scale</span>;
+}
+
+<span class="c">/// &lt;summary&gt;皮膚の揺れ。上下の衝撃を、見えやすい横の揺れに変える。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SlideEntry</span>
+{
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Target</span>;
+    <span class="k">public</span> <span class="t">Vector3</span> <span class="t">Side</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Limit</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Frequency</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Damping</span>;
+
+    [<span class="t">Range</span>(0f, 1f), <span class="t">Tooltip</span>(<span class="s">"上下の加速のうち、横の揺れに回す割合"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FromVertical</span>;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 補助骨の一覧。体の骨の名前がそろっていれば、全キャラクターで1つを共有する。</span>
+<span class="c">/// 左だけを書き、右は名前と向きを裏返して作る。片方だけ直し忘れることがなくなる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">CreateAssetMenu</span>(menuName = <span class="s">"OpenWorld/補助骨の一覧"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">HelperRigLayout</span> : <span class="t">ScriptableObject</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">string</span> <span class="t">LeftSuffix</span> = <span class="s">"_L"</span>;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">string</span> <span class="t">RightSuffix</span> = <span class="s">"_R"</span>;
+
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">TwistEntry</span>&gt; <span class="t">Twists</span> = <span class="k">new</span>();
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">CorrectiveEntry</span>&gt; <span class="t">Correctives</span> = <span class="k">new</span>();
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">SlideEntry</span>&gt; <span class="t">Slides</span> = <span class="k">new</span>();
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">string</span> <span class="t">Mirror</span>(<span class="k">string</span> boneName)
+    {
+        <span class="k">return</span> boneName.<span class="t">EndsWith</span>(<span class="t">LeftSuffix</span>, <span class="t">StringComparison</span>.<span class="t">Ordinal</span>)
+            ? boneName[..^<span class="t">LeftSuffix</span>.<span class="t">Length</span>] + <span class="t">RightSuffix</span>
+            : boneName;
+    }
+
+    <span class="c">/// &lt;summary&gt;左右の骨の向きを鏡写しに作ってあるときの、軸と位置の裏返し方。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">MirrorMove</span>(<span class="k">float3</span> move) =&gt; <span class="k">new</span>(-move.x, move.y, move.z);
+
+    <span class="c">/// &lt;summary&gt;回す軸は、位置とは逆の成分が裏返る。鏡の中では回る向きも逆になるため。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">MirrorAxis</span>(<span class="k">float3</span> axis) =&gt; <span class="k">new</span>(axis.x, -axis.y, -axis.z);
+}</code></pre>
+</figure>
+</details>
+<h3>しわの形を足す</h3>
+<p>骨だけでは、肘の内側に食い込むしわを作れません。角度に合わせて混ぜる形を、肘、膝、股に1つずつ用意します。形は曲げた姿勢で彫り、元の姿勢に戻した差を保存します。</p>
+<ul>
+<li>主役の寄りと、PC版だけで使います。近い人から先は、骨だけにします</li>
+<li>骨の表で直せる所には使いません。1つの形は、頂点の数だけメモリを使います</li>
+<li>図の「しわの形も足す」で、有無を比べられます</li>
+</ul>
+<p>FINAL FANTASY XVI の顔では、<a href="https://gamemakers.jp/article/2023_12_12_57060/">皮膚が縮む所のしわ用のポリゴンの変形量で、しわの画像を混ぜ</a>ています。体でも、曲げた角度で制御の画像のしわを濃くすると、形を足さずに近い効果が出ます。</p>
+<h3>IKの後に動かす</h3>
+<p>補助骨は、姿勢が全部決まった後に動かします。<a href="motion-ik.html#write">IK</a>が肘を曲げ直した後でないと、直す前の膨らみが残ります。</p>
+<figure class="code">
+<figcaption><span>Animator と IK の後ろで動くジョブ（<code>HelperRigJob.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// Animator と IK が姿勢を決めた後に、補助骨を動かすジョブ。IK より先に動かすと、</span>
+<span class="c">/// IK が曲げ直した肘に、直す前の膨らみが残る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">HelperRigJob</span> : <span class="t">IAnimationJob</span>
+{
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">TwistBone</span>&gt; <span class="t">Twists</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">CorrectiveBone</span>&gt; <span class="t">Correctives</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">CorrectiveKey</span>&gt; <span class="t">Keys</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SlideBone</span>&gt; <span class="t">Slides</span>;
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SlideMemory</span>&gt; <span class="t">Memory</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ProcessRootMotion</span>(<span class="t">AnimationStream</span> stream) { }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ProcessAnimation</span>(<span class="t">AnimationStream</span> stream)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> bone <span class="k">in</span> <span class="t">Twists</span>)
+        {
+            <span class="k">var</span> turned = math.mul(bone.<span class="t">DriverRestInverse</span>, bone.<span class="t">Driver</span>.<span class="t">GetLocalRotation</span>(stream));
+            <span class="k">var</span> twist = <span class="t">HelperMath</span>.<span class="t">AngleAround</span>(turned, bone.<span class="t">Axis</span>);
+            bone.<span class="t">Target</span>.<span class="t">SetLocalRotation</span>(stream, <span class="t">HelperMath</span>.<span class="t">ShareTwist</span>(bone.<span class="t">Rest</span>, bone.<span class="t">Axis</span>, twist, bone.<span class="t">Share</span>));
+        }
+
+        <span class="k">foreach</span> (<span class="k">var</span> bone <span class="k">in</span> <span class="t">Correctives</span>)
+        {
+            <span class="k">var</span> turned = math.mul(bone.<span class="t">DriverRestInverse</span>, bone.<span class="t">Driver</span>.<span class="t">GetLocalRotation</span>(stream));
+            <span class="k">var</span> bend = math.degrees(<span class="t">HelperMath</span>.<span class="t">AngleAround</span>(turned, bone.<span class="t">HingeAxis</span>));
+            <span class="k">var</span> pose = <span class="t">CorrectiveTable</span>.<span class="t">Sample</span>(<span class="k">new</span> <span class="t">NativeSlice</span>&lt;<span class="t">CorrectiveKey</span>&gt;(<span class="t">Keys</span>, bone.<span class="t">KeyStart</span>, bone.<span class="t">KeyCount</span>), bend);
+            bone.<span class="t">Target</span>.<span class="t">SetLocalPosition</span>(stream, bone.<span class="t">RestPosition</span> + pose.<span class="t">Move</span>);
+            bone.<span class="t">Target</span>.<span class="t">SetLocalScale</span>(stream, bone.<span class="t">RestScale</span> * pose.<span class="t">Scale</span>);
+        }
+
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Slides</span>.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> bone = <span class="t">Slides</span>[i];
+            <span class="k">var</span> memory = <span class="t">Memory</span>[i];
+            <span class="k">var</span> offset = <span class="t">SkinSlide</span>.<span class="t">Step</span>(
+                <span class="k">ref</span> memory, bone.<span class="t">Carrier</span>.<span class="t">GetPosition</span>(stream), bone.<span class="t">Carrier</span>.<span class="t">GetRotation</span>(stream), bone.<span class="t">Tuning</span>, stream.deltaTime);
+            <span class="t">Memory</span>[i] = memory;
+            bone.<span class="t">Target</span>.<span class="t">SetLocalPosition</span>(stream, bone.<span class="t">RestPosition</span> + bone.<span class="t">Tuning</span>.<span class="t">Side</span> * offset);
+        }
+    }
+}</code></pre>
+</figure>
+<p>骨ごとの計算は、互いに関係しません。ワーカーで動くので、メインスレッドはほとんど使いません。</p>
+<h2 id="slide">皮膚を揺らす</h2>
+<p>太もも、ふくらはぎ、二の腕は、足が着くたびにわずかに震えます。これがないと、体が固い樹脂に見えます。</p>
+<p>体が受ける力は、ほとんどが上下です。しかし、太ももが上下に揺れても、正面からは見えません。そこで、<strong>上下の力の一部を、左右の揺れに変えます。</strong> 学園アイドルマスターは、<a href="https://cgworld.jp/article/202410-cedec-imas.html">太もも、ふくらはぎ、二の腕に専用の骨を置き、動きの力を見えやすい左右へ変えて</a>います。</p>
+<figure class="code">
+<figcaption><span>上下の衝撃を、横の揺れに変える（<code>HelperRigJob.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SkinSlide</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">TeleportDistance</span> = 2f;
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 骨の動きから、皮膚の横ずれを求める。歩いて足が着くと体は上下に大きく揺れるが、</span>
+    <span class="c">/// 太ももの皮膚が上下に動いても、正面からはほとんど見えない。その力の一部を横へ回す。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Step</span>(<span class="k">ref</span> <span class="t">SlideMemory</span> memory, <span class="k">float3</span> position, <span class="k">quaternion</span> rotation, <span class="k">in</span> <span class="t">SlideTuning</span> tuning, <span class="k">float</span> dt)
+    {
+        <span class="k">if</span> (dt &lt;= 0f) <span class="k">return</span> <span class="t">HelperMath</span>.<span class="t">SoftLimit</span>(memory.<span class="t">Offset</span>, tuning.<span class="t">Limit</span>); <span class="c">// ヒットストップ中は形を保つ</span>
+        <span class="k">var</span> isMoved = math.distancesq(position, memory.<span class="t">Position</span>) &gt; <span class="t">TeleportDistance</span> * <span class="t">TeleportDistance</span>;
+        <span class="k">if</span> (memory.<span class="t">Filled</span> == 0 || isMoved)
+        {
+            memory = <span class="k">new</span> <span class="t">SlideMemory</span> { <span class="t">Position</span> = position, <span class="t">Filled</span> = 1 };
+            <span class="k">return</span> 0f;
+        }
+
+        <span class="k">var</span> velocity = (position - memory.<span class="t">Position</span>) / dt;
+        <span class="k">var</span> acceleration = memory.<span class="t">Filled</span> == 1 ? <span class="k">float3</span>.zero : (velocity - memory.<span class="t">Velocity</span>) / dt;
+        memory.<span class="t">Position</span> = position;
+        memory.<span class="t">Velocity</span> = velocity;
+        memory.<span class="t">Filled</span> = 2;
+
+        <span class="k">var</span> side = math.rotate(rotation, tuning.<span class="t">Side</span>);
+        <span class="c">// 体が動くと、皮膚は元の場所に残ろうとする。だから力の向きは加速と逆</span>
+        <span class="k">var</span> force = -math.dot(acceleration, side) - acceleration.y * tuning.<span class="t">FromVertical</span>;
+        <span class="t">HelperMath</span>.<span class="t">Spring</span>(<span class="k">ref</span> memory.<span class="t">Offset</span>, <span class="k">ref</span> memory.<span class="t">Speed</span>, force, tuning.<span class="t">Frequency</span>, tuning.<span class="t">Damping</span>, dt);
+        <span class="k">return</span> <span class="t">HelperMath</span>.<span class="t">SoftLimit</span>(memory.<span class="t">Offset</span>, tuning.<span class="t">Limit</span>);
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>暴れないばねと、なめらかな上限（<code>HelperMath.cs</code>） <small>18行</small></summary>
+<figure class="code">
+<figcaption><span>暴れないばねと、なめらかな上限（<code>HelperMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 力が一定の間の、減衰するばねの正確な答え。刻みを細かくしなくても、長いフレームで暴れない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Spring</span>(<span class="k">ref</span> <span class="k">float</span> offset, <span class="k">ref</span> <span class="k">float</span> velocity, <span class="k">float</span> force, <span class="k">float</span> frequency, <span class="k">float</span> damping, <span class="k">float</span> dt)
+{
+    <span class="k">var</span> omega = math.<span class="t">PI2</span> * frequency;
+    <span class="k">var</span> rest = force / (omega * omega); <span class="c">// 力とばねが釣り合う位置</span>
+    <span class="k">var</span> y = offset - rest;
+    <span class="k">var</span> decay = damping * omega;
+    <span class="k">var</span> ringing = omega * math.sqrt(1f - damping * damping);
+    math.sincos(ringing * dt, <span class="k">out</span> <span class="k">var</span> s, <span class="k">out</span> <span class="k">var</span> c);
+    <span class="k">var</span> fade = math.exp(-decay * dt);
+    offset = rest + fade * (y * (c + decay / ringing * s) + velocity / ringing * s);
+    velocity = fade * (velocity * (c - decay / ringing * s) - y * omega * omega / ringing * s);
+}
+
+<span class="c">/// &lt;summary&gt;小さい揺れはそのまま、大きい揺れは limit に近づくほど詰まる。止まる瞬間の角がない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">SoftLimit</span>(<span class="k">float</span> value, <span class="k">float</span> limit) =&gt; limit * math.tanh(value / limit);</code></pre>
+</figure>
+</details>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">1秒に揺れる回数</th><th scope="col">収まりやすさ</th><th scope="col">上限</th><th scope="col">上下から回す割合</th></tr></thead>
+<tbody>
+<tr><td>太もも</td><td>6</td><td>0.25</td><td>8mm</td><td>0.4</td></tr>
+<tr><td>ふくらはぎ</td><td>7</td><td>0.3</td><td>5mm</td><td>0.3</td></tr>
+<tr><td>二の腕</td><td>7</td><td>0.3</td><td>4mm</td><td>0.3</td></tr>
+</tbody>
+</table>
+</div>
+<p>走りの上下動（5cm、1秒に2.8歩）で、太ももは横に2.5mm揺れました。会話の寄りで約9画素です。目で追うと気づかず、なくすと固く見える量です。</p>
+<ul>
+<li>筋肉質な人は、回数を上げて上限を下げます。体形の「筋肉」と「脂肪」の2つの値から決めます</li>
+<li>鎧やブーツの下では止めます。硬い物が揺れて見えるからです</li>
+<li>ストリートファイター6も、<a href="https://cgworld.jp/article/202410-cedec03-sf6.html">筋肉の揺れに、関節へ仕込んだ揺れの仕組み</a>を使っています</li>
+</ul>
+<h2 id="face">顔を、見る角度で直す</h2>
+<p>アニメの顔は、立体として正しくありません。正面では鼻が点になり、横顔では鼻先が尖り、斜めでは頬の線が内側に入ります。1つの立体で全部を満たせないので、カメラの角度に合わせて形を替えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">形</th><th scope="col">いつ使うか</th><th scope="col">直す所</th></tr></thead>
+<tbody>
+<tr><td>斜め（左、右）</td><td>40度で最大</td><td>奥の頬を内側へ。奥の目を少し細く。鼻を手前へ</td></tr>
+<tr><td>真横（左、右）</td><td>85度で最大</td><td>鼻先と唇の線。あごを前へ。目を縦に長い三角へ</td></tr>
+<tr><td>見下ろす</td><td>カメラが40度上で最大</td><td>あごを小さく。額を広く。目を下へ</td></tr>
+<tr><td>見上げる</td><td>カメラが40度下で最大</td><td>あごの下の線。鼻の穴を消す。眉を上げる</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>カメラの位置から、6つの重みを決める（<code>FaceView.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;見る角度に合わせて顔を直す形の重み。左右で別の形を持つので、横向きは4つに分かれる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FaceViewWeights</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">QuarterLeft</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">QuarterRight</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SideLeft</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SideRight</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">High</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Low</span>;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// アニメの顔は、角度ごとに別の絵として描かれる。正面では鼻を点にし、真横では鼻先と唇の線を出す。</span>
+<span class="c">/// 1つの立体で全部を満たすことはできないので、カメラの角度に合わせて形を少しずつ替える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">FaceView</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">QuarterStart</span> = 12f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">QuarterPeak</span> = 40f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SidePeak</span> = 85f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">BackStart</span> = 115f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">BackEnd</span> = 150f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">TiltStart</span> = 12f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">TiltPeak</span> = 40f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">NearDistance</span> = 4f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FarDistance</span> = 8f;
+
+    <span class="c">/// &lt;param name="toCamera"&gt;頭から見たカメラの位置。頭の骨の座標で、x が左の頬の側、y が上、z が顔の正面。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">FaceViewWeights</span> <span class="t">Evaluate</span>(<span class="k">float3</span> toCamera)
+    {
+        <span class="k">var</span> distance = math.length(toCamera);
+        <span class="c">// 離れると顔は数十画素しかない。形を替えても見えないので、重みを消して計算も省く</span>
+        <span class="k">var</span> near = 1f - math.smoothstep(<span class="t">NearDistance</span>, <span class="t">FarDistance</span>, distance);
+        <span class="k">if</span> (near &lt;= 0f) <span class="k">return</span> <span class="k">default</span>;
+
+        <span class="k">var</span> yaw = math.degrees(math.atan2(math.abs(toCamera.x), toCamera.z));
+        <span class="k">var</span> pitch = math.degrees(math.asin(math.clamp(toCamera.y / math.max(distance, 1e-4f), -1f, 1f)));
+
+        <span class="c">// 斜めと真横は、足しても1を超えない。両方が同時に強く効いて、鼻が二重に動くことがない</span>
+        <span class="k">var</span> toSide = math.smoothstep(<span class="t">QuarterPeak</span>, <span class="t">SidePeak</span>, yaw);
+        <span class="k">var</span> quarter = math.smoothstep(<span class="t">QuarterStart</span>, <span class="t">QuarterPeak</span>, yaw) * (1f - toSide) * near;
+        <span class="k">var</span> side = toSide * (1f - math.smoothstep(<span class="t">BackStart</span>, <span class="t">BackEnd</span>, yaw)) * near;
+        <span class="k">var</span> isLeft = toCamera.x &gt; 0f;
+        <span class="k">return</span> <span class="k">new</span> <span class="t">FaceViewWeights</span>
+        {
+            <span class="t">QuarterLeft</span> = isLeft ? quarter : 0f,
+            <span class="t">QuarterRight</span> = isLeft ? 0f : quarter,
+            <span class="t">SideLeft</span> = isLeft ? side : 0f,
+            <span class="t">SideRight</span> = isLeft ? 0f : side,
+            <span class="t">High</span> = math.smoothstep(<span class="t">TiltStart</span>, <span class="t">TiltPeak</span>, pitch) * near,
+            <span class="t">Low</span> = math.smoothstep(<span class="t">TiltStart</span>, <span class="t">TiltPeak</span>, -pitch) * near,
+        };
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>斜めと真横は、足しても1を超えない:</strong> 両方が強く効くと、鼻が2倍動いて壊れます</li>
+<li><strong>4mから弱め、8mで消す:</strong> 離れると、形の違いは見えません。計算も省けます</li>
+<li><strong>形は、使う方向からだけ確かめる:</strong> 真横の形を正面から見ると変でも、問題ありません</li>
+<li><strong>影と反射には、元の形を使う:</strong> カメラに合わせた形を地面の影に使うと、見る人が動いただけで影が変わります</li>
+<li><strong>画面を分けるときは、主役のカメラに合わせる:</strong> 1人の顔は、同時に1つの形にしかなれません</li>
+</ul>
+<p>学園アイドルマスターも、<a href="https://cgworld.jp/article/202410-cedec-imas.html">カメラの角度で顔を補正し、真横では鼻の形を後ろへ下げて</a>います。</p>
+<p>顔を作り替えた人にも、同じ形を使います。鼻を動かした量だけ、直す量も変わるように、<a href="creator-face.html#mix">顔の部位の差</a>と同じ土台から作ります。</p>
+<h2 id="eyes">目を作る</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部品</th><th scope="col">作り方</th><th scope="col">ないと起きること</th></tr></thead>
+<tbody>
+<tr><td>白目</td><td>丸い球ではなく、浅くへこんだ面</td><td>斜めから見ると、目が飛び出す</td></tr>
+<tr><td>瞳</td><td>白目より3mm奥の、へこんだ円</td><td>どの角度でも、視線が合わない</td></tr>
+<tr><td>ハイライト</td><td>瞳の手前の、独立した板を2枚</td><td>顔を動かしても光が動かず、死んで見える</td></tr>
+<tr><td>まぶたの落ち影</td><td>白目の上に、影の板を1枚</td><td>目が顔から浮く</td></tr>
+<tr><td>まつげ</td><td>外へ反った帯。裏も描く</td><td>横顔で、目の線が消える</td></tr>
+<tr><td>二重の線</td><td>まぶたの上の細い帯</td><td>寄ったときに、線がぼける</td></tr>
+</tbody>
+</table>
+</div>
+<p>モンスターハンターストーリーズ3は、影とハイライトの画像を<a href="https://cgworld.jp/article/202609-cedec-mhs3.html">骨の動きに合わせてずらし、まばたきに連動</a>させています。ハイライトは、視線の向きに合わせて位置を直し、まぶたに隠れないようにしています。この資料でも、次の2つを守ります。</p>
+<ol>
+<li>影の板は、上まぶたの高さに付いて下がる。閉じる直前に、影が白目を覆う</li>
+<li>ハイライトは、視線と逆へ3割だけ動かす。瞳の縁の内側から出さない</li>
+</ol>
+<h2 id="hair">髪を作る</h2>
+<ol>
+<li><strong>大きなかたまり:</strong> 前、左右、後ろの4つで、遠くから見た形を決める</li>
+<li><strong>中くらいの束:</strong> 1つのかたまりを5〜7本に分ける。太さをそろえず、1本だけ太くする</li>
+<li><strong>細い束:</strong> 分け目、耳の前、襟足から数本を外へ出す。全体の1割以下にする</li>
+<li><strong>根元:</strong> 束の下に、髪と同じ色の土台を敷く。地肌を見せない</li>
+<li><strong>裏側:</strong> 走ると、束の裏が見える。暗い色にして、線は奥へずらす</li>
+</ol>
+<p>束の断面は、丸みのある三角にします。平らな板だと、髪の輪が1本の帯になって紙に見えます。骨の入れ方は<a href="secondary-overview.html#rig">揺れもの</a>、色と輪は<a href="creator-texture.html#hair">髪の2色</a>に書いてあります。</p>
+<p>おくれ毛は、PC版では1本ずつに骨を入れます。学園アイドルマスターも、<a href="https://cgworld.jp/article/202410-cedec-imas.html">おくれ毛の1本ずつに揺れる骨</a>を入れています。スマートフォン版は骨を使わず、頂点に塗った「風で揺れる量」で、先だけを動かします。</p>
+<h2 id="lods">距離ごとの段を作る</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段</th><th scope="col">三角形の数</th><th scope="col">顔</th><th scope="col">髪</th><th scope="col">骨</th><th scope="col">描き方</th></tr></thead>
+<tbody>
+<tr><td>主役</td><td>60,000</td><td>全部</td><td>3段の束</td><td>208</td><td>全部</td></tr>
+<tr><td>近い人</td><td>24,000</td><td>輪を1本おきに抜く。口の中は歯の板だけ</td><td>太い束と中の束</td><td>110。指を4本まとめ、揺れは半分</td><td>柄なし</td></tr>
+<tr><td>中くらい</td><td>8,000</td><td>目は画像に描く</td><td>太いかたまり</td><td>60。指なし</td><td>マテリアル1つ、線なし</td></tr>
+<tr><td>群衆</td><td>500</td><td>色の塊</td><td>1つのかたまり</td><td>なし。動きを画像に焼く</td><td>光は1段</td></tr>
+<tr><td>影用</td><td>4,000</td><td>頭の形だけ</td><td>外側だけ</td><td>体の骨だけ</td><td>影だけ</td></tr>
+</tbody>
+</table>
+</div>
+<p>PC版で新しく作るのは、主役の135,000だけです。近い人には、スマートフォンの主役の版（60,000）を使います。中くらいには24,000の版を使います。</p>
+<h2 id="check">自動で検査して登録する</h2>
+<p>人が数える検査は、忙しくなると飛ばされます。ファイルを取り込むたびに、道具が全部調べます。</p>
+<figure class="code">
+<figcaption><span>端末と段ごとの上限（<code>ModelBudget.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;モデル1体の上限。段と端末ごとに1つ持つ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ModelBudget</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">string</span> <span class="t">Name</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Triangles</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Vertices</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Bones</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">BonesPerVertex</span> = 4;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Materials</span> = 3;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">TextureSize</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">TextureMegabytes</span>;
+
+    <span class="k">private</span> <span class="t">ModelBudget</span>(<span class="k">string</span> name) =&gt; <span class="t">Name</span> = name;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">ModelBudget</span> <span class="t">PhoneHero</span> = <span class="k">new</span>(<span class="s">"スマートフォン 主役"</span>)
+    {
+        <span class="t">Triangles</span> = 60_000, <span class="t">Vertices</span> = 36_000, <span class="t">Bones</span> = 210, <span class="t">TextureSize</span> = 2048, <span class="t">TextureMegabytes</span> = 16f,
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">ModelBudget</span> <span class="t">PhoneNear</span> = <span class="k">new</span>(<span class="s">"スマートフォン 近い人"</span>)
+    {
+        <span class="t">Triangles</span> = 24_000, <span class="t">Vertices</span> = 15_000, <span class="t">Bones</span> = 110, <span class="t">TextureSize</span> = 1024, <span class="t">TextureMegabytes</span> = 4f,
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">ModelBudget</span> <span class="t">PhoneMiddle</span> = <span class="k">new</span>(<span class="s">"スマートフォン 中くらい"</span>)
+    {
+        <span class="t">Triangles</span> = 8_000, <span class="t">Vertices</span> = 5_500, <span class="t">Bones</span> = 60, <span class="t">BonesPerVertex</span> = 2, <span class="t">Materials</span> = 1, <span class="t">TextureSize</span> = 512, <span class="t">TextureMegabytes</span> = 1f,
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">ModelBudget</span> <span class="t">PhoneCrowd</span> = <span class="k">new</span>(<span class="s">"スマートフォン 群衆"</span>)
+    {
+        <span class="t">Triangles</span> = 500, <span class="t">Vertices</span> = 400, <span class="t">Bones</span> = 0, <span class="t">BonesPerVertex</span> = 0, <span class="t">Materials</span> = 1, <span class="t">TextureSize</span> = 256, <span class="t">TextureMegabytes</span> = 0.2f,
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">ModelBudget</span> <span class="t">DesktopHero</span> = <span class="k">new</span>(<span class="s">"PC 主役"</span>)
+    {
+        <span class="t">Triangles</span> = 150_000, <span class="t">Vertices</span> = 85_000, <span class="t">Bones</span> = 350, <span class="t">TextureSize</span> = 4096, <span class="t">TextureMegabytes</span> = 66f,
+    };
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>上限と照らし、直し方まで伝える（<code>ModelBudget.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 測った値を予算と照らす。出す文章には、必ず「どれだけ超えたか」と「どう直すか」を入れる。</span>
+<span class="c">/// 作る人が、この道具だけを見て直せるようにするため。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ModelRules</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">NearLimit</span> = 0.95f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">AllowedAsymmetry</span> = 0.01f;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="t">ModelIssue</span>&gt; <span class="t">Check</span>(<span class="t">ModelReport</span> report, <span class="t">ModelBudget</span> budget)
+    {
+        <span class="k">var</span> issues = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">ModelIssue</span>&gt;();
+        <span class="t">Limit</span>(<span class="s">"三角形"</span>, report.<span class="t">Triangles</span>, budget.<span class="t">Triangles</span>, <span class="s">"見えない裏側と、髪の内側の面から減らします"</span>);
+        <span class="t">Limit</span>(<span class="s">"頂点"</span>, report.<span class="t">Vertices</span>, budget.<span class="t">Vertices</span>, <span class="s">"UVの切れ目と、硬い角の数を減らします"</span>);
+        <span class="t">Limit</span>(<span class="s">"骨"</span>, report.<span class="t">Bones</span>, budget.<span class="t">Bones</span>, <span class="s">"指の先と、服の飾りの骨から減らします"</span>);
+        <span class="t">Limit</span>(<span class="s">"1つの頂点に付く骨"</span>, report.<span class="t">BonesPerVertex</span>, budget.<span class="t">BonesPerVertex</span>, <span class="s">"影響の小さい骨を外し、合計を1に直します"</span>);
+        <span class="t">Limit</span>(<span class="s">"マテリアル"</span>, report.<span class="t">Materials</span>, budget.<span class="t">Materials</span>, <span class="s">"体、顔、髪の3つにまとめます。素材の違いは制御の画像に塗ります"</span>);
+        <span class="t">Limit</span>(<span class="s">"画像の1辺"</span>, report.<span class="t">LargestTexture</span>, budget.<span class="t">TextureSize</span>, <span class="s">"大きい画像ではなく、繰り返しの柄を重ねて細かさを足します"</span>);
+        <span class="t">Near</span>(<span class="s">"三角形"</span>, report.<span class="t">Triangles</span>, budget.<span class="t">Triangles</span>);
+        <span class="t">Near</span>(<span class="s">"骨"</span>, report.<span class="t">Bones</span>, budget.<span class="t">Bones</span>);
+        <span class="k">if</span> (report.<span class="t">TextureMegabytes</span> &gt; budget.<span class="t">TextureMegabytes</span>)
+        {
+            <span class="t">Error</span>(<span class="s">$"画像が {report.TextureMegabytes:F1}MB あります。上限は {budget.TextureMegabytes:F1}MB です。圧縮の設定を確かめます"</span>);
+        }
+
+        <span class="k">if</span> (!report.<span class="t">HasTangents</span>) <span class="t">Error</span>(<span class="s">"接線がありません。髪の輪と輪郭線が作れません。書き出しの設定で接線を含めます"</span>);
+        <span class="k">if</span> (report.<span class="t">UsesReservedChannel</span>) <span class="t">Error</span>(<span class="s">"UV3 が使われています。輪郭線の法線を焼き込む場所なので、空けてください"</span>);
+        <span class="k">if</span> (report.<span class="t">DegenerateTriangles</span> &gt; 0) <span class="t">Error</span>(<span class="s">$"面積のない三角形が {report.DegenerateTriangles} 個あります。重なった頂点をつなぎます"</span>);
+        <span class="k">if</span> (report.<span class="t">UnpaintedVertices</span> &gt; 0) <span class="t">Warn</span>(<span class="s">$"線の太さが0の頂点が {report.UnpaintedVertices} 個あります。塗り忘れなら、輪郭線が途切れます"</span>);
+        <span class="k">if</span> (report.<span class="t">AsymmetricRatio</span> &gt; <span class="t">AllowedAsymmetry</span>)
+        {
+            <span class="t">Error</span>(<span class="s">$"左右でずれた頂点が {report.AsymmetricRatio * 100f:F1}% あります。左を直して、右へ写します"</span>);
+        }
+        <span class="k">foreach</span> (<span class="k">var</span> bone <span class="k">in</span> report.<span class="t">LonelyBones</span>) <span class="t">Error</span>(<span class="s">$"{bone}: 反対側の骨がありません。動きの左右反転で止まります"</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> bone <span class="k">in</span> report.<span class="t">ScaledBones</span>) <span class="t">Error</span>(<span class="s">$"{bone}: 骨に拡縮がかかっています。書き出す前に1に戻します"</span>);
+        <span class="k">return</span> issues;
+
+        <span class="k">void</span> <span class="t">Limit</span>(<span class="k">string</span> what, <span class="k">int</span> value, <span class="k">int</span> limit, <span class="k">string</span> fix)
+        {
+            <span class="k">if</span> (value &gt; limit) <span class="t">Error</span>(<span class="s">$"{what}が {value:N0} あります。上限は {limit:N0} で、{value - limit:N0} 多いです。{fix}"</span>);
+        }
+        <span class="k">void</span> <span class="t">Near</span>(<span class="k">string</span> what, <span class="k">int</span> value, <span class="k">int</span> limit)
+        {
+            <span class="k">if</span> (value &lt;= limit &amp;&amp; value &gt; limit * <span class="t">NearLimit</span>) <span class="t">Warn</span>(<span class="s">$"{what}が {value:N0} で、上限 {limit:N0} に近いです"</span>);
+        }
+        <span class="k">void</span> <span class="t">Error</span>(<span class="k">string</span> message) =&gt; issues.<span class="t">Add</span>(<span class="k">new</span> <span class="t">ModelIssue</span>(<span class="t">ModelIssueLevel</span>.<span class="t">Error</span>, message));
+        <span class="k">void</span> <span class="t">Warn</span>(<span class="k">string</span> message) =&gt; issues.<span class="t">Add</span>(<span class="k">new</span> <span class="t">ModelIssue</span>(<span class="t">ModelIssueLevel</span>.<span class="t">Warning</span>, message));
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>モデルから数字を集める（<code>ModelMeasure.cs</code>） <small>33行</small></summary>
+<figure class="code">
+<figcaption><span>モデルから数字を集める（<code>ModelMeasure.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;モデルを読み、検査に使う数字を集める。良し悪しの判断は ModelRules に任せる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ModelMeasure</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">ReservedUvChannel</span> = 3;
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">string</span>[] <span class="t">SymmetricParts</span> = { <span class="s">"_Body"</span>, <span class="s">"_Face"</span> };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ModelReport</span> <span class="t">From</span>(<span class="t">GameObject</span> root)
+    {
+        <span class="k">var</span> renderers = root.<span class="t">GetComponentsInChildren</span>&lt;<span class="t">SkinnedMeshRenderer</span>&gt;(<span class="k">true</span>);
+        <span class="k">var</span> meshes = renderers.<span class="t">Select</span>(renderer =&gt; renderer.sharedMesh).<span class="t">Where</span>(mesh =&gt; mesh != <span class="k">null</span>).<span class="t">ToList</span>();
+        <span class="k">var</span> bones = renderers.<span class="t">SelectMany</span>(renderer =&gt; renderer.bones).<span class="t">Where</span>(bone =&gt; bone != <span class="k">null</span>).<span class="t">Distinct</span>().<span class="t">ToList</span>();
+        <span class="k">var</span> materials = renderers.<span class="t">SelectMany</span>(renderer =&gt; renderer.sharedMaterials).<span class="t">Where</span>(material =&gt; material != <span class="k">null</span>).<span class="t">Distinct</span>().<span class="t">ToList</span>();
+        <span class="k">var</span> textures = materials.<span class="t">SelectMany</span>(<span class="t">TexturesOf</span>).<span class="t">Distinct</span>().<span class="t">ToList</span>();
+        <span class="k">var</span> symmetric = meshes.<span class="t">Where</span>(<span class="t">IsSymmetricPart</span>).<span class="t">ToList</span>();
+        <span class="k">return</span> <span class="k">new</span> <span class="t">ModelReport</span>
+        {
+            <span class="t">Name</span> = root.name,
+            <span class="t">Triangles</span> = meshes.<span class="t">Sum</span>(<span class="t">CountTriangles</span>),
+            <span class="t">Vertices</span> = meshes.<span class="t">Sum</span>(mesh =&gt; mesh.vertexCount),
+            <span class="t">Bones</span> = bones.<span class="t">Count</span>,
+            <span class="t">BonesPerVertex</span> = meshes.<span class="t">Select</span>(<span class="t">MostBones</span>).<span class="t">DefaultIfEmpty</span>(0).<span class="t">Max</span>(),
+            <span class="t">Materials</span> = materials.<span class="t">Count</span>,
+            <span class="t">LargestTexture</span> = textures.<span class="t">Select</span>(texture =&gt; <span class="t">Mathf</span>.<span class="t">Max</span>(texture.width, texture.height)).<span class="t">DefaultIfEmpty</span>(0).<span class="t">Max</span>(),
+            <span class="t">TextureMegabytes</span> = textures.<span class="t">Sum</span>(texture =&gt; <span class="t">Profiler</span>.<span class="t">GetRuntimeMemorySizeLong</span>(texture)) / 1048576f,
+            <span class="t">DegenerateTriangles</span> = meshes.<span class="t">Sum</span>(mesh =&gt; <span class="t">ModelShape</span>.<span class="t">DegenerateTriangles</span>(mesh.vertices, mesh.triangles)),
+            <span class="t">UnpaintedVertices</span> = meshes.<span class="t">Sum</span>(mesh =&gt; mesh.colors32.<span class="t">Count</span>(color =&gt; <span class="t">VertexPaint</span>.<span class="t">Unpack</span>(color).<span class="t">LineWidth</span> &lt;= 0f)),
+            <span class="t">HasTangents</span> = meshes.<span class="t">All</span>(mesh =&gt; mesh.tangents.<span class="t">Length</span> &gt; 0),
+            <span class="t">UsesReservedChannel</span> = meshes.<span class="t">Any</span>(<span class="t">HasReservedUv</span>),
+            <span class="t">AsymmetricRatio</span> = symmetric.<span class="t">Select</span>(mesh =&gt; <span class="t">ModelShape</span>.<span class="t">AsymmetricRatio</span>(mesh.vertices)).<span class="t">DefaultIfEmpty</span>(0f).<span class="t">Max</span>(),
+            <span class="t">LonelyBones</span> = <span class="t">FindLonelyBones</span>(bones),
+            <span class="t">ScaledBones</span> = bones.<span class="t">Where</span>(bone =&gt; (bone.localScale - <span class="t">Vector3</span>.one).magnitude &gt; 0.001f).<span class="t">Select</span>(bone =&gt; bone.name).<span class="t">ToList</span>(),
+        };
+    }</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>名前から予算を選び、取り込みのたびに調べる（<code>ModelImportCheck.cs</code>） <small>30行</small></summary>
+<figure class="code">
+<figcaption><span>名前から予算を選び、取り込みのたびに調べる（<code>ModelImportCheck.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 名前から段を決めて、取り込みのたびに検査する。例: CH_Mira_LOD1_Toon.fbx は「近い人」の予算で調べる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ModelImportCheck</span> : <span class="t">AssetPostprocessor</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">Prefix</span> = <span class="s">"CH_"</span>;
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> (<span class="k">string</span> <span class="t">Mark</span>, <span class="t">ModelBudget</span> <span class="t">Budget</span>)[] <span class="t">Levels</span> =
+    {
+        (<span class="s">"_PC0"</span>, <span class="t">ModelBudget</span>.<span class="t">DesktopHero</span>),
+        (<span class="s">"_LOD0"</span>, <span class="t">ModelBudget</span>.<span class="t">PhoneHero</span>), (<span class="s">"_LOD1"</span>, <span class="t">ModelBudget</span>.<span class="t">PhoneNear</span>),
+        (<span class="s">"_LOD2"</span>, <span class="t">ModelBudget</span>.<span class="t">PhoneMiddle</span>), (<span class="s">"_LOD3"</span>, <span class="t">ModelBudget</span>.<span class="t">PhoneCrowd</span>),
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ModelBudget</span> <span class="t">BudgetFor</span>(<span class="k">string</span> fileName)
+    {
+        <span class="k">if</span> (!fileName.<span class="t">StartsWith</span>(<span class="t">Prefix</span>, <span class="t">StringComparison</span>.<span class="t">Ordinal</span>)) <span class="k">return</span> <span class="k">null</span>;
+        <span class="k">return</span> <span class="t">Levels</span>.<span class="t">FirstOrDefault</span>(level =&gt; fileName.<span class="t">Contains</span>(level.<span class="t">Mark</span>, <span class="t">StringComparison</span>.<span class="t">Ordinal</span>)).<span class="t">Budget</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnPostprocessModel</span>(<span class="t">GameObject</span> root)
+    {
+        <span class="k">var</span> budget = <span class="t">BudgetFor</span>(<span class="t">Path</span>.<span class="t">GetFileNameWithoutExtension</span>(assetPath));
+        <span class="k">if</span> (budget == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> issue <span class="k">in</span> <span class="t">ModelRules</span>.<span class="t">Check</span>(<span class="t">ModelMeasure</span>.<span class="t">From</span>(root), budget))
+        {
+            <span class="k">if</span> (issue.<span class="t">Level</span> == <span class="t">ModelIssueLevel</span>.<span class="t">Error</span>) context.<span class="t">LogImportError</span>(<span class="s">$"{root.name}: {issue.Message}"</span>);
+            <span class="k">else</span> context.<span class="t">LogImportWarning</span>(<span class="s">$"{root.name}: {issue.Message}"</span>);
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<figure class="code">
+<figcaption><span>出てくる文章の例</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>CH_Mira_LOD0_Toon: 三角形が 71,300 あります。上限は 60,000 で、11,300 多いです。
+                   見えない裏側と、髪の内側の面から減らします
+CH_Mira_LOD0_Toon: ForearmTwist_L: 反対側の骨がありません。動きの左右反転で止まります</code></pre>
+</figure>
+<h3>名前の約束</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">物</th><th scope="col">名前</th><th scope="col">例</th></tr></thead>
+<tbody>
+<tr><td>ファイル</td><td><code>CH_名前_段_Toon</code></td><td><code>CH_Mira_LOD0_Toon.fbx</code>、<code>CH_Mira_PC0_Toon.fbx</code></td></tr>
+<tr><td>部位</td><td><code>CH_名前_部位</code></td><td><code>CH_Mira_Face</code>、<code>CH_Mira_Hair</code></td></tr>
+<tr><td>骨の左右</td><td>最後に <code>_L</code> と <code>_R</code></td><td><code>Forearm_L</code></td></tr>
+<tr><td>補助骨</td><td>役割を付ける</td><td><code>ForearmTwist1_L</code>、<code>ElbowPush_L</code></td></tr>
+<tr><td>画像</td><td><code>T_名前_部位_種類</code></td><td><code>T_Mira_Face_Color</code>、<code>T_Mira_Face_Control</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>_Toon</code> は、<a href="anime-character.html#s7">輪郭線の法線を自動で焼く</a>目印です。<code>LOD0</code> から <code>LOD3</code> がスマートフォンの段です。<code>PC0</code> はPCの主役で、PCの近い人から先は、スマートフォンの版を1段ずつ繰り上げて使います。</p>
+<h3>機械が見るもの、人が見るもの</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">機械</th><th scope="col">人</th></tr></thead>
+<tbody>
+<tr><td>三角形、頂点、骨、マテリアル、画像の数と大きさ</td><td>設定画に似ているか</td></tr>
+<tr><td>1頂点に付く骨の数、骨の拡縮</td><td>関節の形が自然か</td></tr>
+<tr><td>左右のずれ、面積のない三角形</td><td>影の形がきれいか</td></tr>
+<tr><td>骨の左右の対、名前</td><td>素材が見分けられるか</td></tr>
+<tr><td>接線の有無、UV3 の空き</td><td>動いて、魅力があるか</td></tr>
+</tbody>
+</table>
+</div>
+<p>モンスターハンターストーリーズ3では、<a href="https://cgworld.jp/article/202609-cedec-mhs3.html">一度も変えられていない設定値を見つけ、定数に置き換える道具</a>を作っています。マテリアルの設定が30個を超えたら、同じ検査を足します。設定が減ると、シェーダーが軽くなり、触る場所にも迷いません。</p>
+<p>登録の手順は<a href="pipeline.html#s3">検査と自動化</a>と同じです。検査が0件で、点数表に合格したモデルだけを、配信の一覧に入れます。</p>
+<h2 id="measured">実測</h2>
+<p>M2 の Mac の Unity で測りました。スマートフォンの実機では、まだ測っていません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">測ったもの</th><th scope="col">結果</th></tr></thead>
+<tbody>
+<tr><td>1人分の補助骨の計算（ねじれ12、膨らみ12、皮膚6）</td><td>0.7µs。骨の読み書きは含まない</td></tr>
+<tr><td>1,000人に段を配る</td><td>0.04ms</td></tr>
+<tr><td>3万頂点の左右のずれを調べる</td><td>39ms（取り込みのときだけ）</td></tr>
+<tr><td>走りで、太ももが横に揺れる量</td><td>60fpsで2.55mm、30fpsで2.48mm、120fpsで2.57mm</td></tr>
+<tr><td>カメラを1度回したときの、顔の重みの変化</td><td>最大0.053</td></tr>
+<tr><td>頂点の塗りを、C#で詰めてGPUで戻す</td><td>256色で一致</td></tr>
+</tbody>
+</table>
+</div>
+<p>計算そのものは軽いので、実機で重くなるなら、骨の読み書きと、GPUでの変形が先に効くと見込んでいます。式を削る前に、本数を減らして比べます。</p>
+<h2 id="s15">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>手首を曲げると、前腕まで回る</td><td>回転をそのまま割って渡した</td><td>軸の周りの分だけを取り出す</td></tr>
+<tr><td>肘を曲げる途中で、かくんと動く</td><td>表の区切りで、向きが急に変わる</td><td>両端で速さを0にしてつなぐ</td></tr>
+<tr><td>右腕だけ、膨らみが逆</td><td>骨の向きを、鏡のように作っていない</td><td>左だけを書き、右は計算で作る</td></tr>
+<tr><td>補助骨を入れても、細くなる</td><td>輪が足りない。面が骨より粗い</td><td>骨の数より1本多く、輪を入れる</td></tr>
+<tr><td>髪の中が真っ黒になる</td><td>束の全部に、輪郭線が付いている</td><td>内側の束の線を、奥へずらす</td></tr>
+<tr><td>服の色が、頂点ごとにまだらになる</td><td>詰めた色を、画素の側で戻した</td><td>頂点シェーダーで戻してから渡す</td></tr>
+<tr><td>表情を付けると、軽い版だけ口が閉じない</td><td>自動で減らし、頂点が動いた</td><td>輪を抜いて作り、頂点を動かさない</td></tr>
+<tr><td>最後の周で、肩を作り直す</td><td>動きを付けたのが遅い</td><td>2周目で、裸の素体を12個の動きに通す</td></tr>
+<tr><td>屋内だけ、鼻の影がおかしい</td><td>影の画像が、1つの光しか知らない</td><td>足す光は、写した法線で計算する</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s16">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>灰色の人形を渡した日から、動きとカメラの作業が始まっている</span></label></li>
+<li><label><input type="checkbox"><span>前腕を150度ひねっても、いちばん細い所が元の85%以上ある</span></label></li>
+<li><label><input type="checkbox"><span>肘を145度、膝を140度曲げても、先が丸く残る</span></label></li>
+<li><label><input type="checkbox"><span>腕を下ろした普段の姿勢で、肩に角やへこみがない</span></label></li>
+<li><label><input type="checkbox"><span>手首を上下に曲げただけでは、前腕の骨が回らない</span></label></li>
+<li><label><input type="checkbox"><span>走って急に止まると、太ももがわずかに揺れて収まる</span></label></li>
+<li><label><input type="checkbox"><span>カメラを1周させても、顔の形が切り替わる瞬間が分からない</span></label></li>
+<li><label><input type="checkbox"><span>後ろ髪の内側に、余計な線が出ていない</span></label></li>
+<li><label><input type="checkbox"><span>太陽を1周させ、屋内で明かりを3つ足しても、顔に汚れた影が出ない</span></label></li>
+<li><label><input type="checkbox"><span>骨を1本消したモデルを取り込むと、名前と直し方が表示される</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="model-standard.html" rel="prev">前: モデルの品質基準</a>
+<a href="sequence-overview.html" rel="next">次: 全体像</a>
+</nav>
+</main>
+</div>
+<script src="demo/model-build.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>キャラクタークリエイトの全体像と項目</title>
+<meta name="claude:search" content="モンハンワイルズのキャラクリを、調べられた範囲で項目に分解し、形の混合・骨・画像の重ね塗り・部品・数値の5つの仕組みに割り当てます。見た目を小さなレシピで持つ方法、通信なしで使える共有コード、保存と版の読み替え、画面をModel・View・Presenterに分ける作りまで。ブラウザで顔を作れる図つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="creator-overview">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html" aria-current="page">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html" aria-current="page">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>キャラクタークリエイトの全体像と項目</h1>
+<p class="lead">作り込めるキャラクリは、顔のデータを何万通りも用意して作るのではありません。少ない部品と、値を覚えた小さなレシピから、その場で組み立てます。この章では、モンハンワイルズの項目を分解し、1つずつ「何で実現するか」を決めます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#items">モンハンワイルズの項目を分解する</a>
+<a href="#methods">項目ごとに、何で実現するかを決める</a>
+<a href="#recipe">見た目のレシピ</a>
+<a href="#share-code">共有コード</a>
+<a href="#save">保存と、版の読み替え</a>
+<a href="#screen">画面のつくり</a>
+<a href="#s7">よくある失敗</a>
+<a href="#s8">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>見た目は144個の小さな整数で表せる。</strong>形も画像も持たないので、保存、共有、元に戻す、NPCの量産が同じ仕組みで済みます。</li>
+<li><strong>実現の方法は5つだけ。</strong>形を混ぜる、骨を動かす、画像を重ね塗りする、部品を差し替える、数値を渡す。</li>
+<li><strong>編集中だけ重くてよい。</strong>決定したら1つのメッシュと数枚の画像に焼き、ほかのキャラクターと同じ軽さに戻します。</li>
+<li><strong>画面は計算と切り離す。</strong>操作を受ける画面、値を持つModel、間をつなぐPresenterに分け、画面なしでテストします。</li>
+</ul>
+<script src="assets/demo-face.js"></script>
+<figure class="demo" id="demo-creator-overview">
+<figcaption>目の形を2つ選んで混ぜたり、化粧の位置を動かしたりしてみてください。右の共有コードは、このあと出てくるC#のコードと同じ文字列になります。</figcaption>
+</figure>
+<h2 id="items">モンハンワイルズの項目を分解する</h2>
+<p>まず、手本の中身を調べます。次の表は、攻略サイトと海外のWikiに書かれている内容を照らし合わせたものです。</p>
+<aside class="note">
+<strong>この表の確かさ</strong>
+<p>出典は <a href="https://kamigame.jp/mhwilds/page/340821663153154867.html">kamigame</a>、<a href="https://monsterhunterwilds.wiki.fextralife.com/Character_Creation">Fextralife</a>、<a href="https://wikiwiki.jp/nenaiko/%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0/%E3%82%AD%E3%83%A3%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%BC%E3%83%A1%E3%82%A4%E3%82%AF">wikiwiki</a> の3つです。段の数は、数えた人がいる項目だけ載せました。ゲームの内部でどう作られているかは公開されていません。以下の章は、同じ体験を自分たちで作るための設計です。</p>
+</aside>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">分類</th><th scope="col">選べること</th><th scope="col">数や段</th></tr></thead>
+<tbody>
+<tr><td>始まり</td><td>体と顔の見本</td><td>24（男性寄り12、女性寄り12）</td></tr>
+<tr><td>肌</td><td>色、質感、しわ、表情じわ</td><td>質感6種×10段、しわ4種×10段</td></tr>
+<tr><td>輪郭</td><td>9つの形から2つを選んで混ぜる。位置、奥行き、角度</td><td>形9</td></tr>
+<tr><td>目</td><td>9つの形から2つを混ぜる。大きさ、奥行き、高さ、幅、回転、目頭と目尻の高さ、まぶた</td><td>形9</td></tr>
+<tr><td>瞳</td><td>色、大きさ、白目の色。右目だけ別にできる</td><td>左右別</td></tr>
+<tr><td>眉とまつげ</td><td>形、色、透明度、位置、幅、眉間、眉尻。まつげの色、長さ、太さ</td><td>眉24</td></tr>
+<tr><td>鼻、口</td><td>それぞれ9つの形から2つを混ぜる。位置、奥行き、角度</td><td>形9ずつ</td></tr>
+<tr><td>髪</td><td>髪型、2色、色の境目の位置となめらかさ、長さ</td><td>髪型45</td></tr>
+<tr><td>ひげ</td><td>あごひげ、口ひげ、色</td><td>17と12</td></tr>
+<tr><td>化粧とペイント</td><td>色、濃さ、位置、大きさ、角度、左右反転、上下反転、左右対称</td><td>3枠</td></tr>
+<tr><td>化粧の質感</td><td>つや、金属、立体、発光</td><td>各10段</td></tr>
+<tr><td>体</td><td>体の大きさ、筋肉</td><td>20段と10段</td></tr>
+<tr><td>声と所作</td><td>声の種類、高さ、所作</td><td>声6、所作2</td></tr>
+<tr><td>確認</td><td>昼と夜の光、表情、動き、防具と髪の表示切り替え</td><td></td></tr>
+<tr><td>共有</td><td>コードを作って渡す、受け取る</td><td>12文字</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more"><summary>資料どうしで食い違っている点</summary>
+
+| 項目 | 食い違い |
+|---|---|
+| 体の調整 | wikiwikiは「体の大きさ20段、筋肉10段」。Fextralifeは「筋肉の量」と「筋肉の見え方」の2つだけを挙げている |
+| まつげ | 太さ（Fextralife）か、濃さ（wikiwiki）か |
+| 髪の色の境目 | なめらかさ（wikiwiki）か、強さ（Fextralife）か |
+| 後から変えられる範囲 | kamigameは肌や目の形、声などを変更できないとする。wikiwikiは、券を使えばすべてやり直せるとする |
+| 共有コード | 12文字と書いているのはFextralifeだけ |
+
+眉を左右別々に変えられるかどうかは、どの資料にも書かれていませんでした。
+
+</details>
+<h3>満足度を決めているのは項目の数ではない</h3>
+<p>表を眺めると、作り込める感じは次の4つから来ていると分かります。まねるべきなのは、項目の数ではなくこの4つです。</p>
+<ul>
+<li><strong>2つを混ぜる</strong>：9つの形でも、2つを選んで混ぜれば、間の形が連続して作れます。端の形はどれも作り手が整えたものなので、混ぜても崩れにくくなります</li>
+<li><strong>化粧の自由さ</strong>：3枠の位置と大きさと角度が自由なので、作り手が想像しなかった使い方が生まれます</li>
+<li><strong>確かめやすさ</strong>：昼と夜、表情、動き。作った顔が遊んでいる間にどう見えるかを、決める前に見られます</li>
+<li><strong>渡せること</strong>：気に入った顔を短いコードで渡せるので、上手な人の顔から始められます</li>
+</ul>
+<h3>スマートフォンでの前例</h3>
+<p>細かいキャラクリは、スマートフォンでもすでに世に出ています。『Blue Protocol: Star Resonance』は iOS、Android、PC で配信され、調整できる項目が127以上、染められる部位が250以上と<a href="https://www.pocketgamer.com/blue-protocol-star-resonance/out-now">紹介されています</a>。この数は発表元の主張で、スマートフォン版だけを数え直したものではありません。</p>
+<p>研究では、NetEaseの論文<a href="https://arxiv.org/abs/1909.01064">「Face-to-Parameter Translation for Game Character Auto-Creation」</a>が、骨で動かす顔の係数を具体的に書いています。連続した値が208個、それに髪や眉などの選択肢を足して、男性264個、女性310個です。この資料の144項目は、それより少なく、スマートフォンの画面で触り切れる数を狙っています。</p>
+<h2 id="methods">項目ごとに、何で実現するかを決める</h2>
+<p>144項目は、5つの方法のどれかで実現します。方法を先に決めておくと、必要なデータと重さが決まります。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 400" role="img" aria-label="レシピから5つの方法で部品を作り、決定したら3つのマテリアルにまとめる流れ"><defs><marker id="cov-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="12" y="140" width="150" height="110" rx="6" class="warm"/><text x="87" y="184" text-anchor="middle" class="strong">レシピ</text><text x="87" y="208" text-anchor="middle" class="sub">小さな整数 144個</text><text x="87" y="228" text-anchor="middle" class="sub">最長で170文字</text>
+<rect x="262" y="16" width="250" height="56" rx="6" class="box"/><text x="280" y="40" class="strong">形を混ぜる</text><text x="280" y="60" class="sub">輪郭、目、鼻、口</text>
+<rect x="262" y="92" width="250" height="56" rx="6" class="box"/><text x="280" y="116" class="strong">骨を動かす</text><text x="280" y="136" class="sub">位置、大きさ、傾き、体形</text>
+<rect x="262" y="168" width="250" height="56" rx="6" class="box"/><text x="280" y="192" class="strong">画像を重ね塗りする</text><text x="280" y="212" class="sub">肌、しわ、化粧、瞳、髪の2色</text>
+<rect x="262" y="244" width="250" height="56" rx="6" class="box"/><text x="280" y="268" class="strong">部品を差し替える</text><text x="280" y="288" class="sub">髪型、眉、ひげ、服</text>
+<rect x="262" y="320" width="250" height="56" rx="6" class="box"/><text x="280" y="344" class="strong">数値を渡す</text><text x="280" y="364" class="sub">声の高さ、所作</text>
+<path d="M162 195 C210 195 210 44 256 44" class="rule" marker-end="url(#cov-a)"/><path d="M162 195 C215 195 215 120 256 120" class="rule" marker-end="url(#cov-a)"/><path d="M162 195 L256 195" class="rule" marker-end="url(#cov-a)"/><path d="M162 195 C215 195 215 272 256 272" class="rule" marker-end="url(#cov-a)"/><path d="M162 195 C210 195 210 348 256 348" class="rule" marker-end="url(#cov-a)"/>
+<rect x="612" y="60" width="120" height="196" rx="6" class="soft"/><text x="672" y="142" text-anchor="middle" class="strong">決定で焼く</text><text x="672" y="166" text-anchor="middle" class="sub">1回だけ</text>
+<path d="M512 44 L606 100" class="rule" marker-end="url(#cov-a)"/><path d="M512 120 L606 136" class="rule" marker-end="url(#cov-a)"/><path d="M512 196 L606 180" class="rule" marker-end="url(#cov-a)"/><path d="M512 272 L606 224" class="rule" marker-end="url(#cov-a)"/>
+<path d="M732 158 L776 158" class="rule" marker-end="url(#cov-a)"/>
+<rect x="782" y="60" width="106" height="56" rx="6" class="box"/><text x="835" y="94" text-anchor="middle" class="strong">体と服</text><rect x="782" y="130" width="106" height="56" rx="6" class="box"/><text x="835" y="164" text-anchor="middle" class="strong">顔</text><rect x="782" y="200" width="106" height="56" rx="6" class="box"/><text x="835" y="234" text-anchor="middle" class="strong">髪</text>
+<path d="M512 348 L776 348" class="rule" marker-end="url(#cov-a)"/><text x="835" y="353" text-anchor="middle">音と動き</text>
+</svg>
+</div>
+<figcaption>左の数だけを保存し、右はいつでも作り直せる。焼いた後のマテリアルは、体と服、顔、髪の3つにそろえる。</figcaption>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">使う項目</th><th scope="col">必要なデータ</th><th scope="col">編集中の重さ</th><th scope="col">焼いた後</th></tr></thead>
+<tbody>
+<tr><td>形を混ぜる</td><td>輪郭、目、鼻、口の形</td><td>部位ごとに9つの頂点の差</td><td>頂点の足し算を8回分</td><td>メッシュに含まれる</td></tr>
+<tr><td>骨を動かす</td><td>位置、大きさ、傾き、体形</td><td>調整用の骨30本と、つまみの表</td><td>行列を掛けるだけ</td><td>メッシュに含まれる</td></tr>
+<tr><td>重ね塗り</td><td>肌、質感、しわ、化粧、瞳、髪の色</td><td>白黒の柄と、色の番号</td><td>値が変わったときだけ描く</td><td>画像4枚</td></tr>
+<tr><td>部品</td><td>髪型、眉、ひげ、服</td><td>メッシュと画像</td><td>読み込みを待つ</td><td>体、顔、髪にまとめる</td></tr>
+<tr><td>数値</td><td>声、所作</td><td>なし</td><td>なし</td><td>なし</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more"><summary>ワイルズの項目との対応を1つずつ見る</summary>
+
+| ワイルズの項目 | この設計での方法 | くわしい章 |
+|---|---|---|
+| 体と顔の見本24 | 完成したレシピを24個用意する。専用の仕組みは作らない | この章 |
+| 肌の色 | 数値。範囲を絞った色の表から選ぶ | [肌・化粧・髪の色](creator-texture.html) |
+| 肌の質感、しわ | 重ね塗り | [肌・化粧・髪の色](creator-texture.html) |
+| 表情じわ | 重ね塗り。濃さを表情の変形の強さに合わせる | [肌・化粧・髪の色](creator-texture.html) |
+| 輪郭、目、鼻、口の9形 | 形の混合 | [顔と体の変形](creator-face.html) |
+| 位置、奥行き、幅、回転 | 骨 | [顔と体の変形](creator-face.html) |
+| 瞳の色と大きさ、白目 | 重ね塗り。瞳は式で描く | [肌・化粧・髪の色](creator-texture.html) |
+| 右目を別にする | 同じ式を、別の色でもう1回描く | [肌・化粧・髪の色](creator-texture.html) |
+| 眉24、まつげ | 部品と骨、色は重ね塗り | [顔と体の変形](creator-face.html) |
+| 髪型45 | 部品 | [服と髪の組み合わせ](creator-outfit.html) |
+| 髪の2色と境目 | 重ね塗り。根元から毛先への値で混ぜる | [肌・化粧・髪の色](creator-texture.html) |
+| 髪の長さ | 形の混合。髪のメッシュに「長い」「短い」を持たせる | [服と髪の組み合わせ](creator-outfit.html) |
+| ひげ17と12 | 部品。短いひげは重ね塗り | [服と髪の組み合わせ](creator-outfit.html) |
+| 化粧3枠と質感4つ | 重ね塗り | [肌・化粧・髪の色](creator-texture.html) |
+| 体の大きさ、筋肉 | 骨と、筋肉の形の混合 | [顔と体の変形](creator-face.html) |
+| 声6と高さ | 数値。録音した声の再生の高さを変える | この章 |
+| 昼夜の光、表情の確認 | 確認用の光3組と、表情の一覧 | [スマートフォンで動かす](creator-mobile.html) |
+| 共有コード | レシピを文字に直す | この章 |
+
+</details>
+<ul>
+<li><strong>形と骨を分ける</strong>：9つの形だけで大きさや位置まで作ろうとすると、必要な形が何百個にも増えます。「雰囲気は形、量は骨」と分けると、どちらも少なく済みます</li>
+<li><strong>白黒の柄と色を分ける</strong>：色を付けた化粧の画像を配ると、色の数だけ容量が増えます。白黒の柄1枚なら、色は無限に選べます</li>
+<li><strong>見本は完成したレシピ</strong>：見本専用のデータ形式を作ると、項目を足すたびに両方を直すことになります</li>
+</ul>
+<h2 id="recipe">見た目のレシピ</h2>
+<p>保存するのは、どの項目がいくつかという番号だけです。まず、項目を1つの表に並べます。</p>
+<figure class="code">
+<figcaption><span>項目と部品の一覧（AppearanceSchema.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;数値で表す項目。並びは保存と共有に使うため、途中には足さず、必ず末尾に足す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">Feature</span> : <span class="k">byte</span>
+{
+    <span class="t">BodyBase</span>, <span class="t">SkinHue</span>, <span class="t">SkinChroma</span>, <span class="t">SkinLight</span>, <span class="t">SkinTexture</span>, <span class="t">SkinTextureAmount</span>, <span class="t">Wrinkle</span>, <span class="t">WrinkleAmount</span>,
+    <span class="t">OutlineA</span>, <span class="t">OutlineB</span>, <span class="t">OutlineBlend</span>, <span class="t">FaceLength</span>, <span class="t">CheekWidth</span>, <span class="t">JawWidth</span>, <span class="t">ChinLength</span>, <span class="t">ChinWidth</span>,
+    <span class="t">EyeA</span>, <span class="t">EyeB</span>, <span class="t">EyeBlend</span>, <span class="t">EyeSize</span>, <span class="t">EyeWidth</span>, <span class="t">EyeHeight</span>, <span class="t">EyeSpacing</span>, <span class="t">EyeDepth</span>, <span class="t">EyeRotation</span>,
+    <span class="t">EyeInner</span>, <span class="t">EyeOuter</span>, <span class="t">EyeUpperLid</span>, <span class="t">EyeLowerLid</span>,
+    <span class="t">IrisLeftHue</span>, <span class="t">IrisLeftChroma</span>, <span class="t">IrisLeftLight</span>, <span class="t">IrisLeftSize</span>, <span class="t">ScleraLeftHue</span>, <span class="t">ScleraLeftChroma</span>, <span class="t">ScleraLeftLight</span>,
+    <span class="t">IsRightEyeSeparate</span>,
+    <span class="t">IrisRightHue</span>, <span class="t">IrisRightChroma</span>, <span class="t">IrisRightLight</span>, <span class="t">IrisRightSize</span>,
+    <span class="t">ScleraRightHue</span>, <span class="t">ScleraRightChroma</span>, <span class="t">ScleraRightLight</span>,
+    <span class="t">BrowHeight</span>, <span class="t">BrowSpacing</span>, <span class="t">BrowWidth</span>, <span class="t">BrowAngle</span>, <span class="t">BrowThickness</span>, <span class="t">BrowOpacity</span>, <span class="t">BrowHue</span>, <span class="t">BrowChroma</span>, <span class="t">BrowLight</span>,
+    <span class="t">LashLength</span>, <span class="t">LashDensity</span>, <span class="t">LashHue</span>, <span class="t">LashChroma</span>, <span class="t">LashLight</span>,
+    <span class="t">NoseA</span>, <span class="t">NoseB</span>, <span class="t">NoseBlend</span>, <span class="t">NoseHeight</span>, <span class="t">NoseWidth</span>, <span class="t">NoseDepth</span>, <span class="t">NoseAngle</span>, <span class="t">NostrilWidth</span>,
+    <span class="t">MouthA</span>, <span class="t">MouthB</span>, <span class="t">MouthBlend</span>, <span class="t">MouthHeight</span>, <span class="t">MouthWidth</span>, <span class="t">MouthDepth</span>, <span class="t">LipThickness</span>, <span class="t">MouthCorner</span>,
+    <span class="t">HairFrontLength</span>, <span class="t">HairBackLength</span>, <span class="t">HairHue</span>, <span class="t">HairChroma</span>, <span class="t">HairLight</span>,
+    <span class="t">HairAccentHue</span>, <span class="t">HairAccentChroma</span>, <span class="t">HairAccentLight</span>, <span class="t">HairAccentRatio</span>, <span class="t">HairAccentSmooth</span>,
+    <span class="t">BeardHue</span>, <span class="t">BeardChroma</span>, <span class="t">BeardLight</span>,
+    <span class="t">BodyHeight</span>, <span class="t">HeadSize</span>, <span class="t">LegLength</span>, <span class="t">BodyGirth</span>, <span class="t">Muscle</span>, <span class="t">Voice</span>, <span class="t">VoicePitch</span>,
+
+    <span class="c">/// &lt;summary&gt;化粧の枠は同じ項目の繰り返し。AppearanceSchema.Makeup で位置を求める。&lt;/summary&gt;</span>
+    <span class="t">MakeupFirst</span>,
+    <span class="t">MakeupLast</span> = <span class="t">MakeupFirst</span> + <span class="t">AppearanceSchema</span>.<span class="t">MakeupSlots</span> * <span class="t">AppearanceSchema</span>.<span class="t">MakeupFields</span> - 1,
+
+    <span class="c">/// &lt;summary&gt;版2で追加。&lt;/summary&gt;</span>
+    <span class="t">EyeHighlight</span>,
+    <span class="t">Count</span>,
+}
+
+<span class="k">public</span> <span class="k">enum</span> <span class="t">MakeupField</span> : <span class="k">byte</span>
+{
+    <span class="t">Hue</span>, <span class="t">Chroma</span>, <span class="t">Light</span>, <span class="t">Opacity</span>, <span class="t">X</span>, <span class="t">Y</span>, <span class="t">Size</span>, <span class="t">Angle</span>, <span class="t">Flip</span>, <span class="t">IsSymmetric</span>, <span class="t">Gloss</span>, <span class="t">Metal</span>, <span class="t">Relief</span>, <span class="t">Emission</span>,
+}
+
+<span class="c">/// &lt;summary&gt;選んだ部品で表す項目。中身は番号ではなく StableId で持つ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">PartSlot</span> : <span class="k">byte</span> { <span class="t">Brow</span>, <span class="t">Hair</span>, <span class="t">Beard</span>, <span class="t">Mustache</span>, <span class="t">Makeup0</span>, <span class="t">Makeup1</span>, <span class="t">Makeup2</span>, <span class="t">Count</span> }</code></pre>
+</figure>
+<p>次に、項目ごとに段の数と初期値を決めます。画面のつまみ、保存、共有コード、検査は、すべてこの表を読みます。</p>
+<figure class="code">
+<figcaption><span>項目1つ分の決まり（AppearanceSchema.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;項目1つ分の決まり。段の数、初期値、いつ足したか。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">AppearanceField</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">FeatureGroup</span> <span class="t">Group</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsPart</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Index</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Steps</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Default</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Since</span>;
+
+    <span class="k">public</span> <span class="t">AppearanceField</span>(<span class="t">FeatureGroup</span> group, <span class="k">bool</span> isPart, <span class="k">int</span> index, <span class="k">int</span> steps, <span class="k">int</span> initial, <span class="k">int</span> since)
+    {
+        <span class="t">Group</span> = group;
+        <span class="t">IsPart</span> = isPart;
+        <span class="t">Index</span> = index;
+        <span class="t">Steps</span> = steps;
+        <span class="t">Default</span> = initial;
+        <span class="t">Since</span> = since;
+    }
+
+    <span class="c">/// &lt;summary&gt;この項目を書くのに要るビット数。101段なら7ビット。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Bits</span>
+    {
+        <span class="k">get</span>
+        {
+            <span class="k">var</span> bits = 0;
+            <span class="k">while</span> (1 &lt;&lt; bits &lt; <span class="t">Steps</span>) bits++;
+            <span class="k">return</span> bits;
+        }
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>表の作り方。似た項目はまとめて書く（AppearanceSchema.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">static</span> <span class="t">AppearanceField</span>[] <span class="t">CreateFields</span>()
+{
+    <span class="k">var</span> table = <span class="k">new</span> <span class="t">Builder</span>();
+
+    table.<span class="t">Begin</span>(<span class="t">FeatureGroup</span>.<span class="t">Base</span>);
+    table.<span class="t">Value</span>(<span class="t">Feature</span>.<span class="t">BodyBase</span>, 4, 0);
+    table.<span class="t">Color</span>(<span class="t">Feature</span>.<span class="t">SkinHue</span>, 38, 4, 14);
+    table.<span class="t">Value</span>(<span class="t">Feature</span>.<span class="t">SkinTexture</span>, 6, 0);
+    table.<span class="t">Value</span>(<span class="t">Feature</span>.<span class="t">SkinTextureAmount</span>, <span class="t">AmountSteps</span>, 0);
+    table.<span class="t">Value</span>(<span class="t">Feature</span>.<span class="t">Wrinkle</span>, 4, 0);
+    table.<span class="t">Value</span>(<span class="t">Feature</span>.<span class="t">WrinkleAmount</span>, <span class="t">AmountSteps</span>, 0);
+
+    table.<span class="t">Begin</span>(<span class="t">FeatureGroup</span>.<span class="t">Outline</span>);
+    table.<span class="t">Shapes</span>(<span class="t">Feature</span>.<span class="t">OutlineA</span>);
+    table.<span class="t">Sliders</span>(<span class="t">Feature</span>.<span class="t">FaceLength</span>, <span class="t">Feature</span>.<span class="t">ChinWidth</span>);
+
+    table.<span class="t">Begin</span>(<span class="t">FeatureGroup</span>.<span class="t">Eyes</span>);
+    table.<span class="t">Shapes</span>(<span class="t">Feature</span>.<span class="t">EyeA</span>);
+    table.<span class="t">Sliders</span>(<span class="t">Feature</span>.<span class="t">EyeSize</span>, <span class="t">Feature</span>.<span class="t">EyeLowerLid</span>);
+
+    table.<span class="t">Begin</span>(<span class="t">FeatureGroup</span>.<span class="t">IrisLeft</span>);
+    table.<span class="t">Color</span>(<span class="t">Feature</span>.<span class="t">IrisLeftHue</span>, 43, 7, 9);
+    table.<span class="t">Sliders</span>(<span class="t">Feature</span>.<span class="t">IrisLeftSize</span>, <span class="t">Feature</span>.<span class="t">IrisLeftSize</span>);
+    table.<span class="t">Color</span>(<span class="t">Feature</span>.<span class="t">ScleraLeftHue</span>, 48, 2, 14);
+
+    table.<span class="t">Begin</span>(<span class="t">FeatureGroup</span>.<span class="t">IrisRight</span>);
+    table.<span class="t">Value</span>(<span class="t">Feature</span>.<span class="t">IsRightEyeSeparate</span>, 2, 0);
+    table.<span class="t">Color</span>(<span class="t">Feature</span>.<span class="t">IrisRightHue</span>, 43, 7, 9);
+    table.<span class="t">Sliders</span>(<span class="t">Feature</span>.<span class="t">IrisRightSize</span>, <span class="t">Feature</span>.<span class="t">IrisRightSize</span>);
+    table.<span class="t">Color</span>(<span class="t">Feature</span>.<span class="t">ScleraRightHue</span>, 48, 2, 14);</code></pre>
+</figure>
+<ul>
+<li><strong>小数ではなく段の番号で持つ</strong>：小数のまま保存すると、端末や計算の順番で最後の桁が変わり、同じ顔が違うコードになります。つまみは101段あれば、隣の段との差が目で分からない細かさになります</li>
+<li><strong>途中に項目を足さない</strong>：番号がずれると、古い保存データの「鼻の高さ」が「口の幅」として読まれます。新しい項目は、必ず末尾に足します</li>
+<li><strong>部品は StableId で持つ</strong>：髪型の一覧に1つ足しただけで別の髪型になる事故を防ぎます。StableId は名前から作る番号で、<a href="world-state.html">状態の保存</a>と同じものです</li>
+<li><strong>色も番号で持つ</strong>：色相72段、鮮やかさ16段、明るさ16段です。部位ごとに選べる範囲が違うので、番号から色への計算は部位ごとの範囲を通します</li>
+</ul>
+<details class="more">
+<summary>レシピの本体（AppearanceRecipe.cs） <small>67行</small></summary>
+<figure class="code">
+<figcaption><span>レシピの本体（AppearanceRecipe.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">Core</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Appearance</span>
+{
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 見た目のレシピ。形も画像も持たず、「どの項目がいくつか」だけを覚える。</span>
+    <span class="c">/// 保存、共有、履歴、通信、NPC の量産は、すべてこの小さな整数の列を受け渡す。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">AppearanceRecipe</span> : <span class="t">IEquatable</span>&lt;<span class="t">AppearanceRecipe</span>&gt;
+    {
+        <span class="k">private</span> <span class="k">readonly</span> <span class="k">ushort</span>[] _values = <span class="k">new</span> <span class="k">ushort</span>[(<span class="k">int</span>)<span class="t">Feature</span>.<span class="t">Count</span>];
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">StableId</span>[] _parts = <span class="k">new</span> <span class="t">StableId</span>[(<span class="k">int</span>)<span class="t">PartSlot</span>.<span class="t">Count</span>];
+
+        <span class="k">public</span> <span class="t">AppearanceRecipe</span>()
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> field <span class="k">in</span> <span class="t">AppearanceSchema</span>.<span class="t">Fields</span>)
+            {
+                <span class="k">if</span> (!field.<span class="t">IsPart</span>) _values[field.<span class="t">Index</span>] = (<span class="k">ushort</span>)field.<span class="t">Default</span>;
+            }
+        }
+
+        <span class="c">/// &lt;summary&gt;段の番号。範囲の外は端に寄せ、どの経路から来ても壊れた値を持たない。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">int</span> <span class="k">this</span>[<span class="t">Feature</span> feature]
+        {
+            <span class="k">get</span> =&gt; _values[(<span class="k">int</span>)feature];
+            <span class="k">set</span> =&gt; _values[(<span class="k">int</span>)feature] = (<span class="k">ushort</span>)<span class="t">Math</span>.<span class="t">Clamp</span>(value, 0, <span class="t">AppearanceSchema</span>.<span class="t">StepsOf</span>(feature) - 1);
+        }
+
+        <span class="c">/// &lt;summary&gt;選んだ部品。IsValid が false なら「なし」。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">StableId</span> <span class="k">this</span>[<span class="t">PartSlot</span> slot]
+        {
+            <span class="k">get</span> =&gt; _parts[(<span class="k">int</span>)slot];
+            <span class="k">set</span> =&gt; _parts[(<span class="k">int</span>)slot] = value;
+        }
+
+        <span class="k">public</span> <span class="k">int</span> <span class="k">this</span>[<span class="k">int</span> makeupSlot, <span class="t">MakeupField</span> field]
+        {
+            <span class="k">get</span> =&gt; <span class="k">this</span>[<span class="t">AppearanceSchema</span>.<span class="t">Makeup</span>(makeupSlot, field)];
+            <span class="k">set</span> =&gt; <span class="k">this</span>[<span class="t">AppearanceSchema</span>.<span class="t">Makeup</span>(makeupSlot, field)] = value;
+        }
+
+        <span class="k">public</span> <span class="t">AppearanceRecipe</span> <span class="t">Clone</span>()
+        {
+            <span class="k">var</span> copy = <span class="k">new</span> <span class="t">AppearanceRecipe</span>();
+            <span class="t">Array</span>.<span class="t">Copy</span>(_values, copy._values, _values.<span class="t">Length</span>);
+            <span class="t">Array</span>.<span class="t">Copy</span>(_parts, copy._parts, _parts.<span class="t">Length</span>);
+            <span class="k">return</span> copy;
+        }
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">Equals</span>(<span class="t">AppearanceRecipe</span> other)
+        {
+            <span class="k">return</span> other != <span class="k">null</span> &amp;&amp; _values.<span class="t">AsSpan</span>().<span class="t">SequenceEqual</span>(other._values)
+                                 &amp;&amp; _parts.<span class="t">AsSpan</span>().<span class="t">SequenceEqual</span>(other._parts);
+        }
+
+        <span class="k">public</span> <span class="k">override</span> <span class="k">bool</span> <span class="t">Equals</span>(<span class="k">object</span> obj) =&gt; <span class="t">Equals</span>(obj <span class="k">as</span> <span class="t">AppearanceRecipe</span>);
+
+        <span class="k">public</span> <span class="k">override</span> <span class="k">int</span> <span class="t">GetHashCode</span>()
+        {
+            <span class="k">var</span> hash = <span class="k">new</span> <span class="t">HashCode</span>();
+            <span class="k">foreach</span> (<span class="k">var</span> value <span class="k">in</span> _values) hash.<span class="t">Add</span>(value);
+            <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> _parts) hash.<span class="t">Add</span>(part);
+            <span class="k">return</span> hash.<span class="t">ToHashCode</span>();
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="share-code">共有コード</h2>
+<p>共有コードには、2つの作り方があります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">短い番号</th><th scope="col">長いコード</th></tr></thead>
+<tbody>
+<tr><td>例</td><td>ワイルズの12文字</td><td>この資料の図</td></tr>
+<tr><td>中身</td><td>サーバーに保存した顔の番号</td><td>顔の値そのもの</td></tr>
+<tr><td>通信</td><td>作るときも読むときも要る</td><td>要らない</td></tr>
+<tr><td>長さ</td><td>12文字で足りる</td><td>変えた項目が多いほど長い。最長170文字</td></tr>
+<tr><td>配信が終わったら</td><td>読めなくなる</td><td>読める</td></tr>
+<tr><td>口で伝える</td><td>できる</td><td>難しい。コピーか画像で渡す</td></tr>
+</tbody>
+</table>
+</div>
+<p>12文字に顔の全部は入りません。英数字62種類の12文字で表せるのは約71ビットで、この資料の144項目は819ビットあります。つまり、短い番号はサーバーに顔を預けた引換券です。</p>
+<p>まず長いコードを作り、サーバーを持った後で短い番号を足します。中身はどちらも同じ文字列なので、作り直しにはなりません。</p>
+<h3>詰め方</h3>
+<figure class="code">
+<figcaption><span>レシピを文字列にする（ShareCode.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// レシピを、通信なしで読み書きできる文字列にする。</span>
+<span class="c">/// 並び: 版（1文字）→ まとまりごとの「変えたか」1ビットと中身 → 検査用の2文字。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ShareCode</span>
+{
+    <span class="c">/// &lt;summary&gt;I・L・O・U を除いた32文字。1文字で5ビットを表し、声に出しても取り違えにくい。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">Alphabet</span> = <span class="s">"0123456789ABCDEFGHJKMNPQRSTVWXYZ"</span>;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">SymbolBits</span> = 5;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">CheckSymbols</span> = 2;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">string</span> <span class="t">Encode</span>(<span class="t">AppearanceRecipe</span> recipe, <span class="t">PartCatalog</span> catalog)
+    {
+        <span class="k">return</span> <span class="t">Encode</span>(recipe, catalog, <span class="t">AppearanceSchema</span>.<span class="t">CurrentVersion</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;古い版の文字列も作れるようにして、読み替えをテストで確かめる。&lt;/summary&gt;</span>
+    <span class="k">internal</span> <span class="k">static</span> <span class="k">string</span> <span class="t">Encode</span>(<span class="t">AppearanceRecipe</span> recipe, <span class="t">PartCatalog</span> catalog, <span class="k">int</span> version)
+    {
+        <span class="k">var</span> writer = <span class="k">new</span> <span class="t">SymbolWriter</span>(<span class="t">SymbolBits</span>);
+        writer.<span class="t">Write</span>(version, <span class="t">SymbolBits</span>);
+
+        <span class="k">foreach</span> (<span class="k">var</span> group <span class="k">in</span> <span class="t">GroupsOf</span>(version))
+        {
+            <span class="k">var</span> values = group.<span class="t">Select</span>(field =&gt; <span class="t">ReadField</span>(recipe, catalog, field)).<span class="t">ToArray</span>();
+            <span class="k">var</span> isChanged = group.<span class="t">Zip</span>(values, (field, value) =&gt; value != field.<span class="t">Default</span>).<span class="t">Any</span>(changed =&gt; changed);
+            writer.<span class="t">Write</span>(isChanged ? 1 : 0, 1);
+            <span class="k">if</span> (!isChanged) <span class="k">continue</span>;
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; values.<span class="t">Length</span>; i++) writer.<span class="t">Write</span>(values[i], group[i].<span class="t">Bits</span>);
+        }
+
+        <span class="k">var</span> symbols = writer.<span class="t">ToSymbols</span>();
+        <span class="k">var</span> check = <span class="t">Crc10</span>.<span class="t">Compute</span>(symbols, <span class="t">SymbolBits</span>);
+        symbols.<span class="t">Add</span>(check &gt;&gt; <span class="t">SymbolBits</span>);
+        symbols.<span class="t">Add</span>(check &amp; ((1 &lt;&lt; <span class="t">SymbolBits</span>) - 1));
+        <span class="k">return</span> <span class="k">string</span>.<span class="t">Concat</span>(symbols.<span class="t">Select</span>(symbol =&gt; <span class="t">Alphabet</span>[symbol]));
+    }</code></pre>
+</figure>
+<ul>
+<li><strong>項目ごとに必要なビットだけ使う</strong>：101段なら7ビット、6種類なら3ビットです</li>
+<li><strong>変えていないまとまりは1ビットで済ませる</strong>：15個のまとまりごとに「変えたか」を先に書きます。何も変えなければ全体で6文字、目と髪だけなら40文字ほどになります</li>
+<li><strong>32文字だけを使う</strong>：I、L、O、U を外し、1とIのような読み間違いを減らします。読むときは、小文字も、I を 1 と読むことも許します</li>
+</ul>
+<details class="more"><summary>最長170文字の内訳</summary>
+
+| 中身 | ビット |
+|---|---|
+| 版の番号 | 5 |
+| まとまりごとの「変えたか」 | 15 |
+| 144項目の値 | 819 |
+| 合計 | 839 |
+| 1文字5ビットで割り、切り上げ | 168文字 |
+| 検査用の文字 | 2文字 |
+| 全体 | 170文字 |
+
+819ビットの内訳は、101段のつまみ59本で413、色の番号13組で195、化粧の角度3つで21、部品7枠で70、残りの36項目で120です。
+
+</details>
+<h3>打ち間違いに気づく</h3>
+<p>最後の2文字は、そこまでの内容から計算した検査用の値です。読むときに計算し直し、合わなければ打ち間違いと分かります。</p>
+<figure class="code">
+<figcaption><span>10ビットの検査値（ShareCode.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 10ビットの検査値（CRC-10/ATM の多項式）。連続した10ビットまでの誤りを必ず見つける。</span>
+<span class="c">/// 1文字は5ビットなので、1文字の打ち間違いも、隣り合う2文字の入れ替わりも見逃さない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">internal</span> <span class="k">static</span> <span class="k">class</span> <span class="t">Crc10</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Polynomial</span> = 0x233;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Mask</span> = 0x3FF;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Compute</span>(<span class="t">IReadOnlyList</span>&lt;<span class="k">int</span>&gt; symbols, <span class="k">int</span> symbolBits)
+    {
+        <span class="k">var</span> remainder = <span class="t">Mask</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> symbol <span class="k">in</span> symbols)
+        {
+            <span class="k">for</span> (<span class="k">var</span> bit = symbolBits - 1; bit &gt;= 0; bit--)
+            {
+                <span class="k">var</span> isSet = ((remainder &gt;&gt; 9) ^ (symbol &gt;&gt; bit)) &amp; 1;
+                remainder = (remainder &lt;&lt; 1) &amp; <span class="t">Mask</span>;
+                <span class="k">if</span> (isSet != 0) remainder ^= <span class="t">Polynomial</span>;
+            }
+        }
+
+        <span class="k">return</span> remainder;
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>文字列からレシピへ戻す（ShareCode.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">static</span> <span class="t">ShareCodeResult</span> <span class="t">Decode</span>(<span class="k">string</span> text, <span class="t">PartCatalog</span> catalog)
+{
+    <span class="k">if</span> (!<span class="t">TryParse</span>(text, <span class="k">out</span> <span class="k">var</span> symbols)) <span class="k">return</span> <span class="t">ShareCodeResult</span>.<span class="t">Failure</span>(<span class="t">ShareCodeError</span>.<span class="t">UnknownCharacter</span>);
+    <span class="k">if</span> (symbols.<span class="t">Count</span> &lt;= <span class="t">CheckSymbols</span>) <span class="k">return</span> <span class="t">ShareCodeResult</span>.<span class="t">Failure</span>(<span class="t">ShareCodeError</span>.<span class="t">WrongLength</span>);
+
+    <span class="c">// 検査用の2文字まで含めて計算すると、正しい文字列なら必ず 0 になる</span>
+    <span class="k">if</span> (<span class="t">Crc10</span>.<span class="t">Compute</span>(symbols, <span class="t">SymbolBits</span>) != 0) <span class="k">return</span> <span class="t">ShareCodeResult</span>.<span class="t">Failure</span>(<span class="t">ShareCodeError</span>.<span class="t">CheckFailed</span>);
+
+    symbols.<span class="t">RemoveRange</span>(symbols.<span class="t">Count</span> - <span class="t">CheckSymbols</span>, <span class="t">CheckSymbols</span>);
+    <span class="k">var</span> reader = <span class="k">new</span> <span class="t">SymbolReader</span>(symbols, <span class="t">SymbolBits</span>);
+    <span class="k">var</span> version = reader.<span class="t">Read</span>(<span class="t">SymbolBits</span>);
+    <span class="k">if</span> (version &gt; <span class="t">AppearanceSchema</span>.<span class="t">CurrentVersion</span>) <span class="k">return</span> <span class="t">ShareCodeResult</span>.<span class="t">Failure</span>(<span class="t">ShareCodeError</span>.<span class="t">NewerVersion</span>);
+
+    <span class="k">var</span> recipe = <span class="k">new</span> <span class="t">AppearanceRecipe</span>();
+    <span class="k">var</span> missing = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">PartSlot</span>&gt;();
+    <span class="k">foreach</span> (<span class="k">var</span> group <span class="k">in</span> <span class="t">GroupsOf</span>(version))
+    {
+        <span class="k">if</span> (reader.<span class="t">Read</span>(1) == 0) <span class="k">continue</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> field <span class="k">in</span> group) <span class="t">WriteField</span>(recipe, catalog, field, reader.<span class="t">Read</span>(field.<span class="t">Bits</span>), missing);
+    }
+
+    <span class="k">return</span> reader.<span class="t">IsOverrun</span>
+        ? <span class="t">ShareCodeResult</span>.<span class="t">Failure</span>(<span class="t">ShareCodeError</span>.<span class="t">WrongLength</span>)
+        : <span class="t">ShareCodeResult</span>.<span class="t">Success</span>(recipe, missing);
+}
+
+<span class="c">/// &lt;summary&gt;その版にあった項目だけを、まとまりごとに並べる。後から足した項目は初期値のまま残る。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="t">IEnumerable</span>&lt;<span class="t">AppearanceField</span>[]&gt; <span class="t">GroupsOf</span>(<span class="k">int</span> version)
+{
+    <span class="k">return</span> <span class="t">AppearanceSchema</span>.<span class="t">Fields</span>
+        .<span class="t">Where</span>(field =&gt; field.<span class="t">Since</span> &lt;= version)
+        .<span class="t">GroupBy</span>(field =&gt; field.<span class="t">Group</span>)
+        .<span class="t">Select</span>(group =&gt; group.<span class="t">ToArray</span>());
+}</code></pre>
+</figure>
+<p>1文字の打ち間違いと、隣り合う2文字の入れ替わりは、必ず見つかります。長さの上限まで値を入れたコードの全部の文字を、ほかの31文字に置き換えて確かめました。</p>
+<figure class="code">
+<figcaption><span>全部の1文字違いを試すテスト（RecipeTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> どこか1文字を書き間違えると必ず気づく()
+{
+    <span class="k">const</span> <span class="k">string</span> alphabet = <span class="s">"0123456789ABCDEFGHJKMNPQRSTVWXYZ"</span>;
+    <span class="k">var</span> code = <span class="t">ShareCode</span>.<span class="t">Encode</span>(<span class="t">CreateFilledRecipe</span>(), <span class="t">Catalog</span>).<span class="t">ToCharArray</span>();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; code.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> original = code[i];
+        <span class="k">foreach</span> (<span class="k">var</span> wrong <span class="k">in</span> alphabet.<span class="t">Where</span>(letter =&gt; letter != original))
+        {
+            code[i] = wrong;
+            <span class="k">var</span> result = <span class="t">ShareCode</span>.<span class="t">Decode</span>(<span class="k">new</span> <span class="k">string</span>(code), <span class="t">Catalog</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ShareCodeError</span>.<span class="t">CheckFailed</span>, result.<span class="t">Error</span>, <span class="s">$"{i}文字目の {original} を {wrong} にしたとき"</span>);
+        }
+
+        code[i] = original;
+    }
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 隣り合う2文字を入れ替えても必ず気づく()
+{
+    <span class="k">var</span> code = <span class="t">ShareCode</span>.<span class="t">Encode</span>(<span class="t">CreateFilledRecipe</span>(), <span class="t">Catalog</span>).<span class="t">ToCharArray</span>();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i + 1 &lt; code.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (code[i] == code[i + 1]) <span class="k">continue</span>;
+        (code[i], code[i + 1]) = (code[i + 1], code[i]);
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ShareCodeError</span>.<span class="t">CheckFailed</span>, <span class="t">ShareCode</span>.<span class="t">Decode</span>(<span class="k">new</span> <span class="k">string</span>(code), <span class="t">Catalog</span>).<span class="t">Error</span>);
+        (code[i], code[i + 1]) = (code[i + 1], code[i]);
+    }
+}</code></pre>
+</figure>
+<p>上の図のJavaScriptと、このC#が同じ文字列を作ることも、テストで固定しています。</p>
+<figure class="code">
+<figcaption><span>JavaScriptが作った文字列との照合（RecipeTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 図の<span class="t">JavaScript</span>と<span class="t">C</span>シャープが同じ文字列を作る()
+{
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">FullFromJs</span>, <span class="t">ShareCode</span>.<span class="t">Encode</span>(<span class="t">CreateFilledRecipe</span>(), <span class="t">Catalog</span>));
+
+    <span class="k">var</span> small = <span class="k">new</span> <span class="t">AppearanceRecipe</span>
+    {
+        [<span class="t">Feature</span>.<span class="t">EyeA</span>] = 5, [<span class="t">Feature</span>.<span class="t">EyeBlend</span>] = 40, [<span class="t">Feature</span>.<span class="t">EyeSize</span>] = 62, [<span class="t">Feature</span>.<span class="t">HairAccentRatio</span>] = 42,
+    };
+    <span class="t">Catalog</span>.<span class="t">TryFind</span>(<span class="t">PartSlot</span>.<span class="t">Hair</span>, 1, <span class="k">out</span> <span class="k">var</span> hair);
+    small[<span class="t">PartSlot</span>.<span class="t">Hair</span>] = hair;
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">SmallFromJs</span>, <span class="t">ShareCode</span>.<span class="t">Encode</span>(small, <span class="t">Catalog</span>));
+}</code></pre>
+</figure>
+<h3>部品の番号</h3>
+<p>共有コードでは、部品だけ別の扱いをします。StableId は32ビットあるので、そのまま入れると7枠で224ビットになります。コードには10ビットの短い番号を書き、読むときに一覧で StableId へ戻します。</p>
+<details class="more">
+<summary>部品の一覧と短い番号（PartCatalog.cs） <small>48行</small></summary>
+<figure class="code">
+<figcaption><span>部品の一覧と短い番号（PartCatalog.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;髪型や眉など、選べる部品1つ分。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">PartDefinition</span>
+{
+    <span class="k">public</span> <span class="t">PartDefinition</span>(<span class="t">PartSlot</span> slot, <span class="k">string</span> name, <span class="k">int</span> shareNumber)
+    {
+        <span class="t">Slot</span> = slot;
+        <span class="t">Name</span> = name;
+        <span class="t">Id</span> = <span class="t">StableId</span>.<span class="t">From</span>(name);
+        <span class="t">ShareNumber</span> = shareNumber;
+    }
+
+    <span class="k">public</span> <span class="t">PartSlot</span> <span class="t">Slot</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Name</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">StableId</span> <span class="t">Id</span> { <span class="k">get</span>; }
+
+    <span class="c">/// &lt;summary&gt;共有コードに書く番号。配信したら二度と変えず、消した部品の番号も使い回さない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">ShareNumber</span> { <span class="k">get</span>; }
+}
+
+<span class="c">/// &lt;summary&gt;部品の一覧。名前と、共有コードの短い番号を行き来する。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">PartCatalog</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;(<span class="t">PartSlot</span>, <span class="k">int</span>), <span class="t">StableId</span>&gt; _byNumber = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;(<span class="t">PartSlot</span>, <span class="t">StableId</span>), <span class="k">int</span>&gt; _byId = <span class="k">new</span>();
+
+    <span class="k">public</span> <span class="t">PartCatalog</span>(<span class="t">IEnumerable</span>&lt;<span class="t">PartDefinition</span>&gt; parts)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> parts)
+        {
+            <span class="k">if</span> (part.<span class="t">ShareNumber</span> &lt;= 0 || part.<span class="t">ShareNumber</span> &gt;= <span class="t">AppearanceSchema</span>.<span class="t">PartSteps</span>)
+            {
+                <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentException</span>(<span class="s">$"部品「{part.Name}」の共有番号 {part.ShareNumber} が範囲の外です。"</span>);
+            }
+
+            <span class="k">if</span> (!_byNumber.<span class="t">TryAdd</span>((part.<span class="t">Slot</span>, part.<span class="t">ShareNumber</span>), part.<span class="t">Id</span>))
+            {
+                <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentException</span>(<span class="s">$"部品「{part.Name}」の共有番号 {part.ShareNumber} が重複しています。"</span>);
+            }
+
+            _byId.<span class="t">Add</span>((part.<span class="t">Slot</span>, part.<span class="t">Id</span>), part.<span class="t">ShareNumber</span>);
+        }
+    }
+
+    <span class="c">/// &lt;returns&gt;「なし」と、一覧にない部品は 0。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">NumberOf</span>(<span class="t">PartSlot</span> slot, <span class="t">StableId</span> id) =&gt; _byId.<span class="t">TryGetValue</span>((slot, id), <span class="k">out</span> <span class="k">var</span> number) ? number : 0;
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">TryFind</span>(<span class="t">PartSlot</span> slot, <span class="k">int</span> number, <span class="k">out</span> <span class="t">StableId</span> id) =&gt; _byNumber.<span class="t">TryGetValue</span>((slot, number), <span class="k">out</span> id);
+}</code></pre>
+</figure>
+</details>
+<p>番号は、配信したら二度と変えられません。人の注意に頼らず、前回の配信との差をビルド前に調べて止めます。</p>
+<figure class="code">
+<figcaption><span>配信済みの番号を守る検査（CatalogValidator.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 部品の一覧の検査。前に配信した番号の表と比べ、共有コードが別の見た目になる変更を止める。</span>
+<span class="c">/// ビルドの前に必ず通す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">CatalogValidator</span>
+{
+    <span class="c">/// &lt;param name="shipped"&gt;前回の配信で書き出した「枠、番号、名前」の表。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; <span class="t">FindProblems</span>(
+        <span class="t">IReadOnlyList</span>&lt;<span class="t">PartDefinition</span>&gt; current, <span class="t">IReadOnlyList</span>&lt;<span class="t">PartDefinition</span>&gt; shipped)
+    {
+        <span class="k">var</span> problems = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+        <span class="k">var</span> byNumber = current.<span class="t">ToLookup</span>(part =&gt; (part.<span class="t">Slot</span>, part.<span class="t">ShareNumber</span>));
+        <span class="k">foreach</span> (<span class="k">var</span> group <span class="k">in</span> byNumber.<span class="t">Where</span>(group =&gt; group.<span class="t">Count</span>() &gt; 1))
+        {
+            <span class="k">var</span> names = <span class="k">string</span>.<span class="t">Join</span>(<span class="s">"、"</span>, group.<span class="t">Select</span>(part =&gt; part.<span class="t">Name</span>));
+            problems.<span class="t">Add</span>(<span class="s">$"{group.Key.Slot} の番号 {group.Key.ShareNumber} が重複: {names}"</span>);
+        }
+
+        <span class="k">foreach</span> (<span class="k">var</span> old <span class="k">in</span> shipped)
+        {
+            <span class="k">var</span> now = byNumber[(old.<span class="t">Slot</span>, old.<span class="t">ShareNumber</span>)].<span class="t">FirstOrDefault</span>();
+            <span class="k">if</span> (now == <span class="k">null</span>) problems.<span class="t">Add</span>(<span class="s">$"配信済みの「{old.Name}」が消えています。使わない部品も、番号と名前は残してください。"</span>);
+            <span class="k">else</span> <span class="k">if</span> (now.<span class="t">Id</span> != old.<span class="t">Id</span>) problems.<span class="t">Add</span>(<span class="s">$"{old.Slot} の番号 {old.ShareNumber} が「{old.Name}」から「{now.Name}」に変わっています。"</span>);
+        }
+
+        <span class="k">return</span> problems;
+    }
+}</code></pre>
+</figure>
+<h2 id="save">保存と、版の読み替え</h2>
+<p>保存データには、共有番号ではなく StableId をそのまま書きます。手元のファイルは数バイト増えても困らず、開発中に番号の表を直しても壊れないからです。</p>
+<figure class="code">
+<figcaption><span>見た目の保存区画（AppearanceSaveSection.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 見た目の保存区画。部品は共有番号ではなく StableId で書く。</span>
+<span class="c">/// 開発中に一覧の並びや番号が変わっても、手元のセーブデータが別の髪型にならない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">AppearanceSaveSection</span> : <span class="t">ISaveSection</span>
+{
+    <span class="k">public</span> <span class="t">AppearanceSaveSection</span>(<span class="t">AppearanceRecipe</span> recipe) =&gt; <span class="t">Recipe</span> = recipe;
+
+    <span class="k">public</span> <span class="t">AppearanceRecipe</span> <span class="t">Recipe</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Key</span> =&gt; <span class="s">"appearance"</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Version</span> =&gt; <span class="t">AppearanceSchema</span>.<span class="t">CurrentVersion</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">BinaryWriter</span> writer)
+    {
+        writer.<span class="t">Write</span>((<span class="k">ushort</span>)<span class="t">Feature</span>.<span class="t">Count</span>);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; (<span class="k">int</span>)<span class="t">Feature</span>.<span class="t">Count</span>; i++) writer.<span class="t">Write</span>((<span class="k">ushort</span>)<span class="t">Recipe</span>[(<span class="t">Feature</span>)i]);
+
+        writer.<span class="t">Write</span>((<span class="k">byte</span>)<span class="t">PartSlot</span>.<span class="t">Count</span>);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; (<span class="k">int</span>)<span class="t">PartSlot</span>.<span class="t">Count</span>; i++) writer.<span class="t">Write</span>(<span class="t">Recipe</span>[(<span class="t">PartSlot</span>)i].<span class="t">Value</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;項目は末尾にしか足さない約束なので、書かれている数だけ読み、残りは初期値にする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="k">int</span> version)
+    {
+        <span class="k">var</span> recipe = <span class="k">new</span> <span class="t">AppearanceRecipe</span>();
+        <span class="k">var</span> valueCount = reader.<span class="t">ReadUInt16</span>();
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; valueCount; i++)
+        {
+            <span class="k">var</span> value = reader.<span class="t">ReadUInt16</span>();
+            <span class="k">if</span> (i &lt; (<span class="k">int</span>)<span class="t">Feature</span>.<span class="t">Count</span>) recipe[(<span class="t">Feature</span>)i] = value;
+        }
+
+        <span class="k">var</span> partCount = reader.<span class="t">ReadByte</span>();
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; partCount; i++)
+        {
+            <span class="k">var</span> id = <span class="k">new</span> <span class="t">StableId</span>(reader.<span class="t">ReadUInt32</span>());
+            <span class="k">if</span> (i &lt; (<span class="k">int</span>)<span class="t">PartSlot</span>.<span class="t">Count</span>) recipe[(<span class="t">PartSlot</span>)i] = id;
+        }
+
+        <span class="t">Recipe</span> = recipe;
+    }
+}</code></pre>
+</figure>
+<p>このゲームが配信後に「瞳の光の形」を足したとします。それが、コードの中に出てきた版2です。</p>
+<ul>
+<li>版1のコードを読むと、足した項目は初期値になります。顔は変わりません</li>
+<li>版1のアプリで版2のコードを読むと、「更新が必要」と伝えます。読める分だけで無理に開くと、違う顔を本物だと思わせてしまいます</li>
+</ul>
+<figure class="code">
+<figcaption><span>古い版を読むテスト（RecipeTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 版1のコードを読むと後から足した項目は初期値になる()
+{
+    <span class="k">var</span> expected = <span class="t">CreateFilledRecipe</span>();
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">FullVersion1FromJs</span>, <span class="t">ShareCode</span>.<span class="t">Encode</span>(expected, <span class="t">Catalog</span>, version: 1));
+
+    <span class="k">var</span> result = <span class="t">ShareCode</span>.<span class="t">Decode</span>(<span class="t">FullVersion1FromJs</span>, <span class="t">Catalog</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ShareCodeError</span>.<span class="t">None</span>, result.<span class="t">Error</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">AppearanceSchema</span>.<span class="t">DefaultOf</span>(<span class="t">Feature</span>.<span class="t">EyeHighlight</span>), result.<span class="t">Recipe</span>[<span class="t">Feature</span>.<span class="t">EyeHighlight</span>]);
+    expected[<span class="t">Feature</span>.<span class="t">EyeHighlight</span>] = <span class="t">AppearanceSchema</span>.<span class="t">DefaultOf</span>(<span class="t">Feature</span>.<span class="t">EyeHighlight</span>);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(expected.<span class="t">Equals</span>(result.<span class="t">Recipe</span>));
+}</code></pre>
+</figure>
+<h2 id="screen">画面のつくり</h2>
+<p>キャラクリの画面は、戦闘や移動のように毎フレーム大量に計算する物ではありません。重いのは「項目が多く、後から必ず変わる」ことです。そこで速さより直しやすさを優先し、3つに分けます。画面どうしの移り方は<a href="outgame-flow.html">アウトゲームの流れ</a>、分け方の考え方は<a href="outgame-mvp.html">MVPの作り方</a>で説明しています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">役</th><th scope="col">型</th><th scope="col">知っていること</th><th scope="col">知らないこと</th></tr></thead>
+<tbody>
+<tr><td>Model</td><td><code>CreatorModel</code></td><td>今のレシピ、履歴、共有コード</td><td>画面、Unityの部品</td></tr>
+<tr><td>View</td><td><code>ICreatorView</code></td><td>つまみの見た目と、指の操作</td><td>レシピ、履歴、次の画面</td></tr>
+<tr><td>Presenter</td><td><code>CreatorPresenter</code></td><td>操作と値のつなぎ方</td><td>UI Toolkit、次の画面</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>画面との約束（ICreatorView.cs） <small>59行</small></summary>
+<figure class="code">
+<figcaption><span>画面との約束（ICreatorView.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;つまみ1本分の、表示用に整えた値。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">SliderViewData</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">Feature</span> <span class="t">Feature</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">string</span> <span class="t">Label</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Value</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Max</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">string</span> <span class="t">ValueText</span>;
+
+    <span class="c">/// &lt;summary&gt;始めた値と違う。「戻す」を出すかどうかに使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsChanged</span>;
+
+    <span class="k">public</span> <span class="t">SliderViewData</span>(<span class="t">Feature</span> feature, <span class="k">string</span> label, <span class="k">int</span> value, <span class="k">int</span> max, <span class="k">string</span> valueText, <span class="k">bool</span> isChanged)
+    {
+        <span class="t">Feature</span> = feature;
+        <span class="t">Label</span> = label;
+        <span class="t">Value</span> = value;
+        <span class="t">Max</span> = max;
+        <span class="t">ValueText</span> = valueText;
+        <span class="t">IsChanged</span> = isChanged;
+    }
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// キャラクリの画面。操作を event で知らせ、渡された値をそのまま映すだけ。</span>
+<span class="c">/// 判断はせず、Model も知らない。UI Toolkit でも、テスト用の偽物でも、同じ約束で動く。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">ICreatorView</span>
+{
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">CreatorTab</span>&gt; <span class="t">TabSelected</span>;
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">Feature</span>, <span class="k">int</span>&gt; <span class="t">SliderMoved</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">SliderReleased</span>;
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">Feature</span>&gt; <span class="t">ResetRequested</span>;
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">PartSlot</span>, <span class="k">int</span>&gt; <span class="t">PartSelected</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">UndoRequested</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">RedoRequested</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">RandomRequested</span>;
+
+    <span class="c">/// &lt;summary&gt;true: 押している間だけ、始めた顔を見せる。&lt;/summary&gt;</span>
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">bool</span>&gt; <span class="t">CompareChanged</span>;
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">string</span>&gt; <span class="t">CodeEntered</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">DecideRequested</span>;
+    <span class="k">event</span> <span class="t">Action</span> <span class="t">CancelRequested</span>;
+
+    <span class="k">void</span> <span class="t">ShowSliders</span>(<span class="t">CreatorTab</span> tab, <span class="t">IReadOnlyList</span>&lt;<span class="t">SliderViewData</span>&gt; sliders);
+    <span class="k">void</span> <span class="t">UpdateSlider</span>(<span class="t">SliderViewData</span> slider);
+    <span class="k">void</span> <span class="t">ShowHistory</span>(<span class="k">bool</span> canUndo, <span class="k">bool</span> canRedo);
+    <span class="k">void</span> <span class="t">ShowShareCode</span>(<span class="k">string</span> formattedCode);
+    <span class="k">void</span> <span class="t">ShowMessage</span>(<span class="k">string</span> message);
+}
+
+<span class="c">/// &lt;summary&gt;作っているキャラクターを映す場所。3D の表示は画面の部品とは別に差し替える。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">ICharacterPreview</span>
+{
+    <span class="k">void</span> <span class="t">Show</span>(<span class="t">AppearanceRecipe</span> recipe);
+
+    <span class="c">/// &lt;summary&gt;選んだ分類が見やすい位置へ、カメラを寄せる。&lt;/summary&gt;</span>
+    <span class="k">void</span> <span class="t">Focus</span>(<span class="t">CreatorTab</span> tab);
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>値を変える入口を1つにしたModel（CreatorModel.cs） <small>96行</small></summary>
+<figure class="code">
+<figcaption><span>値を変える入口を1つにしたModel（CreatorModel.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// キャラクリの Model。今のレシピと編集の履歴を持ち、画面のことは何も知らない。</span>
+<span class="c">/// 値を変える入口をここだけにして、変わったら必ず Changed を1回出す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">CreatorModel</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">PartCatalog</span> _catalog;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">EditHistory</span> _history;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">AppearanceRecipe</span> _initial;
+    <span class="k">private</span> <span class="t">AppearanceRecipe</span> _recipe;
+
+    <span class="k">public</span> <span class="t">CreatorModel</span>(<span class="t">AppearanceRecipe</span> initial, <span class="t">PartCatalog</span> catalog)
+    {
+        _catalog = catalog ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentNullException</span>(<span class="k">nameof</span>(catalog));
+        _initial = (initial ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentNullException</span>(<span class="k">nameof</span>(initial))).<span class="t">Clone</span>();
+        _recipe = _initial.<span class="t">Clone</span>();
+        _history = <span class="k">new</span> <span class="t">EditHistory</span>(_initial);
+    }
+
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">Changed</span>;
+
+    <span class="c">/// &lt;summary&gt;外へは写しを渡す。画面の側から、履歴を通さずに書き換えられるのを防ぐ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">AppearanceRecipe</span> <span class="t">Recipe</span> =&gt; _recipe.<span class="t">Clone</span>();
+    <span class="k">public</span> <span class="t">AppearanceRecipe</span> <span class="t">Initial</span> =&gt; _initial.<span class="t">Clone</span>();
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">HasChanges</span> =&gt; !_recipe.<span class="t">Equals</span>(_initial);
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">CanUndo</span> =&gt; _history.<span class="t">CanUndo</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">CanRedo</span> =&gt; _history.<span class="t">CanRedo</span>;
+
+    <span class="k">public</span> <span class="k">int</span> <span class="t">ValueOf</span>(<span class="t">Feature</span> feature) =&gt; _recipe[feature];
+
+    <span class="c">/// &lt;summary&gt;つまみを動かしている途中。EndSlide までを1回分の履歴にまとめる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Slide</span>(<span class="t">Feature</span> feature, <span class="k">int</span> value)
+    {
+        <span class="k">if</span> (!<span class="t">TrySet</span>(feature, value)) <span class="k">return</span>;
+        _history.<span class="t">Record</span>(_recipe, feature);
+        <span class="t">Changed</span>?.<span class="t">Invoke</span>();
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">EndSlide</span>() =&gt; _history.<span class="t">EndSlide</span>();
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Reset</span>(<span class="t">Feature</span> feature)
+    {
+        <span class="k">if</span> (!<span class="t">TrySet</span>(feature, _initial[feature])) <span class="k">return</span>;
+        _history.<span class="t">Record</span>(_recipe);
+        <span class="t">Changed</span>?.<span class="t">Invoke</span>();
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SelectPart</span>(<span class="t">PartSlot</span> slot, <span class="k">int</span> shareNumber)
+    {
+        _catalog.<span class="t">TryFind</span>(slot, shareNumber, <span class="k">out</span> <span class="k">var</span> id);
+        <span class="k">if</span> (_recipe[slot] == id) <span class="k">return</span>;
+        _recipe[slot] = id;
+        _history.<span class="t">Record</span>(_recipe);
+        <span class="t">Changed</span>?.<span class="t">Invoke</span>();
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Randomize</span>(<span class="k">uint</span> lockedGroups, <span class="k">uint</span> seed)
+    {
+        <span class="k">var</span> random = <span class="t">Random</span>.<span class="t">CreateFromIndex</span>(seed);
+        <span class="t">Replace</span>(<span class="t">AppearanceRandomizer</span>.<span class="t">Create</span>(_recipe, lockedGroups, <span class="k">ref</span> random));
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Undo</span>() =&gt; <span class="t">Restore</span>(_history.<span class="t">Undo</span>());
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Redo</span>() =&gt; <span class="t">Restore</span>(_history.<span class="t">Redo</span>());
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">CreateShareCode</span>() =&gt; <span class="t">ShareCode</span>.<span class="t">Encode</span>(_recipe, _catalog);
+
+    <span class="c">/// &lt;summary&gt;読めたときだけ見た目を置き換える。失敗したら、今の顔は変わらない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">ShareCodeResult</span> <span class="t">LoadShareCode</span>(<span class="k">string</span> code)
+    {
+        <span class="k">var</span> result = <span class="t">ShareCode</span>.<span class="t">Decode</span>(code, _catalog);
+        <span class="k">if</span> (result.<span class="t">Error</span> == <span class="t">ShareCodeError</span>.<span class="t">None</span>) <span class="t">Replace</span>(result.<span class="t">Recipe</span>);
+        <span class="k">return</span> result;
+    }
+
+    <span class="k">private</span> <span class="k">bool</span> <span class="t">TrySet</span>(<span class="t">Feature</span> feature, <span class="k">int</span> value)
+    {
+        <span class="k">var</span> before = _recipe[feature];
+        _recipe[feature] = value;
+        <span class="k">return</span> _recipe[feature] != before;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Replace</span>(<span class="t">AppearanceRecipe</span> recipe)
+    {
+        _recipe = recipe.<span class="t">Clone</span>();
+        _history.<span class="t">Record</span>(_recipe);
+        <span class="t">Changed</span>?.<span class="t">Invoke</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Restore</span>(<span class="t">AppearanceRecipe</span> recipe)
+    {
+        _recipe = recipe;
+        <span class="t">Changed</span>?.<span class="t">Invoke</span>();
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>操作と表示をつなぐPresenter（CreatorPresenter.cs） <small>101行</small></summary>
+<figure class="code">
+<figcaption><span>操作と表示をつなぐPresenter（CreatorPresenter.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 画面の操作を Model に伝え、Model の変化を表示用の値に直して画面へ返す。</span>
+<span class="c">/// 次にどの画面へ行くかは知らない。「決定」「やめる」を外へ知らせ、画面のステートマシンに任せる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">CreatorPresenter</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">CreatorModel</span> _model;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ICreatorView</span> _view;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ICharacterPreview</span> _preview;
+    <span class="k">private</span> <span class="t">CreatorTab</span> _tab = <span class="t">CreatorTab</span>.<span class="t">Skin</span>;
+    <span class="k">private</span> <span class="k">uint</span> _seed = 1;
+
+    <span class="k">public</span> <span class="t">CreatorPresenter</span>(<span class="t">CreatorModel</span> model, <span class="t">ICreatorView</span> view, <span class="t">ICharacterPreview</span> preview)
+    {
+        _model = model ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentNullException</span>(<span class="k">nameof</span>(model));
+        _view = view ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentNullException</span>(<span class="k">nameof</span>(view));
+        _preview = preview ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentNullException</span>(<span class="k">nameof</span>(preview));
+
+        _model.<span class="t">Changed</span> += <span class="t">Refresh</span>;
+        _view.<span class="t">TabSelected</span> += <span class="t">SelectTab</span>;
+        _view.<span class="t">SliderMoved</span> += _model.<span class="t">Slide</span>;
+        _view.<span class="t">SliderReleased</span> += _model.<span class="t">EndSlide</span>;
+        _view.<span class="t">ResetRequested</span> += _model.<span class="t">Reset</span>;
+        _view.<span class="t">PartSelected</span> += _model.<span class="t">SelectPart</span>;
+        _view.<span class="t">UndoRequested</span> += _model.<span class="t">Undo</span>;
+        _view.<span class="t">RedoRequested</span> += _model.<span class="t">Redo</span>;
+        _view.<span class="t">RandomRequested</span> += <span class="t">Randomize</span>;
+        _view.<span class="t">CompareChanged</span> += <span class="t">Compare</span>;
+        _view.<span class="t">CodeEntered</span> += <span class="t">LoadCode</span>;
+        _view.<span class="t">DecideRequested</span> += <span class="t">Complete</span>;
+        _view.<span class="t">CancelRequested</span> += <span class="t">Cancel</span>;
+    }
+
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">Completed</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">Cancelled</span>;
+
+    <span class="c">/// &lt;summary&gt;画面が開き終わったら1回だけ呼ぶ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Start</span>()
+    {
+        <span class="t">SelectTab</span>(_tab);
+        _view.<span class="t">ShowHistory</span>(_model.<span class="t">CanUndo</span>, _model.<span class="t">CanRedo</span>);
+        _view.<span class="t">ShowShareCode</span>(<span class="t">ShareCode</span>.<span class="t">Format</span>(_model.<span class="t">CreateShareCode</span>()));
+        _preview.<span class="t">Show</span>(_model.<span class="t">Recipe</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Refresh</span>()
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> slider <span class="k">in</span> <span class="t">CreateSliders</span>(_tab)) _view.<span class="t">UpdateSlider</span>(slider);
+        _view.<span class="t">ShowHistory</span>(_model.<span class="t">CanUndo</span>, _model.<span class="t">CanRedo</span>);
+        _view.<span class="t">ShowShareCode</span>(<span class="t">ShareCode</span>.<span class="t">Format</span>(_model.<span class="t">CreateShareCode</span>()));
+        _preview.<span class="t">Show</span>(_model.<span class="t">Recipe</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">SelectTab</span>(<span class="t">CreatorTab</span> tab)
+    {
+        _tab = tab;
+        _view.<span class="t">ShowSliders</span>(tab, <span class="t">CreateSliders</span>(tab));
+        _preview.<span class="t">Focus</span>(tab);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Randomize</span>() =&gt; _model.<span class="t">Randomize</span>(lockedGroups: 0, seed: _seed++);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Compare</span>(<span class="k">bool</span> isPressed) =&gt; _preview.<span class="t">Show</span>(isPressed ? _model.<span class="t">Initial</span> : _model.<span class="t">Recipe</span>);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">LoadCode</span>(<span class="k">string</span> code)
+    {
+        <span class="k">var</span> result = _model.<span class="t">LoadShareCode</span>(code);
+        _view.<span class="t">ShowMessage</span>(<span class="t">CreatorMessages</span>.<span class="t">For</span>(result));
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Complete</span>() =&gt; <span class="t">Completed</span>?.<span class="t">Invoke</span>();
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Cancel</span>() =&gt; <span class="t">Cancelled</span>?.<span class="t">Invoke</span>();
+
+    <span class="k">private</span> <span class="t">List</span>&lt;<span class="t">SliderViewData</span>&gt; <span class="t">CreateSliders</span>(<span class="t">CreatorTab</span> tab)
+    {
+        <span class="k">var</span> initial = _model.<span class="t">Initial</span>;
+        <span class="k">return</span> <span class="t">CreatorTabs</span>.<span class="t">FeaturesOf</span>(tab)
+            .<span class="t">Select</span>(item =&gt; <span class="k">new</span> <span class="t">SliderViewData</span>(item.<span class="t">Feature</span>, item.<span class="t">Label</span>, _model.<span class="t">ValueOf</span>(item.<span class="t">Feature</span>),
+                <span class="t">AppearanceSchema</span>.<span class="t">StepsOf</span>(item.<span class="t">Feature</span>) - 1, <span class="t">CreatorTabs</span>.<span class="t">Format</span>(item.<span class="t">Feature</span>, _model.<span class="t">ValueOf</span>(item.<span class="t">Feature</span>)),
+                _model.<span class="t">ValueOf</span>(item.<span class="t">Feature</span>) != initial[item.<span class="t">Feature</span>]))
+            .<span class="t">ToList</span>();
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        _model.<span class="t">Changed</span> -= <span class="t">Refresh</span>;
+        _view.<span class="t">TabSelected</span> -= <span class="t">SelectTab</span>;
+        _view.<span class="t">SliderMoved</span> -= _model.<span class="t">Slide</span>;
+        _view.<span class="t">SliderReleased</span> -= _model.<span class="t">EndSlide</span>;
+        _view.<span class="t">ResetRequested</span> -= _model.<span class="t">Reset</span>;
+        _view.<span class="t">PartSelected</span> -= _model.<span class="t">SelectPart</span>;
+        _view.<span class="t">UndoRequested</span> -= _model.<span class="t">Undo</span>;
+        _view.<span class="t">RedoRequested</span> -= _model.<span class="t">Redo</span>;
+        _view.<span class="t">RandomRequested</span> -= <span class="t">Randomize</span>;
+        _view.<span class="t">CompareChanged</span> -= <span class="t">Compare</span>;
+        _view.<span class="t">CodeEntered</span> -= <span class="t">LoadCode</span>;
+        _view.<span class="t">DecideRequested</span> -= <span class="t">Complete</span>;
+        _view.<span class="t">CancelRequested</span> -= <span class="t">Cancel</span>;
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>Model は写しを渡す</strong>：画面がレシピを直接書き換えると、履歴に残らない変更が生まれます</li>
+<li><strong>「決定」は知らせるだけ</strong>：Presenter は <code>Completed</code> を出すだけで、次の画面を開きません。タイトルから来たときと、ゲーム中の鏡から来たときで、行き先が違うからです</li>
+<li><strong>必要な物はコンストラクタで受け取る</strong>：渡すのは<a href="di-container.html">DIコンテナ</a>の仕事です。Presenter の側は、コンテナがあることを知りません</li>
+<li><strong>画面なしで確かめる</strong>：偽の View に「つまみが動いた」と言わせ、返ってきた値を見ます。Unity の画面を開かずに、数ミリ秒で終わります</li>
+</ul>
+<details class="more">
+<summary>偽の画面を使ったテスト（CreatorPresenterTests.cs） <small>47行</small></summary>
+<figure class="code">
+<figcaption><span>偽の画面を使ったテスト（CreatorPresenterTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面を1つも作らずに、キャラクリの流れを確かめる。偽の View に操作を出させ、受け取った値を見る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">CreatorPresenterTests</span>
+{
+    <span class="k">private</span> <span class="t">CreatorModel</span> _model;
+    <span class="k">private</span> <span class="t">FakeView</span> _view;
+    <span class="k">private</span> <span class="t">FakePreview</span> _preview;
+    <span class="k">private</span> <span class="t">CreatorPresenter</span> _presenter;
+
+    [<span class="t">SetUp</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SetUp</span>()
+    {
+        _model = <span class="k">new</span> <span class="t">CreatorModel</span>(<span class="k">new</span> <span class="t">AppearanceRecipe</span>(), <span class="t">RecipeTests</span>.<span class="t">CreateCatalog</span>());
+        _view = <span class="k">new</span> <span class="t">FakeView</span>();
+        _preview = <span class="k">new</span> <span class="t">FakePreview</span>();
+        _presenter = <span class="k">new</span> <span class="t">CreatorPresenter</span>(_model, _view, _preview);
+        _presenter.<span class="t">Start</span>();
+    }
+
+    [<span class="t">TearDown</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">TearDown</span>() =&gt; _presenter.<span class="t">Dispose</span>();
+
+    [<span class="t">Test</span>]
+    <span class="k">public</span> <span class="k">void</span> つまみを動かすと顔と表示とコードが変わり1回で戻せる()
+    {
+        _view.<span class="t">SelectTab</span>(<span class="t">CreatorTab</span>.<span class="t">Eyes</span>);
+        <span class="k">for</span> (<span class="k">var</span> value = 51; value &lt;= 62; value++) _view.<span class="t">Move</span>(<span class="t">Feature</span>.<span class="t">EyeSize</span>, value);
+        _view.<span class="t">Release</span>();
+
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"+12"</span>, _view.<span class="t">Sliders</span>[<span class="t">Feature</span>.<span class="t">EyeSize</span>].<span class="t">ValueText</span>);
+        <span class="t">Assert</span>.<span class="t">IsTrue</span>(_view.<span class="t">Sliders</span>[<span class="t">Feature</span>.<span class="t">EyeSize</span>].<span class="t">IsChanged</span>);
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(62, _preview.<span class="t">Shown</span>[<span class="t">Feature</span>.<span class="t">EyeSize</span>]);
+        <span class="t">Assert</span>.<span class="t">AreNotEqual</span>(<span class="s">"2000X D"</span>, _view.<span class="t">Code</span>);
+
+        _view.<span class="t">Undo</span>();
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"0"</span>, _view.<span class="t">Sliders</span>[<span class="t">Feature</span>.<span class="t">EyeSize</span>].<span class="t">ValueText</span>);
+        <span class="t">Assert</span>.<span class="t">IsFalse</span>(_view.<span class="t">CanUndo</span>);
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"2000X D"</span>, _view.<span class="t">Code</span>);
+    }
+
+    [<span class="t">Test</span>]
+    <span class="k">public</span> <span class="k">void</span> 間違ったコードでは今の顔を変えず理由を伝える()
+    {
+        _view.<span class="t">Move</span>(<span class="t">Feature</span>.<span class="t">NoseWidth</span>, 70);
+        _view.<span class="t">EnterCode</span>(<span class="s">"2000X E"</span>);
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(70, _model.<span class="t">ValueOf</span>(<span class="t">Feature</span>.<span class="t">NoseWidth</span>));
+        <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"違っています"</span>, _view.<span class="t">Message</span>);
+    }</code></pre>
+</figure>
+</details>
+<h2 id="s7">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>アプリを更新したら、髪型が別の物になった</td><td>部品を一覧の順番で保存している</td><td>StableId で保存し、共有番号は固定する</td></tr>
+<tr><td>同じ顔なのに、作るたびにコードが違う</td><td>小数のまま文字にしている</td><td>段の番号に直してから文字にする</td></tr>
+<tr><td>コードを読むと、似ているが少し違う顔になる</td><td>読めない項目を黙って飛ばしている</td><td>版を見て、読めないときは更新を促す</td></tr>
+<tr><td>「元に戻す」を押しても少ししか戻らない</td><td>つまみの途中の値を全部履歴に入れている</td><td>指を離すまでを1回分にまとめる</td></tr>
+<tr><td>項目を1つ足すのに、画面、保存、共有の3か所を直す</td><td>項目の表が分かれている</td><td>項目の表を1つにする</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s8">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>共有コードを書き出し、別の端末で読むと、同じ顔になる</span></label></li>
+<li><label><input type="checkbox"><span>コードを1文字変えると、必ず読み込みが止まり、理由が表示される</span></label></li>
+<li><label><input type="checkbox"><span>1つ前の版で作ったコードと保存データが読める</span></label></li>
+<li><label><input type="checkbox"><span>持っていない髪型のコードを読んでも、顔は開き、足りない部品が分かる</span></label></li>
+<li><label><input type="checkbox"><span>画面を1つも作らずに、つまみから共有コードまでの流れをテストできる</span></label></li>
+<li><label><input type="checkbox"><span>項目を1つ足すとき、変えるファイルが表と画面の名前の2つだけで済む</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="destruction-world.html" rel="prev">前: 世界とのつなぎ込み</a>
+<a href="creator-face.html" rel="next">次: 顔と体の変形</a>
+</nav>
+</main>
+</div>
+<script src="demo/creator-overview.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

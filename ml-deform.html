@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>機械学習の変形</title>
+<meta name="claude:search" content="変形 機械学習 ML Deformer 筋肉 皮膚 しわ 袖 肘 膝 肩 ブレンドシェイプ blend shape 補正形状 corrective PCA 主成分分析 基本の形 小さな網 スキニング skinning 潰れ ねじれ Ziva 筋肉シミュレーション 表情 しわ画像 法線 左右反転 Alembic Houdini Blender">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="ml-deform">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html" aria-current="page">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html" aria-current="page">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>機械学習の変形</h1>
+<p class="lead">肘を曲げると、内側がつぶれ、袖にしわが寄り、力こぶが動きます。骨だけの変形では、どれも出ません。この章では、時間をかけて計算した「正解の形」との<strong>差だけ</strong>を、骨の角度から当てる小さな網を作ります。描画から見ると、普通のブレンドシェイプと同じ物です。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#when">どの段まで作るか</a>
+<a href="#idea">仕組み</a>
+<a href="#truth">正解の形を作る</a>
+<a href="#shapes">差を、基本の形に分ける</a>
+<a href="#network">角度から、形の強さを当てる</a>
+<a href="#local">部位ごとに分ける</a>
+<a href="#normals">法線も一緒に動かす</a>
+<a href="#outside">学習していない姿勢を、どうするか</a>
+<a href="#render">描画へ渡す</a>
+<a href="#body">体形、服、着せ替え</a>
+<a href="#face">表情とのつながり</a>
+<a href="#simulate">その場で筋肉を解く方法との違い</a>
+<a href="#mobile">スマートフォンでの割り当て</a>
+<a href="#steps">作る手順</a>
+<a href="#failures">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>重い計算は、開発中に終わらせます。</strong>実行中に残るのは、小さな網1回と、形の足し算だけです。</li>
+<li><strong>先に補助骨を作ります。</strong>太さを保つのは骨の仕事です。網には、骨で作れないしわと食い込みを任せます。</li>
+<li><strong>基本の形は8〜16個で足ります。</strong>この章の見本では、8個で平均のずれが2.30mmから0.19mmになりました。</li>
+<li><strong>主人公の、近くで見る部位にだけ使います。</strong>8m離れると、骨だけの平均のずれは画面の1px未満です（高さ1080px、画角60度の計算）。</li>
+</ul>
+<script src="assets/demo-figure.js"></script>
+<figure class="demo" id="demo-ml-deform">
+<figcaption>前腕をつかんで曲げてください。学習は、このページの中で実際に行っています。「色」で、正解からのずれが見えます</figcaption>
+</figure>
+<p>図の中の数字は、頂点を減らした別の見本で計算しています。本文の表は、Unityで測った値です。</p>
+<h2 id="when">どの段まで作るか</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">直る所</th><th scope="col">手間</th><th scope="col">使う相手</th></tr></thead>
+<tbody>
+<tr><td>1. 体の骨だけ</td><td>—</td><td>なし</td><td>遠くの人</td></tr>
+<tr><td>2. <a href="model-build.html#helpers">補助骨</a></td><td>太さ、肘の出っ張り、ねじれ</td><td>1体に1回</td><td>近くの全員</td></tr>
+<tr><td>3. 手で彫った形を、角度で混ぜる</td><td>決まった角度でのしわ</td><td>部位ごとに3つ前後</td><td>主役の寄り</td></tr>
+<tr><td>4. <strong>学習した変形</strong>（この章）</td><td>どの角度でも、しわ・食い込み・力こぶ</td><td>正解を作る設備が要る</td><td>主人公</td></tr>
+<tr><td>5. 筋肉と皮膚を、その場で解く</td><td>揺れや、触った跡も</td><td>大きい</td><td>使わない</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>4へ進む合図は「3の形が、1つの部位で5つを超えたとき」です。</strong> 曲げ・ひねり・力の入れ具合が組み合わさると、手で彫る形は掛け算で増えます。そこから先は、計算に作らせる方が早くなります。</p>
+<p>大きな作品にも例があります。『モンスターハンターワイルズ』は、筋肉の計算にZivaVFX、実行中の変形にZivaRTという機械学習の仕組みを使ったと、<a href="https://cedec.cesa.or.jp/2025/timetable/detail/s67ac5ed9d3a0f/">CEDEC 2025の講演の概要</a>にあります。Unreal Engineには、同じ考え方の<a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/how-to-use-the-machine-learning-deformer-in-unreal-engine">ML Deformer</a>が付いています。Unityに標準の物は無いので、ここでは自分で作ります。</p>
+<h2 id="idea">仕組み</h2>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 330" role="img" aria-label="開発中に、姿勢を集め、正解を解き、骨だけとの差を取り、基本の形に分け、網を学習させる。実行中は、角度から強さを出し、形を足してから骨で曲げる">
+<defs><marker id="md1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="28" class="strong">開発中（1回だけ。時間がかかってよい）</text>
+<rect x="20" y="44" width="150" height="62" rx="6" class="soft"/><text x="34" y="70" class="strong">姿勢を集める</text><text x="34" y="90" class="sub">曲げ・ひねり・力</text>
+<rect x="206" y="44" width="150" height="62" rx="6" class="soft"/><text x="220" y="70" class="strong">正解を解く</text><text x="220" y="90" class="sub">筋肉、接触、しわ</text>
+<rect x="392" y="44" width="150" height="62" rx="6" class="soft"/><text x="406" y="70" class="strong">差を取る</text><text x="406" y="90" class="sub">曲げる前の形で</text>
+<rect x="578" y="44" width="302" height="62" rx="6" class="warm"/><text x="592" y="70" class="strong">基本の形8〜16個に分け、網を学習</text><text x="592" y="90" class="sub">角度 → それぞれの形の強さ</text>
+<path d="M170 75 H202" class="rule" marker-end="url(#md1)"/><path d="M356 75 H388" class="rule" marker-end="url(#md1)"/><path d="M542 75 H574" class="rule" marker-end="url(#md1)"/>
+<path d="M640 106 V214" class="hot" marker-end="url(#md1)"/><path d="M420 106 V160 H640" class="faint"/>
+<text x="654" y="152" class="sub">製品に入るのは、形と網だけ</text>
+<path d="M20 176 H380" class="faint"/>
+<text x="20" y="204" class="strong">実行中（毎フレーム）</text>
+<rect x="20" y="220" width="150" height="62" rx="6" class="box"/><text x="34" y="246" class="strong">骨の角度</text><text x="34" y="266" class="sub">1つの部位で2〜6個</text>
+<rect x="206" y="220" width="150" height="62" rx="6" class="box"/><text x="220" y="246" class="strong">網を1回</text><text x="220" y="266" class="sub">CPUで1µs前後</text>
+<rect x="392" y="220" width="286" height="62" rx="6" class="box"/><text x="406" y="246" class="strong">元の形に、基本の形を足す</text><text x="406" y="266" class="sub">普通のブレンドシェイプ（GPU）</text>
+<rect x="714" y="220" width="166" height="62" rx="6" class="box"/><text x="728" y="246" class="strong">骨で曲げる</text><text x="728" y="266" class="sub">今までと同じ</text>
+<path d="M170 251 H202" class="rule" marker-end="url(#md1)"/><path d="M356 251 H388" class="rule" marker-end="url(#md1)"/><path d="M678 251 H710" class="rule" marker-end="url(#md1)"/>
+<text x="20" y="316" class="sub">網を通るのは数個の数字だけです。頂点は1つも通りません。だから、CPUで足ります。</text>
+</svg></div><figcaption>頂点を直接当てる網を作ると、出力が数千個になり、重くなります。形の強さを当てれば、出力は8〜16個で済みます。</figcaption></figure>
+<h2 id="truth">正解の形を作る</h2>
+<p>この方法の出来は、正解の出来で決まります。網は、正解より良い形を出しません。</p>
+<p>製品では、筋肉と皮膚を解けるDCCツールで作ります。この章では仕組みを確かめるため、袖を着た腕を式で解きました。1,728頂点の筒です。</p>
+<figure class="code">
+<figcaption><span>曲げて、押し合いを解き、しわを入れる（<code>ToyArm.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 正解の形。①段ごとに向きを滑らかに変えて曲げ、②筋肉の盛り上がりを足し、</span>
+<span class="c">/// ③肘の内側の押し合いと辺の長さを 80 回解き、④縮んだ所を、その分だけ波打たせる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Solve</span>(<span class="k">in</span> <span class="t">ArmPose</span> pose, <span class="k">float3</span>* result)
+{
+    <span class="k">var</span> rest = <span class="k">stackalloc</span> <span class="k">float</span>[<span class="t">Vertices</span> * 2]; <span class="c">// 頂点ごとに、輪の辺と縦の辺の、元の長さ</span>
+    <span class="k">for</span> (<span class="k">var</span> vertex = 0; vertex &lt; <span class="t">Vertices</span>; vertex++)
+    {
+        rest[vertex * 2] = math.distance(<span class="t">Rest</span>(vertex), <span class="t">Rest</span>(<span class="t">NextAround</span>(vertex)));
+        rest[vertex * 2 + 1] = vertex + <span class="t">Around</span> &lt; <span class="t">Vertices</span> ? math.distance(<span class="t">Rest</span>(vertex), <span class="t">Rest</span>(vertex + <span class="t">Around</span>)) : <span class="t">RingStep</span>;
+    }
+    <span class="t">BendRings</span>(pose, result);
+    <span class="k">var</span> bisector = math.rotate(<span class="k">quaternion</span>.<span class="t">RotateZ</span>(pose.<span class="t">Bend</span> * 0.5f), <span class="k">new</span> <span class="k">float3</span>(1f, 0f, 0f));
+    <span class="k">var</span> corner = <span class="k">new</span> <span class="k">float3</span>(<span class="t">Upper</span>, 0f, 0f);
+    <span class="k">for</span> (<span class="k">var</span> pass = 0; pass &lt; 80; pass++)
+    {
+        <span class="t">KeepEdges</span>(result, rest, 0.35f);
+        <span class="t">PushApart</span>(result, corner, bisector);
+    }
+    <span class="t">Wrinkle</span>(pose, result, rest);
+}</code></pre>
+</figure>
+<details class="more">
+<summary>縮んだ長さから、しわの高さを決める（<code>ToyArm.cs</code>） <small>19行</small></summary>
+<figure class="code">
+<figcaption><span>縮んだ長さから、しわの高さを決める（<code>ToyArm.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 袖のしわ。布は縮めないので、縦に縮んだ割合 c の分だけ、波になって外へ逃げる。</span>
+<span class="c">/// 波の高さは、波長 ÷ π × √c で決まる。ひねると、波は斜めに走る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Wrinkle</span>(<span class="k">in</span> <span class="t">ArmPose</span> pose, <span class="k">float3</span>* points, <span class="k">float</span>* rest)
+{
+    <span class="k">const</span> <span class="k">float</span> wave = 0.034f;
+    <span class="k">var</span> normals = <span class="k">stackalloc</span> <span class="k">float3</span>[<span class="t">Vertices</span>];
+    <span class="k">var</span> heights = <span class="k">stackalloc</span> <span class="k">float</span>[<span class="t">Vertices</span>];
+    <span class="k">for</span> (<span class="k">var</span> vertex = 0; vertex &lt; <span class="t">Vertices</span>; vertex++)
+    {
+        normals[vertex] = <span class="t">Normal</span>(points, vertex);
+        <span class="k">var</span> squeeze = <span class="t">Squeeze</span>(points, rest, vertex);
+        <span class="k">var</span> angle = vertex % <span class="t">Around</span> * math.<span class="t">PI2</span> / <span class="t">Around</span>;
+        <span class="k">var</span> phase = math.<span class="t">PI2</span> * <span class="t">Along</span>(vertex) / wave + 1.1f * math.sin(angle) + pose.<span class="t">Twist</span> * 1.2f * math.cos(angle);
+        heights[vertex] = math.min(wave / math.<span class="t">PI</span> * (math.sqrt(squeeze + 0.01f) - 0.1f), 0.006f) * math.cos(phase);
+    }
+    <span class="k">for</span> (<span class="k">var</span> vertex = 0; vertex &lt; <span class="t">Vertices</span>; vertex++) points[vertex] += normals[vertex] * heights[vertex];
+}</code></pre>
+</figure>
+</details>
+<p>1つの姿勢を解くのに3.5msかかりました（1スレッド）。腕1本でこの重さなので、毎フレームは解けません。製品用の筋肉の計算は、さらに何桁も重くなります。</p>
+<h3>姿勢の集め方</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">決めること</th><th scope="col">出発点</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>数</td><td>1つの部位で2,000〜5,000。まず500で試す</td><td>Unreal Engineの説明は5,000〜25,000（標準15,000）。全身を1つで扱う数なので、部位で分ければ減らせる</td></tr>
+<tr><td>曲げの範囲</td><td>遊びで使う角度＋15度</td><td>端の外では、形が止まる。余裕が要る</td></tr>
+<tr><td>選び方</td><td>無作為を8割、実際の動きから2割</td><td>無作為だけだと、よく見る姿勢が薄くなる</td></tr>
+<tr><td>確かめ用</td><td>学習に混ぜない200個</td><td>混ぜると、丸暗記を見抜けない</td></tr>
+<tr><td>速さ、揺れ</td><td>入れない</td><td>同じ角度なら、いつも同じ形になる約束にする。揺れは<a href="secondary-overview.html">揺れもの</a>に任せる</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>同じ角度で形が2つある正解は、作れません。</strong> 袖が、曲げ始めと戻しで違うしわになると、網は2つの平均を出します。しわが、ぼけて消えます。各姿勢を、必ず「まっすぐな腕から、ゆっくり曲げて止める」手順で解きます。</p>
+<h3>差は、曲げる前の形で持つ</h3>
+<figure class="code">
+<figcaption><span>正解を、骨の動きの逆で元の姿勢へ戻してから引く（<code>ToyArm.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 差は、曲げた後ではなく、曲げる前の形に直して持つ。GPU は「形を足す → 骨で曲げる」の順に計算するので、</span>
+<span class="c">/// こうしておけば、普通のブレンドシェイプとしてそのまま使え、腕がどこを向いていても同じ値で済む。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">int</span> index)
+{
+    <span class="k">var</span> bones = <span class="k">stackalloc</span> <span class="k">float4x4</span>[3];
+    <span class="k">var</span> truth = <span class="k">stackalloc</span> <span class="k">float3</span>[<span class="t">ToyArm</span>.<span class="t">Vertices</span>];
+    <span class="t">ToyArm</span>.<span class="t">Bones</span>(<span class="t">Poses</span>[index], bones);
+    <span class="t">ToyArm</span>.<span class="t">Solve</span>(<span class="t">Poses</span>[index], truth);
+    <span class="k">var</span> deltas = (<span class="k">float3</span>*)((<span class="k">float</span>*)<span class="t">Deltas</span>.<span class="t">GetUnsafePtr</span>() + index * <span class="t">ToyArm</span>.<span class="t">Vertices</span> * 3);
+    <span class="k">for</span> (<span class="k">var</span> vertex = 0; vertex &lt; <span class="t">ToyArm</span>.<span class="t">Vertices</span>; vertex++)
+    {
+        <span class="k">var</span> back = math.inverse(<span class="t">ToyArm</span>.<span class="t">Blend</span>(vertex, bones));
+        deltas[vertex] = math.transform(back, truth[vertex]) - <span class="t">ToyArm</span>.<span class="t">Rest</span>(vertex);
+    }
+}</code></pre>
+</figure>
+<p>曲げた後の差で持つと、腕が別の向きになるたびに、差も回す必要があります。描画の順番は「形を足す → 骨で曲げる」なので、曲げる前の差なら、そのまま渡せます。</p>
+<h2 id="shapes">差を、基本の形に分ける</h2>
+<p>1,500個の姿勢には、1,500通りの差があります。けれど、似た形の足し算でほとんど表せます。その似た形を、効き目の大きい順に取り出します。主成分分析と呼ばれる計算です。</p>
+<figure class="code">
+<figcaption><span>効き目の大きい順に、形を取り出す（<code>PrincipalShapes.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// たくさんの形を、少ない「基本の形」の足し合わせで表す（主成分分析）。</span>
+<span class="c">/// 3,000 個の姿勢で集めた変形も、よく見ると、似た動きの混ぜ合わせになっている。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">PrincipalShapes</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Dimension</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Count</span>;
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Mean</span>;
+
+    <span class="c">/// &lt;summary&gt;基本の形。1つが Dimension 個の数で、どれも長さ 1、互いに直角。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Shapes</span>;
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 大きい順に count 個を求める。乱数から始めて「データに掛ける → 互いに直角にする」をくり返すと、</span>
+    <span class="c">/// よく出てくる形だけが残る。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="c">/// &lt;param name="keepZero"&gt;true なら平均を引かない。強さを全部 0 にしたとき、元の形へ戻る。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">PrincipalShapes</span> <span class="t">Compute</span>(<span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; data, <span class="k">int</span> dimension, <span class="k">int</span> count, <span class="k">bool</span> keepZero = <span class="k">false</span>, <span class="k">int</span> passes = 24)
+    {
+        <span class="k">var</span> result = <span class="k">new</span> <span class="t">PrincipalShapes</span>
+        {
+            <span class="t">Dimension</span> = dimension, <span class="t">Count</span> = count,
+            <span class="t">Mean</span> = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(dimension, <span class="t">Allocator</span>.<span class="t">Persistent</span>),
+            <span class="t">Shapes</span> = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(dimension * count, <span class="t">Allocator</span>.<span class="t">Persistent</span>),
+        };
+        <span class="k">new</span> <span class="t">SolveJob</span> { <span class="t">Data</span> = data, <span class="t">Result</span> = result, <span class="t">KeepZero</span> = keepZero, <span class="t">Passes</span> = passes }.<span class="t">Run</span>();
+        <span class="k">return</span> result;
+    }</code></pre>
+</figure>
+<p><strong>平均を引きません。</strong> 普通の主成分分析は、最初に平均を引きます。ここで引くと、腕を伸ばしたときにも「平均の差」が残り、まっすぐな腕が少しへこみます。強さが全部0なら元の形、という約束を守ります。</p>
+<h2 id="network">角度から、形の強さを当てる</h2>
+<figure class="code">
+<figcaption><span>見本を作り、形をメッシュに書き込む（<code>DeformBaker.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;角度 → 基本の形の強さ、の見本を作る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">unsafe</span> <span class="t">SampleTable</span> <span class="t">Samples</span>(<span class="k">in</span> <span class="t">ArmSamples</span> arm, <span class="k">in</span> <span class="t">PrincipalShapes</span> shapes)
+{
+    <span class="k">var</span> table = <span class="k">new</span> <span class="t">SampleTable</span>(arm.<span class="t">Poses</span>.<span class="t">Length</span>, 3, shapes.<span class="t">Count</span>);
+    <span class="k">var</span> deltas = (<span class="k">float</span>*)<span class="t">Unity</span>.<span class="t">Collections</span>.<span class="t">LowLevel</span>.<span class="t">Unsafe</span>.<span class="t">NativeArrayUnsafeUtility</span>.<span class="t">GetUnsafeReadOnlyPtr</span>(arm.<span class="t">Deltas</span>);
+    <span class="k">var</span> strengths = <span class="k">stackalloc</span> <span class="k">float</span>[shapes.<span class="t">Count</span>];
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; arm.<span class="t">Poses</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> pose = arm.<span class="t">Poses</span>[i];
+        table.<span class="t">Input</span>[i * 3] = pose.<span class="t">Bend</span>;
+        table.<span class="t">Input</span>[i * 3 + 1] = pose.<span class="t">Twist</span>;
+        table.<span class="t">Input</span>[i * 3 + 2] = pose.<span class="t">Tension</span>;
+        shapes.<span class="t">Project</span>(deltas + (<span class="k">long</span>)i * shapes.<span class="t">Dimension</span>, strengths);
+        <span class="k">for</span> (<span class="k">var</span> k = 0; k &lt; shapes.<span class="t">Count</span>; k++) table.<span class="t">Output</span>[i * shapes.<span class="t">Count</span> + k] = strengths[k];
+    }
+    <span class="k">return</span> table;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 基本の形を、普通のブレンドシェイプとしてメッシュに足す。全部の強さが 0 なら、元の形のまま。</span>
+<span class="c">/// 強さは負にもなるので、プロジェクトの設定「Clamp BlendShapes」を切っておく。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="usual"&gt;その形が、ふだん使われる強さ。法線の傾きは、この強さで形を変えて測る。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">AddShapes</span>(<span class="t">Mesh</span> mesh, <span class="k">in</span> <span class="t">PrincipalShapes</span> shapes, <span class="k">float</span>[] usual)
+{
+    <span class="k">var</span> bent = <span class="t">Object</span>.<span class="t">Instantiate</span>(mesh);
+    <span class="k">var</span> rest = mesh.vertices;
+    <span class="k">var</span> restNormals = mesh.normals;
+    <span class="k">var</span> moved = <span class="k">new</span> <span class="t">Vector3</span>[rest.<span class="t">Length</span>];
+    <span class="k">var</span> delta = <span class="k">new</span> <span class="t">Vector3</span>[rest.<span class="t">Length</span>];
+    <span class="k">for</span> (<span class="k">var</span> k = 0; k &lt; shapes.<span class="t">Count</span>; k++)
+    {
+        <span class="k">for</span> (<span class="k">var</span> v = 0; v &lt; delta.<span class="t">Length</span>; v++)
+        {
+            delta[v] = <span class="t">Read</span>(shapes.<span class="t">Shapes</span>, k * shapes.<span class="t">Dimension</span> + v * 3);
+            moved[v] = rest[v] + delta[v] * usual[k];
+        }
+        bent.vertices = moved;
+        bent.<span class="t">RecalculateNormals</span>();
+        <span class="k">var</span> normals = bent.normals;
+        <span class="k">for</span> (<span class="k">var</span> v = 0; v &lt; normals.<span class="t">Length</span>; v++) normals[v] = (normals[v] - restNormals[v]) / usual[k];
+        mesh.<span class="t">AddBlendShapeFrame</span>(<span class="s">$"learned{k}"</span>, 100f, delta, normals, <span class="k">null</span>);
+    }
+    <span class="t">Object</span>.<span class="t">DestroyImmediate</span>(bent);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>骨の回転を、曲げとひねりに分ける（<code>JointAngles.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;関節の回転を、軸まわりのひねりと、残りの曲げに分ける。変形の網への入力に使う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">JointAngles</span>
+{
+    <span class="c">/// &lt;param name="rotation"&gt;初期の姿勢から見た、骨の回転。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="axis"&gt;骨の長い方の向き。&lt;/param&gt;</span>
+    <span class="c">/// &lt;returns&gt;x = 曲げた角度、y = ひねった角度（ラジアン）。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">BendAndTwist</span>(<span class="k">quaternion</span> rotation, <span class="k">float3</span> axis)
+    {
+        <span class="k">var</span> q = rotation.value.w &lt; 0f ? -rotation.value : rotation.value;
+        <span class="k">var</span> twist = 2f * math.atan2(math.dot(q.xyz, axis), q.w);
+        <span class="k">var</span> bend = math.acos(math.clamp(math.dot(math.rotate(rotation, axis), axis), -1f, 1f));
+        <span class="k">return</span> <span class="k">new</span> <span class="k">float2</span>(bend, twist);
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>網は、48個の節が2段です。</strong> 重みは約3,000個、16bitの整数で6KBほどです。網の作り方と学習器は、<a href="ml-motion.html#samples">機械学習の動き</a>と同じ物を使います。</li>
+<li><strong>効き目の大きい形ほど、正しく当てさせます。</strong> 形ごとに目盛りをそろえると、見えない小さな形に網の力が取られます。</li>
+<li><strong>回転の4つの数字を、そのまま入れません。</strong> 同じ向きを表す値が2通りあり、網が迷います。曲げの角度と、ひねりの角度に分けます。</li>
+</ul>
+<h3 id="result">見ていない200の姿勢で比べた結果</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">ずれの平均</th><th scope="col">悪い方の1%</th><th scope="col">最大</th><th scope="col">形の大きさ</th></tr></thead>
+<tbody>
+<tr><td>骨だけ</td><td>2.30mm</td><td>14.6mm</td><td>31.6mm</td><td>0</td></tr>
+<tr><td>手で作った形3つ（45、90、135度）</td><td>1.19mm</td><td>8.3mm</td><td>18.4mm</td><td>30KB</td></tr>
+<tr><td>学習、基本の形4個</td><td>0.35mm</td><td>2.6mm</td><td>10.6mm</td><td>41KB</td></tr>
+<tr><td><strong>学習、基本の形8個</strong></td><td><strong>0.19mm</strong></td><td><strong>1.4mm</strong></td><td>10.9mm</td><td>81KB</td></tr>
+<tr><td>学習、基本の形16個</td><td>0.07mm</td><td>0.6mm</td><td>10.5mm</td><td>162KB</td></tr>
+<tr><td>学習、基本の形32個</td><td>0.05mm</td><td>0.5mm</td><td>10.1mm</td><td>324KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>腕の見本1,728頂点、位置の差だけを16bitで持った大きさです。式で解いた正解なので、本物の筋肉や布より当てやすい問題です。製品の品質の約束にはなりません。</p>
+<ul>
+<li><strong>平均だけを見ません。</strong> 最大のずれは、形を32個に増やしても10mmほど残りました。悪い方の1%の値と、ずれを色で塗った絵を必ず見て、カメラから見える場所かを確かめます。</li>
+<li><strong>形を増やす前に、網を疑います。</strong> この見本では「形の数だけで決まる下限」と結果がほぼ同じでした。離れていれば、網か学習の回数が足りません。</li>
+<li><strong>手で作った形の弱点は、ひねりです。</strong> 曲げの角度だけで混ぜるので、ひねりと力こぶの差が残ります。</li>
+</ul>
+<details class="more">
+<summary>4つの大きさと、昔からの方法を並べて測る（<code>LearnedDeformTests.cs</code>） <small>26行</small></summary>
+<figure class="code">
+<figcaption><span>4つの大きさと、昔からの方法を並べて測る（<code>LearnedDeformTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 骨だけより_手で作った補正より_正解に近い()
+{
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"正解を1つ解く時間（1スレッド）{_perSample:F2} ms"</span>);
+    <span class="k">var</span> bare = <span class="t">Errors</span>((pose, delta) =&gt; <span class="t">UnsafeUtility</span>.<span class="t">MemClear</span>(delta, <span class="t">ToyArm</span>.<span class="t">Vertices</span> * 12));
+    <span class="k">var</span> byHand = <span class="t">Errors</span>(<span class="t">Corrective</span>());
+    <span class="t">Report</span>(<span class="s">"骨だけ"</span>, bare);
+    <span class="t">Report</span>(<span class="s">"手で作った補正3つ（45・90・135度）"</span>, byHand);
+    <span class="k">var</span> last = <span class="k">float</span>.<span class="t">MaxValue</span>;
+    <span class="k">foreach</span> (<span class="k">var</span> count <span class="k">in</span> <span class="k">new</span>[] { 4, 8, 16, 32 })
+    {
+        <span class="k">using</span> <span class="k">var</span> shapes = <span class="t">PrincipalShapes</span>.<span class="t">Compute</span>(_samples.<span class="t">Deltas</span>, <span class="t">ToyArm</span>.<span class="t">Vertices</span> * 3, count, keepZero: <span class="k">true</span>, passes: 10);
+        <span class="k">using</span> <span class="k">var</span> network = <span class="t">Learn</span>(shapes, <span class="k">out</span> <span class="k">var</span> weights);
+        <span class="k">var</span> ideal = <span class="t">Errors</span>((pose, delta) =&gt; { }, shapes);
+        <span class="k">var</span> learned = <span class="t">Errors</span>((pose, delta) =&gt; <span class="t">Learned</span>(network, shapes, pose, delta));
+        <span class="t">Report</span>(<span class="s">$"学習 基本の形{count}個"</span>, learned);
+        <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"    形の数だけで決まる下限 {ideal.Mean:F2} mm。形 {count * ToyArm.Vertices * 6 / 1024f:F0} KB（1成分16bit）、網 {weights * 2 / 1024f:F1} KB"</span>);
+        <span class="k">if</span> (count == 16)
+        {
+            <span class="t">Assert</span>.<span class="t">Less</span>(learned.<span class="t">Mean</span>, bare.<span class="t">Mean</span> * 0.4f);
+            <span class="t">Assert</span>.<span class="t">Less</span>(learned.<span class="t">Mean</span>, byHand.<span class="t">Mean</span>);
+        }
+        <span class="t">Assert</span>.<span class="t">Less</span>(learned.<span class="t">Mean</span>, last * 1.05f);
+        last = learned.<span class="t">Mean</span>;
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="local">部位ごとに分ける</h2>
+<p>全身を1つの網にすると、右の肘を曲げただけで、左の膝の形が少し動きます。網が、たまたま一緒に動いた関節を関係ありと覚えるからです。部位ごとに、近くの関節だけを見せます。Unreal Engineの標準も、部位で分ける「Local」です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部位</th><th scope="col">見る関節</th><th scope="col">数字</th><th scope="col">動かす頂点の目安</th><th scope="col">形</th></tr></thead>
+<tbody>
+<tr><td>肘（左右）</td><td>肘、手首のひねり、力</td><td>3</td><td>1,500 × 2</td><td>12</td></tr>
+<tr><td>肩と脇（左右）</td><td>肩、鎖骨</td><td>5</td><td>2,000 × 2</td><td>16</td></tr>
+<tr><td>膝（左右）</td><td>膝、力</td><td>2</td><td>1,500 × 2</td><td>8</td></tr>
+<tr><td>股と尻</td><td>左右の太もも</td><td>6</td><td>2,500</td><td>16</td></tr>
+<tr><td>首</td><td>首、頭</td><td>4</td><td>800</td><td>8</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>境目は、0へなだらかに落とします。</strong> 部位の端の5cmで、差に0〜1の重みを掛けてから学習します。後から掛けると、隣の部位との間に段が出ます。</li>
+<li><strong>網は、左右で1つにします。</strong> ひねりの符号を裏返して、同じ網を2回使います。学習の時間も、直す手間も半分です。形のデータは、頂点の番号が違うので左右それぞれに書き込みます。</li>
+<li><strong>3人分まで増えたら、形の圧縮を考えます。</strong> 16bitで、位置と法線を持つと1頂点12バイトです。上の表の全部で、約2MBになります。Unityの標準のブレンドシェイプは、GPUの上で1頂点40バイトを使うので（この章の見本で実測）、同じ物が約7MBになります。</li>
+</ul>
+<h2 id="normals">法線も一緒に動かす</h2>
+<p>位置だけを直すと、しわが見えません。光の当たり方は、法線で決まるからです。基本の形ごとに、法線の差も焼いておきます。</p>
+<p>この見本で、曲げた腕の法線を測りました。<strong>位置だけを直すと、正しい法線から平均3.6度ずれます。法線の差も足すと、1.0度になります。</strong> 法線は足し算では正確に求まらないので、0にはなりません。</p>
+<p>アニメ調では、もう1つ約束があります。腕と脚は、<a href="model-build.html#normals">なめらかに整えた法線</a>で影の境目を作っています。学習した法線の差を全部足すと、しわの影が細かく出すぎます。<strong>影の境目に使う法線には、差を0.3倍で足す</strong>ところから始めます。輪郭線の太さは、位置が動くだけで正しく付いてきます。</p>
+<details class="more">
+<summary>Unityのブレンドシェイプで足し、同じ形になるかを確かめる（<code>LearnedDeformTests.cs</code>） <small>56行</small></summary>
+<figure class="code">
+<figcaption><span>Unityのブレンドシェイプで足し、同じ形になるかを確かめる（<code>LearnedDeformTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 普通のブレンドシェイプとして_Unityのメッシュで同じ形になる()
+{
+    <span class="k">using</span> <span class="k">var</span> shapes = <span class="t">PrincipalShapes</span>.<span class="t">Compute</span>(_samples.<span class="t">Deltas</span>, <span class="t">ToyArm</span>.<span class="t">Vertices</span> * 3, 8, keepZero: <span class="k">true</span>, passes: 10);
+    <span class="k">using</span> <span class="k">var</span> network = <span class="t">Learn</span>(shapes, <span class="k">out</span> _);
+    <span class="k">var</span> rest = <span class="k">new</span> <span class="t">Vector3</span>[<span class="t">ToyArm</span>.<span class="t">Vertices</span>];
+    <span class="k">for</span> (<span class="k">var</span> v = 0; v &lt; rest.<span class="t">Length</span>; v++) rest[v] = <span class="t">ToyArm</span>.<span class="t">Rest</span>(v);
+    <span class="k">var</span> mesh = <span class="k">new</span> <span class="t">Mesh</span> { vertices = rest, triangles = <span class="t">ToyArm</span>.<span class="t">Triangles</span>() };
+    mesh.<span class="t">RecalculateNormals</span>();
+    <span class="k">for</span> (<span class="k">var</span> v = 0; v &lt; rest.<span class="t">Length</span>; v++) <span class="t">Assert</span>.<span class="t">Greater</span>(<span class="t">Vector3</span>.<span class="t">Dot</span>(mesh.normals[v], rest[v] - <span class="k">new</span> <span class="t">Vector3</span>(rest[v].x, 0f, 0f)), 0f);
+    <span class="k">using</span> <span class="k">var</span> table = <span class="t">DeformBaker</span>.<span class="t">Samples</span>(_samples, shapes);
+    <span class="t">DeformBaker</span>.<span class="t">AddShapes</span>(mesh, shapes, <span class="t">LearnedMotionBaker</span>.<span class="t">SpreadOf</span>(table));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(8, mesh.blendShapeCount);
+
+    <span class="k">var</span> pose = <span class="k">new</span> <span class="t">ArmPose</span> { <span class="t">Bend</span> = 1.6f, <span class="t">Twist</span> = 0.5f, <span class="t">Tension</span> = 0.4f };
+    <span class="k">var</span> strengths = <span class="k">stackalloc</span> <span class="k">float</span>[8];
+    <span class="t">SmallNetwork</span>.<span class="t">Evaluate</span>(<span class="k">ref</span> network.<span class="t">Value</span>, &amp;pose.<span class="t">Bend</span>, strengths);
+    <span class="k">var</span> expected = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt;(<span class="t">ToyArm</span>.<span class="t">Vertices</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="t">Learned</span>(network, shapes, pose, (<span class="k">float3</span>*)expected.<span class="t">GetUnsafePtr</span>());
+    <span class="k">var</span> sum = <span class="k">new</span> <span class="t">Vector3</span>[<span class="t">ToyArm</span>.<span class="t">Vertices</span>];
+    <span class="k">var</span> frame = <span class="k">new</span> <span class="t">Vector3</span>[<span class="t">ToyArm</span>.<span class="t">Vertices</span>];
+    <span class="k">var</span> normal = <span class="k">new</span> <span class="t">Vector3</span>[<span class="t">ToyArm</span>.<span class="t">Vertices</span>];
+    <span class="k">var</span> normals = mesh.normals;
+    <span class="k">for</span> (<span class="k">var</span> k = 0; k &lt; 8; k++)
+    {
+        mesh.<span class="t">GetBlendShapeFrameVertices</span>(k, 0, frame, normal, <span class="k">null</span>);
+        <span class="k">for</span> (<span class="k">var</span> v = 0; v &lt; sum.<span class="t">Length</span>; v++)
+        {
+            sum[v] += frame[v] * strengths[k];
+            normals[v] += normal[v] * strengths[k];
+        }
+    }
+    <span class="k">for</span> (<span class="k">var</span> v = 0; v &lt; sum.<span class="t">Length</span>; v++) <span class="t">Assert</span>.<span class="t">Less</span>(math.distance(sum[v], expected[v]), 1e-4f);
+
+    <span class="c">// 足し合わせた法線を、形を変えてから計算し直した法線と比べる</span>
+    <span class="k">for</span> (<span class="k">var</span> v = 0; v &lt; rest.<span class="t">Length</span>; v++) rest[v] += sum[v];
+    <span class="k">var</span> bent = <span class="k">new</span> <span class="t">Mesh</span> { vertices = rest, triangles = <span class="t">ToyArm</span>.<span class="t">Triangles</span>() };
+    bent.<span class="t">RecalculateNormals</span>();
+    <span class="k">float</span> before = 0f, after = 0f;
+    <span class="k">var</span> truth = bent.normals;
+    <span class="k">var</span> flat = mesh.normals;
+    <span class="k">for</span> (<span class="k">var</span> v = 0; v &lt; rest.<span class="t">Length</span>; v++)
+    {
+        before += <span class="t">Vector3</span>.<span class="t">Angle</span>(flat[v], truth[v]) / rest.<span class="t">Length</span>;
+        after += <span class="t">Vector3</span>.<span class="t">Angle</span>(normals[v], truth[v]) / rest.<span class="t">Length</span>;
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"法線のずれ: 形だけ変えて法線を直さない {before:F1} 度 → 法線の差も足す {after:F1} 度"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(after, before * 0.7f);
+    <span class="k">if</span> (<span class="t">SystemInfo</span>.graphicsDeviceType != <span class="t">UnityEngine</span>.<span class="t">Rendering</span>.<span class="t">GraphicsDeviceType</span>.<span class="t">Null</span>)
+    {
+        <span class="k">using</span> <span class="k">var</span> gpu = mesh.<span class="t">GetBlendShapeBuffer</span>(<span class="t">UnityEngine</span>.<span class="t">Rendering</span>.<span class="t">BlendShapeBufferLayout</span>.<span class="t">PerShape</span>);
+        <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"GPU のブレンドシェイプ: {(long)gpu.count * gpu.stride} B、1頂点1形あたり {(double)gpu.count * gpu.stride / (ToyArm.Vertices * 8):F1} B"</span>);
+    }
+    <span class="t">UnityEngine</span>.<span class="t">Object</span>.<span class="t">DestroyImmediate</span>(mesh);
+    <span class="t">UnityEngine</span>.<span class="t">Object</span>.<span class="t">DestroyImmediate</span>(bent);
+}</code></pre>
+</figure>
+</details>
+<h2 id="outside">学習していない姿勢を、どうするか</h2>
+<p>落下、投げられる、倒れる。遊びの中では、学習していない角度が必ず来ます。</p>
+<details class="more">
+<summary>138度までの見本で、160度と309度まで曲げてみる（<code>LearnedDeformTests.cs</code>） <small>19行</small></summary>
+<figure class="code">
+<figcaption><span>138度までの見本で、160度と309度まで曲げてみる（<code>LearnedDeformTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 学習した範囲より深く曲げても_形が壊れない()
+{
+    <span class="k">using</span> <span class="k">var</span> shapes = <span class="t">PrincipalShapes</span>.<span class="t">Compute</span>(_samples.<span class="t">Deltas</span>, <span class="t">ToyArm</span>.<span class="t">Vertices</span> * 3, 16, keepZero: <span class="k">true</span>, passes: 10);
+    <span class="k">using</span> <span class="k">var</span> network = <span class="t">Learn</span>(shapes, <span class="k">out</span> _);
+    <span class="k">var</span> delta = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt;(<span class="t">ToyArm</span>.<span class="t">Vertices</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="k">var</span> line = <span class="s">""</span>;
+    <span class="k">var</span> inside = 0f;
+    <span class="k">foreach</span> (<span class="k">var</span> bend <span class="k">in</span> <span class="k">new</span>[] { <span class="t">ArmPose</span>.<span class="t">MaxBend</span>, <span class="t">ArmPose</span>.<span class="t">MaxBend</span> + 0.4f, <span class="t">ArmPose</span>.<span class="t">MaxBend</span> + 3f })
+    {
+        <span class="t">Learned</span>(network, shapes, <span class="k">new</span> <span class="t">ArmPose</span> { <span class="t">Bend</span> = bend }, (<span class="k">float3</span>*)delta.<span class="t">GetUnsafePtr</span>());
+        <span class="k">var</span> largest = 0f;
+        <span class="k">foreach</span> (<span class="k">var</span> d <span class="k">in</span> delta) largest = math.max(largest, math.length(d));
+        line += <span class="s">$" {math.degrees(bend):F0}度 {largest * 1000f:F0}mm;"</span>;
+        <span class="k">if</span> (inside == 0f) inside = largest;
+        <span class="t">Assert</span>.<span class="t">Less</span>(largest, inside * 1.01f, <span class="s">"範囲の端の形で止まる"</span>);
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"いちばん大きい変形:{line}"</span>);
+}</code></pre>
+</figure>
+</details>
+<p>入力を学習の範囲の端で止めているので、形は端の形のまま動きません。いちばん大きい変形は、どれも75mmでした。止めない網は、範囲の外で値がどこまでも伸びます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">どうするか</th></tr></thead>
+<tbody>
+<tr><td>範囲の外の角度</td><td>端で止める。形は変わらない</td></tr>
+<tr><td><a href="motion-reaction.html#fall">物理で倒れている間</a></td><td>0.2秒で強さを0にする。補助骨は残す</td></tr>
+<tr><td>着替え中、写真撮影で骨を直接動かす</td><td>そのまま。端で止まる</td></tr>
+<tr><td>網の読み込みに失敗した</td><td>強さ0。補助骨だけの見た目で、遊びは続く</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="render">描画へ渡す</h2>
+<figure class="code">
+<figcaption><span>距離で弱めながら、強さを渡す（<code>LearnedDeform.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 学習した変形を、普通のブレンドシェイプの強さとして渡す。GPU から見ると、手で作った形と区別が付かない。</span>
+<span class="c">/// 主人公の腕、脚、首のように、近くで見る部位にだけ付ける。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">AddComponentMenu</span>(<span class="s">"OpenWorld/学習した体の変形"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">LearnedDeform</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">Serializable</span>]
+    <span class="k">private</span> <span class="k">struct</span> <span class="t">Joint</span>
+    {
+        <span class="k">public</span> <span class="t">Transform</span> <span class="t">Bone</span>;
+        <span class="k">public</span> <span class="t">Vector3</span> <span class="t">Axis</span>;
+        [<span class="t">HideInInspector</span>] <span class="k">public</span> <span class="t">Quaternion</span> <span class="t">Rest</span>;
+    }
+
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">SkinnedMeshRenderer</span> _renderer;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">NetworkAsset</span> _network;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Joint</span>[] _joints = { };
+    [<span class="t">SerializeField</span>, <span class="t">Tooltip</span>(<span class="s">"この網が受け持つ、最初のブレンドシェイプの番号"</span>)] <span class="k">private</span> <span class="k">int</span> _firstShape;
+    [<span class="t">SerializeField</span>, <span class="t">Tooltip</span>(<span class="s">"これより遠いと、変形を切る（m）"</span>)] <span class="k">private</span> <span class="k">float</span> _maxDistance = 8f;
+
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FadeLength</span> = 1.5f;
+
+    <span class="k">private</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">NetworkBlob</span>&gt; _blob;
+    <span class="k">private</span> <span class="t">Transform</span> _camera;
+
+    <span class="c">/// &lt;summary&gt;力の入れ具合。攻撃や持ち上げる動きの側が書く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Tension</span> { <span class="k">get</span>; <span class="k">set</span>; }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEnable</span>() =&gt; _blob = _network.<span class="t">Load</span>();
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>() =&gt; _blob.<span class="t">Dispose</span>();
+
+    <span class="k">private</span> <span class="k">unsafe</span> <span class="k">void</span> <span class="t">LateUpdate</span>()
+    {
+        <span class="k">if</span> (_camera == <span class="k">null</span>) _camera = <span class="t">Camera</span>.main != <span class="k">null</span> ? <span class="t">Camera</span>.main.transform : <span class="k">null</span>;
+        <span class="k">var</span> distance = _camera != <span class="k">null</span> ? <span class="t">Vector3</span>.<span class="t">Distance</span>(_camera.position, _renderer.bounds.center) : <span class="k">float</span>.<span class="t">MaxValue</span>;
+        <span class="k">var</span> fade = math.saturate((_maxDistance - distance) / <span class="t">FadeLength</span>); <span class="c">// 切り替わる瞬間を見せない</span>
+
+        <span class="k">var</span> input = <span class="k">stackalloc</span> <span class="k">float</span>[_joints.<span class="t">Length</span> * 2 + 1];
+        <span class="k">var</span> strength = <span class="k">stackalloc</span> <span class="k">float</span>[_blob.<span class="t">Value</span>.<span class="t">Outputs</span>];
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _joints.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> joint = _joints[i];
+            <span class="k">var</span> turned = math.mul(math.inverse((<span class="k">quaternion</span>)joint.<span class="t">Rest</span>), (<span class="k">quaternion</span>)joint.<span class="t">Bone</span>.localRotation);
+            <span class="k">var</span> angles = <span class="t">JointAngles</span>.<span class="t">BendAndTwist</span>(turned, joint.<span class="t">Axis</span>);
+            input[i * 2] = angles.x;
+            input[i * 2 + 1] = angles.y;
+        }
+        input[_joints.<span class="t">Length</span> * 2] = <span class="t">Tension</span>;
+
+        <span class="k">if</span> (fade &gt; 0f) <span class="t">SmallNetwork</span>.<span class="t">Evaluate</span>(<span class="k">ref</span> _blob.<span class="t">Value</span>, input, strength);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _blob.<span class="t">Value</span>.<span class="t">Outputs</span>; i++)
+            _renderer.<span class="t">SetBlendShapeWeight</span>(_firstShape + i, strength[i] * fade * 100f);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Reset</span>() =&gt; _renderer = <span class="t">GetComponent</span>&lt;<span class="t">SkinnedMeshRenderer</span>&gt;();
+
+    <span class="c">/// &lt;summary&gt;組み立てのときに、曲げていない姿勢を覚える。&lt;/summary&gt;</span>
+    [<span class="t">ContextMenu</span>(<span class="s">"今の姿勢を、曲げていない姿勢として覚える"</span>)]
+    <span class="k">private</span> <span class="k">void</span> <span class="t">CaptureRest</span>()
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _joints.<span class="t">Length</span>; i++) _joints[i].<span class="t">Rest</span> = _joints[i].<span class="t">Bone</span>.localRotation;
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>プロジェクトの設定「Clamp BlendShapes」を切ります。</strong> 基本の形の強さは、負にも、1を超える値にもなります。0〜100に切られると、形が壊れます。</li>
+<li><strong>IKの後に動かします。</strong> 順番は、姿勢 → <a href="motion-ik.html#write">IK</a> → 補助骨 → この章の網、です。<code>LateUpdate</code> より後に骨を動かす処理があると、1フレーム前の形が付きます。</li>
+<li><strong>GPUの重さは、形の数 × 動く頂点の数です。</strong> カプコンの<a href="https://www.docswell.com/s/CAPCOM_RandD/54WPNK-2022-07-15-134405">GCC 2019の講演</a>では、PS4で顔の10,455頂点に480個の形を混ぜて0.189ms、法線の計算し直しに0.051msでした。上の表の形を全部足しても、この講演の「頂点 × 形」の約30分の1です。スマートフォンの実機では測っていません。</li>
+</ul>
+<details class="more">
+<summary>網を入れておく資産（<code>NetworkAsset.cs</code>） <small>31行</small></summary>
+<figure class="code">
+<figcaption><span>網を入れておく資産（<code>NetworkAsset.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;学習した網の資産。中身は数字だけなので、キャラクターの部品と同じように、差し替えと配信ができる。&lt;/summary&gt;</span>
+[<span class="t">CreateAssetMenu</span>(menuName = <span class="s">"OpenWorld/学習した網"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">NetworkAsset</span> : <span class="t">ScriptableObject</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">bool</span> _useIntegers = <span class="k">true</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">int</span>[] _sizes = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span>[] _weights = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span>[] _biases = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span>[] _inputMean = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span>[] _inputScale = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span>[] _outputMean = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span>[] _outputScale = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Vector2</span>[] _inputRange = { };
+
+    <span class="c">/// &lt;summary&gt;実行中に使う形へ詰める。受け取った側が、使い終わったら破棄する。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">NetworkBlob</span>&gt; <span class="t">Load</span>()
+    {
+        <span class="k">using</span> <span class="k">var</span> sizes = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(_sizes, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> weights = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(_weights, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> biases = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(_biases, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> inputMean = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(_inputMean, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> inputScale = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(_inputScale, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> outputMean = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(_outputMean, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> outputScale = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(_outputScale, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> range = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">Vector2</span>&gt;(_inputRange, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">return</span> <span class="t">SmallNetwork</span>.<span class="t">Pack</span>(<span class="k">new</span> <span class="t">NetworkWeights</span>
+        {
+            <span class="t">Sizes</span> = sizes, <span class="t">Weights</span> = weights, <span class="t">Biases</span> = biases, <span class="t">InputMean</span> = inputMean, <span class="t">InputScale</span> = inputScale,
+            <span class="t">OutputMean</span> = outputMean, <span class="t">OutputScale</span> = outputScale, <span class="t">InputRange</span> = range.<span class="t">Reinterpret</span>&lt;<span class="k">float2</span>&gt;(),
+        }, _useIntegers);
+    }</code></pre>
+</figure>
+</details>
+<h2 id="body">体形、服、着せ替え</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">変わる物</th><th scope="col">どうするか</th></tr></thead>
+<tbody>
+<tr><td><a href="creator-face.html#body">体形のつまみ</a>（太さ±15%まで）</td><td>同じ形を使い、強さに太さの倍率を掛ける</td></tr>
+<tr><td>それより大きい体形の違い</td><td>体形の数値を、網の入力に1つ足す。見本も体形を変えて作り直す</td></tr>
+<tr><td>袖のある服</td><td><strong>肌ではなく、服の形を学習する</strong>。袖の下の肌は<a href="creator-outfit.html#hide">消す</a></td></tr>
+<tr><td>服が10着</td><td>近くで長く見る3着だけに付ける。残りは補助骨と、しわの画像</td></tr>
+<tr><td>別の人物</td><td>使い回さない。骨の位置と頂点の並びが同じ体だけ、共有できる</td></tr>
+</tbody>
+</table>
+</div>
+<p>着せ替えのあるゲームでは、ここが費用の山になります。服1着ごとに、正解を解き、学習し、検査する流れを<strong>人の手を使わずに夜の間に回せること</strong>が、始める条件です。</p>
+<h2 id="face">表情とのつながり</h2>
+<p>顔には、この方法をすぐには使いません。<a href="creator-face.html#expression">顔の形と表情</a>は、作る人が決めた形そのものが魅力だからです。計算の「正しい」皮膚より、決めた絵が優先です。</p>
+<p>使えるのは、しわの出し方です。『FINAL FANTASY XVI』の顔は、骨100本強で動き、ブレンドシェイプを使っていません。しわは画像の混ぜ合わせで、混ぜる割合を<a href="https://gamemakers.jp/article/2023_12_12_57060/">しわ用のポリゴンの変形量</a>から決めています。体の袖でも、同じことができます。</p>
+<ol>
+<li>肘と膝の、しわの法線画像を1枚ずつ用意する。</li>
+<li>この章の網の出力を1つ増やし、「縮んだ割合」を当てさせる。</li>
+<li>その値で、しわの画像を0〜1で混ぜる。</li>
+</ol>
+<p>形で大きなしわを、画像で細かなしわを作る分担です。形は8個のままで、近づいたときの密度が上がります。</p>
+<h2 id="simulate">その場で筋肉を解く方法との違い</h2>
+<p><a href="https://cedec.cesa.or.jp/2026/uploads/2025_roadmap_ENG.pdf">CEDECの技術の地図</a>（2025年度、エンジニアリング）は、筋骨格のモデルをもとにした筋肉と皮膚の表現を今の最新技術に、その場で動く筋骨格のシミュレーションを数年後の技術に挙げています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">比べる点</th><th scope="col">学習した変形</th><th scope="col">その場で解く</th></tr></thead>
+<tbody>
+<tr><td>同じ角度なら同じ形</td><td>はい</td><td>いいえ。直前の動きで変わる</td></tr>
+<tr><td>着地の揺れ、触った跡</td><td>出ない。<a href="secondary-overview.html">揺れもの</a>で足す</td><td>出る</td></tr>
+<tr><td>壊れたとき</td><td>端の形で止まる</td><td>発散することがある</td></tr>
+<tr><td>重さ</td><td>1つの部位で網1回と形12個</td><td>部位ごとに、押し合いを何十回も解く</td></tr>
+</tbody>
+</table>
+</div>
+<p>着地したときの太ももの揺れは、補助骨に<a href="secondary-solver.html">ばね</a>を1つ付ければ出せます。学習した変形にばねを足す、の組み合わせで、見た目の大部分に届きます。</p>
+<h2 id="mobile">スマートフォンでの割り当て</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">スマートフォン</th><th scope="col">PC（高）</th></tr></thead>
+<tbody>
+<tr><td>付ける人</td><td>主人公だけ</td><td>主人公と、会話の相手</td></tr>
+<tr><td>部位</td><td>肘、膝</td><td>表の全部</td></tr>
+<tr><td>形</td><td>8個ずつ</td><td>12〜16個</td></tr>
+<tr><td>切る距離</td><td>4m</td><td>8m</td></tr>
+<tr><td>しわの画像</td><td>使う</td><td>使う</td></tr>
+<tr><td>追加のメモリー（標準のブレンドシェイプ）</td><td>約2MB</td><td>約7MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>網の計算は、同じくらいの大きさ（3 → 32 → 32 → 8）で約0.5µsでした（Mac M2、エディタ、Burst）。4か所で動かしても、CPUの時間は気になりません。<strong>横持ちの画面で主人公の肘が何ピクセルあるか</strong>を先に見てください。高さ1080pxの画面で、全身が300pxなら、3mmのずれは1px未満です。普段の遊びでは消し、会話、装備の画面、写真撮影でだけ付けるのが、いちばん得をします。</p>
+<h2 id="steps">作る手順</h2>
+<ol>
+<li>補助骨を仕上げる。12個の動きで、太さが85%以上残ることを確かめる。</li>
+<li>肘の1か所だけで、正解を500個作る。</li>
+<li>形8個で学習し、3つ（骨だけ、学習、正解）を並べて動かす。</li>
+<li>遊ぶ距離で見る。<strong>違いが分からなければ、ここでやめる。</strong></li>
+<li>違いが分かれば、正解を2,000〜5,000に増やす。夜に自動で回す流れを作る。</li>
+<li>部位を、膝、肩、股の順に足す。</li>
+<li>検査を通った版だけを、製品に入れる。</li>
+</ol>
+<p>4の「やめる」は、失敗ではありません。500個の正解と1日で、数か月分の判断ができます。</p>
+<h2 id="failures">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>伸ばした腕が、少しへこむ</td><td>平均を引いて、形を分けた</td><td>平均を引かず、強さ0で元の形にする</td></tr>
+<tr><td>しわが薄く、ぼんやりする</td><td>同じ角度の正解に、違うしわが混ざっている</td><td>解く手順をそろえる。毎回まっすぐから曲げる</td></tr>
+<tr><td>右を曲げると、左が動く</td><td>全身を1つの網で学習した</td><td>部位ごとに分け、近くの関節だけを見せる</td></tr>
+<tr><td>部位の境目に、段がある</td><td>学習の後に、重みを掛けた</td><td>差に重みを掛けてから学習する</td></tr>
+<tr><td>実機でだけ、形が半分しか動かない</td><td>強さが0〜100に切られている</td><td>Clamp BlendShapes を切る</td></tr>
+<tr><td>しわの影が出ない</td><td>法線の差を焼いていない</td><td>形ごとに法線の差も書き込む</td></tr>
+<tr><td>曲げると、肘が2重に膨らむ</td><td>補助骨なしの体で、正解との差を取った</td><td>補助骨を入れた形との差を取り直す</td></tr>
+<tr><td>近づくと、急に形が変わる</td><td>距離で一度に切り替えた</td><td>1.5mかけて強さを上げる</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>腕を伸ばした姿勢で、元のメッシュと1つもずれない</span></label></li>
+<li><label><input type="checkbox"><span>学習に使っていない200の姿勢で、平均のずれが骨だけの4割未満になる</span></label></li>
+<li><label><input type="checkbox"><span>学習した範囲の2倍まで曲げても、形が端で止まる</span></label></li>
+<li><label><input type="checkbox"><span>骨だけ、学習、正解を、同じ画面で切り替えて比べられる</span></label></li>
+<li><label><input type="checkbox"><span>右の肘を曲げても、左の膝の頂点が動かない</span></label></li>
+<li><label><input type="checkbox"><span>8mの前後で歩いても、切り替わる瞬間が分からない</span></label></li>
+<li><label><input type="checkbox"><span>網を外しても、補助骨だけの見た目で遊べる</span></label></li>
+<li><label><input type="checkbox"><span>服を1着直したとき、学習と検査が人の手なしで終わる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="ml-motion.html" rel="prev">前: 機械学習の動き</a>
+<a href="secondary-overview.html" rel="next">次: 仕分けと準備</a>
+</nav>
+</main>
+</div>
+<script src="demo/ml-deform.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>服と髪を組み合わせる</title>
+<meta name="claude:search" content="体、髪、服、武器の分け方と、服の下に隠れる体の面を消す方法。体形の変形を服へ写す道具、帽子と髪の決まり、重ね着、色替え、揺れものの受け渡し、3つのマテリアルへの結合、非同期の読み込み、816億通りの組み合わせを約2,800通りで検査するペアワイズまで。描画回数が変わる図つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="creator-outfit">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html" aria-current="page">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html" aria-current="page">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>服と髪を組み合わせる</h1>
+<p class="lead">服を1着足すと、体形、髪型、ほかの服との組み合わせが一度に増えます。全部を人の目で確かめることはできません。この章では、組み合わせの決まりを数字にし、壊れる組をなるべく作らない方法と、残りを機械で見つける方法を決めます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#parts">部品の分け方</a>
+<a href="#hide">服の下の体を消す</a>
+<a href="#fit">体形に服を合わせる</a>
+<a href="#hair">帽子と髪</a>
+<a href="#layers">重ね着と色替え</a>
+<a href="#secondary">揺れものへ渡す</a>
+<a href="#merge">3つにまとめる</a>
+<a href="#loading">読み込みと片付け</a>
+<a href="#pairwise">組み合わせを検査する</a>
+<a href="#s10">よくある失敗</a>
+<a href="#s11">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>隠れた体は描かない。</strong>服ごとに「消してよい体の面」を決めます。肌が服を突き抜けず、頂点も減ります。</li>
+<li><strong>体の変形を服へ写す道具を作る。</strong>体形を変えても、服が体と一緒に動きます。</li>
+<li><strong>最後は3つにまとめる。</strong>部品が7個でも12個でも、体と服、顔、髪の3回で描けます。</li>
+<li><strong>全部の組は試さない。</strong>2つずつの組を必ず含む一覧を作り、816億通りを約2,800通りに減らします。</li>
+</ul>
+<script src="assets/demo-face.js"></script>
+<figure class="demo" id="demo-creator-outfit">
+<figcaption>「体の変形を服へ写す」を切って体を太くすると、体が服から突き出ます。「隠れた体を消す」があると、それでも胴は守られます。</figcaption>
+</figure>
+<h2 id="parts">部品の分け方</h2>
+<figure class="code">
+<figcaption><span>部品の種類と、隠す面、髪の扱い（Outfit.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">OutfitSlot</span> : <span class="k">byte</span>
+{
+    <span class="t">Body</span>, <span class="t">Face</span>, <span class="t">Hair</span>, <span class="t">Upper</span>, <span class="t">Lower</span>, <span class="t">Hands</span>, <span class="t">Feet</span>, <span class="t">Head</span>, <span class="t">Back</span>, <span class="t">Weapon</span>, <span class="t">Accessory</span>, <span class="t">Count</span>,
+}
+
+<span class="c">/// &lt;summary&gt;服の下に隠れる体の面。服はここに書かれた面を消す。1つの体の三角形は、必ずどれか1つに属する。&lt;/summary&gt;</span>
+[<span class="t">Flags</span>]
+<span class="k">public</span> <span class="k">enum</span> <span class="t">BodyRegion</span> : <span class="k">uint</span>
+{
+    <span class="t">None</span> = 0,
+    <span class="t">Neck</span> = 1 &lt;&lt; 0, <span class="t">Shoulders</span> = 1 &lt;&lt; 1, <span class="t">Chest</span> = 1 &lt;&lt; 2, <span class="t">Belly</span> = 1 &lt;&lt; 3, <span class="t">Hips</span> = 1 &lt;&lt; 4,
+    <span class="t">UpperArms</span> = 1 &lt;&lt; 5, <span class="t">Forearms</span> = 1 &lt;&lt; 6, <span class="t">Hands</span> = 1 &lt;&lt; 7,
+    <span class="t">Thighs</span> = 1 &lt;&lt; 8, <span class="t">Knees</span> = 1 &lt;&lt; 9, <span class="t">Shins</span> = 1 &lt;&lt; 10, <span class="t">Feet</span> = 1 &lt;&lt; 11,
+}
+
+<span class="c">/// &lt;summary&gt;帽子や頭防具をかぶったとき、髪をどう変えるか。数の大きい方が強い。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">HairFit</span> : <span class="k">byte</span>
+{
+    <span class="t">Keep</span>,
+    <span class="c">/// &lt;summary&gt;頭頂のふくらみをつぶす変形差分を足す。帽子のつばより下は残る。&lt;/summary&gt;</span>
+    <span class="t">Flatten</span>,
+    <span class="c">/// &lt;summary&gt;前髪と横髪だけを残す。フード用。&lt;/summary&gt;</span>
+    <span class="t">FrontOnly</span>,
+    <span class="t">Hide</span>,
+}
+
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">OutfitPart</span>
+{
+    <span class="k">public</span> <span class="t">StableId</span> <span class="t">Id</span>;
+    <span class="k">public</span> <span class="t">OutfitSlot</span> <span class="t">Slot</span>;
+    <span class="k">public</span> <span class="t">BodyRegion</span> <span class="t">Hides</span>;
+    <span class="k">public</span> <span class="t">HairFit</span> <span class="t">HairFit</span>;
+
+    <span class="c">/// &lt;summary&gt;重ねる順。数の大きい方が外側。同じ面を取り合ったら、外側が勝つ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Layer</span>;
+
+    <span class="c">/// &lt;summary&gt;同じ番号の部品は、1枚の画像と1つのマテリアルにまとめられる。0:体 1:顔 2:髪。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">MaterialGroup</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">VertexCount</span>;
+
+    <span class="c">/// &lt;summary&gt;裾が下の部品の外に出るか。出る上着は、下の部品の腰回りを隠す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsWornOver</span>;
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部品</th><th scope="col">中身</th><th scope="col">まとめる先</th><th scope="col">頂点の目安</th></tr></thead>
+<tbody>
+<tr><td>素体</td><td>首から下の体</td><td>体と服</td><td>9,000</td></tr>
+<tr><td>顔</td><td>顔、耳、眉、まつげ、瞳、口の中</td><td>顔</td><td>12,000</td></tr>
+<tr><td>髪</td><td>前髪、横髪、後ろ髪</td><td>髪</td><td>9,000</td></tr>
+<tr><td>上</td><td>上着、鎧</td><td>体と服</td><td>2,500から4,500</td></tr>
+<tr><td>下</td><td>ズボン、スカート</td><td>体と服</td><td>1,500から2,500</td></tr>
+<tr><td>手、足</td><td>手袋、靴、すね当て</td><td>体と服</td><td>1,500から2,000ずつ</td></tr>
+<tr><td>頭</td><td>帽子、フード、兜</td><td>体と服</td><td>1,000から2,500</td></tr>
+<tr><td>背中</td><td>マント、荷物</td><td>体と服</td><td>1,000から3,000</td></tr>
+<tr><td>飾り</td><td>耳飾り、首飾り</td><td>体と服</td><td>300から800</td></tr>
+<tr><td>武器</td><td>剣、弓</td><td>まとめない</td><td>1,500から4,000</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>全身で5万頂点までに収める</strong>：<a href="anime-character.html">アニメ調のキャラクター</a>の約束は、主要人物で5万から8万頂点です。着せ替えるキャラクターは同じ場面に何人も並ぶので、その下限を上限にします。隠れた体を消すと、スマートフォン版で実際に描くのは<a href="model-standard.html#reference">約3.3万頂点</a>です</li>
+<li><strong>武器はまとめない</strong>：手に持つ、背中に戻す、光らせる、落とす、のすべてで単独に動くからです</li>
+<li><strong>顔に服を混ぜない</strong>：顔だけは専用の影の計算を使います。眼鏡やマスクは「飾り」にし、顔のマテリアルには入れません</li>
+</ul>
+<h2 id="hide">服の下の体を消す</h2>
+<p>服と体のすき間は1cmもありません。腕を曲げるだけで、肌が布を突き抜けます。いちばん確実な対策は、見えない体を描かないことです。</p>
+<p>体の三角形を12の面に分け、服の側に「この面は消してよい」と書きます。</p>
+<details class="more">
+<summary>隠す面と描画回数を決める（Outfit.cs） <small>46行</small></summary>
+<figure class="code">
+<figcaption><span>隠す面と描画回数を決める（Outfit.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;着ている部品の組から、隠す面、髪の扱い、描く回数を決める。絵にも骨にも触らない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">OutfitRules</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BodyRegion</span> <span class="t">FindHidden</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">OutfitPart</span>&gt; parts)
+    {
+        <span class="k">var</span> hidden = <span class="t">BodyRegion</span>.<span class="t">None</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> parts) hidden |= part.<span class="t">Hides</span>;
+        <span class="k">return</span> hidden;
+    }
+
+    <span class="c">/// &lt;summary&gt;頭の部品が2つ以上（帽子と耳飾りなど）あれば、いちばん強い決まりに従う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">HairFit</span> <span class="t">ResolveHair</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">OutfitPart</span>&gt; parts)
+    {
+        <span class="k">var</span> fit = <span class="t">HairFit</span>.<span class="t">Keep</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> parts)
+        {
+            <span class="k">if</span> (part.<span class="t">HairFit</span> &gt; fit) fit = part.<span class="t">HairFit</span>;
+        }
+
+        <span class="k">return</span> fit;
+    }
+
+    <span class="c">/// &lt;summary&gt;上着の裾が外に出るとき、下の服の腰回りを隠す必要があるか。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">ShouldHideWaistOfLower</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">OutfitPart</span>&gt; parts)
+    {
+        <span class="k">var</span> upperLayer = <span class="k">int</span>.<span class="t">MinValue</span>;
+        <span class="k">var</span> lowerLayer = <span class="k">int</span>.<span class="t">MinValue</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> parts)
+        {
+            <span class="k">if</span> (part.<span class="t">Slot</span> == <span class="t">OutfitSlot</span>.<span class="t">Upper</span> &amp;&amp; part.<span class="t">IsWornOver</span>) upperLayer = <span class="t">Math</span>.<span class="t">Max</span>(upperLayer, part.<span class="t">Layer</span>);
+            <span class="k">if</span> (part.<span class="t">Slot</span> == <span class="t">OutfitSlot</span>.<span class="t">Lower</span>) lowerLayer = <span class="t">Math</span>.<span class="t">Max</span>(lowerLayer, part.<span class="t">Layer</span>);
+        }
+
+        <span class="k">return</span> upperLayer &gt; lowerLayer &amp;&amp; lowerLayer != <span class="k">int</span>.<span class="t">MinValue</span>;
+    }
+
+    <span class="c">/// &lt;param name="passes"&gt;1つのメッシュを描く回数。本体、輪郭線、影、奥行きなら 4。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">CountDraws</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">OutfitPart</span>&gt; parts, <span class="k">bool</span> isMerged, <span class="k">int</span> passes)
+    {
+        <span class="k">if</span> (!isMerged) <span class="k">return</span> parts.<span class="t">Count</span> * passes;
+
+        <span class="k">var</span> groups = 0;
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> parts) groups |= 1 &lt;&lt; part.<span class="t">MaterialGroup</span>;
+        <span class="k">return</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.math.countbits(groups) * passes;
+    }
+}</code></pre>
+</figure>
+</details>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 230" role="img" aria-label="袖口の断面。袖の端より内側の1面は体を残す"><rect x="20" y="86" width="640" height="54" class="warm"/><text x="560" y="119" text-anchor="middle">前腕の体</text>
+<rect x="20" y="86" width="250" height="54" class="hot-fill" opacity=".35"/><text x="145" y="119" text-anchor="middle" class="strong">消す面</text>
+<path d="M20 66 L400 66 M20 160 L400 160" class="hot" stroke-width="7"/><text x="30" y="44" class="strong">袖</text>
+<path d="M270 30 L270 200 M400 30 L400 200" class="faint"/><path d="M270 188 L400 188" class="rule"/><text x="335" y="216" text-anchor="middle" class="strong">残す体</text>
+<text x="690" y="100">袖の端から、のぞき込んでも</text><text x="690" y="124">穴が見えないだけの長さを残す</text>
+</svg>
+</div>
+<figcaption>服が隠す範囲を全部消すと、袖口から腕の中が空洞に見える。端の1面は残す。</figcaption>
+</figure>
+<ul>
+<li><strong>面で消し、頂点の透明度では消さない</strong>：透明にするだけだと、頂点の計算は残ります。三角形ごと捨てれば、体を動かす計算も減ります</li>
+<li><strong>端の1面は残す</strong>：袖口、裾、襟は、斜めからのぞかれます。手袋は「手」だけを消し、「前腕」は残します</li>
+<li><strong>消してよいかは、服を作る人が決める</strong>：袖の広い服、背中の開いた服では、消す面が違います。自動では決めません</li>
+<li><strong>服が服を隠すこともある</strong>：長い上着の下では、ズボンの腰回りも消します。上着の裾が外に出るかどうかを、服の側に書いておきます</li>
+</ul>
+<h2 id="fit">体形に服を合わせる</h2>
+<p>体の太さや筋肉が変わったら、服も同じだけ動かします。骨で動く分と、形の混合で動く分に分けて考えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">体の変化</th><th scope="col">服への伝え方</th></tr></thead>
+<tbody>
+<tr><td>身長、脚の長さ、太さ</td><td>服も同じ骨に付いているので、自動で付いてくる</td></tr>
+<tr><td>筋肉、胸や腹の形</td><td>体の変形差分を、近い場所をたどって服へ写す</td></tr>
+<tr><td>頭の大きさ</td><td>帽子は頭の骨の子なので、一緒に大きくなる</td></tr>
+</tbody>
+</table>
+</div>
+<p>2行目のために、道具を作ります。服の頂点ごとに、いちばん近い体の表面を探して覚えます。</p>
+<figure class="code">
+<figcaption><span>最も近い体の表面を探すJob（ShapeTransfer.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;服の頂点1つが、体のどの三角形のどこに寄り添うか。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SurfaceBinding</span>
+{
+    <span class="k">public</span> <span class="k">int3</span> <span class="t">Vertices</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Barycentric</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Distance</span>;
+}
+
+<span class="c">/// &lt;summary&gt;服の頂点ごとに、最も近い体の表面を探す。編集時に1回だけ動かす。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">BindToSurfaceJob</span> : <span class="t">IJobParallelFor</span>
+{
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">ClothPositions</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">BodyPositions</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">int3</span>&gt; <span class="t">BodyTriangles</span>;
+    [<span class="t">WriteOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SurfaceBinding</span>&gt; <span class="t">Bindings</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">int</span> vertex)
+    {
+        <span class="k">var</span> point = <span class="t">ClothPositions</span>[vertex];
+        <span class="k">var</span> best = <span class="k">new</span> <span class="t">SurfaceBinding</span> { <span class="t">Distance</span> = <span class="k">float</span>.<span class="t">MaxValue</span> };
+        <span class="k">foreach</span> (<span class="k">var</span> triangle <span class="k">in</span> <span class="t">BodyTriangles</span>)
+        {
+            <span class="k">var</span> a = <span class="t">BodyPositions</span>[triangle.x];
+            <span class="k">var</span> b = <span class="t">BodyPositions</span>[triangle.y];
+            <span class="k">var</span> c = <span class="t">BodyPositions</span>[triangle.z];
+            <span class="k">var</span> barycentric = <span class="t">ClosestOnTriangle</span>(point, a, b, c);
+            <span class="k">var</span> closest = a * barycentric.x + b * barycentric.y + c * barycentric.z;
+            <span class="k">var</span> distance = math.distancesq(point, closest);
+            <span class="k">if</span> (distance &gt;= best.<span class="t">Distance</span>) <span class="k">continue</span>;
+            best = <span class="k">new</span> <span class="t">SurfaceBinding</span> { <span class="t">Vertices</span> = triangle, <span class="t">Barycentric</span> = barycentric, <span class="t">Distance</span> = distance };
+        }
+
+        best.<span class="t">Distance</span> = math.sqrt(best.<span class="t">Distance</span>);
+        <span class="t">Bindings</span>[vertex] = best;
+    }</code></pre>
+</figure>
+<p>覚えた場所の動きを、服の頂点へ写します。</p>
+<figure class="code">
+<figcaption><span>体の動きを服へ写すJob（ShapeTransfer.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;体の変形の差を、寄り添う場所の割合で混ぜて服へ写す。離れた裾ほど弱め、体形で広がりすぎないようにする。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">TransferDeltasJob</span> : <span class="t">IJobParallelFor</span>
+{
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SurfaceBinding</span>&gt; <span class="t">Bindings</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">BodyDeltas</span>;
+    [<span class="t">WriteOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">ClothDeltas</span>;
+
+    <span class="c">/// &lt;summary&gt;この距離までは体と同じだけ動く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FullDistance</span>;
+
+    <span class="c">/// &lt;summary&gt;この距離より離れた頂点は動かさない。揺れものに任せる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">ZeroDistance</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">int</span> vertex)
+    {
+        <span class="k">var</span> binding = <span class="t">Bindings</span>[vertex];
+        <span class="k">var</span> delta = <span class="t">BodyDeltas</span>[binding.<span class="t">Vertices</span>.x] * binding.<span class="t">Barycentric</span>.x
+                    + <span class="t">BodyDeltas</span>[binding.<span class="t">Vertices</span>.y] * binding.<span class="t">Barycentric</span>.y
+                    + <span class="t">BodyDeltas</span>[binding.<span class="t">Vertices</span>.z] * binding.<span class="t">Barycentric</span>.z;
+        <span class="t">ClothDeltas</span>[vertex] = delta * (1f - math.smoothstep(<span class="t">FullDistance</span>, <span class="t">ZeroDistance</span>, binding.<span class="t">Distance</span>));
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>メニューから動かす道具（ShapeTransferTool.cs） <small>75行</small></summary>
+<figure class="code">
+<figcaption><span>メニューから動かす道具（ShapeTransferTool.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 体の BlendShape を、近い表面をたどって服のメッシュへ写す。体と服を選んで、メニューから動かす。</span>
+<span class="c">/// 元の服は書き換えず、「_Fitted」を付けた新しいメッシュを隣に作る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ShapeTransferTool</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FullDistance</span> = 0.03f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ZeroDistance</span> = 0.18f;
+
+    [<span class="t">MenuItem</span>(<span class="s">"OpenWorld/キャラクター/体の変形を服へ写す"</span>)]
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Run</span>()
+    {
+        <span class="k">var</span> renderers = <span class="t">Selection</span>.<span class="t">GetFiltered</span>&lt;<span class="t">SkinnedMeshRenderer</span>&gt;(<span class="t">SelectionMode</span>.<span class="t">TopLevel</span> | <span class="t">SelectionMode</span>.<span class="t">Editable</span>);
+        <span class="k">if</span> (renderers.<span class="t">Length</span> != 2)
+        {
+            <span class="t">EditorUtility</span>.<span class="t">DisplayDialog</span>(<span class="s">"体の変形を服へ写す"</span>, <span class="s">"体と服を1つずつ、合わせて2つ選んでください。"</span>, <span class="s">"閉じる"</span>);
+            <span class="k">return</span>;
+        }
+
+        <span class="c">// BlendShape の多い方を体とみなす</span>
+        <span class="k">var</span> isFirstBody = renderers[0].sharedMesh.blendShapeCount &gt;= renderers[1].sharedMesh.blendShapeCount;
+        <span class="k">var</span> body = renderers[isFirstBody ? 0 : 1].sharedMesh;
+        <span class="k">var</span> cloth = renderers[isFirstBody ? 1 : 0].sharedMesh;
+        <span class="k">var</span> path = <span class="t">AssetDatabase</span>.<span class="t">GetAssetPath</span>(cloth);
+        <span class="k">var</span> folder = path.<span class="t">Substring</span>(0, path.<span class="t">LastIndexOf</span>(<span class="s">'/'</span>));
+        <span class="k">var</span> target = <span class="t">AssetDatabase</span>.<span class="t">GenerateUniqueAssetPath</span>(<span class="s">$"{folder}/{cloth.name}_Fitted.asset"</span>);
+        <span class="t">AssetDatabase</span>.<span class="t">CreateAsset</span>(<span class="t">Transfer</span>(body, cloth), target);
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Mesh</span> <span class="t">Transfer</span>(<span class="t">Mesh</span> body, <span class="t">Mesh</span> cloth)
+    {
+        <span class="k">using</span> <span class="k">var</span> bodyPositions = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">Vector3</span>&gt;(body.vertices, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+        <span class="k">using</span> <span class="k">var</span> clothPositions = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">Vector3</span>&gt;(cloth.vertices, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+        <span class="k">using</span> <span class="k">var</span> triangles = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(body.triangles, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+        <span class="k">using</span> <span class="k">var</span> bindings = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">SurfaceBinding</span>&gt;(cloth.vertexCount, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+        <span class="k">new</span> <span class="t">BindToSurfaceJob</span>
+        {
+            <span class="t">BodyPositions</span> = bodyPositions.<span class="t">Reinterpret</span>&lt;<span class="k">float3</span>&gt;(),
+            <span class="t">ClothPositions</span> = clothPositions.<span class="t">Reinterpret</span>&lt;<span class="k">float3</span>&gt;(),
+            <span class="t">BodyTriangles</span> = triangles.<span class="t">Reinterpret</span>&lt;<span class="k">int3</span>&gt;(<span class="k">sizeof</span>(<span class="k">int</span>)),
+            <span class="t">Bindings</span> = bindings,
+        }.<span class="t">Schedule</span>(cloth.vertexCount, 32).<span class="t">Complete</span>();
+
+        <span class="k">var</span> fitted = <span class="t">Object</span>.<span class="t">Instantiate</span>(cloth);
+        fitted.name = cloth.name + <span class="s">"_Fitted"</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> shape <span class="k">in</span> <span class="t">FindMissing</span>(body, cloth)) <span class="t">CopyShape</span>(body, fitted, shape, bindings);
+        <span class="k">return</span> fitted;
+    }
+
+    <span class="c">/// &lt;summary&gt;服がすでに持っている変形は、作り手が手で直した物とみなして上書きしない。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="t">IEnumerable</span>&lt;<span class="k">int</span>&gt; <span class="t">FindMissing</span>(<span class="t">Mesh</span> body, <span class="t">Mesh</span> cloth)
+    {
+        <span class="k">for</span> (<span class="k">var</span> shape = 0; shape &lt; body.blendShapeCount; shape++)
+        {
+            <span class="k">if</span> (cloth.<span class="t">GetBlendShapeIndex</span>(body.<span class="t">GetBlendShapeName</span>(shape)) &lt; 0) <span class="k">yield</span> <span class="k">return</span> shape;
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">CopyShape</span>(<span class="t">Mesh</span> body, <span class="t">Mesh</span> cloth, <span class="k">int</span> shape, <span class="t">NativeArray</span>&lt;<span class="t">SurfaceBinding</span>&gt; bindings)
+    {
+        <span class="k">var</span> bodyDeltas = <span class="k">new</span> <span class="t">Vector3</span>[body.vertexCount];
+        body.<span class="t">GetBlendShapeFrameVertices</span>(shape, 0, bodyDeltas, <span class="k">null</span>, <span class="k">null</span>);
+        <span class="k">using</span> <span class="k">var</span> source = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">Vector3</span>&gt;(bodyDeltas, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+        <span class="k">using</span> <span class="k">var</span> result = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">Vector3</span>&gt;(cloth.vertexCount, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+        <span class="k">new</span> <span class="t">TransferDeltasJob</span>
+        {
+            <span class="t">Bindings</span> = bindings,
+            <span class="t">BodyDeltas</span> = source.<span class="t">Reinterpret</span>&lt;<span class="k">float3</span>&gt;(),
+            <span class="t">ClothDeltas</span> = result.<span class="t">Reinterpret</span>&lt;<span class="k">float3</span>&gt;(),
+            <span class="t">FullDistance</span> = <span class="t">FullDistance</span>,
+            <span class="t">ZeroDistance</span> = <span class="t">ZeroDistance</span>,
+        }.<span class="t">Schedule</span>(cloth.vertexCount, 128).<span class="t">Complete</span>();
+        cloth.<span class="t">AddBlendShapeFrame</span>(body.<span class="t">GetBlendShapeName</span>(shape), 100f, result.<span class="t">ToArray</span>(), <span class="k">null</span>, <span class="k">null</span>);
+    }
+}</code></pre>
+</figure>
+</details>
+<p>円筒の体を5cm太らせ、1cm外側にある服へ写したところ、いちばん狭い場所でも9.8mmのすき間が残りました。</p>
+<details class="more">
+<summary>すき間が保たれることを確かめるテスト（OutfitTests.cs） <small>21行</small></summary>
+<figure class="code">
+<figcaption><span>すき間が保たれることを確かめるテスト（OutfitTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 太った体に服を合わせてもすき間が保たれる()
+{
+    <span class="k">var</span> body = <span class="t">CreateTube</span>(radius: 0.12f, rings: 24, sides: 32);
+    <span class="k">var</span> deltas = body.vertices.<span class="t">Select</span>(vertex =&gt; <span class="t">Radial</span>(vertex) * 0.05f).<span class="t">ToArray</span>();
+    body.<span class="t">AddBlendShapeFrame</span>(<span class="s">"太い"</span>, 100f, deltas, <span class="k">null</span>, <span class="k">null</span>);
+    <span class="k">var</span> cloth = <span class="t">CreateTube</span>(radius: 0.13f, rings: 17, sides: 23);
+
+    <span class="k">var</span> fitted = <span class="t">ShapeTransferTool</span>.<span class="t">Transfer</span>(body, cloth);
+    <span class="k">var</span> clothDeltas = <span class="k">new</span> <span class="t">Vector3</span>[cloth.vertexCount];
+    fitted.<span class="t">GetBlendShapeFrameVertices</span>(fitted.<span class="t">GetBlendShapeIndex</span>(<span class="s">"太い"</span>), 0, clothDeltas, <span class="k">null</span>, <span class="k">null</span>);
+
+    <span class="k">var</span> worst = cloth.vertices.<span class="t">Select</span>((vertex, i) =&gt;
+    {
+        <span class="k">var</span> moved = vertex + clothDeltas[i];
+        <span class="k">return</span> <span class="k">new</span> <span class="t">Vector2</span>(moved.x, moved.z).magnitude - 0.17f;
+    }).<span class="t">Min</span>();
+    <span class="t">Assert</span>.<span class="t">Greater</span>(worst, 0.008f, <span class="s">"元のすき間 10mm のうち、8mm 以上が残ること"</span>);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"体を 50mm 太らせた後の、いちばん狭いすき間: {worst * 1000f:F1}mm（元は 10mm）"</span>);
+    <span class="k">foreach</span> (<span class="k">var</span> mesh <span class="k">in</span> <span class="k">new</span>[] { body, cloth, fitted }) <span class="t">Object</span>.<span class="t">DestroyImmediate</span>(mesh);
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>離れた裾は動かさない</strong>：体から18cm以上離れた布は、体形で動かしません。長い上着の裾が、太った体につられて傘のように開くのを防ぎます。裾の形は<a href="secondary-cloth.html">揺れもの</a>が決めます</li>
+<li><strong>鎧は1枚の板のまま動かす</strong>：金属の胸当てに写すと、板が曲がります。硬い部品は、中心1点の動きだけを全体に掛けます</li>
+<li><strong>脇と股は、人が直す</strong>：近い表面を探すだけだと、脇の布が腕ではなく胴に付くことがあります。手で直した変形差分が服にあれば、道具は上書きしません</li>
+</ul>
+<h2 id="hair">帽子と髪</h2>
+<p>髪は服の中でいちばん組み合わせが難しい部品です。帽子の数と髪型の数を掛けた分だけ、作り直しが生まれます。そこで、帽子の側に4つの決まりから1つを選ばせます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">決まり</th><th scope="col">使う物</th><th scope="col">髪に起きること</th><th scope="col">髪を作る人が用意する物</th></tr></thead>
+<tbody>
+<tr><td>そのまま</td><td>髪飾り、眼鏡</td><td>何もしない</td><td>なし</td></tr>
+<tr><td>頭頂をつぶす</td><td>帽子、頭巾</td><td>頭頂のふくらみを押さえる</td><td>「つぶす」変形差分1つ</td></tr>
+<tr><td>前髪だけ残す</td><td>フード</td><td>後ろ髪を消す</td><td>前と後ろで三角形を分ける</td></tr>
+<tr><td>全部消す</td><td>兜</td><td>髪を描かない</td><td>なし</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>髪型45種と帽子60種でも、作るのは髪型ごとに2つ</strong>：「つぶす」変形と、前後の分け方だけです。帽子の側は、どれを使うかを選びます</li>
+<li><strong>2つかぶったら、強い決まりに従う</strong>：眼鏡と兜を付けたら、兜の「全部消す」が勝ちます</li>
+<li><strong>編集画面では、頭の部品を外せる</strong>：髪や顔を作る間に兜をかぶっていると、何も見えません。ワイルズの資料でも、頭の装備を隠す切り替えが確認できます</li>
+</ul>
+<h2 id="layers">重ね着と色替え</h2>
+<p><strong>重ねる順番</strong> 服ごとに順番の数字を1つ持ちます。同じ体の面を2つの服が覆ったら、数字の大きい方が外側です。最初の版で許すのは、下着、服、上着、マントの4段までにします。</p>
+<p><strong>見た目だけの重ね着</strong> 強い防具と好きな見た目を分けたいという要望は、必ず出ます。装備の番号と、見た目の番号を、最初から別に持ちます。後から分けると、保存データと通信の両方を直すことになります。</p>
+<p><strong>色替え</strong> 服の画像を色の数だけ作らず、白黒の明暗と、塗り分けのマスクを1枚ずつ用意します。マスクの赤、緑、青が、それぞれ選べる色の場所です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">塗り分ける数</th><th scope="col">使う画像</th><th scope="col">向いている服</th></tr></thead>
+<tbody>
+<tr><td>1色</td><td>マスクの赤</td><td>靴、手袋</td></tr>
+<tr><td>3色</td><td>赤、緑、青</td><td>ほとんどの服</td></tr>
+<tr><td>4色</td><td>アルファも使う</td><td>模様の多い上着、鎧</td></tr>
+</tbody>
+</table>
+</div>
+<p>色の決め方と影の色の作り方は、<a href="creator-texture.html">肌や髪の色</a>と同じ計算を使います。金の飾りのように、材質で決まる色は選べないようにします。</p>
+<h2 id="secondary">揺れものへ渡す</h2>
+<p>髪、裾、マントの揺れは、<a href="secondary-overview.html">揺れもの</a>の仕組みが動かします。服の側がすることは、登録に必要な物を渡すことだけです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">渡すとき</th><th scope="col">渡す物</th></tr></thead>
+<tbody>
+<tr><td>服を着たとき</td><td>揺れる骨の根元、硬さなどの設定、当たる体の部分</td></tr>
+<tr><td>体形を変えたとき</td><td>測り直した <code>BodyMeasure</code></td></tr>
+<tr><td>服を脱いだとき</td><td>登録を外す合図</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>揺れる骨は、服の中に入れておく</strong>：体の骨には足しません。服を脱いだら、骨も一緒に消えます</li>
+<li><strong>結合しても、骨は減らさない</strong>：メッシュをまとめても、揺れる骨は独立して動きます。同じ骨が2つにならないように番号だけを付け直します</li>
+<li><strong>決定するまで揺らさない部品を決める</strong>：顔を編集している間は、マントを止めてもだれも気づきません</li>
+</ul>
+<h2 id="merge">3つにまとめる</h2>
+<p>部品のままでは、描画回数が部品の数だけ増えます。決定したら、体と服、顔、髪の3つに結合します。</p>
+<figure class="code">
+<figcaption><span>隠れた面を捨ててまとめる（SkinnedMeshMerger.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// キットに焼いていない普通のメッシュを、1つにまとめる。隠れた三角形はここで捨てる。</span>
+<span class="c">/// 頂点を触る仕事は全部 Job の側にある。急がないときは Begin で始め、IsCompleted を見てから Finish を呼ぶ。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SkinnedMeshMerger</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">Matrix4x4</span>&gt; _bindPoses = <span class="k">new</span>();
+    <span class="k">private</span> <span class="t">Mesh</span>.<span class="t">MeshDataArray</span> _sources, _result;
+    <span class="k">private</span> <span class="t">MergeJob</span> _job;
+    <span class="k">private</span> <span class="t">JobHandle</span> _handle;
+    <span class="k">private</span> <span class="k">bool</span> _isFinished;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Mesh</span> <span class="t">Merge</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">MergeSource</span>&gt; sources, <span class="t">BodyRegion</span> hidden, <span class="t">List</span>&lt;<span class="t">Transform</span>&gt; bones)
+    {
+        <span class="k">using</span> <span class="k">var</span> work = <span class="t">Begin</span>(sources, hidden, bones);
+        <span class="k">return</span> work.<span class="t">Finish</span>();
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SkinnedMeshMerger</span> <span class="t">Begin</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">MergeSource</span>&gt; sources, <span class="t">BodyRegion</span> hidden, <span class="t">List</span>&lt;<span class="t">Transform</span>&gt; bones)
+    {
+        <span class="k">var</span> work = <span class="k">new</span> <span class="t">SkinnedMeshMerger</span>();
+        work.<span class="t">Schedule</span>(sources, hidden, bones);
+        <span class="k">return</span> work;
+    }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsCompleted</span> =&gt; _isFinished || _handle.<span class="t">IsCompleted</span>;
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Schedule</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">MergeSource</span>&gt; sources, <span class="t">BodyRegion</span> hidden, <span class="t">List</span>&lt;<span class="t">Transform</span>&gt; bones)
+    {
+        <span class="k">var</span> meshes = <span class="k">new</span> <span class="t">Mesh</span>[sources.<span class="t">Count</span>];
+        <span class="k">var</span> (corners, vertices, boneLinks) = (0, 0, 0);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; meshes.<span class="t">Length</span>; i++)
+        {
+            meshes[i] = sources[i].<span class="t">Mesh</span>;
+            <span class="k">for</span> (<span class="k">var</span> part = 0; part &lt; meshes[i].subMeshCount; part++) corners += (<span class="k">int</span>)meshes[i].<span class="t">GetIndexCount</span>(part);
+            vertices += meshes[i].vertexCount;
+            boneLinks += sources[i].<span class="t">Bones</span>.<span class="t">Length</span>;
+        }
+
+        <span class="k">const</span> <span class="t">NativeArrayOptions</span> raw = <span class="t">NativeArrayOptions</span>.<span class="t">UninitializedMemory</span>;
+        _job = <span class="k">new</span> <span class="t">MergeJob</span>
+        {
+            <span class="t">Parts</span> = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">MergePart</span>&gt;(meshes.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>), <span class="t">BoneMap</span> = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(boneLinks, <span class="t">Allocator</span>.<span class="t">Persistent</span>, raw),
+            <span class="t">Hidden</span> = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">bool</span>&gt;(corners / 3, <span class="t">Allocator</span>.<span class="t">Persistent</span>), <span class="t">Skins</span> = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">BoneWeight</span>&gt;(vertices, <span class="t">Allocator</span>.<span class="t">Persistent</span>, raw),
+            <span class="t">Bounds</span> = <span class="k">new</span> <span class="t">NativeReference</span>&lt;<span class="t">Bounds</span>&gt;(<span class="t">Allocator</span>.<span class="t">Persistent</span>),
+        };
+        <span class="t">MapBones</span>(sources, bones);
+        <span class="k">var</span> (triangle, vertex, link) = (0, 0, 0);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; meshes.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> source = sources[i];
+            _job.<span class="t">Parts</span>[i] = <span class="k">new</span> <span class="t">MergePart</span> { <span class="t">UvArea</span> = <span class="k">new</span> <span class="k">float4</span>(source.<span class="t">UvArea</span>.min, source.<span class="t">UvArea</span>.size), <span class="t">FirstTriangle</span> = triangle, <span class="t">FirstVertex</span> = vertex, <span class="t">FirstBone</span> = link };
+            <span class="k">if</span> (source.<span class="t">TriangleRegions</span> != <span class="k">null</span>)
+                <span class="k">for</span> (<span class="k">var</span> t = 0; t &lt; source.<span class="t">TriangleRegions</span>.<span class="t">Length</span>; t++) _job.<span class="t">Hidden</span>[triangle + t] = (source.<span class="t">TriangleRegions</span>[t] &amp; hidden) != 0;
+            _job.<span class="t">Skins</span>.<span class="t">GetSubArray</span>(vertex, meshes[i].vertexCount).<span class="t">CopyFrom</span>(meshes[i].boneWeights);
+            <span class="k">for</span> (<span class="k">var</span> part = 0; part &lt; meshes[i].subMeshCount; part++) triangle += (<span class="k">int</span>)meshes[i].<span class="t">GetIndexCount</span>(part) / 3;
+            vertex += meshes[i].vertexCount;
+            link += source.<span class="t">Bones</span>.<span class="t">Length</span>;
+        }
+
+        _sources = <span class="t">Mesh</span>.<span class="t">AcquireReadOnlyMeshData</span>(meshes);
+        _result = <span class="t">Mesh</span>.<span class="t">AllocateWritableMeshData</span>(1);
+        (_job.<span class="t">Sources</span>, _job.<span class="t">Result</span>) = (_sources, _result);
+        _handle = _job.<span class="t">Schedule</span>();
+        <span class="t">JobHandle</span>.<span class="t">ScheduleBatchedJobs</span>();
+    }
+
+    <span class="c">/// &lt;summary&gt;骨は名前ではなく参照で比べ、同じ骨は1本にまとめる。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> <span class="t">MapBones</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">MergeSource</span>&gt; sources, <span class="t">List</span>&lt;<span class="t">Transform</span>&gt; bones)
+    {
+        <span class="k">var</span> known = <span class="k">new</span> <span class="t">Dictionary</span>&lt;<span class="t">Transform</span>, <span class="k">int</span>&gt;();
+        <span class="k">var</span> at = 0;
+        bones.<span class="t">Clear</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> source <span class="k">in</span> sources)
+        {
+            <span class="k">var</span> poses = source.<span class="t">Mesh</span>.bindposes;
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; source.<span class="t">Bones</span>.<span class="t">Length</span>; i++)
+            {
+                <span class="k">if</span> (!known.<span class="t">TryGetValue</span>(source.<span class="t">Bones</span>[i], <span class="k">out</span> <span class="k">var</span> index))
+                {
+                    known.<span class="t">Add</span>(source.<span class="t">Bones</span>[i], index = bones.<span class="t">Count</span>);
+                    bones.<span class="t">Add</span>(source.<span class="t">Bones</span>[i]);
+                    _bindPoses.<span class="t">Add</span>(poses[i]);
+                }
+                _job.<span class="t">BoneMap</span>[at++] = index;
+            }
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;結果を受け取る。まだ終わっていなければ、ここで待つ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">Mesh</span> <span class="t">Finish</span>()
+    {
+        <span class="k">if</span> (_isFinished) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">"結果は、もう受け取っています。"</span>);
+        _handle.<span class="t">Complete</span>();
+        <span class="k">var</span> mesh = <span class="k">new</span> <span class="t">Mesh</span> { name = <span class="s">"Merged Look"</span> };
+        <span class="k">const</span> <span class="t">MeshUpdateFlags</span> quick = <span class="t">MeshUpdateFlags</span>.<span class="t">DontRecalculateBounds</span> | <span class="t">MeshUpdateFlags</span>.<span class="t">DontValidateIndices</span>;
+        <span class="t">Mesh</span>.<span class="t">ApplyAndDisposeWritableMeshData</span>(_result, mesh, quick);
+        mesh.bindposes = _bindPoses.<span class="t">ToArray</span>();
+        mesh.bounds = _job.<span class="t">Bounds</span>.<span class="t">Value</span>;
+        <span class="t">Release</span>(hasResult: <span class="k">false</span>);
+        <span class="k">return</span> mesh;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        <span class="k">if</span> (_isFinished) <span class="k">return</span>;
+        _handle.<span class="t">Complete</span>();
+        <span class="t">Release</span>(hasResult: <span class="k">true</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Release</span>(<span class="k">bool</span> hasResult)
+    {
+        _isFinished = <span class="k">true</span>;
+        _sources.<span class="t">Dispose</span>();
+        <span class="k">if</span> (hasResult) _result.<span class="t">Dispose</span>();
+        _job.<span class="t">Parts</span>.<span class="t">Dispose</span>();
+        _job.<span class="t">BoneMap</span>.<span class="t">Dispose</span>();
+        _job.<span class="t">Hidden</span>.<span class="t">Dispose</span>();
+        _job.<span class="t">Skins</span>.<span class="t">Dispose</span>();
+        _job.<span class="t">Bounds</span>.<span class="t">Dispose</span>();
+    }</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">部品のまま</th><th scope="col">まとめた後</th></tr></thead>
+<tbody>
+<tr><td>体、顔、髪、上、下、手、足</td><td>7回</td><td>3回</td></tr>
+<tr><td>武器</td><td>1回</td><td>1回</td></tr>
+<tr><td>1つの描き方あたり</td><td>8回</td><td>4回</td></tr>
+<tr><td>本体、輪郭線、影、奥行きの4つで</td><td>32回</td><td>16回</td></tr>
+<tr><td>体の面</td><td>全部</td><td>見える面だけ</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>画像も1枚に並べる</strong>：体と服は、1024画素の画像を分けて使います。部品ごとの区画は、体が左半分、上が右上、のように種類で固定します。着替えたときに、ほかの部品を動かさずに済みます</li>
+<li><strong>材質の違いは制御の画像で表す</strong>：布と金属を別のマテリアルにすると、まとめられません。<a href="anime-character.html">ランプの材質の行</a>を画素ごとに書くので、1つのマテリアルで両方を描けます</li>
+<li><strong>半透明の服は、別に数える</strong>：薄い布は描く順番が違うため、まとめられません。1人に1つまでと決めます</li>
+<li><strong>まとめるのは、着替えが終わったとき</strong>：試着のたびに結合すると、毎回止まります。編集中は部品のまま描きます</li>
+</ul>
+<h2 id="loading">読み込みと片付け</h2>
+<p>服は種類が多く、全部を最初から持っていられません。着るときに読み、脱いだら手放します。</p>
+<ol>
+<li>着たい部品の番号を決める。今の服はまだ脱がない</li>
+<li>新しい部品を、裏で読み込む</li>
+<li>読み終わったら、1フレームで入れ替える</li>
+<li>前の部品の参照を外す。使う人がいなくなれば、メモリから消える</li>
+</ol>
+<ul>
+<li><strong>入れ替わるまで、前の服を見せておく</strong>：先に脱がせると、読み込みの間だけ体が見えます</li>
+<li><strong>続けて選ばれたら、最後の1つだけを着せる</strong>：指で一覧をなぞる人は、1秒に5着選びます。途中の読み込みは取り消します</li>
+<li><strong>一覧の小さな絵は、別の画像にする</strong>：一覧のために服の本体を読むと、60着分がメモリに載ります</li>
+<li><strong>配る単位は、1着ごと</strong>：「春の服10着」を1つにまとめると、1着着るだけで10着分を読みます。読み込みの仕組みは<a href="streaming.html">ストリーミング</a>と同じです</li>
+</ul>
+<aside class="note">
+<strong>ほかの人とNPCにも、同じ仕組みを使う</strong>
+<p>町の人は、レシピを番号から作れます。髪型、服、色を決まった範囲から選べば、保存するのは番号1つです。遠くの人には、まとめた1つのメッシュと、512画素の画像を使います。遠くの群れの描き方は<a href="npc-ai.html">NPCと群衆</a>にそろえます。</p>
+</aside>
+<h2 id="pairwise">組み合わせを検査する</h2>
+<p>体形24、髪45、上60、下40、手30、足30、頭35の部品があるとします。全部の組は816億通りを超えます。1秒に10通り調べても、250年以上かかります。</p>
+<p>壊れるのは、ほとんどが2つの部品の組です。「この帽子とこの髪」「この上着とこの手袋」のように原因を言えます。そこで、どの2つを選んでも、その組が1回は現れる一覧を作ります。これがペアワイズという方法です。</p>
+<details class="more">
+<summary>2つずつの組をすべて含む一覧を作る（PairwiseCoverage.cs） <small>77行</small></summary>
+<figure class="code">
+<figcaption><span>2つずつの組をすべて含む一覧を作る（PairwiseCoverage.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// どの2部位の、どの組み合わせも、必ず1回は現れる着せ方の一覧を作る。</span>
+<span class="c">/// めり込みのほとんどは2部位の間で起きるため、全部を試さなくても見つけられる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">PairwiseCoverage</span>
+{
+    <span class="c">/// &lt;param name="optionCounts"&gt;部位ごとの部品の数。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="k">int</span>[]&gt; <span class="t">Build</span>(<span class="t">IReadOnlyList</span>&lt;<span class="k">int</span>&gt; optionCounts)
+    {
+        <span class="k">var</span> remaining = <span class="t">CreatePairs</span>(optionCounts);
+        <span class="k">var</span> outfits = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">int</span>[]&gt;();
+        <span class="k">while</span> (remaining.<span class="t">Count</span> &gt; 0) outfits.<span class="t">Add</span>(<span class="t">CreateOutfit</span>(optionCounts, remaining));
+        <span class="k">return</span> outfits;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">HashSet</span>&lt;(<span class="k">int</span>, <span class="k">int</span>, <span class="k">int</span>, <span class="k">int</span>)&gt; <span class="t">CreatePairs</span>(<span class="t">IReadOnlyList</span>&lt;<span class="k">int</span>&gt; counts)
+    {
+        <span class="k">var</span> pairs = <span class="k">new</span> <span class="t">HashSet</span>&lt;(<span class="k">int</span>, <span class="k">int</span>, <span class="k">int</span>, <span class="k">int</span>)&gt;();
+        <span class="k">for</span> (<span class="k">var</span> a = 0; a &lt; counts.<span class="t">Count</span>; a++)
+        <span class="k">for</span> (<span class="k">var</span> b = a + 1; b &lt; counts.<span class="t">Count</span>; b++)
+        <span class="k">for</span> (<span class="k">var</span> x = 0; x &lt; counts[a]; x++)
+        <span class="k">for</span> (<span class="k">var</span> y = 0; y &lt; counts[b]; y++)
+        {
+            pairs.<span class="t">Add</span>((a, x, b, y));
+        }
+
+        <span class="k">return</span> pairs;
+    }
+
+    <span class="c">/// &lt;summary&gt;まだ試していない組を1つ必ず入れ、残りの部位は、新しい組が最も多く増える部品を選ぶ。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">int</span>[] <span class="t">CreateOutfit</span>(<span class="t">IReadOnlyList</span>&lt;<span class="k">int</span>&gt; counts, <span class="t">HashSet</span>&lt;(<span class="k">int</span>, <span class="k">int</span>, <span class="k">int</span>, <span class="k">int</span>)&gt; remaining)
+    {
+        <span class="k">var</span> outfit = <span class="k">new</span> <span class="k">int</span>[counts.<span class="t">Count</span>];
+        <span class="t">Array</span>.<span class="t">Fill</span>(outfit, -1);
+        <span class="k">foreach</span> (<span class="k">var</span> (a, x, b, y) <span class="k">in</span> remaining)
+        {
+            outfit[a] = x;
+            outfit[b] = y;
+            <span class="k">break</span>;
+        }
+
+        <span class="k">for</span> (<span class="k">var</span> slot = 0; slot &lt; counts.<span class="t">Count</span>; slot++)
+        {
+            <span class="k">if</span> (outfit[slot] &lt; 0) outfit[slot] = <span class="t">FindBest</span>(outfit, slot, counts[slot], remaining);
+        }
+
+        <span class="k">for</span> (<span class="k">var</span> a = 0; a &lt; outfit.<span class="t">Length</span>; a++)
+        <span class="k">for</span> (<span class="k">var</span> b = a + 1; b &lt; outfit.<span class="t">Length</span>; b++)
+        {
+            remaining.<span class="t">Remove</span>((a, outfit[a], b, outfit[b]));
+        }
+
+        <span class="k">return</span> outfit;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">int</span> <span class="t">FindBest</span>(<span class="k">int</span>[] outfit, <span class="k">int</span> slot, <span class="k">int</span> count, <span class="t">HashSet</span>&lt;(<span class="k">int</span>, <span class="k">int</span>, <span class="k">int</span>, <span class="k">int</span>)&gt; remaining)
+    {
+        <span class="k">var</span> best = 0;
+        <span class="k">var</span> bestGain = -1;
+        <span class="k">for</span> (<span class="k">var</span> option = 0; option &lt; count; option++)
+        {
+            <span class="k">var</span> gain = 0;
+            <span class="k">for</span> (<span class="k">var</span> other = 0; other &lt; outfit.<span class="t">Length</span>; other++)
+            {
+                <span class="k">if</span> (other == slot || outfit[other] &lt; 0) <span class="k">continue</span>;
+                <span class="k">var</span> pair = other &lt; slot ? (other, outfit[other], slot, option) : (slot, option, other, outfit[other]);
+                <span class="k">if</span> (remaining.<span class="t">Contains</span>(pair)) gain++;
+            }
+
+            <span class="k">if</span> (gain &lt;= bestGain) <span class="k">continue</span>;
+            best = option;
+            bestGain = gain;
+        }
+
+        <span class="k">return</span> best;
+    }
+}</code></pre>
+</figure>
+</details>
+<figure class="code">
+<figcaption><span>すべての組が含まれることを確かめる（OutfitTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> ペアワイズの一覧はすべての2部品の組を含む()
+{
+    <span class="k">var</span> counts = <span class="k">new</span>[] { 24, 45, 60, 40, 30, 30, 35 }; <span class="c">// 体形、髪、上、下、手、足、頭</span>
+    <span class="k">var</span> outfits = <span class="t">PairwiseCoverage</span>.<span class="t">Build</span>(counts);
+
+    <span class="k">for</span> (<span class="k">var</span> a = 0; a &lt; counts.<span class="t">Length</span>; a++)
+    <span class="k">for</span> (<span class="k">var</span> b = a + 1; b &lt; counts.<span class="t">Length</span>; b++)
+    {
+        <span class="k">var</span> found = outfits.<span class="t">Select</span>(outfit =&gt; (outfit[a], outfit[b])).<span class="t">Distinct</span>().<span class="t">Count</span>();
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(counts[a] * counts[b], found, <span class="s">$"部位 {a} と {b}"</span>);
+    }
+
+    <span class="k">var</span> all = counts.<span class="t">Aggregate</span>(1.0, (product, count) =&gt; product * count);
+    <span class="t">Assert</span>.<span class="t">GreaterOrEqual</span>(outfits.<span class="t">Count</span>, 60 * 45);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"総当たり {all:N0} 通りに対し、2部品の全組を {outfits.Count:N0} 通りで確かめられる"</span>);
+}</code></pre>
+</figure>
+<p>上の部品数では、2,842通りになりました。上着60と髪45の組だけで2,700通りあるので、これ以上はほとんど減らせません。</p>
+<p>各組に、4つの姿勢を取らせます。立つ、腕を上げる、しゃがむ、走る途中です。合わせて11,368枚の絵を、夜の間に自動で書き出します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">調べること</th><th scope="col">機械で分かるか</th><th scope="col">方法</th></tr></thead>
+<tbody>
+<tr><td>肌が服を突き抜けている</td><td>分かる</td><td>肌をピンク1色で描き、見えてはいけない場所のピンクを数える</td></tr>
+<tr><td>体に穴が開いている</td><td>分かる</td><td>体の裏側を緑で描き、緑が見えたら止める</td></tr>
+<tr><td>描画回数と頂点が予算を超えた</td><td>分かる</td><td>数を数える</td></tr>
+<tr><td>髪が帽子を突き抜けている</td><td>半分は分かる</td><td>髪を1色で描き、帽子の内側の範囲を数える</td></tr>
+<tr><td>似合っていない、色がうるさい</td><td>分からない</td><td>100枚を並べて、人が見る</td></tr>
+</tbody>
+</table>
+</div>
+<p>3つがそろって初めて壊れる組は、この方法では見つかりません。よく着られる組は、遊んだ人の記録から上位200を選び、別に調べます。</p>
+<h2 id="s10">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>袖口から腕の中が見える</td><td>服が覆う面を全部消している</td><td>端の1面を残す</td></tr>
+<tr><td>着替えた瞬間、裸が見える</td><td>前の服を外してから、次の服を読んでいる</td><td>読み終わるまで前の服を残す</td></tr>
+<tr><td>まとめると腕がねじれる</td><td>部品ごとに、骨の基準の姿勢が違う</td><td>同じ骨格のファイルから作る。取り込むときに比べる</td></tr>
+<tr><td>まとめたのに描画回数が減らない</td><td>服ごとにマテリアルが違う</td><td>材質の違いは制御の画像で表す</td></tr>
+<tr><td>着替えを繰り返すと、メモリが増え続ける</td><td>結合したメッシュを消していない</td><td>作った側が、入れ替えのときに必ず消す</td></tr>
+<tr><td>太った体に着せると、金属の鎧が曲がる</td><td>硬い部品にも、体の変形を写している</td><td>硬い部品は、中心の動きだけを使う</td></tr>
+<tr><td>新しい帽子を足したら、髪型を全部直すことになった</td><td>帽子ごとに髪を合わせている</td><td>4つの決まりから選ぶ</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s11">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>いちばん細い体と太い体で、すべての上着から肌が出ない</span></label></li>
+<li><label><input type="checkbox"><span>腕を真上に上げても、袖口と脇に穴が見えない</span></label></li>
+<li><label><input type="checkbox"><span>服を1秒に5回替えても、最後に選んだ服だけが表示される</span></label></li>
+<li><label><input type="checkbox"><span>着替えを100回繰り返しても、メモリが元に戻る</span></label></li>
+<li><label><input type="checkbox"><span>決定した後、武器を除いて3回で描けている</span></label></li>
+<li><label><input type="checkbox"><span>新しい服を1着足したとき、検査が自動で動き、壊れた組が画像つきで届く</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="creator-texture.html" rel="prev">前: 肌・化粧・髪の色</a>
+<a href="creator-mobile.html" rel="next">次: スマートフォンで動かす</a>
+</nav>
+</main>
+</div>
+<script src="demo/creator-outfit.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

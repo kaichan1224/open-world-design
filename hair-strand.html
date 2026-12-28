@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>1本ずつの髪を動かす</title>
+<meta name="claude:search" content="2万本の髪を1本ずつ動かします。本当に計算するのは2%の導く毛だけで、残りはその動きを写します。導く毛の選び方、髪型を保つ力、最初の1枚で沈ませない方法、頭との当たり、毛どうしの押し合い、風と濡れ、瞬間移動までを、動くコードと実測で分解します。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="hair-strand">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html" aria-current="page">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html" aria-current="page">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>1本ずつの髪を動かす</h1>
+<p class="lead">振り向いた瞬間に、髪が細い線の集まりとして流れ、肩に触れて割れ、元の形へ戻る。板に毛の絵を貼る作り方では、ここまで行けません。この章では2万本を1本ずつ動かします。ただし、本当に計算するのは400本だけです。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#depth">深さ</a>
+<a href="#compare">骨の鎖との使い分け</a>
+<a href="#idea">導く毛という考え方</a>
+<a href="#flow">1フレームの流れ</a>
+<a href="#elements">要素に分ける</a>
+<a href="#groom">髪型のデータ</a>
+<a href="#guides">導く毛を選ぶ</a>
+<a href="#features">形の変わり目を自動で見つける</a>
+<a href="#solve">導く毛を解く</a>
+<a href="#world">外の世界を読む窓口は2つだけ</a>
+<a href="#contact">頭と体に当てる</a>
+<a href="#crowd">毛どうしの押し合い</a>
+<a href="#air">風、濡れ、重力</a>
+<a href="#reset">登場、瞬間移動、固める</a>
+<a href="#skin">2万本へ広げる</a>
+<a href="#budget">機種ごとの組み立て</a>
+<a href="#measured">実測</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+<a href="#sources">出典</a>
+</nav>
+<ul class="key">
+<li><strong>解くのは2%。</strong> 似た形の毛の代表を「導く毛」として選び、そこだけを計算します。残りの98%は、近くの導く毛の動きを写します。</li>
+<li><strong>髪型が主役。</strong> 難しいのは揺らすことより、揺れた後に作った形へ戻ることです。根元と、形の変わり目を強く守ります。</li>
+<li><strong>最初の1枚で沈ませない。</strong> 重さを支える力を先に求めておくと、何もしていない髪は動きません。ずれは平均0.12mmです。</li>
+<li><strong>軽い。</strong> 導く毛400本で0.87ms、2万本へ広げて光を求めるまでがGPUで1.3ms（M2 の Mac のエディタ）。</li>
+</ul>
+<script src="assets/demo-bust.js"></script>
+<script src="assets/demo-strands.js"></script>
+<figure class="demo" id="demo-hair-strand">
+<figcaption>「頭を振る」を押してから、揺らし方を「従来の鎖」に替えて、もう一度押します。左右になぞると、頭を動かせます</figcaption>
+</figure>
+<p>絵ではなく、この場で1本ずつ計算しています。「導く毛だけ」にすると、計算している毛が見えます。「髪型を保つ力」を「なし」にすると、ただの垂れた糸になります。この3つの違いが、章の中心です。</p>
+<h2 id="depth">深さ</h2>
+<p>計算と描画の2章を合わせた、髪の今の状態です。</p>
+<p><strong>深さ 7 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth yes">有る</span></td><td><code>.hair</code> を置いて部品を1つ付けると、取り込み、計算、描画までつながる（<code>HairEndToEndTests.cs</code>）</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>取り込みの設定（<code>HairFileImporter.cs</code>）、検査の窓（<code>HairCheckWindow.cs</code>）、見本の髪（<code>SampleHair.cs</code>）、再生したままの上書きは有る。Unity の中で毛を梳かす道具と、制作ソフトの書き出しボタンは無い</td></tr>
+<tr><td>焼き込み</td><td><span class="depth yes">有る</span></td><td>版の番号を持ち、頭のメッシュやシェーダーを直すと作り直す。壊れたファイルは理由を出して止める（<code>HairFileImporter.cs</code>）</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>PC は2万本×16点、スマートフォンの構成は板とおくれ毛3,133本で測った。測った端末は Mac だけ。PC の描く時間は目安を超えている</td></tr>
+<tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>人数と本数の上限を超えたら、小さく映る人から鎖の髪へ下げ、下げた人数を画面に出す（<code>HairLod.cs</code>、<code>HairOverlay.cs</code>）</td></tr>
+<tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td>1本ずつ、板とおくれ毛、板だけ、骨の鎖の4段。実行中に替えられる（<code>HairLod.cs</code>）</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>用意は1フレームに1人、見せる前に落ち着かせる計算は裏で進む。測った時間を見て、自動で段を下げる仕組みは無い</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>風、壁、床は世界の場から読む（<code>HairFieldTests.cs</code>）。濡れと演出の風は受け取る口だけで、体の側から値を渡す行がまだ無い</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>近づく、離れる、瞬間移動は試した。場面の切り替えのテストと、選んだ髪型と色の保存は無い</td></tr>
+<tr><td>見える化</td><td><span class="depth yes">有る</span></td><td>段、本数、直した毛の数、風を実機の画面に重ね、直近3秒を1コマずつ巻き戻す（<code>HairOverlay.cs</code>、<code>HairRecorder.cs</code>）</td></tr>
+<tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>対応しない端末と欠けた一式では、鎖の髪か揺れない髪を出す。壊れた毛は作った形へ置き直す（<code>StrandHairView.cs</code>、<code>HairEnduranceTests.cs</code>）</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td>30分に当たる54,000コマを、走る、吹かれる、濡れる、瞬間移動を混ぜて回した（<code>HairEnduranceTests.cs</code>）</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="compare">骨の鎖との使い分け</h2>
+<p>この資料には、髪を動かす方法が2つあります。<a href="secondary-solver.html">骨の鎖</a>と、1本ずつの髪です。新しい方が偉いわけではありません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">見る所</th><th scope="col">骨の鎖（<code>SpringSolver</code>）</th><th scope="col">1本ずつの髪（<code>StrandSolver</code>）</th></tr></thead>
+<tbody>
+<tr><td>動く物</td><td>骨。髪のメッシュは骨に付いていく</td><td>毛の点。骨もスキニングもない</td></tr>
+<tr><td>計算する点（1人）</td><td>40点前後</td><td>6,400点（400本×16点）</td></tr>
+<tr><td>計算の時間</td><td>0.02ms前後</td><td>0.87ms。広げる分がGPUで1.3ms</td></tr>
+<tr><td>房が割れる、ほどける</td><td>起きない。作った束のまま揺れる</td><td>起きる。肩に当たると左右に分かれる</td></tr>
+<tr><td>長さの守り方</td><td>根元から順に、骨の長さへ合わせる</td><td>全部の節を同時に解く</td></tr>
+<tr><td>毛どうしの関わり</td><td>隣の鎖と横につなぐだけ</td><td>混み具合の格子で押し合う</td></tr>
+<tr><td>絵の作り方</td><td>モデラーが束を彫る。アニメ調の形を決めやすい</td><td>曲線を生やし、束を寄せる。形を決めるのに手間がかかる</td></tr>
+<tr><td>向いている場面</td><td>遊んでいる間のすべて。群衆。スマートフォン</td><td>会話、カットシーン、キャラクリ、写真を撮る画面</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>先に骨の鎖で合格させます。</strong> 弱い機種と遠くの人では、鎖の髪だけが残るからです。1本ずつの髪は、その上に足す見せ場です。『プラグマタ』も、1本ずつの髪とは別に<a href="https://area.autodesk.jp/case/game/pragmata/">板の髪を5種類</a>持ち、グラフィックの設定で切り替えています。</p>
+<p>どちらも作るときは、<strong>1本ずつの髪型を正本にします。</strong> 板の髪も影も、同じ曲線から作ります。別々に作ると、設定を替えたときに髪型が変わり、影の形もずれます。作り方は<a href="hair-render.html#cards">次の章</a>で扱います。</p>
+<h2 id="idea">導く毛という考え方</h2>
+<p>人の頭には約10万本の髪があります。『プラグマタ』のディアナは<a href="https://gamemakers.jp/article/2026_09_30_146106/">2万本以下</a>で、足りない分を太さと整え方で補っています。それでも点の数は、2万本×16点で32万個です。毎フレーム全部は解けません。</p>
+<p>隣り合う毛は、ほとんど同じ動きをします。そこで、似た毛の集まりから代表を1本だけ選んで解き、ほかの毛に写します。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 300" role="img" aria-label="左は作った髪型の2万本。中央は選んだ導く毛400本だけを計算した形。右は、近い導く毛3本までの動きを混ぜて2万本へ広げた形。">
+<defs><marker id="hs1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="130" y="30" text-anchor="middle" class="strong">作った髪型</text><text x="130" y="52" text-anchor="middle" class="sub">2万本。制作ソフトから</text>
+<path d="M70 70 C66 130 74 190 60 260 M78 70 C76 130 84 190 72 262 M86 70 C86 130 92 190 84 260 M94 70 C96 130 100 190 96 262" class="faint"/>
+<path d="M118 70 C116 130 128 190 122 260 M126 70 C126 130 136 190 134 262 M134 70 C136 130 144 190 146 260 M142 70 C146 130 152 190 158 262" class="faint"/>
+<path d="M166 70 C170 130 172 190 186 260 M174 70 C180 130 180 190 198 262 M182 70 C190 130 190 190 210 260" class="faint"/>
+<path d="M240 160 L316 160" class="rule" marker-end="url(#hs1)"/><text x="278" y="146" text-anchor="middle" class="sub">選ぶ</text>
+<text x="430" y="30" text-anchor="middle" class="strong">導く毛だけを解く</text><text x="430" y="52" text-anchor="middle" class="sub">400本×16点。ワーカー</text>
+<path d="M378 70 C392 130 420 176 412 252" class="hot"/><path d="M430 70 C446 130 478 176 474 252" class="hot"/><path d="M476 70 C494 130 520 176 530 248" class="hot"/>
+<path d="M540 160 L616 160" class="rule" marker-end="url(#hs1)"/><text x="578" y="146" text-anchor="middle" class="sub">写す</text>
+<text x="750" y="30" text-anchor="middle" class="strong">全部の毛</text><text x="750" y="52" text-anchor="middle" class="sub">2万本×16点。GPU</text>
+<path d="M684 70 C696 130 722 176 712 252 M700 70 C716 130 740 176 736 254 M708 70 C722 130 750 176 746 252" class="faint"/><path d="M692 70 C706 130 732 176 724 252" class="hot"/>
+<path d="M728 70 C744 130 770 176 766 254 M736 70 C752 130 780 176 776 252 M752 70 C768 130 798 176 798 252" class="faint"/><path d="M744 70 C760 130 788 176 788 252" class="hot"/>
+<path d="M774 70 C790 130 816 176 824 250 M782 70 C800 130 826 176 836 248 M798 70 C816 130 842 176 856 246" class="faint"/><path d="M790 70 C808 130 834 176 846 248" class="hot"/>
+</svg></div><figcaption>太い線が、計算する毛です。細い毛は、近い導く毛3本までの動きを混ぜて受け取ります。</figcaption></figure>
+<p>この考え方は、カプコンの<a href="https://docswell.com/s/CAPCOM_RandD/58GQ3P-RE2023">RE ENGINE の髪の講演</a>と同じです。講演では、導く毛を全体の1〜5%としています。この資料は2%を選びました。理由は<a href="#guides">実測</a>で示します。</p>
+<h2 id="flow">1フレームの流れ</h2>
+<p>頭の骨が決まってから計算を始め、描く直前に終わらせます。CPU からGPU へ送るのは、導く毛の位置と向きだけです。400本なら180KBで済みます。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 270" role="img" aria-label="1フレームの流れ。ワーカーで混み具合を書き、導く毛を4回刻んで解く。GPUで全部の毛へ広げ、光を求め、影と本体を描く。">
+<defs><marker id="hs2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="28" class="sub">ワーカー（Burst）</text><path d="M20 136 L880 136" class="faint"/><text x="20" y="160" class="sub">GPU</text>
+<rect x="20" y="42" width="150" height="70" rx="6" class="box"/><text x="95" y="72" text-anchor="middle" class="strong">頭の骨を読む</text><text x="95" y="94" text-anchor="middle" class="sub">位置と向き、肩</text>
+<rect x="204" y="42" width="160" height="70" rx="6" class="box"/><text x="284" y="72" text-anchor="middle" class="strong">混み具合を書く</text><text x="284" y="94" text-anchor="middle" class="sub">3cmの格子へ</text>
+<rect x="398" y="42" width="230" height="70" rx="6" class="warm"/><text x="513" y="72" text-anchor="middle" class="strong">導く毛を解く</text><text x="513" y="94" text-anchor="middle" class="sub">4本ずつまとめて、4回刻む</text>
+<rect x="662" y="42" width="150" height="70" rx="6" class="box"/><text x="737" y="72" text-anchor="middle" class="strong">送る</text><text x="737" y="94" text-anchor="middle" class="sub">180KB</text>
+<path d="M170 77 L200 77" class="rule" marker-end="url(#hs2)"/><path d="M364 77 L394 77" class="rule" marker-end="url(#hs2)"/><path d="M628 77 L658 77" class="rule" marker-end="url(#hs2)"/>
+<path d="M812 77 L850 77 L850 212 L816 212" class="hot" marker-end="url(#hs2)"/>
+<rect x="640" y="176" width="172" height="70" rx="6" class="warm"/><text x="726" y="206" text-anchor="middle" class="strong">全部の毛へ広げる</text><text x="726" y="228" text-anchor="middle" class="sub">32万点</text>
+<rect x="420" y="176" width="186" height="70" rx="6" class="box"/><text x="513" y="206" text-anchor="middle" class="strong">光の届き方を求める</text><text x="513" y="228" text-anchor="middle" class="sub">1.5cmの格子をたどる</text>
+<rect x="230" y="176" width="156" height="70" rx="6" class="box"/><text x="308" y="206" text-anchor="middle" class="strong">影を描く</text><text x="308" y="228" text-anchor="middle" class="sub">4分の1の本数</text>
+<rect x="40" y="176" width="156" height="70" rx="6" class="soft"/><text x="118" y="206" text-anchor="middle" class="strong">髪を描く</text><text x="118" y="228" text-anchor="middle" class="sub">細い帯で</text>
+<path d="M640 211 L610 211" class="rule" marker-end="url(#hs2)"/><path d="M420 211 L390 211" class="rule" marker-end="url(#hs2)"/><path d="M230 211 L200 211" class="rule" marker-end="url(#hs2)"/>
+</svg></div><figcaption>上の段が動き、下の段が絵です。GPUの4つは、次の章で扱います。</figcaption></figure>
+<p><strong>導く毛をCPUで解く理由</strong>は3つあります。頭の骨も肩の当たりもCPUにあること。スマートフォンと同じコードが使えること。GPUの時間を描画に残せること。400本なら、GPUに移しても得はわずかです。導く毛を2,000本より増やしたくなったら、GPUへ移します。RE ENGINE はGPUで解いていて、講演では1人あたり約1msでした。</p>
+<details class="more">
+<summary>1フレームぶんを予約する（<code>StrandSimulation.cs</code>） <small>20行</small></summary>
+<figure class="code">
+<figcaption><span>1フレームぶんを予約する（<code>StrandSimulation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;1フレームぶんを予約する。結果は Complete のあとで GuidePoints に入っている。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">JobHandle</span> <span class="t">Schedule</span>(<span class="t">HairSettings</span> settings, <span class="t">HairFrame</span> frame)
+{
+    <span class="k">using</span> <span class="k">var</span> _ = <span class="t">ScheduleMarker</span>.<span class="t">Auto</span>();
+    _handle.<span class="t">Complete</span>();
+    settings = <span class="t">WetHair</span>.<span class="t">Apply</span>(settings, frame.<span class="t">Wetness</span>);
+    <span class="k">if</span> (frame.<span class="t">WantsReset</span> || _isFirst) <span class="t">ScheduleWarmup</span>(settings, frame);
+    <span class="t">World</span> = <span class="t">CreateWorld</span>(frame);
+    <span class="t">ScheduleFrame</span>(settings, frame, <span class="t">HeadMove</span>(frame, settings.<span class="t">Carry</span>));
+    _handle = <span class="k">new</span> <span class="t">UnpackGuidesJob</span>
+    {
+        <span class="t">PointsPerStrand</span> = _pointsPerStrand, <span class="t">Positions</span> = _positions, <span class="t">Turns</span> = _turns,
+        <span class="t">Points</span> = _guidePoints, <span class="t">PointTurns</span> = _guideTurns,
+    }.<span class="t">Schedule</span>(_handle);
+    _headBefore = frame.<span class="t">HeadPosition</span>;
+    _isFirst = <span class="k">false</span>;
+    <span class="k">return</span> _handle;
+}
+
+<span class="k">public</span> <span class="k">void</span> <span class="t">Complete</span>() =&gt; _handle.<span class="t">Complete</span>();</code></pre>
+</figure>
+</details>
+<h2 id="elements">要素に分ける</h2>
+<p>髪が「なんとなく変」に見えるとき、次のどれかが抜けています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">要素</th><th scope="col">抜けると見えること</th><th scope="col">この資料の答え</th></tr></thead>
+<tbody>
+<tr><td>世界とのつながり</td><td>草はなびくのに、髪だけ無風</td><td><a href="#world">窓口を2つに絞る</a></td></tr>
+<tr><td>導く毛の選び方</td><td>房の間に、どちらにも付かない毛が浮く</td><td><a href="#guides">形と根元の近さで集める</a></td></tr>
+<tr><td>形の変わり目</td><td>巻きと毛先のはねが消える</td><td><a href="#features">自動で見つけて硬くする</a></td></tr>
+<tr><td>重さの支え</td><td>登場した瞬間に髪が沈む</td><td><a href="#sag">釣り合う力を先に求める</a></td></tr>
+<tr><td>髪型へ戻す力</td><td>振るたびに形が崩れ、戻らない</td><td><a href="#hold">根元で強く、毛先で0</a></td></tr>
+<tr><td>節の角度</td><td>巻き髪がほどける</td><td><a href="#hold">向きを根元から運ぶ</a></td></tr>
+<tr><td>長さ</td><td>ゴムのように伸びる</td><td><a href="#length">全部の節を同時に解く</a></td></tr>
+<tr><td>頭との当たり</td><td>地肌に刺さる、頬に入る</td><td><a href="#contact">頭の距離の表</a>。写した毛も全部見る</td></tr>
+<tr><td>毛どうし</td><td>髪の厚みが消え、頭に貼り付く</td><td><a href="#crowd">混み具合の格子</a></td></tr>
+<tr><td>風の当たり方</td><td>内側の毛まで1本ずつ舞い上がる</td><td><a href="#air">混んだ所ほど風を弱める</a></td></tr>
+<tr><td>濡れ</td><td>水から出ても、さらさら</td><td><a href="#air">7つの値を置き換える</a></td></tr>
+<tr><td>頭の速さ</td><td>走ると真後ろへ張り付く</td><td><a href="#reset">3割は一緒に運ぶ</a></td></tr>
+<tr><td>登場、瞬間移動</td><td>髪が前の場所から伸びてくる</td><td><a href="#reset">落ち着かせてから見せる</a></td></tr>
+<tr><td>固める</td><td>止め絵で髪だけ揺れ続ける</td><td><a href="#reset">今の形を覚えて寄せる</a></td></tr>
+<tr><td>広げ方</td><td>首をかしげると房がつぶれる</td><td><a href="#skin">位置だけでなく向きも写す</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="groom">髪型のデータ</h2>
+<p>元になるのは、根元から毛先への曲線です。制作ソフトから、頭の骨を原点にして取り込みます。</p>
+<figure class="code">
+<figcaption><span>髪型の元のデータ（<code>HairStrands.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 髪型の元になる曲線。頭の骨から見た座標（メートル）で、点は根元から毛先へ等間隔に並ぶ。</span>
+<span class="c">/// 制作ソフトから読んだ直後の形で、ゲームには入れない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">HairStrands</span>
+{
+    <span class="k">public</span> <span class="k">int</span> <span class="t">PointsPerStrand</span>;
+    <span class="k">public</span> <span class="k">float3</span>[] <span class="t">Points</span>;
+
+    <span class="c">/// &lt;summary&gt;房の番号。制作ソフトの Clump の番号をそのまま使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span>[] <span class="t">Clumps</span>;
+
+    <span class="c">/// &lt;summary&gt;頭のどの区画に生えているか。区画の違う髪どうしは、混ぜて動かさない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">byte</span>[] <span class="t">Regions</span>;
+
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Count</span> =&gt; <span class="t">Points</span>.<span class="t">Length</span> / <span class="t">PointsPerStrand</span>;
+    <span class="k">public</span> <span class="t">ReadOnlySpan</span>&lt;<span class="k">float3</span>&gt; <span class="k">this</span>[<span class="k">int</span> strand] =&gt; <span class="t">Points</span>.<span class="t">AsSpan</span>(strand * <span class="t">PointsPerStrand</span>, <span class="t">PointsPerStrand</span>);
+}</code></pre>
+</figure>
+<ul>
+<li><strong>房の番号:</strong> 制作ソフトで寄せた束の番号です。色のむらと<a href="hair-render.html#toon">天使の輪</a>を、束ごとにそろえるのに使います</li>
+<li><strong>区画:</strong> 頭頂部、側面、前髪、後ろ髪を分ける番号です。『プラグマタ』の制作でも、<a href="https://area.autodesk.jp/case/game/pragmata/">最低でも頭頂部と側面を分ける</a>と説明されています。分けないと、頭頂の毛が耳の横の毛に引っ張られます</li>
+<li><strong>点の数:</strong> 制作ソフトの曲線は、点の数も間隔もばらばらです。取り込むときに、1本16点の等間隔へそろえます</li>
+</ul>
+<details class="more">
+<summary>曲線を等間隔に置き直す（<code>HairStrands.cs</code>） <small>20行</small></summary>
+<figure class="code">
+<figcaption><span>曲線を等間隔に置き直す（<code>HairStrands.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;曲線に沿った距離で等間隔に置き直す。根元と毛先の位置は変わらない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Resample</span>(<span class="t">ReadOnlySpan</span>&lt;<span class="k">float3</span>&gt; source, <span class="t">Span</span>&lt;<span class="k">float3</span>&gt; result)
+{
+    <span class="k">var</span> total = <span class="t">Length</span>(source);
+    <span class="k">var</span> segment = 0;
+    <span class="k">var</span> passed = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; result.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> wanted = total * i / (result.<span class="t">Length</span> - 1);
+        <span class="k">var</span> length = math.distance(source[segment], source[segment + 1]);
+        <span class="k">while</span> (segment &lt; source.<span class="t">Length</span> - 2 &amp;&amp; passed + length &lt; wanted)
+        {
+            passed += length;
+            segment++;
+            length = math.distance(source[segment], source[segment + 1]);
+        }
+        <span class="k">var</span> along = length &gt; 1e-8f ? math.saturate((wanted - passed) / length) : 0f;
+        result[i] = math.lerp(source[segment], source[segment + 1], along);
+    }
+}</code></pre>
+</figure>
+</details>
+<p>保存するときは、1点を8バイトに詰めます。60cm四方の箱なら、位置の誤差は最大0.005mmでした。2万本×16点で2.67MBです。毛1本ごとには、従う導く毛3本と重み、房、区画を12バイトで持ちます。</p>
+<details class="more">
+<summary>保存の形（<code>HairGroom.cs</code>） <small>25行</small></summary>
+<figure class="code">
+<figcaption><span>保存の形（<code>HairGroom.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;1点を8バイトで持つ。60cm四方の箱なら、位置の誤差は 0.01mm より小さい。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">PackedPoint</span>
+{
+    <span class="k">public</span> <span class="k">ushort</span> <span class="t">X</span>;
+    <span class="k">public</span> <span class="k">ushort</span> <span class="t">Y</span>;
+    <span class="k">public</span> <span class="k">ushort</span> <span class="t">Z</span>;
+
+    <span class="c">/// &lt;summary&gt;下の8ビットは、作った髪型での肌からの距離（255 で 1.5mm 以上）。頭ごとに違うので、描く前に書く。上の8ビットは予備。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">ushort</span> <span class="t">Shape</span>;
+}
+
+<span class="c">/// &lt;summary&gt;1本ぶんの付き合い。12バイト。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">PackedLink</span>
+{
+    <span class="k">public</span> <span class="k">ushort</span> <span class="t">Guide0</span>;
+    <span class="k">public</span> <span class="k">ushort</span> <span class="t">Guide1</span>;
+    <span class="k">public</span> <span class="k">ushort</span> <span class="t">Guide2</span>;
+    <span class="k">public</span> <span class="k">byte</span> <span class="t">Weight0</span>;
+    <span class="k">public</span> <span class="k">byte</span> <span class="t">Weight1</span>;
+    <span class="k">public</span> <span class="k">ushort</span> <span class="t">Clump</span>;
+    <span class="k">public</span> <span class="k">byte</span> <span class="t">Region</span>;
+    <span class="k">public</span> <span class="k">byte</span> <span class="t">Random</span>;
+}</code></pre>
+</figure>
+</details>
+<p>毛の並ぶ順番にも意味があります。先頭から何本取っても頭全体に散らばるように並べておくと、遠くの人は「先頭の2割だけ描く」で済みます。単純な乱数だと、減らしたときに薄い所ができて地肌が見えます。2割へ減らしたとき、集まりごとの本数のずれは最大0.8本でした。</p>
+<details class="more">
+<summary>減らしても薄くならない並び（<code>HairGroomBuild.cs</code>） <small>26行</small></summary>
+<figure class="code">
+<figcaption><span>減らしても薄くならない並び（<code>HairGroomBuild.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 導く毛ごとの集まりから、同じ割合で1本ずつ取り出した並び。</span>
+<span class="c">/// 単純な乱数の並びだと、減らしたときに密な所と薄い所ができて、地肌が透ける。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">int</span>[] <span class="t">SpreadOrder</span>(<span class="t">GuideLink</span>[] links, <span class="k">int</span> guideCount, <span class="k">uint</span> seed)
+{
+    <span class="k">var</span> random = <span class="k">new</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>(seed);
+    <span class="k">var</span> groups = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt;[guideCount];
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; guideCount; i++) groups[i] = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt;();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; links.<span class="t">Length</span>; i++) groups[links[i].<span class="t">Guides</span>.x].<span class="t">Add</span>(i);
+
+    <span class="k">var</span> rank = <span class="k">new</span> <span class="k">float</span>[links.<span class="t">Length</span>];
+    <span class="k">foreach</span> (<span class="k">var</span> group <span class="k">in</span> groups)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = group.<span class="t">Count</span> - 1; i &gt; 0; i--)
+        {
+            <span class="k">var</span> other = random.<span class="t">NextInt</span>(i + 1);
+            (group[i], group[other]) = (group[other], group[i]);
+        }
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; group.<span class="t">Count</span>; i++) rank[group[i]] = (i + random.<span class="t">NextFloat</span>()) / group.<span class="t">Count</span>;
+    }
+    <span class="k">var</span> order = <span class="k">new</span> <span class="k">int</span>[links.<span class="t">Length</span>];
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; order.<span class="t">Length</span>; i++) order[i] = i;
+    <span class="t">Array</span>.<span class="t">Sort</span>(rank, order);
+    <span class="k">return</span> order;
+}</code></pre>
+</figure>
+</details>
+<h2 id="guides">導く毛を選ぶ</h2>
+<p>1本の毛を16個の数で表し、似た毛を K-means という方法で集めます。使う数は、根元の位置、根元から見た4か所の位置、区画の番号です。</p>
+<figure class="code">
+<figcaption><span>1本の毛を16個の数にする（<code>GuidePicker.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 1本の毛の特徴を16個の数にする。根元の位置、根元から見た4か所の位置、頭の区画。</span>
+<span class="c">/// 区画の数だけは大きく離すので、頭頂部の毛と側面の毛は、同じ集まりに入らない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float4x4</span> <span class="t">Signature</span>(<span class="t">ReadOnlySpan</span>&lt;<span class="k">float3</span>&gt; points, <span class="k">byte</span> region)
+{
+    <span class="k">var</span> root = points[0];
+    <span class="k">var</span> last = points.<span class="t">Length</span> - 1;
+    <span class="k">return</span> <span class="k">new</span> <span class="k">float4x4</span>(
+        <span class="k">new</span> <span class="k">float4</span>(root * <span class="t">RootWeight</span>, region * <span class="t">RegionGap</span>),
+        <span class="k">new</span> <span class="k">float4</span>(points[last / 4] - root, points[last / 2].x - root.x),
+        <span class="k">new</span> <span class="k">float4</span>(points[last / 2].yz - root.yz, points[last * 3 / 4].xy - root.xy),
+        <span class="k">new</span> <span class="k">float4</span>(points[last * 3 / 4].z - root.z, points[last] - root));
+}</code></pre>
+</figure>
+<p>集まりの代表は、<strong>真ん中に最も近い、実在の毛</strong>にします。平均した曲線を代表にすると、右巻きと左巻きが打ち消し合い、どこにもない真っすぐな毛になります。</p>
+<p>何%を選ぶかは、測って決めました。2万本を全部計算した結果を正解とし、頭を激しく振っている途中で、毛の位置がどれだけずれるかを比べます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">導く毛の割合</th><th scope="col">本数</th><th scope="col">ずれの平均</th><th scope="col">95%の毛が収まる範囲</th></tr></thead>
+<tbody>
+<tr><td>1%</td><td>200本</td><td>4.1mm</td><td>13.2mm</td></tr>
+<tr><td><strong>2%</strong></td><td><strong>400本</strong></td><td><strong>3.5mm</strong></td><td><strong>11.5mm</strong></td></tr>
+<tr><td>5%</td><td>1,000本</td><td>2.8mm</td><td>9.7mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>2%から5%へ増やすと計算は2.5倍になりますが、ずれは0.7mmしか減りません。激しく振っている間の3mmは、並べても見分けが付きません。はねや細かい巻きの多い髪型だけ、3〜5%を試します。</p>
+<details class="more">
+<summary>割合とずれを測るテスト（<code>GroomTests.cs</code>） <small>21行</small></summary>
+<figure class="code">
+<figcaption><span>割合とずれを測るテスト（<code>GroomTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;全部の毛を計算した場合を正解にして、一部だけ計算した場合とのずれを測る。&lt;/summary&gt;</span>
+[<span class="t">TestCase</span>(0.01f), <span class="t">TestCase</span>(0.02f), <span class="t">TestCase</span>(0.05f)]
+<span class="k">public</span> <span class="k">void</span> 導く毛の割合とずれの大きさ(<span class="k">float</span> ratio)
+{
+    <span class="k">var</span> strands = <span class="t">TestHair</span>.<span class="t">CreateStrands</span>(20000, 16);
+    <span class="k">using</span> <span class="k">var</span> all = <span class="k">new</span> <span class="t">HairRig</span>(<span class="t">HairGroom</span>.<span class="t">Create</span>(<span class="t">FollowSelf</span>(strands)));
+    <span class="k">var</span> data = <span class="t">HairGroomBuild</span>.<span class="t">Build</span>(strands, <span class="k">new</span> <span class="t">GroomOptions</span> { <span class="t">GuideRatio</span> = ratio, <span class="t">Seed</span> = 1 });
+    <span class="k">using</span> <span class="k">var</span> some = <span class="k">new</span> <span class="t">HairRig</span>(<span class="t">HairGroom</span>.<span class="t">Create</span>(data));
+    <span class="k">var</span> gaps = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">float</span>&gt;();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 90; i++)
+    {
+        <span class="t">HairRig</span>.<span class="t">Shake</span>(<span class="k">ref</span> all.<span class="t">Frame</span>, i / 60f);
+        <span class="t">HairRig</span>.<span class="t">Shake</span>(<span class="k">ref</span> some.<span class="t">Frame</span>, i / 60f);
+        all.<span class="t">Step</span>();
+        some.<span class="t">Step</span>();
+        <span class="k">if</span> (i &gt;= 30 &amp;&amp; i % 15 == 0) <span class="t">AddGaps</span>(all, some, gaps);
+    }
+    <span class="k">var</span> summary = <span class="t">StrandTests</span>.<span class="t">Summary</span>(gaps.<span class="t">ToArray</span>());
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"導く毛 {ratio:P0}（{data.Guides.Length}本）: ずれ 平均{summary.x / Millimeter:F1} mm, 95%{summary.y / Millimeter:F1} mm"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(summary.x, 15f * <span class="t">Millimeter</span>);
+}</code></pre>
+</figure>
+</details>
+<h3 id="weights">従う重み</h3>
+<p>通常の毛は、近い導く毛を3本まで混ぜます。いちばん近い毛の2倍より遠い毛は使いません。遠い毛まで混ぜると動きが平均され、房の間を渡る「どちらにも付かない毛」が増えます。</p>
+<figure class="code">
+<figcaption><span>従う導く毛と、重みを決める（<code>GuidePicker.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 近い順に3本までの導く毛を選ぶ。1番近い毛より大きく離れた毛は使わない。</span>
+<span class="c">/// 遠い毛まで混ぜると動きが平均され、房の間を渡る「どちらにも付かない毛」が増える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">GuideLink</span> <span class="t">Link</span>(<span class="k">in</span> <span class="k">float4x4</span> strand, <span class="t">NativeArray</span>&lt;<span class="k">float4x4</span>&gt; guides)
+{
+    <span class="k">var</span> best = <span class="k">new</span> <span class="k">float3</span>(<span class="k">float</span>.<span class="t">MaxValue</span>);
+    <span class="k">var</span> index = <span class="k">new</span> <span class="k">int3</span>(0);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; guides.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> distance = <span class="t">Distance</span>(strand, guides[i]);
+        <span class="k">if</span> (distance &lt; best.x) { best = <span class="k">new</span> <span class="k">float3</span>(distance, best.xy); index = <span class="k">new</span> <span class="k">int3</span>(i, index.xy); }
+        <span class="k">else</span> <span class="k">if</span> (distance &lt; best.y) { best.yz = <span class="k">new</span> <span class="k">float2</span>(distance, best.y); index.yz = <span class="k">new</span> <span class="k">int2</span>(i, index.y); }
+        <span class="k">else</span> <span class="k">if</span> (distance &lt; best.z) { best.z = distance; index.z = i; }
+    }
+    <span class="k">var</span> isNear = best &lt; best.x * <span class="t">FarthestRatio</span> + 1e-6f;
+    <span class="k">var</span> weights = math.select(0f, 1f / (best + 1e-6f), isNear);
+    <span class="k">return</span> <span class="k">new</span> <span class="t">GuideLink</span> { <span class="t">Guides</span> = math.select(index.x, index, isNear), <span class="t">Weights</span> = weights / math.csum(weights) };
+}
+
+<span class="c">/// &lt;summary&gt;距離の2乗で比べるので、4 は「1番近い毛の2倍の遠さまで」の意味になる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FarthestRatio</span> = 4f;</code></pre>
+</figure>
+<p>区画の番号には大きな重みを掛けてあるので、頭頂部の毛が側面の毛に従うことはありません。全部の組み合わせを、テストで確かめています。2万本の準備は約0.14秒で、髪型を取り込むときに1回だけ行います。</p>
+<h2 id="features">形の変わり目を自動で見つける</h2>
+<p>髪を硬くすると形は残りますが、ヘルメットになります。柔らかくすると揺れますが、毛先のはねが消えます。答えは「大事な所だけ硬くする」です。</p>
+<p>『プラグマタ』では、<a href="https://gamemakers.jp/article/2026_09_30_146106/">髪型の特徴になる箇所を曲線から自動で抜き出し</a>、そこを保つようにしています。手で指定することもできますが、自動だけで足りたとのことです。記事に抜き出す式は書かれていないので、この資料では次のように作りました。</p>
+<figure class="code">
+<figcaption><span>曲がり方とねじれ方が、変わる所を選ぶ（<code>HairFeatures.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 点ごとの「形を残したい度合い」を 0〜1 で書く。</span>
+<span class="c">/// 曲がりの強さそのものではなく、曲がり方が変わる所を選ぶ。一定に巻いた髪は、全体が揺れてほしいため。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Mark</span>(<span class="t">ReadOnlySpan</span>&lt;<span class="k">float3</span>&gt; points, <span class="t">Span</span>&lt;<span class="k">float</span>&gt; marks)
+{
+    marks.<span class="t">Clear</span>();
+    <span class="k">var</span> edge = <span class="t">HairCurve</span>.<span class="t">Length</span>(points) / (points.<span class="t">Length</span> - 1);
+    <span class="k">if</span> (edge &lt; <span class="t">Tiny</span>) <span class="k">return</span>;
+
+    <span class="k">var</span> before = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; points.<span class="t">Length</span> - 1; i++)
+    {
+        <span class="k">var</span> bend = <span class="t">Bend</span>(points, i);
+        <span class="k">var</span> twist = i &lt; points.<span class="t">Length</span> - 2 ? <span class="t">Twist</span>(points, i) : 0f;
+
+        <span class="c">// 真っすぐに近い所では、ねじれの向きが定まらない。曲がりの強さを掛けて、雑音を消す</span>
+        <span class="k">var</span> change = math.abs(bend - before) + 0.5f * math.abs(twist) * math.saturate(bend * 2f);
+        marks[i] = math.saturate(change / math.radians(30f));
+        before = bend;
+    }
+    <span class="t">Spread</span>(marks);
+}</code></pre>
+</figure>
+<p>見ているのは曲がりの強さではなく、<strong>曲がり方の変化</strong>です。一定に巻いた髪は、全体がばねのように揺れてほしいので選びません。真っすぐな髪が毛先だけ内側へ曲がる所や、分け目から立ち上がって落ちる所が選ばれます。選んだ点は、節の角度を保つ力が最大4倍になります。</p>
+<h2 id="solve">導く毛を解く</h2>
+<p>位置は「頭の骨を原点、向きは世界のまま」で持ちます。頭と一緒に進む分は計算に現れず、広い世界の端でも桁が足りなくなりません。</p>
+<p>1刻みの順番は次のとおりです。60fps なら、これを1フレームに4回繰り返します。</p>
+<ol>
+<li><strong>進む:</strong> 重さ、支える力、風で、次の位置を予想する</li>
+<li><strong>長さを直す:</strong> 重さで伸びた分を先に消す</li>
+<li><strong>角度を戻す:</strong> 隣の節との角度を、作った形へ近づける</li>
+<li><strong>髪型へ戻す:</strong> 根元に近い所を、作った位置へ引く</li>
+<li><strong>長さを直す:</strong> もう一度、全部の節を同時に合わせる</li>
+<li><strong>頭と体から出す:</strong> 入った点を表面へ戻し、滑りを減らす</li>
+<li><strong>速さを決め直す:</strong> 実際に動いた距離から求める</li>
+</ol>
+<figure class="code">
+<figcaption><span>導く毛4本を、1フレーム進める（<code>StrandJobs.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">void</span> <span class="t">Advance</span>(<span class="t">StrandPacket</span> strand, <span class="t">ReadOnlySpan</span>&lt;<span class="k">float4</span>&gt; clearance)
+{
+    <span class="k">if</span> (<span class="t">Steps</span> == 0) <span class="k">return</span>;
+    <span class="k">var</span> dt = <span class="t">Frame</span>.<span class="t">DeltaTime</span> / <span class="t">Steps</span>;
+    <span class="t">Span</span>&lt;<span class="t">Wide3</span>&gt; before = <span class="k">stackalloc</span> <span class="t">Wide3</span>[<span class="t">PointsPerStrand</span>];
+    <span class="t">Span</span>&lt;<span class="t">Wide3</span>&gt; air = <span class="k">stackalloc</span> <span class="t">Wide3</span>[<span class="t">PointsPerStrand</span>];
+    <span class="t">Span</span>&lt;<span class="k">float</span>&gt; hold = <span class="k">stackalloc</span> <span class="k">float</span>[<span class="t">PointsPerStrand</span>];
+    <span class="t">StrandSolver</span>.<span class="t">FillHold</span>(hold, <span class="t">Settings</span>, dt);
+    <span class="t">MeetCrowd</span>(strand, air);
+
+    <span class="k">var</span> world = <span class="t">World</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt;= <span class="t">Steps</span>; i++)
+    {
+        <span class="k">var</span> blend = (<span class="k">float</span>)i / <span class="t">Steps</span>;
+        <span class="k">var</span> step = <span class="t">CreateStep</span>(dt, math.slerp(<span class="t">TurnBefore</span>, <span class="t">Frame</span>.<span class="t">HeadTurn</span>, blend), <span class="t">HeadMove</span> / <span class="t">Steps</span>);
+        (world.<span class="t">Blend</span>, world.<span class="t">HeadTurn</span>) = (blend, step.<span class="t">Turn</span>);
+        <span class="t">StrandSolver</span>.<span class="t">Predict</span>(strand, step, air, before);
+
+        <span class="c">// 重さで伸びた分を先に消す。残したまま曲げを直すと、曲げの力が重さを支えてしまい、髪型が1mmほど沈む</span>
+        <span class="t">StrandSolver</span>.<span class="t">KeepLength</span>(strand.<span class="t">Positions</span>, strand.<span class="t">Edges</span>);
+        <span class="t">StrandSolver</span>.<span class="t">KeepBend</span>(strand, step, <span class="t">Settings</span>.<span class="t">BendFrequency</span>, <span class="t">Settings</span>.<span class="t">FeatureBoost</span>);
+        <span class="t">StrandSolver</span>.<span class="t">KeepShape</span>(strand, step, hold);
+        <span class="t">StrandSolver</span>.<span class="t">KeepLength</span>(strand.<span class="t">Positions</span>, strand.<span class="t">Edges</span>);
+        <span class="t">StrandContact</span>.<span class="t">PushOut</span>(strand.<span class="t">Positions</span>, before, clearance, world, dt, <span class="t">Settings</span>.<span class="t">Friction</span>);
+        <span class="t">StrandSolver</span>.<span class="t">UpdateVelocity</span>(strand, step, before);
+    }
+    <span class="t">StrandSolver</span>.<span class="t">Finish</span>(strand, <span class="t">CreateStep</span>(dt, <span class="t">Frame</span>.<span class="t">HeadTurn</span>, <span class="k">default</span>), clearance, world);
+}</code></pre>
+</figure>
+<p>2で長さを先に直すのは、測って見つけた工夫です。伸びたまま角度を直すと、角度の力が重さを支える役まで引き受けてしまい、何もしていない髪型が1mmほど沈みました。</p>
+<p><strong>4本ずつ解きます。</strong> スマートフォンの演算器も、1回の命令で4つの数を扱えます。4本の x だけ、y だけを並べておくと、4本を1本とほぼ同じ時間で解けます。式の見た目は <code>float3</code> のままです。</p>
+<details class="more">
+<summary>毛4本ぶんの位置（<code>Wide.cs</code>） <small>17行</small></summary>
+<figure class="code">
+<figcaption><span>毛4本ぶんの位置（<code>Wide.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 髪4本ぶんの位置。X には4本の x が並ぶ。スマホの演算器は1回で4つの数を扱えるので、</span>
+<span class="c">/// 4本を同時に解くと、1本ずつ解くのとほぼ同じ時間で済む。式の見た目は float3 と変わらない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">Wide3</span>
+{
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">X</span>;
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Y</span>;
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Z</span>;
+
+    <span class="k">public</span> <span class="t">Wide3</span>(<span class="k">float4</span> x, <span class="k">float4</span> y, <span class="k">float4</span> z) { <span class="t">X</span> = x; <span class="t">Y</span> = y; <span class="t">Z</span> = z; }
+    <span class="k">public</span> <span class="t">Wide3</span>(<span class="k">float3</span> same) { <span class="t">X</span> = same.x; <span class="t">Y</span> = same.y; <span class="t">Z</span> = same.z; }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Wide3</span> <span class="k">operator</span> +(<span class="t">Wide3</span> a, <span class="t">Wide3</span> b) =&gt; <span class="k">new</span>(a.<span class="t">X</span> + b.<span class="t">X</span>, a.<span class="t">Y</span> + b.<span class="t">Y</span>, a.<span class="t">Z</span> + b.<span class="t">Z</span>);
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Wide3</span> <span class="k">operator</span> -(<span class="t">Wide3</span> a, <span class="t">Wide3</span> b) =&gt; <span class="k">new</span>(a.<span class="t">X</span> - b.<span class="t">X</span>, a.<span class="t">Y</span> - b.<span class="t">Y</span>, a.<span class="t">Z</span> - b.<span class="t">Z</span>);
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Wide3</span> <span class="k">operator</span> *(<span class="t">Wide3</span> a, <span class="k">float4</span> b) =&gt; <span class="k">new</span>(a.<span class="t">X</span> * b, a.<span class="t">Y</span> * b, a.<span class="t">Z</span> * b);
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>力を受けて進む（<code>StrandSolver.cs</code>） <small>17行</small></summary>
+<figure class="code">
+<figcaption><span>力を受けて進む（<code>StrandSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;力を受けて進む。空気の抵抗は、風と同じ速さへ近づける力として扱う。&lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="air"&gt;点に当たる風の速さ。髪の内側ほど弱い。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Predict</span>(<span class="t">StrandPacket</span> strand, <span class="k">in</span> <span class="t">StrandStep</span> step, <span class="t">ReadOnlySpan</span>&lt;<span class="t">Wide3</span>&gt; air, <span class="t">Span</span>&lt;<span class="t">Wide3</span>&gt; before)
+{
+    <span class="k">var</span> turn = <span class="k">new</span> <span class="t">WideTurn</span>(step.<span class="t">Turn</span>);
+    <span class="k">var</span> gravity = <span class="k">new</span> <span class="t">Wide3</span>(step.<span class="t">Gravity</span>);
+    <span class="k">var</span> left = <span class="k">new</span> <span class="t">Wide3</span>(step.<span class="t">Left</span>);
+    strand.<span class="t">Positions</span>[0] = <span class="t">WideMath</span>.<span class="t">Rotate</span>(turn, strand.<span class="t">Rest</span>[0]);
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; strand.<span class="t">Positions</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> force = gravity + <span class="t">WideMath</span>.<span class="t">Rotate</span>(turn, strand.<span class="t">Support</span>[i]);
+        <span class="k">var</span> velocity = strand.<span class="t">Velocities</span>[i] + force * step.<span class="t">Dt</span>;
+        velocity = <span class="t">WideMath</span>.<span class="t">Lerp</span>(air[i], velocity, step.<span class="t">Keep</span>);
+        before[i] = strand.<span class="t">Positions</span>[i];
+        strand.<span class="t">Positions</span>[i] = before[i] - left + velocity * step.<span class="t">Dt</span>;
+    }
+}</code></pre>
+</figure>
+</details>
+<h3 id="sag">最初の1枚で沈ませない</h3>
+<p>作った髪型は「重力を受けて落ち着いた後の形」です。そこへもう一度重力をかけると、二重に垂れます。髪型を保つ力を強くしても、少しは沈みます。強くするほど、今度は揺れなくなります。</p>
+<p>そこで、髪型を取り込むときに、各点を「ちょうど支える力」を求めておきます。毛先から根元へ、1回たどるだけで決まります。</p>
+<figure class="code">
+<figcaption><span>重さとちょうど釣り合う力を求める（<code>StrandSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 作った髪型が、最初の1枚で沈まないための下支え。毛先から根元へ1回たどるだけで、ちょうど釣り合う力が決まる。</span>
+<span class="c">/// 真下に垂れた毛では 0 になる。長さの決まった毛は、引っ張りだけで重さを支えられるため。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="gravity"&gt;髪型を作ったときの重力。頭の骨から見た向き。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Support</span>(<span class="t">ReadOnlySpan</span>&lt;<span class="k">float3</span>&gt; rest, <span class="k">float3</span> gravity, <span class="t">Span</span>&lt;<span class="k">float3</span>&gt; support)
+{
+    <span class="k">var</span> hanging = <span class="k">float3</span>.zero; <span class="c">// この点より先が、この点を引く力</span>
+    <span class="k">for</span> (<span class="k">var</span> i = rest.<span class="t">Length</span> - 1; i &gt; 0; i--)
+    {
+        <span class="k">var</span> along = math.normalizesafe(rest[i] - rest[i - 1]);
+        <span class="k">var</span> load = hanging + gravity;
+        hanging = along * math.dot(load, along);
+        support[i] = hanging - load; <span class="c">// 引っ張りで支えきれない、横向きの残り</span>
+    }
+    support[0] = <span class="k">default</span>;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>真下に垂れた毛:</strong> 節の引っ張りだけで重さを支えられるので、足す力は0です</li>
+<li><strong>横へ張り出した毛:</strong> 引っ張りでは支えきれない分だけ、力を足します</li>
+<li><strong>うつむいたとき:</strong> 足した力は頭と一緒に向きが変わり、重力とずれます。その差の分だけ髪が流れます</li>
+</ul>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">2秒間、何もしないで置いたときのずれ</th><th scope="col">平均</th><th scope="col">95%の毛が収まる範囲</th></tr></thead>
+<tbody>
+<tr><td>支えなし</td><td>7.9mm</td><td>18.7mm</td></tr>
+<tr><td>支えあり</td><td>0.12mm</td><td>0.29mm</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>沈まないことを確かめるテスト（<code>StrandTests.cs</code>） <small>17行</small></summary>
+<figure class="code">
+<figcaption><span>沈まないことを確かめるテスト（<code>StrandTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 最初の1枚で髪型が沈まない()
+{
+    <span class="k">var</span> without = <span class="t">Sink</span>(<span class="k">float3</span>.zero);
+    <span class="k">var</span> <span class="k">with</span> = <span class="t">Sink</span>(<span class="k">new</span> <span class="k">float3</span>(0f, -9.81f, 0f));
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"2秒間のずれ 下支えなし 平均{without.x / Millimeter:F1} mm, 95%{without.y / Millimeter:F1} mm / あり 平均{with.x / Millimeter:F3} mm, 95%{with.y / Millimeter:F3} mm"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(<span class="k">with</span>.y, 0.5f * <span class="t">Millimeter</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(without.y, 5f * <span class="t">Millimeter</span>);
+}
+
+<span class="c">/// &lt;summary&gt;頭を止めて2秒待ったときの、作った髪型からのずれ。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">Sink</span>(<span class="k">float3</span> restGravity)
+{
+    <span class="k">using</span> <span class="k">var</span> rig = <span class="k">new</span> <span class="t">HairRig</span>(<span class="t">TestHair</span>.<span class="t">CreateGroom</span>(), restGravity);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 120; i++) rig.<span class="t">Step</span>();
+    <span class="k">return</span> <span class="t">Drift</span>(rig);
+}</code></pre>
+</figure>
+</details>
+<p>RE ENGINE は、<a href="https://graphics.cs.utah.edu/research/projects/sag-free-hair/">Sag-Free Initialization</a> という論文の方法を使っています。毛どうしの接触まで含めて釣り合わせる方法で、準備に数秒から数分かかります。この章の式は1本ずつ独立に求める簡単なもので、押し合いの分は<a href="#crowd">混み具合の基準</a>で別に0にしています。</p>
+<h3 id="hold">角度と、髪型へ戻す力</h3>
+<p>節の角度を保つ力は、根元から順に「ここまでの節がどれだけ回ったか」を運びながら掛けます。こうすると、根元が傾いたとき、先の巻きも一緒に傾きます。隣との角度だけを見る方法では、巻きがほどけてしまいます。</p>
+<details class="more">
+<summary>隣の節との角度を保つ（<code>StrandSolver.cs</code>） <small>21行</small></summary>
+<figure class="code">
+<figcaption><span>隣の節との角度を保つ（<code>StrandSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 隣の節との角度を元に戻す。根元から順に「ここまでの節がどれだけ回ったか」を運び、次の節の行き先を決める。</span>
+<span class="c">/// 節どうしの角度だけでなく向きも運ぶので、巻き髪のらせんが、ほどけずに揺れる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">KeepBend</span>(<span class="t">StrandPacket</span> strand, <span class="k">in</span> <span class="t">StrandStep</span> step, <span class="k">float</span> frequency, <span class="k">float</span> featureBoost)
+{
+    <span class="k">var</span> frame = <span class="k">new</span> <span class="t">WideTurn</span>(step.<span class="t">Turn</span>);
+    <span class="k">var</span> stiffness = math.square(math.<span class="t">PI2</span> * frequency * step.<span class="t">Dt</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; strand.<span class="t">Positions</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> goal = <span class="t">WideMath</span>.<span class="t">Rotate</span>(frame, strand.<span class="t">Rest</span>[i] - strand.<span class="t">Rest</span>[i - 1]);
+        <span class="k">var</span> gap = strand.<span class="t">Positions</span>[i] - strand.<span class="t">Positions</span>[i - 1] - goal;
+        <span class="k">var</span> strength = stiffness * (1f + featureBoost * strand.<span class="t">Marks</span>[i]);
+        <span class="k">var</span> fixedSide = i == 1 ? 0f : 1f; <span class="c">// 根元は動かない</span>
+        <span class="k">var</span> share = gap * (strength / (1f + strength * (1f + fixedSide)));
+        strand.<span class="t">Positions</span>[i - 1] += share * fixedSide;
+        strand.<span class="t">Positions</span>[i] -= share;
+        <span class="k">var</span> actual = <span class="t">WideMath</span>.<span class="t">Normalize</span>(strand.<span class="t">Positions</span>[i] - strand.<span class="t">Positions</span>[i - 1]);
+        frame = <span class="t">WideMath</span>.<span class="t">Normalize</span>(<span class="t">WideMath</span>.<span class="t">Multiply</span>(<span class="t">WideMath</span>.<span class="t">FromTo</span>(<span class="t">WideMath</span>.<span class="t">Normalize</span>(goal), actual), frame));
+    }
+}</code></pre>
+</figure>
+</details>
+<p>もう1つは、点を作った位置へ直接引く力です。これは<strong>根元だけ</strong>に使います。</p>
+<figure class="code">
+<figcaption><span>根元を強く、毛先へ行くほど弱く戻す（<code>StrandSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;髪型全体を元の形へ戻す。根元で強く、先へ行くほど弱くする。毛先まで掛けると、ヘルメットに見える。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">KeepShape</span>(<span class="t">StrandPacket</span> strand, <span class="k">in</span> <span class="t">StrandStep</span> step, <span class="t">ReadOnlySpan</span>&lt;<span class="k">float</span>&gt; hold)
+{
+    <span class="k">var</span> turn = <span class="k">new</span> <span class="t">WideTurn</span>(step.<span class="t">Turn</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; strand.<span class="t">Positions</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (hold[i] &lt;= 0f) <span class="k">break</span>;
+        <span class="k">var</span> goal = <span class="t">WideMath</span>.<span class="t">Rotate</span>(turn, strand.<span class="t">Rest</span>[i]);
+        strand.<span class="t">Positions</span>[i] = <span class="t">WideMath</span>.<span class="t">Lerp</span>(strand.<span class="t">Positions</span>[i], goal, hold[i] / (1f + hold[i]));
+    }
+}
+
+<span class="c">/// &lt;summary&gt;点ごとの強さ。full までは満額で、end へ向けて 0 まで減らす。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">FillHold</span>(<span class="t">Span</span>&lt;<span class="k">float</span>&gt; hold, <span class="k">in</span> <span class="t">HairSettings</span> settings, <span class="k">float</span> dt)
+{
+    <span class="k">var</span> strongest = math.square(math.<span class="t">PI2</span> * settings.<span class="t">HoldFrequency</span> * dt);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; hold.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> depth = i / (hold.<span class="t">Length</span> - 1f);
+        <span class="k">var</span> left = math.saturate(math.unlerp(settings.<span class="t">HoldEnd</span>, settings.<span class="t">HoldFull</span>, depth));
+        hold[i] = strongest * left * left;
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">設定</th><th scope="col">長い髪の初期値</th><th scope="col">大きくすると</th><th scope="col">小さくすると</th></tr></thead>
+<tbody>
+<tr><td><code>HoldFrequency</code></td><td>1秒に7回</td><td>頭に貼り付いて動く</td><td>分け目が崩れ、地肌が見える</td></tr>
+<tr><td><code>HoldFull</code>〜<code>HoldEnd</code></td><td>15%〜60%</td><td>毛先まで固まり、ヘルメットになる</td><td>頭頂の丸みが沈む</td></tr>
+<tr><td><code>BendFrequency</code></td><td>1秒に14回</td><td>巻きが針金になる</td><td>巻きが伸びる</td></tr>
+<tr><td><code>FeatureBoost</code></td><td>3</td><td>はねが揺れなくなる</td><td>はねが消える</td></tr>
+<tr><td><code>Drag</code></td><td>1秒に2.2</td><td>水の中のように遅い</td><td>いつまでも揺れる</td></tr>
+<tr><td><code>Carry</code></td><td>30%</td><td>走っても髪がなびかない</td><td>走ると真後ろへ張り付く</td></tr>
+</tbody>
+</table>
+</div>
+<p>硬さを「1秒に何回揺れるか」で書くのは、<a href="secondary-solver.html#spring">骨の鎖</a>と同じ約束です。調整する人が、2つの方法で違う数字を覚えずに済みます。</p>
+<h3 id="length">長さを、全部同時に解く</h3>
+<p>髪は、見て分かるほどには伸びません。ところが、節を1つずつ直す普通の方法では、直した分だけ隣がずれます。400本を何度も直すと時間が足りず、早く打ち切ると髪がゴムになります。</p>
+<p>毛には枝分かれも輪もありません。だから「全部の節の長さを同時に合わせる式」が、前から1回、後ろから1回たどるだけで解けます。<a href="https://diglib.eg.org/items/1ceb4fdc-a053-4c17-b8f7-ebb83a5911bd">Han と原田の論文</a>が示した方法です。</p>
+<figure class="code">
+<figcaption><span>全部の節の長さを、1往復で合わせる（<code>StrandSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 全部の節の長さを、1往復で同時に直す。</span>
+<span class="c">/// 1節ずつ直すと、直した分だけ隣がずれる。となり合う節の影響を式に入れると、ずれの出ない直し方が一度で求まる。</span>
+<span class="c">/// 毛には枝分かれも輪もないので、この式は前から1回、後ろから1回たどるだけで解ける。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">KeepLength</span>(<span class="t">Span</span>&lt;<span class="t">Wide3</span>&gt; positions, <span class="t">ReadOnlySpan</span>&lt;<span class="k">float4</span>&gt; edges)
+{
+    <span class="k">var</span> last = positions.<span class="t">Length</span> - 1;
+    <span class="t">Span</span>&lt;<span class="t">Wide3</span>&gt; along = <span class="k">stackalloc</span> <span class="t">Wide3</span>[last];
+    <span class="t">Span</span>&lt;<span class="k">float4</span>&gt; next = <span class="k">stackalloc</span> <span class="k">float4</span>[last];
+    <span class="t">Span</span>&lt;<span class="k">float4</span>&gt; amount = <span class="k">stackalloc</span> <span class="k">float4</span>[last];
+
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; last; i++)
+    {
+        <span class="k">var</span> gap = positions[i + 1] - positions[i];
+        <span class="k">var</span> length = <span class="t">WideMath</span>.<span class="t">Length</span>(gap);
+        along[i] = gap * (1f / math.max(length, 1e-6f));
+        <span class="k">var</span> error = length - edges[i + 1];
+        <span class="k">if</span> (i == 0)
+        {
+            amount[0] = error; <span class="c">// 根元の点は動かないので、分母は 1</span>
+            next[0] = 1f;
+            <span class="k">continue</span>;
+        }
+        <span class="k">var</span> link = -<span class="t">WideMath</span>.<span class="t">Dot</span>(along[i - 1], along[i]);
+        <span class="k">var</span> before = link / next[i - 1];
+        next[i] = 2f - before * link;
+        amount[i] = error - before * amount[i - 1];
+    }
+    <span class="k">var</span> pull = <span class="k">float4</span>.zero;
+    <span class="k">for</span> (<span class="k">var</span> i = last - 1; i &gt;= 0; i--)
+    {
+        <span class="k">var</span> link = i &lt; last - 1 ? -<span class="t">WideMath</span>.<span class="t">Dot</span>(along[i], along[i + 1]) : 0f;
+        pull = (amount[i] - link * pull) / next[i];
+        positions[i + 1] -= along[i] * pull;
+        <span class="k">if</span> (i &gt; 0) positions[i] += along[i] * pull;
+    }
+}</code></pre>
+</figure>
+<p>同じ毛を横から放し、振り子のように3往復させて比べました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">いちばん伸びた節</th><th scope="col">3往復した後の、振れの高さ</th><th scope="col">見え方</th></tr></thead>
+<tbody>
+<tr><td><strong>全部を同時に、1往復</strong></td><td><strong>0.15%</strong></td><td><strong>34%</strong></td><td>自然に揺れ続ける</td></tr>
+<tr><td>1節ずつ、1回</td><td>32.69%</td><td>23%</td><td>ゴム</td></tr>
+<tr><td>1節ずつ、4回</td><td>7.12%</td><td>33%</td><td>速い動きで伸びる</td></tr>
+<tr><td>1節ずつ、16回</td><td>1.61%</td><td>34%</td><td>合格。ただし重い</td></tr>
+<tr><td>親から順に置き直す</td><td>0.00%</td><td>5%</td><td>すぐ止まる。水の中の髪</td></tr>
+</tbody>
+</table>
+</div>
+<p>最後の「親から順に置き直す」は、<a href="https://matthias-research.github.io/pages/publications/FTLHairFur.pdf">伸びない髪の古典的な論文</a>の方法です。伸びは0ですが、勢いが失われます。骨の鎖では、揺れを別のばねで作るので問題になりません。髪では、振った後の余韻が消えるのが痛いので選びませんでした。</p>
+<p>見せる直前にだけ、向きを残して長さをぴったりにします。描く髪の長さの誤差は0.000%でした。</p>
+<details class="more">
+<summary>見せる直前の仕上げ（<code>StrandSolver.cs</code>） <small>19行</small></summary>
+<figure class="code">
+<figcaption><span>見せる直前の仕上げ（<code>StrandSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;見せる直前の仕上げ。根元から順に、長さがぴったりで、しかも頭と体の外にある所へ置き直す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Finish</span>(<span class="t">StrandPacket</span> strand, <span class="k">in</span> <span class="t">StrandStep</span> step, <span class="t">ReadOnlySpan</span>&lt;<span class="k">float4</span>&gt; clearance, <span class="k">in</span> <span class="t">HairWorld</span> world)
+{
+    <span class="k">var</span> frame = <span class="k">new</span> <span class="t">WideTurn</span>(step.<span class="t">Turn</span>);
+    strand.<span class="t">Turns</span>[0] = frame;
+    <span class="k">var</span> before = strand.<span class="t">Positions</span>[0];
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; strand.<span class="t">Positions</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> actual = <span class="t">WideMath</span>.<span class="t">Normalize</span>(strand.<span class="t">Positions</span>[i] - before);
+        before = strand.<span class="t">Positions</span>[i];
+        strand.<span class="t">Positions</span>[i] = <span class="t">StrandContact</span>.<span class="t">Slide</span>(strand.<span class="t">Positions</span>[i - 1], actual, strand.<span class="t">Edges</span>[i], clearance[i], world);
+        actual = <span class="t">WideMath</span>.<span class="t">Normalize</span>(strand.<span class="t">Positions</span>[i] - strand.<span class="t">Positions</span>[i - 1]);
+
+        <span class="c">// 通常の毛は、この回転を使って導く毛の動きを写す</span>
+        <span class="k">var</span> goal = <span class="t">WideMath</span>.<span class="t">Normalize</span>(<span class="t">WideMath</span>.<span class="t">Rotate</span>(frame, strand.<span class="t">Rest</span>[i] - strand.<span class="t">Rest</span>[i - 1]));
+        frame = <span class="t">WideMath</span>.<span class="t">Normalize</span>(<span class="t">WideMath</span>.<span class="t">Multiply</span>(<span class="t">WideMath</span>.<span class="t">FromTo</span>(goal, actual), frame));
+        strand.<span class="t">Turns</span>[i] = frame;
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="world">外の世界を読む窓口は2つだけ</h2>
+<p>風は草や旗と、当たりは体や壁と関わります。髪の計算のあちこちから直接読みに行くと、世界の仕組みを替えるたびに、髪も書き直すことになります。</p>
+<p>そこで、髪が外を読む所を<strong>2つの関数だけ</strong>にしました。「この場所の風は？」と「この場所からいちばん近い表面は？」です。</p>
+<figure class="code">
+<figcaption><span>この場所の風（<code>HairWorld.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;その場所の風の速さ（メートル毎秒、世界の向き）。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">Wide3</span> <span class="t">HairSampleWind</span>(<span class="t">Wide3</span> positionWS)
+{
+    <span class="c">// 場のマスより細かいむらだけを、ここで足す。頭から見た位置で作るので、走っても髪は細かく震えない</span>
+    <span class="k">var</span> point = positionWS - <span class="k">new</span> <span class="t">Wide3</span>(<span class="t">Origin</span>);
+    <span class="k">var</span> wave = math.sin(point.<span class="t">X</span> * 17f + point.<span class="t">Y</span> * 9f - <span class="t">Time</span> * 6.1f)
+        + math.sin(point.<span class="t">Y</span> * 13f - point.<span class="t">Z</span> * 21f - <span class="t">Time</span> * 4.3f)
+        + math.sin(point.<span class="t">Z</span> * 11f + point.<span class="t">X</span> * 7f + <span class="t">Time</span> * 2.7f);
+    <span class="k">return</span> (<span class="t">Air</span>.<span class="t">At</span>(positionWS) + <span class="k">new</span> <span class="t">Wide3</span>(<span class="t">StagedWind</span>)) * (1f + 0.25f * wave);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>この場所から、いちばん近い表面（<code>HairWorld.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;いちばん近い物の表面。首と肩はカプセル、頭は細かい表、壁と床は共通の場の写しから読む。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">HairSolid</span> <span class="t">HairSampleSolid</span>(<span class="t">Wide3</span> positionWS)
+{
+    <span class="k">var</span> point = positionWS - <span class="k">new</span> <span class="t">Wide3</span>(<span class="t">Origin</span>);
+    <span class="k">var</span> result = <span class="k">new</span> <span class="t">HairSolid</span> { <span class="t">Distance</span> = <span class="k">float</span>.<span class="t">MaxValue</span>, <span class="t">Velocity</span> = <span class="k">new</span> <span class="t">Wide3</span>(<span class="t">HeadVelocity</span>) };
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Capsules</span>.<span class="t">Length</span>; i++) <span class="t">Nearer</span>(<span class="k">ref</span> result, point, <span class="t">Capsules</span>[i]);
+    <span class="t">NearerHead</span>(<span class="k">ref</span> result, point);
+    <span class="k">if</span> (<span class="t">Ground</span>.<span class="t">Cell</span> &gt; 0f) <span class="t">NearerGround</span>(<span class="k">ref</span> result, positionWS);
+    <span class="k">return</span> result;
+}</code></pre>
+</figure>
+<p>どちらも、答えは<a href="world-field.html">世界の場</a>から来ます。<strong>髪だけの風や、髪だけの壁は持ちません。</strong> 壁の陰に入れば髪も収まり、壁が壊れて風が抜ければ、髪も草と同時になびきます。髪の部品に、風の強さを入れる欄はありません。残したのは、決めの場面で足す「演出の風」だけです。</p>
+<details class="more">
+<summary>1フレームぶんの入力を集める（<code>StrandHairView.cs</code>） <small>14行</small></summary>
+<figure class="code">
+<figcaption><span>1フレームぶんの入力を集める（<code>StrandHairView.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;1フレームぶんの入力を集める。風は共通の場から読むので、この部品に風の設定はない。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="t">HairFrame</span> <span class="t">CreateFrame</span>()
+{
+    <span class="k">var</span> air = <span class="t">Air</span>.<span class="t">Reader</span>;
+    <span class="t">WindAtHead</span> = air.<span class="t">Wind</span>(<span class="t">Head</span>.position);
+    <span class="k">var</span> frame = <span class="k">new</span> <span class="t">HairFrame</span>
+    {
+        <span class="t">DeltaTime</span> = <span class="t">Time</span>.deltaTime, <span class="t">Time</span> = <span class="t">Time</span>.time, <span class="t">HeadPosition</span> = <span class="t">Head</span>.position, <span class="t">HeadTurn</span> = <span class="t">Head</span>.rotation,
+        <span class="t">Gravity</span> = <span class="t">Physics</span>.gravity, <span class="t">Air</span> = <span class="t">HairAir</span>.<span class="t">Read</span>(air, <span class="t">Head</span>.position), <span class="t">StagedWind</span> = <span class="t">StagedWind</span>,
+        <span class="t">Wetness</span> = <span class="t">Wetness</span>, <span class="t">Freeze</span> = <span class="t">Freeze</span>, <span class="t">WantsReset</span> = _wantsReset,
+    };
+    _wantsReset = <span class="k">false</span>;
+    <span class="k">return</span> frame;
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>場のない画面では、無風にする（<code>HairAirSource.cs</code>） <small>39行</small></summary>
+<figure class="code">
+<figcaption><span>場のない画面では、無風にする（<code>HairAirSource.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 髪が読む風の出どころ。ふだんは、世界に1つの共通の場。ECS の World がない画面（キャラクリや編集の道具）では、無風。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">internal</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">HairAirSource</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="t">World</span> _world;
+    <span class="k">private</span> <span class="t">EntityQuery</span> _query;
+    <span class="k">private</span> <span class="t">GlobalAir</span> _still;
+    <span class="k">private</span> <span class="t">FieldGlobals</span> _globals;
+
+    <span class="k">public</span> <span class="t">FieldAirReader</span> <span class="t">Reader</span>
+    {
+        <span class="k">get</span>
+        {
+            <span class="k">var</span> world = <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span>;
+            <span class="k">if</span> (world <span class="k">is</span> <span class="k">not</span> { <span class="t">IsCreated</span>: <span class="k">true</span> }) <span class="k">return</span> <span class="t">Still</span>();
+            <span class="k">if</span> (_world != world) <span class="c">// 再生し直すと、World は作り直される</span>
+            {
+                _world = world;
+                _query = world.<span class="t">EntityManager</span>.<span class="t">CreateEntityQuery</span>(<span class="t">ComponentType</span>.<span class="t">ReadOnly</span>&lt;<span class="t">FieldAir</span>&gt;());
+            }
+            <span class="k">return</span> _query.<span class="t">IsEmptyIgnoreFilter</span> ? <span class="t">Still</span>() : _query.<span class="t">GetSingleton</span>&lt;<span class="t">FieldAir</span>&gt;().<span class="t">Reader</span>;
+        }
+    }
+
+    <span class="k">private</span> <span class="t">FieldAirReader</span> <span class="t">Still</span>()
+    {
+        _globals ??= <span class="k">new</span> <span class="t">FieldGlobals</span>(); <span class="c">// シェーダーの側にも「場はない」と伝える。渡さないと、Field.hlsl を読む計算が動かない</span>
+        _still ??= <span class="k">new</span> <span class="t">GlobalAir</span>();
+        <span class="k">return</span> _still.<span class="t">Reader</span>;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        _still?.<span class="t">Dispose</span>();
+        _globals?.<span class="t">Dispose</span>();
+        (_still, _globals, _world) = (<span class="k">null</span>, <span class="k">null</span>, <span class="k">null</span>);
+    }
+}</code></pre>
+</figure>
+</details>
+<h3 id="copy">CPUへは、頭の周りだけを写す</h3>
+<p>場の本体はGPUにあり、導く毛はCPUで解きます。全部を写すと大きすぎるので、髪が触れる範囲だけを写します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">読む物</th><th scope="col">CPUの導く毛</th><th scope="col">GPUの2万本</th></tr></thead>
+<tbody>
+<tr><td>風</td><td>頭を囲む1mの箱の、8つの角。間は混ぜる</td><td>場を直接読む</td></tr>
+<tr><td>壁と床</td><td>頭の周りの5×5×5点。GPUから読み戻す。1人516バイト</td><td>場を直接読む</td></tr>
+<tr><td>頭、首、肩</td><td>細かい表とカプセル</td><td>同じ物を送る</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>場の入れ物を、髪のジョブへ渡しません。</strong> 見せる前に落ち着かせる計算は、何フレームもかけて裏で進みます。その間に場は中身を入れ替えるので、直接読むと壊れます。8つの角の値だけを渡せば、起きません</li>
+<li><strong>写す点は、場の格子にぴったり重ねます。</strong> ずらすと、CPUとGPUで壁の位置が食い違い、触れた毛が細かく震えます</li>
+<li><strong>周りに何もなければ、壁の計算は飛ばします。</strong> 5×5×5点のどれも遠ければ、面はありません</li>
+<li><strong>写しは数フレーム遅れます。</strong> 壁は動かないので見えません。瞬間移動の直後だけは、その場で待って読みます</li>
+</ul>
+<figure class="code">
+<figcaption><span>8つの角から、風を混ぜる（<code>HairAir.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 頭の周り1m四方の風。共通の場から8つの角だけを読み、間はなめらかに混ぜる。場の風のマスは1m以上なので、これで足りる。</span>
+<span class="c">/// 場の入れ物（NativeArray）は、髪のジョブへ渡さない。見せる前に落ち着かせる計算は、何フレームもかけて裏で進み、その間に場は中身を入れ替えるため。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">HairAir</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Size</span> = 1f;
+
+    <span class="k">private</span> <span class="k">float3</span> _min;
+    <span class="k">private</span> float3x4 _front;
+    <span class="k">private</span> float3x4 _back;
+
+    <span class="c">/// &lt;summary&gt;メインスレッドで、1人につき1フレームに1回読む。何も読まない初めの値は、無風。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">HairAir</span> <span class="t">Read</span>(<span class="k">in</span> <span class="t">FieldAirReader</span> reader, <span class="k">float3</span> center)
+    {
+        <span class="k">var</span> air = <span class="k">new</span> <span class="t">HairAir</span> { _min = center - 0.5f * <span class="t">Size</span> };
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 4; i++)
+        {
+            <span class="k">var</span> corner = air._min + <span class="k">new</span> <span class="k">float3</span>(i &amp; 1, i &gt;&gt; 1, 0f) * <span class="t">Size</span>;
+            air._front[i] = reader.<span class="t">Wind</span>(corner);
+            air._back[i] = reader.<span class="t">Wind</span>(corner + <span class="k">new</span> <span class="k">float3</span>(0f, 0f, <span class="t">Size</span>));
+        }
+        <span class="k">return</span> air;
+    }
+
+    <span class="c">/// &lt;summary&gt;4か所の風（メートル毎秒）。箱の外では、いちばん近い端の風を返す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">Wide3</span> <span class="t">At</span>(<span class="t">Wide3</span> positionWS)
+    {
+        <span class="k">var</span> place = (positionWS - <span class="k">new</span> <span class="t">Wide3</span>(_min)) * (1f / <span class="t">Size</span>);
+        <span class="k">var</span> right = math.saturate(place.<span class="t">X</span>);
+        <span class="k">var</span> up = math.saturate(place.<span class="t">Y</span>);
+        <span class="k">return</span> <span class="t">WideMath</span>.<span class="t">Lerp</span>(<span class="t">Blend</span>(_front, right, up), <span class="t">Blend</span>(_back, right, up), math.saturate(place.<span class="t">Z</span>));
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Wide3</span> <span class="t">Blend</span>(<span class="k">in</span> float3x4 corners, <span class="k">float4</span> right, <span class="k">float4</span> up)
+    {
+        <span class="k">var</span> low = <span class="t">WideMath</span>.<span class="t">Lerp</span>(<span class="k">new</span> <span class="t">Wide3</span>(corners.c0), <span class="k">new</span> <span class="t">Wide3</span>(corners.c1), right);
+        <span class="k">var</span> high = <span class="t">WideMath</span>.<span class="t">Lerp</span>(<span class="k">new</span> <span class="t">Wide3</span>(corners.c2), <span class="k">new</span> <span class="t">Wide3</span>(corners.c3), right);
+        <span class="k">return</span> <span class="t">WideMath</span>.<span class="t">Lerp</span>(low, high, up);
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>頭の周りの壁と床を、GPUから写す（<code>HairGround.cs</code>） <small>67行</small></summary>
+<figure class="code">
+<figcaption><span>頭の周りの壁と床を、GPUから写す（<code>HairGround.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 頭の周りの壁と床を、共通の場（GPU）から CPU へ写す。1人500バイト、数フレーム遅れ。壁は動かないので、遅れは見えない。</span>
+<span class="c">/// 髪だけのために物理の判定を呼ばないので、壊れた壁も、後から建てた壁も、場が知った時から当たる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">internal</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">HairGround</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Header</span> = 4;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Count</span> = <span class="t">StrandSimulation</span>.<span class="t">GroundSide</span> * <span class="t">StrandSimulation</span>.<span class="t">GroundSide</span> * <span class="t">StrandSimulation</span>.<span class="t">GroundSide</span>;
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">HairOriginId</span> = <span class="t">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_HairOrigin"</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">HairGroundId</span> = <span class="t">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_HairGround"</span>);
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ComputeShader</span> _compute;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">GraphicsBuffer</span> _buffer = <span class="k">new</span>(<span class="t">GraphicsBuffer</span>.<span class="t">Target</span>.<span class="t">Structured</span>, <span class="t">Header</span> + <span class="t">Count</span>, <span class="k">sizeof</span>(<span class="k">float</span>));
+    <span class="k">private</span> <span class="t">AsyncGPUReadbackRequest</span> _request;
+    <span class="k">private</span> <span class="k">bool</span> _isWaiting;
+    <span class="k">private</span> <span class="k">bool</span> _isOld;
+
+    <span class="k">public</span> <span class="t">HairGround</span>(<span class="t">ComputeShader</span> compute) =&gt; _compute = compute;
+
+    <span class="c">/// &lt;summary&gt;今いる所の写しが届いたか。読み戻せない端末では、いつも true（壁には当たらない）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsReady</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; } = !<span class="t">SystemInfo</span>.supportsAsyncGPUReadback;
+
+    <span class="c">/// &lt;summary&gt;届いていれば計算へ渡し、次を頼む。頼むのは1人1つまでで、遅い端末でも依頼がたまらない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Exchange</span>(<span class="t">StrandSimulation</span> simulation, <span class="k">float3</span> head)
+    {
+        <span class="k">if</span> (!<span class="t">SystemInfo</span>.supportsAsyncGPUReadback || (_isWaiting &amp;&amp; !_request.done)) <span class="k">return</span>;
+        <span class="k">if</span> (_isWaiting &amp;&amp; !_isOld) <span class="t">Take</span>(simulation);
+        <span class="t">Ask</span>(head);
+    }
+
+    <span class="c">/// &lt;summary&gt;瞬間移動した時だけ使う。前の場所の壁が残らないように、その場で待って読む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Fetch</span>(<span class="t">StrandSimulation</span> simulation, <span class="k">float3</span> head)
+    {
+        <span class="k">if</span> (!<span class="t">SystemInfo</span>.supportsAsyncGPUReadback) <span class="k">return</span>;
+        <span class="t">Ask</span>(head);
+        _request.<span class="t">WaitForCompletion</span>();
+        <span class="t">Take</span>(simulation);
+        _isWaiting = <span class="k">false</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;しばらく休む。戻ってきた時には別の場所にいるので、今の写しも、頼んである分も使わない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Forget</span>() =&gt; (_isOld, <span class="t">IsReady</span>) = (_isWaiting, !<span class="t">SystemInfo</span>.supportsAsyncGPUReadback);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Ask</span>(<span class="k">float3</span> head)
+    {
+        <span class="k">var</span> kernel = _compute.<span class="t">FindKernel</span>(<span class="s">"ReadGround"</span>);
+        _compute.<span class="t">SetVector</span>(<span class="t">HairOriginId</span>, (<span class="t">Vector3</span>)head);
+        _compute.<span class="t">SetBuffer</span>(kernel, <span class="t">HairGroundId</span>, _buffer);
+        _compute.<span class="t">Dispatch</span>(kernel, 1, 1, 1);
+        _request = <span class="t">AsyncGPUReadback</span>.<span class="t">Request</span>(_buffer);
+        (_isWaiting, _isOld) = (<span class="k">true</span>, <span class="k">false</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Take</span>(<span class="t">StrandSimulation</span> simulation)
+    {
+        <span class="k">if</span> (_request.hasError) <span class="k">return</span>; <span class="c">// 前の写しのまま続ける。次の回にまた頼む</span>
+        <span class="k">var</span> data = _request.<span class="t">GetData</span>&lt;<span class="k">float</span>&gt;();
+        simulation.<span class="t">SetGround</span>(data.<span class="t">GetSubArray</span>(<span class="t">Header</span>, <span class="t">Count</span>), <span class="k">new</span> <span class="k">float3</span>(data[0], data[1], data[2]), data[3]);
+        <span class="t">IsReady</span> = <span class="k">true</span>;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        <span class="k">if</span> (_isWaiting) _request.<span class="t">WaitForCompletion</span>();
+        _buffer.<span class="t">Dispose</span>();
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>GPU側。場の格子に重ねて書き出す（<code>StrandHair.compute</code>） <small>18行</small></summary>
+<figure class="code">
+<figcaption><span>GPU側。場の格子に重ねて書き出す（<code>StrandHair.compute</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">#define</span> <span class="t">GROUND_SIDE</span> 5 <span class="c">// C# の StrandSimulation.GroundSide</span>
+<span class="t">RWStructuredBuffer</span>&lt;<span class="k">float</span>&gt; _HairGround; <span class="c">// 先頭の4つは箱の角の位置とマスの幅。その後ろに、距離が x、y、z の順で並ぶ</span>
+
+<span class="c">// 頭の周りだけ、共通の場の距離を写す。CPU がこれを読み戻し、導く毛も壁と床に当てる</span>
+[numthreads(<span class="t">GROUND_SIDE</span>, <span class="t">GROUND_SIDE</span>, <span class="t">GROUND_SIDE</span>)]
+<span class="k">void</span> <span class="t">ReadGround</span>(<span class="k">uint3</span> id : <span class="t">SV_DispatchThreadID</span>)
+{
+    <span class="c">// 場の格子の点にぴったり重ねる。ずらすと、CPU と GPU で壁の位置が食い違い、触れた毛が細かく震える</span>
+    <span class="k">float</span> cell = _FieldGeometry.x;
+    <span class="k">float3</span> corner = (round(_HairOrigin / cell) - (<span class="t">GROUND_SIDE</span> - 1) / 2) * cell;
+    <span class="k">uint</span> index = id.x + <span class="t">GROUND_SIDE</span> * (id.y + <span class="t">GROUND_SIDE</span> * id.z);
+    _HairGround[4 + index] = <span class="t">FieldDistance</span>(corner + <span class="k">float3</span>(id) * cell);
+    <span class="k">if</span> (index &gt; 0) <span class="k">return</span>;
+    _HairGround[0] = corner.x;
+    _HairGround[1] = corner.y;
+    _HairGround[2] = corner.z;
+    _HairGround[3] = cell;
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>GPU側の、同じ名前の関数（<code>HairWorld.hlsl</code>） <small>36行</small></summary>
+<figure class="code">
+<figcaption><span>GPU側の、同じ名前の関数（<code>HairWorld.hlsl</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="t">HairSolid</span> <span class="t">HairSampleSolid</span>(<span class="k">float3</span> positionWS)
+{
+    <span class="k">float3</span> p = positionWS - _HairOrigin;
+    <span class="t">HairSolid</span> result;
+    result.distance = 1e9;
+    result.outward = <span class="k">float3</span>(0, 1, 0);
+    <span class="k">for</span> (<span class="k">uint</span> i = 0; i &lt; _HairCapsuleCount; i++)
+    {
+        <span class="t">HairCapsule</span> capsule = _HairCapsules[i];
+        <span class="k">float3</span> axis = capsule.end - capsule.start;
+        <span class="k">float3</span> from = p - capsule.start;
+        <span class="k">float3</span> away = from - axis * saturate(dot(from, axis) / max(dot(axis, axis), 1e-8));
+        <span class="k">float</span> size = length(away);
+        <span class="k">if</span> (size - capsule.radius &gt;= result.distance) <span class="k">continue</span>;
+        result.distance = size - capsule.radius;
+        result.outward = away / max(size, 1e-6);
+    }
+    <span class="k">float</span> distance;
+    <span class="k">float3</span> outward;
+    <span class="t">SampleHead</span>(<span class="t">RotateBy</span>(<span class="k">float4</span>(-_HeadTurn.xyz, _HeadTurn.w), p), distance, outward);
+    <span class="k">if</span> (distance &lt; result.distance)
+    {
+        result.distance = distance;
+        result.outward = <span class="t">RotateBy</span>(_HeadTurn, outward);
+    }
+    <span class="k">if</span> (_HairNearGround != 0)
+    {
+        <span class="k">float</span> ground = <span class="t">FieldDistance</span>(positionWS);
+        <span class="k">if</span> (ground &lt; result.distance)
+        {
+            result.distance = ground;
+            <span class="k">if</span> (ground &lt; <span class="t">HAIR_REACH</span>) result.outward = <span class="t">FieldNormal</span>(positionWS); <span class="c">// 向きは4回引く。触れそうな点だけにする</span>
+        }
+    }
+    <span class="k">return</span> result;
+}</code></pre>
+</figure>
+</details>
+<p>場を置いた世界で再生し、同じ人を吹きさらしと壁の陰に立たせました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">頭の所の風</th><th scope="col">毛先が風下へ寄った量</th></tr></thead>
+<tbody>
+<tr><td>吹きさらし</td><td>8.3m/秒</td><td>7.9cm</td></tr>
+<tr><td>厚さ1mの壁の陰</td><td>0.1m/秒</td><td>0.2cm</td></tr>
+</tbody>
+</table>
+</div>
+<p>壁に頭の後ろを付けたまま首を振っても、描いた毛は壁へ入りませんでした（最大0.0mm）。もともと届かない動きでは、確かめたことになりません。計算だけの別のテストで壁の当たりを切ると、同じ動きで、導く毛が壁へ81mm入りました。</p>
+<details class="more">
+<summary>場、髪、画面までを通すテスト（<code>HairFieldTests.cs</code>） <small>59行</small></summary>
+<figure class="code">
+<figcaption><span>場、髪、画面までを通すテスト（<code>HairFieldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;場を置いた世界で再生し、吹きさらしと壁の陰で風が変わること、壁に寄せた髪が壁を抜けないことを、画面の毛で確かめる。&lt;/summary&gt;</span>
+[<span class="t">UnityTest</span>]
+<span class="k">public</span> <span class="t">IEnumerator</span> 場の風でなびき壁の陰では収まり壁を抜けない()
+{
+    <span class="t">Stage</span>();
+    <span class="k">var</span> kit = <span class="t">HairEndToEndTests</span>.<span class="t">ImportKit</span>();
+    <span class="k">var</span> camera = <span class="t">HairEndToEndTests</span>.<span class="t">CreateScene</span>();
+    <span class="k">var</span> host = <span class="k">new</span> <span class="t">GameObject</span>(<span class="s">"場"</span>).<span class="t">AddComponent</span>&lt;<span class="t">FieldHost</span>&gt;();
+    host.gameObject.<span class="t">SetActive</span>(<span class="k">false</span>);
+    host.<span class="t">Settings</span> = <span class="t">FieldSettings</span>.<span class="t">Create</span>(<span class="t">Load</span>&lt;<span class="t">ComputeShader</span>&gt;(<span class="s">"FieldGeometry.compute"</span>), <span class="t">Load</span>&lt;<span class="t">ComputeShader</span>&gt;(<span class="s">"FieldAir.compute"</span>),
+        <span class="t">Load</span>&lt;<span class="t">ComputeShader</span>&gt;(<span class="s">"FieldDebris.compute"</span>), <span class="t">Load</span>&lt;<span class="t">Shader</span>&gt;(<span class="s">"FieldDebris.shader"</span>), <span class="t">Load</span>&lt;<span class="t">Shader</span>&gt;(<span class="s">"FieldFlame.shader"</span>),
+        <span class="t">Load</span>&lt;<span class="t">ComputeShader</span>&gt;(<span class="s">"FieldGrass.compute"</span>), <span class="t">Load</span>&lt;<span class="t">Shader</span>&gt;(<span class="s">"FieldGrass.shader"</span>));
+    host.gameObject.<span class="t">SetActive</span>(<span class="k">true</span>);
+    <span class="k">var</span> open = <span class="k">new</span> <span class="k">float3</span>(0f, 1.6f, -14f); <span class="c">// 壁の風上。風下では、壁から9m離れてもまだ陰の中だった</span>
+    <span class="k">var</span> view = <span class="t">HairEndToEndTests</span>.<span class="t">AddPerson</span>(<span class="s">"Hero"</span>, kit, open);
+    <span class="t">Look</span>(camera, view);
+    <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">EnterPlayMode</span>(expectDomainReload: <span class="k">false</span>);
+    <span class="t">Time</span>.captureDeltaTime = 1f / 60f;
+    <span class="t">StrandHairView</span>.<span class="t">Device</span> = <span class="t">HairLodSettings</span>.<span class="t">For</span>(<span class="t">HairForm</span>.<span class="t">Strands</span>);
+    <span class="k">yield</span> <span class="k">return</span> <span class="k">null</span>;
+
+    <span class="c">// 風は -z から +z へ吹く。厚さ1m、高さ4m の壁を、風上に立てる</span>
+    <span class="t">AddBox</span>(<span class="k">new</span> <span class="k">float3</span>(0f, -1f, 0f), <span class="k">new</span> <span class="k">float3</span>(80f, 2f, 80f));
+    <span class="t">AddBox</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 2f, -1f), <span class="k">new</span> <span class="k">float3</span>(12f, 4f, 1f));
+    <span class="t">BlowWorld</span>(9f);
+    <span class="k">yield</span> <span class="k">return</span> <span class="t">WaitForField</span>();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 240; i++) <span class="k">yield</span> <span class="k">return</span> <span class="k">null</span>;
+    <span class="k">yield</span> <span class="k">return</span> <span class="t">HairEndToEndTests</span>.<span class="t">WaitUntilShown</span>(view);
+    <span class="k">var</span> openWind = math.length(view.<span class="t">WindAtHead</span>);
+    <span class="k">var</span> openLean = <span class="t">Lean</span>(view);
+    <span class="t">HairEndToEndTests</span>.<span class="t">Capture</span>(camera, view, <span class="s">"field-open"</span>);
+
+    <span class="c">// 壁の陰へ。壁の面は z = -0.5。頭の後ろが触れるまで寄せて、首を振る</span>
+    view.transform.position = <span class="k">new</span> <span class="k">float3</span>(0f, 1.6f, -0.5f - <span class="t">WallSide</span>);
+    <span class="t">Look</span>(camera, view);
+    view.<span class="t">ResetHair</span>();
+    <span class="k">var</span> deepest = 0f;
+    <span class="k">var</span> touching = 0;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 180; i++)
+    {
+        view.transform.rotation = <span class="t">Quaternion</span>.<span class="t">Euler</span>(0f, 40f * math.sin(i * 0.12f), 0f);
+        <span class="k">yield</span> <span class="k">return</span> <span class="k">null</span>;
+        <span class="k">if</span> (i % 20 != 19) <span class="k">continue</span>;
+        <span class="k">var</span> (depth, count) = <span class="t">Touch</span>(view, -0.5f);
+        (deepest, touching) = (math.max(deepest, depth), math.max(touching, count));
+    }
+    view.transform.rotation = <span class="t">Quaternion</span>.identity;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 120; i++) <span class="k">yield</span> <span class="k">return</span> <span class="k">null</span>;
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(view.<span class="t">IsNearGround</span>, <span class="s">"壁が、髪の計算まで届いていない"</span>);
+    <span class="k">var</span> behindWind = math.length(view.<span class="t">WindAtHead</span>);
+    <span class="k">var</span> behindLean = <span class="t">Lean</span>(view);
+    <span class="t">HairEndToEndTests</span>.<span class="t">Capture</span>(camera, view, <span class="s">"field-wall"</span>);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"頭の所の風 吹きさらし {openWind:F1} m/秒 → 壁の陰 {behindWind:F1} m/秒 / 毛先が風下へ寄った量 {openLean * 100f:F1} cm → {behindLean * 100f:F1} cm / 描いた毛が壁へ入った深さ 最大 {deepest * 1000f:F1} mm（壁から1cm以内の点 {touching:N0}個）"</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(openWind, 5f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(behindWind, 0.5f * openWind);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(openLean, 0.02f);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(touching, 100, <span class="s">"髪が壁に届いていない"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(deepest, 0.012f, <span class="s">"場の距離は1バイトで、1段が約8mm"</span>);
+}</code></pre>
+</figure>
+</details>
+<p>まだ当たらない物もあります。</p>
+<ul>
+<li><strong>場のマスより薄い板:</strong> PC で0.5m、スマートフォンで0.75mより薄い板は、距離の表では表せません。薄い塀や扉では、髪が抜けることがあります。風は、薄い壁でも<a href="world-field.html#air">別の方法で止まります</a></li>
+<li><strong>動く物:</strong> 手、武器、ほかの人の体は入っていません。手で髪に触れる場面では、手をカプセルとして足します</li>
+<li><strong>世界の端:</strong> 8km先の座標では、小数の刻みが約0.5mmになります。肩に触れない髪型で比べると、揺れている間の差は平均0.5mm、止まった後は0.00mmでした。肩に乗る髪では、毛がどちら側へ落ちるかが変わり、止まった後も平均1.7mm違いました。寄りの場面を世界の端で撮るなら、世界の原点をカメラの近くへ移します</li>
+</ul>
+<h2 id="contact">頭と体に当てる</h2>
+<p>頭は球やカプセルでは表せません。額、頬、耳の丸みの上を、毛が何本も通るからです。そこで、頭の表面までの距離を格子に書いた表を作っておきます。<strong>1点につき表を1回引くだけで、距離と、外へ向かう向きの両方が分かります。</strong> 首、肩、背中はカプセルです。骨の鎖で使う<a href="secondary-overview.html#capsules">体のカプセル</a>から、髪に届く6個を選びます。</p>
+<p>髪の側は、相手が頭か肩かを知りません。いちばん近い表面を聞き、入っていれば戻します。</p>
+<figure class="code">
+<figcaption><span>表面の外へ出し、滑りを減らす（<code>StrandContact.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 入り込んだ点を表面へ戻し、滑りを減らす。滑る量は表面と一緒に動く目で測るので、</span>
+<span class="c">/// 振り向けば頭に触れた毛が、肩をすくめれば肩に乗った毛が、一緒に付いてくる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="before"&gt;1刻み前の位置。&lt;/param&gt;</span>
+<span class="c">/// &lt;param name="clearance"&gt;作った髪型での、頭からの距離。最初から肌に近い毛を、余計に浮かせない。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">PushOut</span>(<span class="t">Span</span>&lt;<span class="t">Wide3</span>&gt; positions, <span class="t">ReadOnlySpan</span>&lt;<span class="t">Wide3</span>&gt; before, <span class="t">ReadOnlySpan</span>&lt;<span class="k">float4</span>&gt; clearance,
+    <span class="k">in</span> <span class="t">HairWorld</span> world, <span class="k">float</span> dt, <span class="k">float</span> friction)
+{
+    <span class="k">var</span> origin = <span class="k">new</span> <span class="t">Wide3</span>(world.<span class="t">Origin</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; positions.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> solid = world.<span class="t">HairSampleSolid</span>(positions[i] + origin);
+        <span class="k">var</span> inside = math.max(0f, clearance[i] - solid.<span class="t">Distance</span>);
+        <span class="k">if</span> (!math.any(inside &gt; 0f)) <span class="k">continue</span>;
+        positions[i] = <span class="t">Leave</span>(positions[i] + solid.<span class="t">Outward</span> * inside, positions[i - 1], clearance[i], world);
+
+        <span class="k">var</span> carried = (solid.<span class="t">Velocity</span> - <span class="k">new</span> <span class="t">Wide3</span>(world.<span class="t">HeadVelocity</span>)) * dt; <span class="c">// 位置は頭から測っているので、頭が進む分を引く</span>
+        <span class="k">var</span> slip = positions[i] - before[i] - carried;
+        <span class="k">var</span> slide = slip - solid.<span class="t">Outward</span> * <span class="t">WideMath</span>.<span class="t">Dot</span>(slip, solid.<span class="t">Outward</span>);
+        positions[i] -= slide * math.select(0f, friction, inside &gt; 0f);
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>表の作り方:</strong> 頭のメッシュから、髪型を取り込むときに作ります。8mmのマスで約32,000個、126KBです。本物の表面との差は最大0.31mmでした</li>
+<li><strong>入り込んだ量は「作った髪型での距離」と比べる:</strong> 生え際の毛は、もともと地肌から1mmも離れていません。一律に1.5mm離すと、前髪が浮きます</li>
+<li><strong>滑りは、表面と一緒に動く目で測る:</strong> 世界から見て測ると、振り向いたときに、触れている毛が置いていかれます。だから <code>HairSampleSolid</code> は、表面の速さも返します</li>
+<li><strong>キャラクリで顔を変えたとき:</strong> 額と頬の形が変わるので、表を作り直します。<a href="creator-face.html">決定のとき</a>に1回で足ります</li>
+</ul>
+<p><strong>写すだけの毛も、同じ関数で外へ出します。</strong> 導く毛が全部外にあっても、その間の毛は頬に入ることがあるからです。GPUで2万本へ広げた直後に、全部の点で距離を見ます。</p>
+<h3 id="overlap">物が重なった所から出す</h3>
+<p>最初の版は、カプセル1つの試験には合格しました。ところが、左右の肩を首元で重ねると、<strong>髪が4cm入りました。</strong> 右の肩から出すと左の肩へ入り、左から出すと右へ入るからです。何回繰り返しても、行き来するだけでした。</p>
+<p>いちばん近い表面へ押す方法は、重なりの中では役に立ちません。そこで、1回押してもまだ中なら、方法を替えます。<strong>外にあると分かっている点から目標へ進み、表面にぶつかった所で止めます。</strong></p>
+<figure class="code">
+<figcaption><span>外から進み、ぶつかった所で止める（<code>StrandContact.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 首と肩のように2つの物が重なった所では、片方から出すと、もう片方へ入る。何度押しても行き来するだけになる。</span>
+<span class="c">/// そのときは押すのをやめ、外にあると分かっている点から目標へ進み、表面にぶつかった所で止める。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="outside"&gt;外にある点。導く毛なら1つ根元側の点、写した毛なら導く毛の点。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">Wide3</span> <span class="t">Leave</span>(<span class="t">Wide3</span> pushed, <span class="t">Wide3</span> outside, <span class="k">float4</span> clearance, <span class="k">in</span> <span class="t">HairWorld</span> world)
+{
+    <span class="k">var</span> isTrapped = <span class="t">IsInside</span>(pushed, clearance, world);
+    <span class="k">return</span> math.any(isTrapped) ? <span class="t">WideMath</span>.<span class="t">Select</span>(pushed, <span class="t">Approach</span>(outside, pushed, clearance, world), isTrapped) : pushed;
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="t">Wide3</span> <span class="t">Approach</span>(<span class="t">Wide3</span> outside, <span class="t">Wide3</span> goal, <span class="k">float4</span> clearance, <span class="k">in</span> <span class="t">HairWorld</span> world)
+{
+    <span class="k">var</span> origin = <span class="k">new</span> <span class="t">Wide3</span>(world.<span class="t">Origin</span>);
+    <span class="k">var</span> way = goal - outside;
+    <span class="k">var</span> length = <span class="t">WideMath</span>.<span class="t">Length</span>(way);
+    <span class="k">var</span> direction = way * (1f / math.max(length, 1e-6f));
+    <span class="k">var</span> gone = <span class="k">float4</span>.zero;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 6; i++)
+    {
+        <span class="c">// 表面までの距離だけ進む。だから、表面を越えることがない</span>
+        <span class="k">var</span> free = world.<span class="t">HairSampleSolid</span>(outside + direction * gone + origin).<span class="t">Distance</span> - clearance;
+        gone = math.clamp(gone + free, 0f, length);
+    }
+    <span class="k">return</span> outside + direction * gone;
+}</code></pre>
+</figure>
+<p>外にある点には、導く毛なら1つ根元側の点、写した毛なら導く毛の点を使います。1歩で進むのは「表面までの距離」だけなので、表面を越えません。</p>
+<p>それでも、導く毛は3.5cm入っていました。外へ出した後で節の長さを合わせ直すと、また中へ戻るからです。長さと当たりは、別々に直すと食い違います。見せる直前の仕上げでは、<strong>根元から順に、両方を同時に満たす場所へ置き直します。</strong></p>
+<figure class="code">
+<figcaption><span>節の長さだけ進み、ぶつかったら滑らせる（<code>StrandContact.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 1つ根元側の点から、節の長さだけ進んだ点を返す。途中で表面にぶつかったら、残りは表面に沿って滑らせる。</span>
+<span class="c">/// 長さを合わせてから押し出すと長さが狂い、押し出してから長さを合わせるとまた入る。だから、2つを同時に満たす。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">Wide3</span> <span class="t">Slide</span>(<span class="t">Wide3</span> parent, <span class="t">Wide3</span> direction, <span class="k">float4</span> edge, <span class="k">float4</span> clearance, <span class="k">in</span> <span class="t">HairWorld</span> world)
+{
+    <span class="k">var</span> goal = parent + direction * edge;
+    <span class="k">var</span> lift = 0.1f; <span class="c">// 真上から当たると滑る向きがない。回を追うごとに、外へ起こす</span>
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 4; i++, lift *= 2f)
+    {
+        <span class="k">var</span> isInside = <span class="t">IsInside</span>(goal, clearance, world);
+        <span class="k">if</span> (!math.any(isInside)) <span class="k">break</span>;
+        <span class="k">var</span> hit = <span class="t">Approach</span>(parent, goal, clearance, world);
+        <span class="k">var</span> outward = world.<span class="t">HairSampleSolid</span>(hit + <span class="k">new</span> <span class="t">Wide3</span>(world.<span class="t">Origin</span>)).<span class="t">Outward</span>;
+        <span class="k">var</span> left = goal - hit;
+        <span class="k">var</span> into = math.min(0f, <span class="t">WideMath</span>.<span class="t">Dot</span>(left, outward));
+        <span class="k">var</span> turned = hit + left + outward * (lift * <span class="t">WideMath</span>.<span class="t">Length</span>(left) - into) - parent;
+        goal = <span class="t">WideMath</span>.<span class="t">Select</span>(goal, parent + <span class="t">WideMath</span>.<span class="t">Normalize</span>(turned) * edge, isInside);
+    }
+    <span class="k">return</span> goal;
+}</code></pre>
+</figure>
+<p>激しく頭を振りながら2万本の全部の点を見ると、いちばん深く入った点は0.11mmでした。導く毛は0.00mmです。</p>
+<details class="more">
+<summary>2万本すべてを確かめるテスト（<code>StrandTests.cs</code>） <small>30行</small></summary>
+<figure class="code">
+<figcaption><span>2万本すべてを確かめるテスト（<code>StrandTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 写しただけの毛も頭と肩に入らない()
+{
+    <span class="k">using</span> <span class="k">var</span> rig = <span class="k">new</span> <span class="t">HairRig</span>(<span class="t">TestHair</span>.<span class="t">CreateGroom</span>(20000), capsules: 2);
+    <span class="t">TestHair</span>.<span class="t">PlaceShoulders</span>(rig);
+    <span class="k">using</span> <span class="k">var</span> placer = <span class="k">new</span> <span class="t">StrandPlacer</span>(rig);
+    <span class="k">var</span> points = rig.<span class="t">Groom</span>.<span class="t">PointsPerStrand</span>;
+    <span class="k">var</span> deepest = 0f;
+    <span class="k">var</span> deepestGuide = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 120; i++)
+    {
+        <span class="t">HairRig</span>.<span class="t">Shake</span>(<span class="k">ref</span> rig.<span class="t">Frame</span>, i / 60f);
+        rig.<span class="t">Step</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> point <span class="k">in</span> rig.<span class="t">Simulation</span>.<span class="t">GuidePoints</span>)
+        {
+            <span class="k">for</span> (<span class="k">var</span> c = 0; c &lt; 2; c++) deepestGuide = math.min(deepestGuide, <span class="t">CapsuleDistance</span>(rig.<span class="t">Simulation</span>.<span class="t">Capsules</span>[c], point));
+        }
+        <span class="k">if</span> (i % 10 != 9) <span class="k">continue</span>;
+        placer.<span class="t">Run</span>();
+        <span class="k">var</span> toHead = math.conjugate(rig.<span class="t">Frame</span>.<span class="t">HeadTurn</span>);
+        <span class="k">for</span> (<span class="k">var</span> k = 0; k &lt; placer.<span class="t">Result</span>.<span class="t">Length</span>; k++)
+        {
+            <span class="k">if</span> (k % points == 0) <span class="k">continue</span>;
+            deepest = math.min(deepest, <span class="t">TestHair</span>.<span class="t">HeadDistance</span>(math.rotate(toHead, placer.<span class="t">Result</span>[k])));
+            <span class="k">for</span> (<span class="k">var</span> c = 0; c &lt; 2; c++) deepest = math.min(deepest, <span class="t">CapsuleDistance</span>(rig.<span class="t">Simulation</span>.<span class="t">Capsules</span>[c], placer.<span class="t">Result</span>[k]));
+        }
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"2万本の全部の点のうち、いちばん深く入った点 {-deepest / Millimeter:F2} mm / 導く毛は肩へ {-deepestGuide / Millimeter:F2} mm"</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(deepest, -1f * <span class="t">Millimeter</span>);
+}</code></pre>
+</figure>
+</details>
+<h2 id="crowd">毛どうしの押し合い</h2>
+<p>1本ずつ独立に解くと、振った後の髪は同じ所へ重なり、厚みが消えます。かといって、毛と毛の当たりを全部調べると、組み合わせは数千万になります。</p>
+<p>代わりに、髪の周りを3cmのマスに区切り、<strong>どのマスに何本ぶんの髪が、どんな速さであるか</strong>だけを書きます。毛は自分のマスを読みます。混んでいれば空いた方へ押され、速さは周りの平均へ寄ります。</p>
+<figure class="code">
+<figcaption><span>混んだ所から押し、周りの速さを読む（<code>HairCrowd.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;点での押し返す力と、周りの平均の速さ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Sample</span>(<span class="t">NativeArray</span>&lt;<span class="k">float4</span>&gt; cells, <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; rest, <span class="k">float3</span> point, <span class="k">out</span> <span class="k">float3</span> push, <span class="k">out</span> <span class="k">float4</span> around)
+{
+    push = <span class="k">default</span>;
+    around = <span class="k">default</span>;
+    <span class="k">if</span> (!<span class="t">Find</span>(point, <span class="k">out</span> <span class="k">var</span> index, <span class="k">out</span> <span class="k">var</span> t)) <span class="k">return</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 8; i++)
+    {
+        <span class="k">var</span> side = <span class="k">new</span> <span class="k">int3</span>(i &amp; 1, i &gt;&gt; 1 &amp; 1, i &gt;&gt; 2);
+        <span class="k">var</span> near = math.select(1f - t, t, side == 1);
+        <span class="k">var</span> cell = cells[index + <span class="t">Offset</span>(side)];
+        around += cell * (near.x * near.y * near.z);
+
+        <span class="c">// 作った髪型の1.5倍より混んだ所だけが、空いた所へ押す</span>
+        <span class="k">var</span> crowded = math.clamp(cell.w - math.max(rest[index + <span class="t">Offset</span>(side)] * <span class="t">Slack</span>, <span class="t">Sparse</span>), 0f, <span class="t">Hardest</span>);
+        <span class="k">var</span> slope = math.select(-1f, 1f, side == 1) * <span class="k">new</span> <span class="k">float3</span>(near.y * near.z, near.z * near.x, near.x * near.y);
+        push -= slope * crowded;
+    }
+    <span class="k">if</span> (around.w &gt; 1e-6f) around.xyz /= around.w;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 少し混んだだけでは押さない。導く毛は数が少なく、マスに入る本数が細かく増減するため、</span>
+<span class="c">/// 余裕を 0 にすると、その増減がそのまま震えになる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Slack</span> = 1.5f;
+
+<span class="c">/// &lt;summary&gt;髪のなかった場所でも、これより薄ければ押さない。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Sparse</span> = 1.5f;
+
+<span class="c">/// &lt;summary&gt;押す力の上限。挟まれた毛が弾け飛ばない。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Hardest</span> = 1f;</code></pre>
+</figure>
+<ul>
+<li><strong>基準は「作った髪型の混み具合」:</strong> 何もしていないときに押す力が0になります。ここを固定の値にすると、髪型が膨らみます</li>
+<li><strong>1.5倍より混んだ所だけを押す:</strong> 導く毛は400本しかないので、マスに入る本数が細かく増減します。余裕を0にすると、その増減が震えになりました</li>
+<li><strong>速さをそろえる:</strong> 髪が束で動いて見えるのは、押し合いより、こちらの効果です</li>
+</ul>
+<details class="more">
+<summary>作った髪型を基準にする（<code>StrandSimulation.cs</code>） <small>22行</small></summary>
+<figure class="code">
+<figcaption><span>作った髪型を基準にする（<code>StrandSimulation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;作った髪型の混み具合を基準にする。髪のあるマスの平均を 1 とし、初めの形では押し合う力が 0 になる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="t">HairCrowd</span> <span class="t">CreateCrowd</span>(<span class="t">HairGroom</span> groom)
+{
+    <span class="k">var</span> margin = groom.<span class="t">Size</span>.y * 0.35f;
+    <span class="k">var</span> size = groom.<span class="t">Size</span> + 2f * margin;
+    <span class="k">var</span> cell = <span class="t">HairGrid</span>.<span class="t">Fit</span>(size, <span class="t">CrowdCell</span>, <span class="t">MostCrowdCells</span>);
+    <span class="k">var</span> crowd = <span class="k">new</span> <span class="t">HairCrowd</span> { <span class="t">Min</span> = groom.<span class="t">Min</span> - margin, <span class="t">Cell</span> = cell, <span class="t">Size</span> = <span class="t">HairGrid</span>.<span class="t">Count</span>(size, cell) };
+    <span class="t">Create</span>(<span class="k">ref</span> _crowdCells, crowd.<span class="t">Count</span>);
+    <span class="t">Create</span>(<span class="k">ref</span> _crowdRest, crowd.<span class="t">Count</span>);
+    <span class="t">FillRest</span>(crowd);
+    <span class="k">var</span> filled = 0;
+    <span class="k">var</span> total = 0f;
+    <span class="k">foreach</span> (<span class="k">var</span> amount <span class="k">in</span> _crowdCells)
+    {
+        <span class="k">if</span> (amount.w &lt;= 0f) <span class="k">continue</span>;
+        filled++;
+        total += amount.w;
+    }
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _shares.<span class="t">Length</span>; i++) _shares[i] *= filled / total;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _crowdCells.<span class="t">Length</span>; i++) _crowdRest[i] = _crowdCells[i].w * filled / total;
+    <span class="k">return</span> crowd;
+}</code></pre>
+</figure>
+</details>
+<p>この方法は、導く毛1本が「毛50本ぶんの塊」として押し合うだけです。髪に手を差し入れて分けるような表現はできません。必要な場面では、手をカプセルとして足します。</p>
+<h2 id="air">風、濡れ、重力</h2>
+<p>風をそのまま全部の毛に当てると、内側の毛まで1本ずつ舞い上がります。『プラグマタ』の開発でも、<a href="https://gamemakers.jp/article/2026_09_30_146106/">髪型を保つ設定がないと1本ずつ舞う</a>と紹介されています。この章では、混んだマスほど風を弱めます。外側の毛だけがなびき、髪の厚みが残ります。</p>
+<figure class="code">
+<figcaption><span>混んだ所では、風を弱める（<code>StrandJobs.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// フレームの初めに1回だけ、格子から周りの様子を読む。混んだ所からは押し出し、速さは周りへ寄せる。</span>
+<span class="c">/// 混んだ所ほど、風も弱める。全部の毛に同じ風を当てると、内側の毛まで1本ずつ舞い上がり、髪の厚みが消える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">MeetCrowd</span>(<span class="t">StrandPacket</span> strand, <span class="t">Span</span>&lt;<span class="t">Wide3</span>&gt; air)
+{
+    <span class="k">var</span> toHead = math.conjugate(<span class="t">TurnBefore</span>);
+    <span class="k">var</span> origin = <span class="k">new</span> <span class="t">Wide3</span>(<span class="t">World</span>.<span class="t">Origin</span>);
+    <span class="k">var</span> align = 1f - math.exp(-<span class="t">Settings</span>.<span class="t">CrowdAlign</span> * <span class="t">Frame</span>.<span class="t">DeltaTime</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; <span class="t">PointsPerStrand</span>; i++)
+    {
+        <span class="k">var</span> shelter = <span class="k">new</span> <span class="k">float4</span>(1f);
+        <span class="k">for</span> (<span class="k">var</span> lane = 0; lane &lt; <span class="t">WideMath</span>.<span class="t">Lanes</span>; lane++)
+        {
+            <span class="k">var</span> point = math.rotate(toHead, <span class="t">WideMath</span>.<span class="t">Get</span>(strand.<span class="t">Positions</span>[i], lane));
+            <span class="t">Crowd</span>.<span class="t">Sample</span>(<span class="t">CrowdCells</span>, <span class="t">CrowdRest</span>, point, <span class="k">out</span> <span class="k">var</span> push, <span class="k">out</span> <span class="k">var</span> around);
+            shelter[lane] = 1f / (1f + 1.5f * around.w * around.w);
+            <span class="k">if</span> (around.w &lt; 1e-6f) <span class="k">continue</span>;
+
+            <span class="k">var</span> velocity = math.lerp(<span class="t">WideMath</span>.<span class="t">Get</span>(strand.<span class="t">Velocities</span>[i], lane), around.xyz, align);
+            velocity += math.rotate(<span class="t">TurnBefore</span>, push) * (<span class="t">Settings</span>.<span class="t">CrowdPush</span> * <span class="t">Frame</span>.<span class="t">DeltaTime</span>);
+            <span class="t">WideMath</span>.<span class="t">Set</span>(<span class="k">ref</span> strand.<span class="t">Velocities</span>[i], lane, velocity);
+        }
+        air[i] = <span class="t">World</span>.<span class="t">HairSampleWind</span>(strand.<span class="t">Positions</span>[i] + origin) * shelter;
+    }
+}</code></pre>
+</figure>
+<p>風は<a href="world-field.html#air">世界の場</a>から読みます。場のマスは1m以上なので、髪の中の細かいむらだけを<a href="#world">窓口の関数</a>が足します。隣り合う毛にはほとんど同じ風が当たるので、房がばらけません。</p>
+<p>濡れは、値の置き換えだけで表します。計算の中に「濡れていたら」という分岐はありません。</p>
+<figure class="code">
+<figcaption><span>濡れた髪（<code>HairSettings.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;wetness は 0（乾き）〜1（ずぶ濡れ）。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">HairSettings</span> <span class="t">Apply</span>(<span class="t">HairSettings</span> dry, <span class="k">float</span> wetness)
+{
+    <span class="k">var</span> wet = dry;
+    wet.<span class="t">GravityScale</span> = dry.<span class="t">GravityScale</span> * math.lerp(1f, 1.6f, wetness);  <span class="c">// 含んだ水の重さ</span>
+    wet.<span class="t">HoldFrequency</span> = dry.<span class="t">HoldFrequency</span> * math.lerp(1f, 0.45f, wetness); <span class="c">// 形が落ちる</span>
+    wet.<span class="t">BendFrequency</span> = dry.<span class="t">BendFrequency</span> * math.lerp(1f, 0.5f, wetness);  <span class="c">// 巻きが伸びる</span>
+    wet.<span class="t">Drag</span> = dry.<span class="t">Drag</span> * math.lerp(1f, 0.5f, wetness);                    <span class="c">// 束になり、風を受ける面が減る</span>
+    wet.<span class="t">CrowdPush</span> = dry.<span class="t">CrowdPush</span> * (1f - wetness);                        <span class="c">// 広がらない</span>
+    wet.<span class="t">CrowdAlign</span> = dry.<span class="t">CrowdAlign</span> * math.lerp(1f, 4f, wetness);          <span class="c">// 隣とくっついて動く</span>
+    wet.<span class="t">Friction</span> = math.lerp(dry.<span class="t">Friction</span>, 0.9f, wetness);                 <span class="c">// 肌に貼り付く</span>
+    <span class="k">return</span> wet;
+}</code></pre>
+</figure>
+<p>重くなり、巻きが伸び、広がらず、隣とくっつき、肌に貼り付きます。見た目も一緒に変えます。色を暗く、つやを鋭く、毛を束に寄せます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">条件</th><th scope="col">毛先の高さの平均（頭の骨から）</th></tr></thead>
+<tbody>
+<tr><td>ふつう</td><td>-22.9cm</td></tr>
+<tr><td>月面（重力0.165倍）</td><td>-22.2cm</td></tr>
+<tr><td>ずぶ濡れ</td><td>-23.4cm</td></tr>
+</tbody>
+</table>
+</div>
+<p>差が小さく見えるのは、髪型を保つ力があるからです。月面で髪を大きく漂わせたいときは、重力だけでなく <code>HoldFrequency</code> を下げ、<code>Drag</code> を上げます。本当の低重力より「低重力らしく見えること」を優先します。</p>
+<details class="more">
+<summary>動きの設定の全部（<code>HairSettings.cs</code>） <small>43行</small></summary>
+<figure class="code">
+<figcaption><span>動きの設定の全部（<code>HairSettings.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;髪型ごとの動きの性格。硬さは「1秒に何回揺れるか」で書く。刻みの細かさを変えても、同じ揺れ方になる。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">HairSettings</span>
+{
+    [<span class="t">Tooltip</span>(<span class="s">"髪型全体を元の形へ戻す強さ（根元）。頭の丸みに沿う所を支える。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">HoldFrequency</span>;
+
+    [<span class="t">Range</span>(0f, 1f), <span class="t">Tooltip</span>(<span class="s">"根元からここまでは、上の強さをそのまま使う。0.2 = 長さの2割まで。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">HoldFull</span>;
+
+    [<span class="t">Range</span>(0f, 1f), <span class="t">Tooltip</span>(<span class="s">"ここより先では、元の形へ戻す力をなくす。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">HoldEnd</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"隣の節との角度を保つ強さ。巻きや毛先のはねを残す。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">BendFrequency</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"形の変わり目として見つけた点を、何倍硬くするか。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FeatureBoost</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"空気の抵抗。1秒あたり。大きいほど、早く風と同じ速さになる。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Drag</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"毛どうしが押し合って広がる強さ。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">CrowdPush</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"近くの毛と動きがそろう速さ。1秒あたり。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">CrowdAlign</span>;
+
+    [<span class="t">Range</span>(0f, 1f), <span class="t">Tooltip</span>(<span class="s">"肌や服に触れたときの、滑りにくさ。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Friction</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"重力の倍率。濡れると増え、水中では減る。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">GravityScale</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"頭の移動に、遅れずに付いていく割合。0 で現実どおり。走る場面が多いゲームでは 0.3 前後。"</span>)]
+    [<span class="t">Range</span>(0f, 1f)] <span class="k">public</span> <span class="k">float</span> <span class="t">Carry</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">HairSettings</span> <span class="t">Long</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">HoldFrequency</span> = 7f, <span class="t">HoldFull</span> = 0.15f, <span class="t">HoldEnd</span> = 0.6f, <span class="t">BendFrequency</span> = 14f, <span class="t">FeatureBoost</span> = 3f,
+        <span class="t">Drag</span> = 2.2f, <span class="t">CrowdPush</span> = 4f, <span class="t">CrowdAlign</span> = 5f, <span class="t">Friction</span> = 0.35f, <span class="t">GravityScale</span> = 1f, <span class="t">Carry</span> = 0.3f,
+    };
+}</code></pre>
+</figure>
+</details>
+<h2 id="reset">登場、瞬間移動、固める</h2>
+<p><strong>頭の動きは、7割だけ渡します。</strong> ゲームのキャラクターは、人より急に動きます。全部を渡すと、走っただけで髪が水平になります。乗り物や吹き飛ばしでは、秒速8mより速い分を丸ごと運びます。</p>
+<details class="more">
+<summary>頭の移動のうち、髪を置いていく分（<code>StrandSimulation.cs</code>） <small>9行</small></summary>
+<figure class="code">
+<figcaption><span>頭の移動のうち、髪を置いていく分（<code>StrandSimulation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;頭の移動のうち、髪を置いていく分。乗り物や吹き飛ばしで速すぎるときは、残りを丸ごと運ぶ。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">float3</span> <span class="t">HeadMove</span>(<span class="k">in</span> <span class="t">HairFrame</span> frame, <span class="k">float</span> carry)
+{
+    <span class="k">if</span> (frame.<span class="t">DeltaTime</span> &lt;= 0f) <span class="k">return</span> <span class="k">default</span>;
+    <span class="k">var</span> move = (frame.<span class="t">HeadPosition</span> - _headBefore) * (1f - carry);
+    <span class="k">var</span> longest = <span class="t">MaxHeadSpeed</span> * frame.<span class="t">DeltaTime</span>;
+    <span class="k">var</span> length = math.length(move);
+    <span class="k">return</span> length &gt; longest ? move * (longest / length) : move;
+}</code></pre>
+</figure>
+</details>
+<p><strong>登場、瞬間移動、カットの切り替えでは、見せる前に落ち着かせます。</strong> 作った形に置き、頭を止めたまま15コマ先まで計算し、それから見せます。無風なら<a href="#sag">沈まない</a>ので要りません。効くのは、風の中や、うつむいた姿勢で始まる場面です。</p>
+<figure class="code">
+<figcaption><span>先に進めてから見せる（<code>StrandSimulation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 作った形に置き、頭を止めたまま先に進めてから見せる。風の中で始まる場面では、最初の1枚から、もうなびいている。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">ScheduleWarmup</span>(<span class="t">HairSettings</span> settings, <span class="t">HairFrame</span> frame)
+{
+    _turnBefore = frame.<span class="t">HeadTurn</span>;
+    _headBefore = frame.<span class="t">HeadPosition</span>;
+    _handle = <span class="k">new</span> <span class="t">PlaceRestJob</span> { <span class="t">Turn</span> = frame.<span class="t">HeadTurn</span>, <span class="t">Rest</span> = _rest, <span class="t">Positions</span> = _positions, <span class="t">Velocities</span> = _velocities }.<span class="t">Schedule</span>(_handle);
+    frame.<span class="t">DeltaTime</span> = 1f / 30f;
+    frame.<span class="t">Time</span> -= <span class="t">WarmupFrames</span> * frame.<span class="t">DeltaTime</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">WarmupFrames</span>; i++)
+    {
+        <span class="t">ScheduleFrame</span>(settings, frame, <span class="k">default</span>);
+        frame.<span class="t">Time</span> += frame.<span class="t">DeltaTime</span>;
+    }
+}</code></pre>
+</figure>
+<p>秒速6mの風の中で始まる場面を測りました。「ふだんの形」は、5秒吹かれた後の、2秒間の平均です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">先に進めるコマ数</th><th scope="col">最初の1枚と、ふだんの形の差</th></tr></thead>
+<tbody>
+<tr><td>なし</td><td>21.3mm</td></tr>
+<tr><td>5コマ</td><td>12.3mm</td></tr>
+<tr><td><strong>15コマ</strong></td><td><strong>10.8mm</strong></td></tr>
+<tr><td>30コマ</td><td>15.2mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>風のむらで、髪はふだんから平均10.4mmの幅で揺れています。15コマで差がその幅に収まりました。30コマの値が少し大きいのは、風のむらのどこから始まるかの違いで、増やしても良くなりません。布では<a href="https://speakerdeck.com/bandainamcostudios/tie-quan-8-noyao-remonobiao-xian-wozhi-etanei-zhi-kurosusimiyuresiyon">『鉄拳8』が15回</a>と説明していて、近い数になりました。この計算は7ワーカーで約20msかかるので、暗転やカットの境目で払います。</p>
+<p><strong>固める演出</strong>は、固め始めた瞬間の形を頭から見た位置で覚え、そこへ寄せるだけです。時間が止まる技、石化、写真を撮る画面、会話の決めの1枚に使います。1フレームで切り替えず、0.2秒かけて寄せます。</p>
+<details class="more">
+<summary>今の形のまま固める（<code>StrandJobs.cs</code>） <small>15行</small></summary>
+<figure class="code">
+<figcaption><span>今の形のまま固める（<code>StrandJobs.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;固める。1 に近づくほど、固め始めた瞬間の形へ寄せ、頭と一緒に動かす。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">Freeze</span>(<span class="t">StrandPacket</span> strand, <span class="t">Span</span>&lt;<span class="t">Wide3</span>&gt; frozen)
+{
+    <span class="k">var</span> toHead = <span class="k">new</span> <span class="t">WideTurn</span>(math.conjugate(<span class="t">Frame</span>.<span class="t">HeadTurn</span>));
+    <span class="k">var</span> turn = <span class="k">new</span> <span class="t">WideTurn</span>(<span class="t">Frame</span>.<span class="t">HeadTurn</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointsPerStrand</span>; i++)
+    {
+        <span class="k">if</span> (<span class="t">Frame</span>.<span class="t">Freeze</span> &lt;= 0f) frozen[i] = <span class="t">WideMath</span>.<span class="t">Rotate</span>(toHead, strand.<span class="t">Positions</span>[i]);
+        <span class="k">else</span>
+        {
+            strand.<span class="t">Positions</span>[i] = <span class="t">WideMath</span>.<span class="t">Lerp</span>(strand.<span class="t">Positions</span>[i], <span class="t">WideMath</span>.<span class="t">Rotate</span>(turn, frozen[i]), <span class="t">Frame</span>.<span class="t">Freeze</span>);
+            strand.<span class="t">Velocities</span>[i] *= 1f - <span class="t">Frame</span>.<span class="t">Freeze</span>;
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<h3 id="scenes">場面ごとに手で整える</h3>
+<p>計算がどれだけ良くなっても、手での調整はなくなりません。『プラグマタ』では、背景との当たり、速い移動、カットシーンで破綻が起き、<a href="https://gamemakers.jp/article/2026_09_30_146106/">ステージごとに風と重力を手で調整した</a>そうです。最初から、場面ごとに値を差し替えられるようにしておきます。次の値は出発点で、作品の絵ではまだ調整していません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">変える値</th><th scope="col">目的</th></tr></thead>
+<tbody>
+<tr><td>走る、跳ぶ</td><td><code>Carry</code> 0.5</td><td>髪が水平に張り付かない</td></tr>
+<tr><td>会話の寄り</td><td><code>Drag</code> 3、風 0.5m/秒</td><td>顔を隠さず、かすかに動く</td></tr>
+<tr><td>決めの1枚</td><td><code>Freeze</code> 1、演出の風を先に当てる</td><td>いちばん良い形で止める</td></tr>
+<tr><td>水の中</td><td>重力 0.2倍、<code>Drag</code> 8</td><td>ゆっくり漂う</td></tr>
+<tr><td>薄い塀や扉のそば</td><td><code>HoldFrequency</code> 1.5倍</td><td><a href="#copy">当たらない薄い板</a>へ入り込む前に、形を保つ</td></tr>
+<tr><td>乗り物の中</td><td>頭の位置を、乗り物から見た位置で渡す</td><td>乗り物の速さで髪が流れない</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="skin">2万本へ広げる</h2>
+<p>導く毛の各点を、小さな骨のように使います。通常の毛は「作った髪型で、導く毛からどれだけ離れていたか」を覚えておき、その離れた分も導く毛と一緒に回します。</p>
+<figure class="code">
+<figcaption><span>導く毛の動きを写す（<code>StrandJobs.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 導く毛の点が「どこへ動き、どれだけ回ったか」を、そのまま骨の代わりに使う。</span>
+<span class="c">/// ずれの分も一緒に回すので、毛先が曲がった所でも房の太さが保たれる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">Place</span>(<span class="k">float3</span> rest, <span class="k">in</span> <span class="t">GuideLink</span> link, <span class="k">int</span> point, <span class="k">int</span> pointsPerStrand,
+    <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; restGuides, <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; guides, <span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt; turns)
+{
+    <span class="k">var</span> result = <span class="k">float3</span>.zero;
+    <span class="k">for</span> (<span class="k">var</span> k = 0; k &lt; 3; k++)
+    {
+        <span class="k">if</span> (link.<span class="t">Weights</span>[k] &lt;= 0f) <span class="k">continue</span>;
+        <span class="k">var</span> index = link.<span class="t">Guides</span>[k] * pointsPerStrand + point;
+        result += link.<span class="t">Weights</span>[k] * (guides[index] + math.rotate(turns[index], rest - restGuides[index]));
+    }
+    <span class="k">return</span> result;
+}</code></pre>
+</figure>
+<p>位置のずれだけを足すと、首をかしげたときに房が平たくつぶれます。向きも写すと、房の太さが保たれます。</p>
+<p>写しただけだと、同じ房の毛が完全にそろって動き、布のように見えます。そこで、風の強さに応じて、毛先を1本ずつ1〜2mm震わせます。最後に、頭と肩から出します。</p>
+<figure class="code">
+<figcaption><span>1本ずつ震わせ、頭と体から出す（<code>StrandJobs.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 写したあとの仕上げ。風の中では1本ずつ細かく震わせ、最後に頭と体から出す。</span>
+<span class="c">/// 導く毛が外にあっても、その隣の毛は頬に入ることがあるので、全部の毛で距離を見る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="guide"&gt;いちばん重く従う導く毛の、同じ番号の点。ここは外にある。&lt;/param&gt;</span>
+<span class="c">/// &lt;param name="along"&gt;根元 0 → 毛先 1。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">Wide3</span> <span class="t">Settle</span>(<span class="t">Wide3</span> placed, <span class="t">Wide3</span> guide, <span class="k">float4</span> random, <span class="k">float</span> along, <span class="k">float4</span> clearance, <span class="k">in</span> <span class="t">HairWorld</span> world)
+{
+    <span class="k">var</span> origin = <span class="k">new</span> <span class="t">Wide3</span>(world.<span class="t">Origin</span>);
+    <span class="k">var</span> speed = <span class="t">WideMath</span>.<span class="t">Length</span>(world.<span class="t">HairSampleWind</span>(placed + origin));
+    <span class="k">var</span> time = world.<span class="t">Time</span>;
+    placed += <span class="k">new</span> <span class="t">Wide3</span>(math.sin(time * 11f + random * 17f), math.sin(time * 13.7f + random * 29f), math.sin(time * 9.1f + random * 41f))
+        * (<span class="t">FlutterPerSpeed</span> * along * along * speed);
+
+    <span class="k">var</span> solid = world.<span class="t">HairSampleSolid</span>(placed + origin);
+    <span class="k">var</span> inside = math.max(0f, clearance - solid.<span class="t">Distance</span>);
+    <span class="k">return</span> math.any(inside &gt; 0f) ? <span class="t">StrandContact</span>.<span class="t">Leave</span>(placed + solid.<span class="t">Outward</span> * inside, guide, clearance, world) : placed;
+}</code></pre>
+</figure>
+<p>同じ式を、GPUの計算シェーダーにも書きました。</p>
+<details class="more">
+<summary>GPUで全部の毛へ広げる（<code>StrandHair.compute</code>） <small>27行</small></summary>
+<figure class="code">
+<figcaption><span>GPUで全部の毛へ広げる（<code>StrandHair.compute</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">// C# の StrandSkin.Place と同じ式。導く毛の点を骨だと思って、3本までの動きを重みで混ぜる</span>
+[numthreads(64, 1, 1)]
+<span class="k">void</span> <span class="t">Place</span>(<span class="k">uint3</span> id : <span class="t">SV_DispatchThreadID</span>)
+{
+    <span class="k">uint</span> strand = id.x / _PointsPerStrand;
+    <span class="k">uint</span> index = id.x % _PointsPerStrand;
+    <span class="k">if</span> (strand &gt;= _StrandCount) <span class="k">return</span>;
+
+    <span class="k">uint3</span> link = _HairLinks[strand];
+    <span class="k">uint3</span> guides = <span class="k">uint3</span>(link.x &amp; 0xffff, link.x &gt;&gt; 16, link.y &amp; 0xffff);
+    <span class="k">float2</span> first = <span class="k">float2</span>(link.y &gt;&gt; 16 &amp; 0xff, link.y &gt;&gt; 24) / 255.0;
+    <span class="k">float3</span> weights = <span class="k">float3</span>(first, max(0.0, 1.0 - first.x - first.y));
+
+    <span class="k">float3</span> rest = <span class="t">UnpackPoint</span>(_HairPoints[id.x]);
+    <span class="k">float3</span> result = 0.0;
+    <span class="k">for</span> (<span class="k">uint</span> k = 0; k &lt; 3; k++)
+    {
+        <span class="k">uint</span> guide = guides[k] * _PointsPerStrand + index;
+        result += weights[k] * (_GuidePoints[guide] + <span class="t">RotateBy</span>(_GuideTurns[guide], rest - _RestGuides[guide]));
+    }
+    <span class="k">if</span> (index &gt; 0)
+    {
+        <span class="k">float</span> clearance = (_HairPoints[id.x].y &gt;&gt; 16 &amp; 0xff) / 255.0 * <span class="t">SKIN_GAP</span>;
+        result = <span class="t">Settle</span>(result, _GuidePoints[guides.x * _PointsPerStrand + index], (link.z &gt;&gt; 24) / 255.0, index / (_PointsPerStrand - 1.0), clearance);
+    }
+    _StrandPoints[id.x] = <span class="k">float4</span>(result, 0.0);
+}</code></pre>
+</figure>
+</details>
+<p>同じ式を2か所に書くと、片方だけ直して食い違う事故が起きます。風と肩の当たりを入れて30フレーム揺らし、CPUとGPUで全部の点を比べるテストを置きました。差は最大0.001mmでした。</p>
+<details class="more">
+<summary>CPUとGPUの答え合わせ（<code>StrandGpuTests.cs</code>） <small>23行</small></summary>
+<figure class="code">
+<figcaption><span>CPUとGPUの答え合わせ（<code>StrandGpuTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> <span class="t">GPU</span>で広げた毛が<span class="t">CPU</span>の結果と一致する()
+{
+    <span class="k">using</span> <span class="k">var</span> rig = <span class="k">new</span> <span class="t">HairRig</span>(<span class="t">TestHair</span>.<span class="t">CreateGroom</span>(), capsules: 2);
+    <span class="t">TestHair</span>.<span class="t">PlaceShoulders</span>(rig);
+    rig.<span class="t">Blow</span>(<span class="k">new</span> <span class="k">float3</span>(3f, 0f, -5f));
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 30; i++)
+    {
+        <span class="t">HairRig</span>.<span class="t">Shake</span>(<span class="k">ref</span> rig.<span class="t">Frame</span>, i / 60f);
+        rig.<span class="t">Step</span>();
+    }
+    <span class="k">using</span> <span class="k">var</span> material = <span class="k">new</span> <span class="t">DisposableMaterial</span>(<span class="t">AssetDatabase</span>.<span class="t">LoadAssetAtPath</span>&lt;<span class="t">Shader</span>&gt;(<span class="t">Folder</span> + <span class="s">"StrandHair.shader"</span>));
+    <span class="k">using</span> <span class="k">var</span> drawer = <span class="k">new</span> <span class="t">StrandDrawer</span>(rig.<span class="t">Groom</span>, <span class="t">Compute</span>, material.<span class="t">Value</span>, rig.<span class="t">Field</span>, rig.<span class="t">Simulation</span>.<span class="t">Capsules</span>.<span class="t">Length</span>);
+    drawer.<span class="t">Update</span>(rig.<span class="t">Simulation</span>.<span class="t">Pose</span>, <span class="t">Look</span>(rig));
+    <span class="k">var</span> fromGpu = <span class="k">new</span> <span class="t">Vector4</span>[drawer.<span class="t">StrandPoints</span>.count];
+    drawer.<span class="t">StrandPoints</span>.<span class="t">GetData</span>(fromGpu);
+
+    <span class="k">using</span> <span class="k">var</span> fromCpu = <span class="t">GroomTests</span>.<span class="t">Place</span>(rig);
+    <span class="k">var</span> worst = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; fromGpu.<span class="t">Length</span>; i++) worst = math.max(worst, math.distance(((<span class="k">float4</span>)fromGpu[i]).xyz, fromCpu[i]));
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"GPU と CPU の差 最大{worst * 1000f:F4} mm"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(worst, 1e-5f);
+}</code></pre>
+</figure>
+</details>
+<h2 id="budget">機種ごとの組み立て</h2>
+<p>1本ずつの髪は、近い1人のための機能です。<a href="https://docswell.com/s/CAPCOM_RandD/58GQ3P-RE2023">RE ENGINE の講演</a>では、PS5 で4人を映すと、間引く前は60〜70msかかったと報告されています。最初から「誰に使うか」を決めておきます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">PC、コンソール</th><th scope="col">スマートフォン（高い機種）</th><th scope="col">スマートフォン（ふつう）</th></tr></thead>
+<tbody>
+<tr><td>使う人</td><td>大きく映る2人まで。2人で2万本を分け合う</td><td>寄り、会話、キャラクリの1人</td><td>使わない</td></tr>
+<tr><td>導く毛</td><td>400本×16点</td><td>128本×12点</td><td><a href="secondary-solver.html">骨の鎖</a></td></tr>
+<tr><td>描く物</td><td>2万本</td><td>板 + おくれ毛3,000本</td><td>髪のメッシュ</td></tr>
+<tr><td>計算の目安</td><td>GPU 1.0ms + ワーカー</td><td>ワーカーで0.3ms</td><td>骨の鎖の予算の中</td></tr>
+<tr><td>描画の目安</td><td>2.0ms</td><td>1.0ms以内（未計測）</td><td>体と同じ</td></tr>
+<tr><td>切り替え</td><td>画面での大きさで、本数を減らす</td><td>頭が画面の高さの16%を切ったら鎖へ</td><td>いつも鎖</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>切り替えは距離ではなく、画面に占める大きさで決めます。</strong> 望遠のカットシーンでは、遠くにいても顔が大写しになるからです。式は<a href="hair-render.html#lod">次の章</a>にあります。</p>
+<p>鎖へ切り替わる瞬間は、髪の動きが違うので分かります。会話の始まりと終わりのカットの境目に合わせ、1つのカットの中では変えません。鎖から戻るときは、落ち着かせてから見せます。</p>
+<h2 id="measured">実測</h2>
+<p>M2 の Mac の Unity エディタ（6000.7.0b2、Burst 有効）で測りました。髪型は、長さ42cmの式で作った長い髪です。1秒240刻み（60fps で4回）、カプセル6個、格子の書き込みを含みます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">処理</th><th scope="col">待ち時間（7ワーカー）</th><th scope="col">1スレッドの合計</th><th scope="col">量</th></tr></thead>
+<tbody>
+<tr><td>導く毛を解く（PC）</td><td>0.87ms</td><td>2.82ms</td><td>400本×16点</td></tr>
+<tr><td>導く毛を解く（スマートフォンの構成）</td><td>0.31ms</td><td>0.69ms</td><td>128本×12点</td></tr>
+<tr><td>広げて光を求める（GPU）</td><td>1.3ms</td><td>—</td><td>2万本×16点</td></tr>
+<tr><td>広げる（CPU。答え合わせ用）</td><td>6.0ms</td><td>33.9ms</td><td>2万本×16点</td></tr>
+</tbody>
+</table>
+</div>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">確かめたこと</th><th scope="col">結果</th></tr></thead>
+<tbody>
+<tr><td>激しく振ったときの、節の長さの誤差</td><td>0.000%</td></tr>
+<tr><td>止まってから、95%の毛が元の形の10mm以内へ戻るまで</td><td>1.60秒。4秒後は平均0.12mm</td></tr>
+<tr><td>60fps と 30fps の、揺れの途中の差</td><td>平均1.5mm、95%の毛は5.9mm以内</td></tr>
+<tr><td>毎フレームのメモリの割り当て</td><td>100フレームで0バイト</td></tr>
+<tr><td>この章と次の章のテスト</td><td>68件すべて合格</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>GPUの1.3msは、描画を含まない計算だけの値です。</strong> 目安の1.0msを超えています。M2 での値なので、対象の機種で測ってから本数を決めます</li>
+<li><strong>スマートフォンの実機では測っていません。</strong> スマートフォンの構成も、Mac で動かした値です。M2 の高性能コアは多くのスマートフォンより速いので、0.3msの目安は超えると見ておきます。まず導く毛を64本へ減らします</li>
+<li><strong>刻みの数は、画質の設定に使えません。</strong> 240刻みとの差は、120刻みで平均6.5mm、480刻みで平均12.7mmでした。刻むたびに少しずつ勢いが失われるので、刻みを変えると揺れ方が変わります。変えるなら、硬さと空気の抵抗も調整し直します</li>
+</ul>
+<h2 id="mistakes">よくある失敗</h2>
+<ul>
+<li><strong>最初から全部の毛を解く:</strong> 動くまでに何か月もかかり、動いても重くて使えません。導く毛128本を線で描く所から始めます</li>
+<li><strong>毛先まで髪型へ戻す:</strong> 形は完璧でも、ヘルメットに見えます。<code>HoldEnd</code> を6割より先へ延ばさないで、<code>FeatureBoost</code> を使います</li>
+<li><strong>揺れを大きくして「すごさ」を見せる:</strong> 顔が隠れ、表情が読めません。会話で動くのは毛先の3割だけで十分です</li>
+<li><strong>平均した曲線を導く毛にする:</strong> 巻きが消えます。実在の毛から選びます</li>
+<li><strong>頭の移動を全部渡す:</strong> 走ると髪が水平になり、止まった瞬間に顔へ被さります</li>
+<li><strong>当たりを1つずつ試す:</strong> 頭だけ、肩だけの試験は合格しても、<a href="#overlap">重なった所</a>で突き抜けます。首、肩、背中を全部付けて試します</li>
+<li><strong>髪型の相談を後回しにする:</strong> 『プラグマタ』では、長い髪が大変で<a href="https://gamemakers.jp/article/2026_09_30_146106/">ボブへの変更も議論した</a>そうです。仮の髪型を早くゲームの画面に出し、長さを決めてから仕上げに入ります</li>
+</ul>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>何もしていないキャラクターの髪が、登場した瞬間に動かない</span></label></li>
+<li><label><input type="checkbox"><span>激しく頭を振って止めると、2秒以内に作った髪型へ戻る</span></label></li>
+<li><label><input type="checkbox"><span>風を最大にしても、内側の毛が1本ずつ舞い上がらない</span></label></li>
+<li><label><input type="checkbox"><span>1フレームで真後ろへ振り向いても、髪が顔を通り抜けない</span></label></li>
+<li><label><input type="checkbox"><span>瞬間移動とカットの切り替えで、髪が伸びて見えない</span></label></li>
+<li><label><input type="checkbox"><span>30fps と 60fps で、止まった形が同じ</span></label></li>
+<li><label><input type="checkbox"><span>「導く毛だけ」の表示で、前髪、横、後ろ、分け目のすべてに導く毛がある</span></label></li>
+<li><label><input type="checkbox"><span>濡れた状態から乾くまで、途中で髪型が跳ねない</span></label></li>
+<li><label><input type="checkbox"><span>設定を鎖へ替えても、横から見た髪の長さと輪郭が同じ</span></label></li>
+<li><label><input type="checkbox"><span>対象の機種で、導く毛を解く時間を記録した</span></label></li>
+</ul>
+<h2 id="sources">出典</h2>
+<ul>
+<li>『プラグマタ』における髪・表情表現の開発事例（カプコン、CEDEC 2026）: <a href="https://gamemakers.jp/article/2026_09_30_146106/">ゲームメーカーズ</a>、<a href="https://area.autodesk.jp/case/game/pragmata/">AREA JAPAN</a>、<a href="https://www.famitsu.com/article/202607/82539">ファミ通</a>。本数、髪型を保つ設定、制作の手順、場面ごとの調整</li>
+<li><a href="https://docswell.com/s/CAPCOM_RandD/58GQ3P-RE2023">RE ENGINE の Strands Physics</a>（カプコン、RE:2023）: 導く毛の割合と選び方、重み、見せる前に落ち着かせる計算、沈む問題、PS5 での時間</li>
+<li><a href="https://diglib.eg.org/items/1ceb4fdc-a053-4c17-b8f7-ebb83a5911bd">Tridiagonal Matrix Formulation for Inextensible Hair Strand Simulation</a>（Han、Harada、2013年）: 長さを同時に解く方法</li>
+<li><a href="https://matthias-research.github.io/pages/publications/FTLHairFur.pdf">Fast Simulation of Inextensible Hair and Fur</a>（Müller ほか、2012年）: 親から順に置き直す方法と、格子での押し合い</li>
+<li><a href="https://graphics.cs.utah.edu/research/projects/sag-free-hair/">Sag-Free Initialization for Strand-Based Hybrid Hair Simulation</a>（Hsu ほか、2023年）: 重さで沈む問題を、準備の段階で消す方法</li>
+<li><a href="https://www.sctheblog.com/blog/unity-hair/">Unity での1本ずつの髪の実装記録</a>（Scthe）: 髪型へ戻す力を根元に限ることと、頭の距離の表</li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="secondary-cloth.html" rel="prev">前: 服と髪の作り方</a>
+<a href="hair-render.html" rel="next">次: 1本ずつの髪を描く</a>
+</nav>
+</main>
+</div>
+<script src="demo/hair-strand.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

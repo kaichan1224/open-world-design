@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>戦闘と属性</title>
+<meta name="claude:search" content="Unity ECSでのアクションゲームの戦闘設計。ダメージ要求のバッファ、属性反応の表、当たり判定、ヒットストップなどの手応え、数値設計とテスト。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="combat">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html" aria-current="page">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html" aria-current="page">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>戦闘と属性</h1>
+<p class="lead">剣も、魔法も、落とし穴も、最後は「誰が、誰に、どれだけ」というダメージの要求になります。受け口を1つにして計算を純粋関数に集めると、攻撃の種類がいくら増えても戦闘の土台は変わりません。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">攻撃は要求を積むだけ</a>
+<a href="#s2">計算は純粋関数に集める</a>
+<a href="#s3">属性の反応を表にする</a>
+<a href="#s4">当たり判定</a>
+<a href="#s5">手応えを作る</a>
+<a href="#s6">できたかを確かめる</a>
+</nav>
+<h2 id="s1">攻撃は要求を積むだけ</h2>
+<figure class="code">
+<figcaption><span>攻撃側と防御側が共有する約束（<code>Damage.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">Element</span> : <span class="k">byte</span> { <span class="t">None</span>, <span class="t">Fire</span>, <span class="t">Water</span>, <span class="t">Ice</span>, <span class="t">Lightning</span>, <span class="t">Wind</span> }
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">Health</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Current</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Max</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Ratio</span> =&gt; <span class="t">Max</span> &lt;= <span class="s">0f</span> ? <span class="s">0f</span> : <span class="t">Current</span> / <span class="t">Max</span>;
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">DefenseStats</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Defense</span>;
+    <span class="k">public</span> <span class="t">Element</span> <span class="t">AttachedElement</span>;
+}
+
+<span class="c">/// &lt;summary&gt;攻撃側が積み、解決システムが1か所で処理する。攻撃の種類が増えても受け口は変わらない。&lt;/summary&gt;</span>
+[<span class="t">InternalBufferCapacity</span>(<span class="s">4</span>)]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">DamageRequest</span> : <span class="t">IBufferElementData</span>
+{
+    <span class="k">public</span> <span class="t">Entity</span> <span class="t">Attacker</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Attack</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Multiplier</span>;
+    <span class="k">public</span> <span class="t">Element</span> <span class="t">Element</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsCritical</span>;
+}</code></pre>
+</figure>
+<p>剣が当たったら、相手の <code>DamageRequest</code> に1件積みます。攻撃側は、相手の体力も防御力も属性も知りません。積まれた要求は、1つのシステムがまとめて処理します。</p>
+<figure class="code">
+<figcaption><span>すべてのダメージが通る唯一の場所（<code>Damage.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">DamageResolveSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; state.<span class="t">RequireForUpdate</span>&lt;<span class="t">ReactionTable</span>&gt;();
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">ResolveJob</span> { <span class="t">Reactions</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">ReactionTable</span>&gt;() }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">WithDisabled</span>(<span class="k">typeof</span>(<span class="t">Dead</span>))]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ResolveJob</span> : <span class="t">IJobEntity</span>
+    {
+        [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">ReactionTable</span> <span class="t">Reactions</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">DamageRequest</span>&gt; requests,
+            <span class="k">ref</span> <span class="t">Health</span> health,
+            <span class="k">ref</span> <span class="t">DefenseStats</span> defense,
+            <span class="t">EnabledRefRW</span>&lt;<span class="t">Dead</span>&gt; dead)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> request <span class="k">in</span> requests)
+            {
+                <span class="k">var</span> reaction = <span class="t">Reactions</span>.<span class="t">Lookup</span>(defense.<span class="t">AttachedElement</span>, request.<span class="t">Element</span>);
+                health.<span class="t">Current</span> -= <span class="t">DamageFormula</span>.<span class="t">Evaluate</span>(request, defense, reaction);
+                <span class="k">if</span> (request.<span class="t">Element</span> != <span class="t">Element</span>.<span class="t">None</span>) defense.<span class="t">AttachedElement</span> = request.<span class="t">Element</span>;
+            }
+            requests.<span class="t">Clear</span>();
+
+            health.<span class="t">Current</span> = math.clamp(health.<span class="t">Current</span>, <span class="s">0f</span>, health.<span class="t">Max</span>);
+            dead.<span class="t">ValueRW</span> = health.<span class="t">Current</span> &lt;= <span class="s">0f</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<p>この形の利点は3つあります。</p>
+<ul>
+<li><strong>順番で結果が変わらない。</strong> 同じフレームに剣と毒が当たっても、必ず同じ手順で計算されます。</li>
+<li><strong>並列に計算できる。</strong> 各エンティティは自分のバッファだけを読み書きするため、互いに待ちません。</li>
+<li><strong>不具合を追いやすい。</strong> 体力が変な減り方をしたら、見る場所は1つです。</li>
+</ul>
+<p>多数の攻撃を並列ジョブから積むときは、<code>EntityCommandBuffer.ParallelWriter</code> の <code>AppendToBuffer</code> を使います。複数のジョブが同じ相手のバッファに直接書くと、競合します。</p>
+<h2 id="s2">計算は純粋関数に集める</h2>
+<figure class="code">
+<figcaption><span>状態を持たない計算（<code>Damage.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;ダメージ計算の純粋関数。数値設計の検証はここだけをテストすればよい。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">DamageFormula</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">DefenseScale</span> = <span class="s">100f</span>;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CriticalMultiplier</span> = <span class="s">1.5f</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Evaluate</span>(<span class="k">in</span> <span class="t">DamageRequest</span> request, <span class="k">in</span> <span class="t">DefenseStats</span> defense, <span class="k">float</span> reaction)
+    {
+        <span class="c">// 防御が増えても 0 にはならない逓減式。数値がインフレしても破綻しにくい</span>
+        <span class="k">var</span> mitigation = <span class="t">DefenseScale</span> / (<span class="t">DefenseScale</span> + math.max(defense.<span class="t">Defense</span>, <span class="s">0f</span>));
+        <span class="k">var</span> critical = request.<span class="t">IsCritical</span> ? <span class="t">CriticalMultiplier</span> : <span class="s">1f</span>;
+        <span class="k">return</span> request.<span class="t">Attack</span> * request.<span class="t">Multiplier</span> * mitigation * critical * reaction;
+    }
+}</code></pre>
+</figure>
+<p>防御は引き算ではなく<strong>割合</strong>で効かせます。引き算（攻撃力 − 防御力）だと、少し防御が上がっただけで被害が0になる境目ができ、数値の調整が難しくなります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">防御力</th><th scope="col">受ける割合</th><th scope="col">効果</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>100%</td><td></td></tr>
+<tr><td>100</td><td>50%</td><td>最初の100で半分になる</td></tr>
+<tr><td>200</td><td>33%</td><td>次の100では17%分だけ減る</td></tr>
+<tr><td>400</td><td>20%</td><td>増やすほど伸びは小さくなる</td></tr>
+</tbody>
+</table>
+</div>
+<div class="added">
+<span class="new">追記</span>
+<p>攻撃は、威力とは別に<strong>力積</strong>（押す強さ）を1つ持ちます。軽い攻撃は25、強い攻撃は60、体当たりは95 N・sから始めます。こらえるか、足を出すか、倒れるかは、相手の体重と足の開きから<a href="motion-reaction.html#balance">計算で決まります</a>。威力だけを上げても、相手が派手に倒れるようにはなりません。</p>
+</div>
+<h2 id="s3">属性の反応を表にする</h2>
+<figure class="code">
+<figcaption><span>「付いている属性」×「当てた属性」の倍率（<code>Damage.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;属性の組み合わせ表。分岐ではなくデータで持ち、企画側が数値だけで調整できる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ReactionTable</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">ElementCount</span> = <span class="s">6</span>;
+    <span class="k">public</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">ReactionBlob</span>&gt; <span class="t">Blob</span>;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Lookup</span>(<span class="t">Element</span> attached, <span class="t">Element</span> incoming)
+    {
+        <span class="k">return</span> <span class="t">Blob</span>.<span class="t">Value</span>.<span class="t">Multipliers</span>[(<span class="k">int</span>)attached * <span class="t">ElementCount</span> + (<span class="k">int</span>)incoming];
+    }
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ReactionBlob</span>
+{
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Multipliers</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">ReactionBlob</span>&gt; <span class="t">Create</span>(<span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; multipliers)
+    {
+        <span class="k">using</span> <span class="k">var</span> builder = <span class="k">new</span> <span class="t">BlobBuilder</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">ref</span> <span class="k">var</span> root = <span class="k">ref</span> builder.<span class="t">ConstructRoot</span>&lt;<span class="t">ReactionBlob</span>&gt;();
+        <span class="k">var</span> destination = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">Multipliers</span>, multipliers.<span class="t">Length</span>);
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; multipliers.<span class="t">Length</span>; i++) destination[i] = multipliers[i];
+        <span class="k">return</span> builder.<span class="t">CreateBlobAssetReference</span>&lt;<span class="t">ReactionBlob</span>&gt;(<span class="t">Allocator</span>.<span class="t">Persistent</span>);
+    }
+}</code></pre>
+</figure>
+<p><code>if (火 &amp;&amp; 水)</code> のように書くと、属性を1つ足すたびに条件が増えます。表なら、6種類の組み合わせ36通りを1枚で見渡せ、企画担当が数値だけで調整できます。</p>
+<p>表の中身の例です（行が付着している属性、列が新しく当てた属性）。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">付着</th><th scope="col">火</th><th scope="col">水</th><th scope="col">氷</th><th scope="col">雷</th><th scope="col">風</th></tr></thead>
+<tbody>
+<tr><td>火</td><td>1.0</td><td>1.5</td><td>2.0</td><td>1.3</td><td>1.2</td></tr>
+<tr><td>水</td><td>2.0</td><td>1.0</td><td>1.2</td><td>1.5</td><td>1.2</td></tr>
+<tr><td>氷</td><td>1.5</td><td>1.1</td><td>1.0</td><td>1.3</td><td>1.2</td></tr>
+</tbody>
+</table>
+</div>
+<p>倍率以外の効果（凍って動けない、周囲に広がる）は、反応の種類を番号で返し、受け取った側のシステムが処理します。ダメージの計算に効果の処理を混ぜないでください。</p>
+<p><a href="environment.html">天候</a>とつなげると、世界に意味が生まれます。雨の日は全員に水が付着し、雷が強くなる。この連携は、濡れの値を見て <code>AttachedElement</code> を書くシステムを1つ足すだけで作れます。</p>
+<h2 id="s4">当たり判定</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">向いている攻撃</th><th scope="col">注意</th></tr></thead>
+<tbody>
+<tr><td>前フレームからの移動分を判定する</td><td>剣、槍</td><td>速い振りでもすり抜けない</td></tr>
+<tr><td>球や箱で範囲を調べる</td><td>爆発、地面をたたく攻撃</td><td>1回の攻撃で同じ相手に何度も当てない</td></tr>
+<tr><td>光線</td><td>矢、銃</td><td>遠くの的は、少し大きめに判定すると気持ちよく当たる</td></tr>
+</tbody>
+</table>
+</div>
+<p>判定を出す時間は、アニメーションの<strong>時刻をデータとして</strong>持ちます。アニメーションイベントに頼ると、遠くの敵の更新を間引いたときに判定も消えます。</p>
+<p>1回の攻撃で同じ相手に1度だけ当てるには、攻撃のエンティティに「当てた相手」のバッファを持たせます。</p>
+<h2 id="s5">手応えを作る</h2>
+<p>数値が正しくても、手応えがなければ戦闘は楽しくなりません。当たった瞬間に、次のことを<strong>同時に</strong>起こします。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">要素</th><th scope="col">長さの目安</th><th scope="col">働き</th></tr></thead>
+<tbody>
+<tr><td>ヒットストップ</td><td>0.04〜0.1秒</td><td>当たった双方だけを止める。世界全体は止めない</td></tr>
+<tr><td>のけぞり</td><td>0.2〜0.4秒</td><td>当たった方向へ動かし、力の向きを伝える</td></tr>
+<tr><td>白い光</td><td>2〜3コマ</td><td>相手の色を一瞬だけ明るくする</td></tr>
+<tr><td>火花</td><td>5〜8コマ</td><td><a href="vfx-post.html">コマ送りのエフェクト</a>で方向を見せる</td></tr>
+<tr><td>揺れ</td><td>0.1〜0.2秒</td><td>強い攻撃だけに使う。毎回揺らすと疲れる</td></tr>
+<tr><td>音</td><td>同じフレーム</td><td>高い音で当たり、低い音で重さを伝える</td></tr>
+</tbody>
+</table>
+</div>
+<p>ヒットストップは、時間の倍率をエンティティごとに持たせて実現します。<code>Time.timeScale</code> を使うと、UIも空も止まってしまいます。</p>
+<p>攻撃の<strong>前触れ</strong>も同じくらい大切です。敵の大技は、0.6秒以上前から姿勢と光と音で知らせます。避けられなかった理由が分かれば、プレイヤーは納得します。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>攻撃の処理から、周りの人を直接逃がしません。<a href="city-reaction.html#incident">出来事の帳簿</a>に「ここで、何が、どれだけ危なく起きたか」を1行書くだけにします。だれが逃げ、だれが通報するかは、見た人の側が決めます。武器を構えて見せるだけでも帳簿に載るので、<a href="city-reaction.html#threat">撃たずに脅す</a>が、正式な手段になります。</p>
+<p>攻撃が建物や木箱に当たったときも、同じ考えで進めます。敵の体力を減らす代わりに、<a href="destruction-overview.html">部品とつながりに損傷を積む</a>だけです。攻撃の側は、相手が敵か壁かを知る必要がありません。違いは1つだけで、建物には「どこに、どの広さで」当たったかが要ります。武器ごとの半径と強さの目安は<a href="destruction-overview.html#conversion">攻撃から損傷まで</a>の表にあります。</p>
+<p>壁が崩れる場面では、ヒットストップを破片に掛けません。破片まで止めると、当たった手応えではなく、処理落ちに見えます。</p>
+</div>
+<h2 id="s6">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>新しい武器を足すとき、<code>DamageResolveSystem</code> を変更していない</span></label></li>
+<li><label><input type="checkbox"><span>ダメージの式を変えると、結果の違いがテストで分かる</span></label></li>
+<li><label><input type="checkbox"><span>100体が同時に攻撃しても、計算が並列に動いている</span></label></li>
+<li><label><input type="checkbox"><span>音を消しても、画面だけで当たったことが分かる</span></label></li>
+<li><label><input type="checkbox"><span>画面を消しても、音だけで当たったことが分かる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="landscape-ui.html" rel="prev">前: 横持ちの画面と操作</a>
+<a href="npc-ai.html" rel="next">次: NPCと群衆</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

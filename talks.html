@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>講演から取り入れたこと</title>
+<meta name="claude:search" content="CEDEC、GCC、GDCの講演とオープンソースから、この設計に取り入れたこと、採らなかったこと、測って比べた結果を一覧にしました。原神、学園アイドルマスター、モンスターハンターワイルズ、プラグマタ、ドンキーコング バナンザ、鉄拳8、GTA 6などを扱います。使うときのライセンスの注意も載せています。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="talks">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html" aria-current="page">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html" aria-current="page">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>講演から取り入れたこと</h1>
+<p class="lead">この設計は、公開されている講演と記事に多くを教わっています。ただし、大作の方法をそのまま写しても、スマートフォンでは動きません。何を取り入れ、何を採らなかったかを、理由と一緒に残します。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#questions">取り入れるまでの4つの問い</a>
+<a href="#measured">測ったら、今の方法が勝った例</a>
+<a href="#rendering">描画と絵作り</a>
+<a href="#character">モデル、動き、揺れもの</a>
+<a href="#hair">1本ずつの髪</a>
+<a href="#world">世界、街、破壊</a>
+<a href="#outgame">画面と設計</a>
+<a href="#rejected">採らなかったこと</a>
+<a href="#licenses">使えるオープンソースと、条件</a>
+<a href="#how">講演を読んで取り入れる手順</a>
+</nav>
+<ul class="key">
+<li><strong>写すのは答えではなく、問題の分け方。</strong> 「髪が重い」に対する答えは機種で変わります。「見える大きさで本数を変える」という分け方は、どの機種でも使えます。</li>
+<li><strong>数字は、条件と一緒に読む。</strong> 機種、解像度、人数が違えば、同じ0.2msでも意味が違います。</li>
+<li><strong>測れるものは、測ってから決める。</strong> 良さそうに見えて、この設計では悪くなった方法もありました。</li>
+<li><strong>読んだ範囲を隠さない。</strong> 資料の全文、記事、概要だけ、の3つに分けて印を付けました。</li>
+</ul>
+<h2 id="questions">取り入れるまでの4つの問い</h2>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 236" role="img" aria-label="講演の方法を取り入れるまでの流れ。同じ問題か、同じ条件か、小さく測れるか、無くても遊べるか、の順に問う。">
+<defs><marker id="tk1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="16" y="40" width="176" height="84" rx="8" class="box"/><text x="104" y="76" text-anchor="middle" class="strong">1. 同じ問題か</text><text x="104" y="102" text-anchor="middle" class="sub">自分も困っているか</text>
+<rect x="244" y="40" width="176" height="84" rx="8" class="box"/><text x="332" y="76" text-anchor="middle" class="strong">2. 条件は近いか</text><text x="332" y="102" text-anchor="middle" class="sub">機種、人数、絵柄</text>
+<rect x="472" y="40" width="176" height="84" rx="8" class="box"/><text x="560" y="76" text-anchor="middle" class="strong">3. 測って良いか</text><text x="560" y="102" text-anchor="middle" class="sub">今の方法と比べる</text>
+<rect x="700" y="40" width="184" height="84" rx="8" class="warm"/><text x="792" y="76" text-anchor="middle" class="strong">4. 切っても遊べるか</text><text x="792" y="102" text-anchor="middle" class="sub">弱い機種の逃げ道</text>
+<path d="M192 82 L238 82" class="rule" marker-end="url(#tk1)"/><path d="M420 82 L466 82" class="rule" marker-end="url(#tk1)"/><path d="M648 82 L694 82" class="rule" marker-end="url(#tk1)"/>
+<path d="M104 124 L104 168" class="faint" marker-end="url(#tk1)"/><path d="M332 124 L332 168" class="faint" marker-end="url(#tk1)"/><path d="M560 124 L560 168" class="faint" marker-end="url(#tk1)"/><path d="M792 124 L792 168" class="faint" marker-end="url(#tk1)"/>
+<text x="104" y="194" text-anchor="middle">覚えておくだけ</text><text x="332" y="194" text-anchor="middle">考え方だけ借りる</text><text x="560" y="194" text-anchor="middle">今の方法を残す</text><text x="792" y="194" text-anchor="middle">上の機種だけに入れる</text>
+<text x="212" y="66" text-anchor="middle" class="sub">はい</text><text x="440" y="66" text-anchor="middle" class="sub">はい</text><text x="668" y="66" text-anchor="middle" class="sub">はい</text>
+</svg></div><figcaption>下へ出る矢印は「いいえ」。途中で止まっても、読んだことは無駄になりません。</figcaption></figure>
+<h2 id="measured">測ったら、今の方法が勝った例</h2>
+<p>『鉄拳8』の布は、登場の前に「基準の姿勢から今の姿勢へ動かす」手順を踏みます。スカートに同じ手順を入れたところ、この設計では、片脚を上げた姿の最初の1枚で、めり込みが0.0mmから12.6〜37.9mmに増えました。付け根を先に開く処理をすでに持っていたためと考えています。元の方法に戻し、比べた表を<a href="secondary-solver.html#warmup">見せる前に落ち着かせる</a>に残しました。</p>
+<p>講演が間違っているのではありません。布の面をそのまま解く計算と、骨の鎖で解く計算では、出発点が違うだけです。</p>
+<h2 id="rendering">描画と絵作り</h2>
+<p>印は、読んだ範囲です。<strong>全</strong>は資料の全文、<strong>記</strong>は講演の記事、<strong>概</strong>は公開されている概要だけを指します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">講演、資料</th><th scope="col">取り入れたこと</th><th scope="col">入れた場所</th></tr></thead>
+<tbody>
+<tr><td><strong>全</strong> <a href="https://www.docswell.com/s/UnityJapan/KWRPQ5-210617-unity-dojo20211mihoyozhenzhongyi">原神 コンソール版のレンダリング</a>（miHoYo、Unity道場 2021）</td><td>影の奥の段を交代で更新する。影の縁だけをぼかす。機能を増やすより、つじつまを合わせる</td><td><a href="rendering-pipeline.html#s5">描画パイプライン</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://gamemakers.jp/article/2025_01_29_90729/">学園アイドルマスター</a>（QualiArts、CEDEC 2024）</td><td>1画素に書く量を先に決める。人物の三角形と骨の配分。機種ごとの不具合を表にする</td><td><a href="rendering-pipeline.html#s9">描画パイプライン</a>、<a href="model-standard.html">モデルの品質基準</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://cgworld.jp/article/202609-cedec-mhs3.html">モンスターハンターストーリーズ3</a>（カプコン、CEDEC 2026）</td><td>人物に落ちる影は、ぼかしてから切る。環境の光を、影の色と補助の光に分ける</td><td><a href="rendering-pipeline.html#s5">描画パイプライン</a>、<a href="model-build.html">モデルの作り方</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://game.watch.impress.co.jp/docs/kikaku/1617901.html">GUILTY GEAR</a>（アークシステムワークス、CEDEC 2024）</td><td>輪郭線の太さを、距離と画角の両方で決める</td><td><a href="model-build.html#outline">モデルの作り方</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://www.4gamer.net/games/307/G030796/20160829088/">アイドルマスター シンデレラガールズ スターライトステージ</a>（CEDEC 2016）</td><td>弱い機種の設定を、最初から用意する</td><td><a href="performance.html">性能予算</a></td></tr>
+<tr><td><strong>全</strong> <a href="https://www.docswell.com/s/CAPCOM_RandD/Z2GP4Z-2022-07-15-121419">RE ENGINEのGPU駆動レンダリング</a>（カプコン、GCC 2016）</td><td>何を描くかをGPUに決めさせる。候補の数ではなく、残った数を測る</td><td><a href="terrain-vegetation.html#s5">地形と植生</a></td></tr>
+<tr><td><strong>概</strong> <a href="https://cedec.cesa.or.jp/2025/timetable/detail/s67aea5fc8fdc6/">モンスターハンターワイルズの間接光</a>（カプコン、CEDEC 2025）</td><td>時間帯が変わる世界で、焼いた光だけに頼らない</td><td><a href="rendering-pipeline.html#s6">描画パイプライン</a></td></tr>
+<tr><td><strong>概</strong> <a href="http://cedec-kyushu.jp/2026/session/20.html">内製エンジンのモバイル対応</a>（ガンバリオン、CEDEC+KYUSHU 2026）</td><td>スマートフォンでは、光源を区画で数えるフォワードを選ぶ。熱の余裕を見る</td><td><a href="performance.html#s8">性能予算</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="character">モデル、動き、揺れもの</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">講演、資料</th><th scope="col">取り入れたこと</th><th scope="col">入れた場所</th></tr></thead>
+<tbody>
+<tr><td><strong>記</strong> <a href="https://gamemakers.jp/article/2023_10_17_52272/">ファイナルファンタジーXVI モデル</a>、<a href="https://gamemakers.jp/article/2023_12_12_57060/">リグ</a>（スクウェア・エニックス、CEDEC 2023）</td><td>寸法だけの仮のモデルを先に渡す。全員の顔を同じ頂点の並びにする。カットシーンの揺れは焼いて直す</td><td><a href="pipeline.html#s7">テストとビルド</a>、<a href="creator-face.html">顔と体の変形</a>、<a href="secondary-cloth.html#borrow">服と髪の作り方</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://www.4gamer.net/games/463/G046388/20220827012/">ELDEN RING</a>（フロム・ソフトウェア、CEDEC 2022）</td><td>繰り返しの柄とマスクで、画像を増やさずに装備を増やす</td><td><a href="model-build.html#detail">モデルの作り方</a></td></tr>
+<tr><td><strong>全</strong> <a href="https://speakerdeck.com/bandainamcostudios/tie-quan-8-noyao-remonobiao-xian-wozhi-etanei-zhi-kurosusimiyuresiyon">鉄拳8 GPUクロス</a>（バンダイナムコスタジオ、CEDEC 2024）</td><td>離れてよい距離、見えない形での計算、硬い物の短冊。GPUで解く条件</td><td><a href="secondary-cloth.html#borrow">服と髪の作り方</a>、<a href="secondary-solver.html#gpu">揺れの計算</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://cgworld.jp/article/202410-cedec03-sf6.html">ストリートファイター6</a>（カプコン、CEDEC 2024）</td><td>天気の風と、演出の風を分ける</td><td><a href="secondary-solver.html#cue">揺れの計算</a></td></tr>
+<tr><td><strong>全</strong> <a href="https://www.docswell.com/s/EpicGamesJapan/56VGGW-CEDEC2024_MotionMatching">モーションマッチング入門</a>（Epic Games Japan、CEDEC 2024）</td><td>過去0.4秒から未来0.7秒の4点で行き先を表す。小さな構成から始める</td><td><a href="ml-motion.html">機械学習の動き</a></td></tr>
+<tr><td><strong>概</strong> <a href="https://cedec.cesa.or.jp/2025/timetable/detail/s67ad91775bcd8/">モンスターハンターワイルズの姿勢補正</a>（カプコン、CEDEC 2025）</td><td>地面を調べた結果を、足だけでなく姿勢にも使う</td><td><a href="motion-ik.html#pelvis">IK</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://gamemakers.jp/article/2026_10_26_146064/">鉄拳のよろけ</a>（バンダイナムコスタジオ、CEDEC 2026）</td><td>体を物理に預ける時間を決め、必ず動きへ戻す</td><td><a href="motion-reaction.html">物理と混ぜる動き</a></td></tr>
+<tr><td><strong>全</strong> <a href="https://www.ubisoft.com/en-us/studio/laforge/news/6xXL85Q3bF2vEj76xmnmIu/introducing-learned-motion-matching">Learned Motion Matching</a>（Ubisoft La Forge）</td><td>動きの記録を、小さな網に置き換えてメモリーを減らす</td><td><a href="ml-motion.html">機械学習の動き</a></td></tr>
+<tr><td><strong>全</strong> <a href="https://www.docswell.com/s/CAPCOM_RandD/54WPNK-2022-07-15-134405">コンピュートシェーダによるメッシュアニメーション</a>（カプコン、GCC 2019）</td><td>何百もの形の差を、GPUの計算シェーダーで足す。変形の出し先として使う</td><td><a href="ml-deform.html">機械学習の変形</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="hair">1本ずつの髪</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">講演、資料</th><th scope="col">取り入れたこと</th><th scope="col">入れた場所</th></tr></thead>
+<tbody>
+<tr><td><strong>記</strong> <a href="https://gamemakers.jp/article/2026_09_30_146106/">プラグマタの髪</a>（カプコン、CEDEC 2026）</td><td>1人2万本以下。画面での大きさで本数を減らし、減らした分だけ太くする。場面ごとに手で整える</td><td><a href="hair-strand.html">1本ずつの髪を動かす</a>、<a href="hair-render.html">描く</a></td></tr>
+<tr><td><strong>全</strong> <a href="https://docswell.com/s/CAPCOM_RandD/58GQ3P-RE2023">RE ENGINEのストランドの物理</a>（カプコン、RE:2023）</td><td>全体の1〜5%の導く毛だけを解く。作った形が重みで垂れないようにする</td><td><a href="hair-strand.html">1本ずつの髪を動かす</a></td></tr>
+<tr><td><strong>全</strong> <a href="https://www.docswell.com/s/CAPCOM_RandD/5DM2NL-gdc2026-implementing-real-time-path-tracing-in-re-engine">RE ENGINEのパストレーシング</a>（カプコン、GDC 2026）</td><td>細い線を、計算シェーダーで描く選択肢</td><td><a href="hair-render.html">1本ずつの髪を描く</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="world">世界、街、破壊</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">講演、資料</th><th scope="col">取り入れたこと</th><th scope="col">入れた場所</th></tr></thead>
+<tbody>
+<tr><td><strong>全</strong> <a href="https://www.docswell.com/s/CAPCOM_RandD/KPRPE4-RE2026-EAST-7">VORTEXEL</a>（カプコン、RE:2026）、<strong>記</strong> <a href="https://cgworld.jp/article/202611-capcom-re02.html">紹介記事</a>、<strong>概</strong> <a href="https://cedec.cesa.or.jp/2025/timetable/detail/s67adaae48f97d/">CEDEC 2025</a></td><td>地形、乱流、熱、物理を1つの仕組みにまとめ、エフェクトと世界を同じ場でつなぐ。形は当たり判定から自動で読む。燃え方は秒で決める</td><td><a href="world-field.html">世界の場</a></td></tr>
+<tr><td><strong>全</strong> <a href="https://media.gdcvault.com/gdc2026/Slides/Petr_Smrcek_SupportingThousandsOfNPCsInKingdomComeDeliveranceAndKingdomComeDeliverance2.pdf">数千人のNPCを支える</a>（Warhorse Studios、GDC 2026）</td><td>考える細かさを3段に分け、描く細かさとは別に決める</td><td><a href="city-crowd.html">住民と群衆</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://gamemakers.jp/article/2024_09_04_78145/">ゼルダの伝説 ティアーズ オブ ザ キングダム</a>（任天堂、CEDEC 2024）</td><td>粗い側に合わせてつなぐ。落下の読み込みを別の問題として測る。動かしながら置き直す</td><td><a href="streaming.html#s4">ストリーミング</a>、<a href="pipeline.html#s7">テストとビルド</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://cgworld.jp/article/202609-cedec-bananza02.html">ドンキーコング バナンザのボクセル</a>（任天堂、CEDEC 2026）</td><td>ひび、最後の一撃の合図、中身の材質、壊れた量で決まる音。材質が増えても増えない分け方</td><td><a href="destruction-overview.html">破壊の全体像</a>、<a href="destruction-fracture.html">割れ方と破片</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://www.4gamer.net/games/484/G048495/20260729039/">紅の砂漠</a>（Pearl Abyss、CEDEC 2026）</td><td>世界を3つの層で先に作る。データを文字で読める形にそろえる。物語が弱くなる代償も一緒に受け取る</td><td><a href="pipeline.html#s7">テストとビルド</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://blog.playstation.com/?p=411201">Ghost of Yōtei</a>（Sucker Punch Productions）</td><td>斬った場所を画像に描き、草に返事をさせる。最初に要る分だけを1回で読む</td><td><a href="terrain-vegetation.html#s4">地形と植生</a>、<a href="streaming.html#s6">ストリーミング</a></td></tr>
+<tr><td><strong>概</strong> <a href="http://cedec-kyushu.jp/2026/session/24.html">モバイルの群衆</a>（Colorful Palette、CEDEC+KYUSHU 2026）</td><td>焼いた動きと計算シェーダーを、条件をそろえて比べる</td><td><a href="city-crowd.html">住民と群衆</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://www.leonidash.com/news/gta-6-world-density-npcs">GTA 6の公開情報</a>（Rockstar Gamesの発言を伝える記事）</td><td>固有の住民、入れる建物、動きの数を「作る物の種類」として読む</td><td><a href="city-overview.html">GTA 6の水準を分解する</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="outgame">画面と設計</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">講演、資料</th><th scope="col">取り入れたこと</th><th scope="col">入れた場所</th></tr></thead>
+<tbody>
+<tr><td><strong>全</strong> <a href="https://speakerdeck.com/sgeengineer/cedec2021-ddd">大規模開発の設計</a>（アプリボット、CEDEC 2021）</td><td>コンテナに登録するのは根元だけ。画面を単体で動かす</td><td><a href="di-container.html#rules">自作DIコンテナ</a>、<a href="outgame-mvp.html#test">MVPで画面を作る</a></td></tr>
+<tr><td><strong>記</strong> <a href="https://tech.mirrativ.stream/entry/2023/09/22/112042">画面の基盤</a>（ミラティブ）</td><td>通信を済ませてから移り、操作は移り終えてから受け付ける</td><td><a href="outgame-flow.html#run">画面のステートマシン</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="rejected">採らなかったこと</h2>
+<p>良い方法でも、この設計には入れなかったものがあります。前提が変われば、答えも変わります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">採らなかった理由</th><th scope="col">見直すとき</th></tr></thead>
+<tbody>
+<tr><td>機種ごとに描画の流れを2本持つ（原神）</td><td>小さなチームでは、直す手間が2倍になる</td><td>描画だけを見る人が3人以上いる</td></tr>
+<tr><td>人物の情報を足したディファード（MHストーリーズ3）</td><td>光源が2〜4個で、得が小さい。スマートフォンではタイルのメモリーを使い切る</td><td>光源を数十個重ねる夜の街を作る</td></tr>
+<tr><td>世界を全部ボクセルにする（バナンザ）</td><td>建物が主役で、柱や窓の形を残したい</td><td>地面を掘ることが、遊びの中心になる</td></tr>
+<tr><td>布の面をGPUで解く（鉄拳8）</td><td>スマートフォンのGPUは描画で埋まっている</td><td>PCとコンソールの主人公に、長いコートを着せる</td></tr>
+<tr><td>物理で動く体を学習で操る（研究が進む分野）</td><td>決めの形を作り手が選べない。おかしな動きの理由を説明できない</td><td>転び方の種類が、手で作れる数を超える</td></tr>
+<tr><td>全員に1本ずつの髪</td><td>1人で数msかかる</td><td>画面に出るのが1〜2人の場面だけにする</td></tr>
+<tr><td>クエストを後から載せる順番を、山場にも使う（紅の砂漠）</td><td>物語が弱くなったと、開発者自身が認めている</td><td>物語を売りにしないゲームにする</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="licenses">使えるオープンソースと、条件</h2>
+<p>2026年12月28日に、公開ページの文章で確かめました。<strong>プログラムと、一緒に配られるデータでは、条件が違うことがよくあります。</strong> 使う前に、必ず原文を読み直してください。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">名前</th><th scope="col">何に使えるか</th><th scope="col">条件</th><th scope="col">商用のゲームに入れるとき</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/GPUOpen-Effects/TressFX">TressFX</a></td><td>1本ずつの髪の計算と描画の見本</td><td>MIT</td><td>著作権の表示を入れれば使える</td></tr>
+<tr><td><a href="https://github.com/Unity-Technologies/com.unity.demoteam.hair">com.unity.demoteam.hair</a></td><td>Unityで動く、1本ずつの髪</td><td>Unity Companion License</td><td>Unityで作る物に限る条件。リンク先の本文は未確認</td></tr>
+<tr><td><a href="https://github.com/NVIDIA-Omniverse/PhysX">PhysX</a></td><td>物理</td><td>BSD 3-Clause</td><td>表示を残せば使える。同じ場所にあるBlastの条件は未確認</td></tr>
+<tr><td><a href="https://github.com/recastnavigation/recastnavigation">Recast Navigation</a></td><td>歩ける場所を作り、道を探す</td><td>zlib</td><td>使える。変えたことを隠さない</td></tr>
+<tr><td><a href="https://github.com/snape/RVO2">RVO2</a></td><td>人どうしの避け合い</td><td>Apache 2.0</td><td>使える。条件の文を一緒に配る</td></tr>
+<tr><td><a href="https://github.com/eclipse-sumo/sumo">SUMO</a></td><td>交通の模擬。車の流れの正解を作る道具として</td><td>EPL 2.0</td><td>組み込むと、ソースの提供が要る。<strong>開発中の比較だけに使うのが安全</strong></td></tr>
+<tr><td><a href="https://github.com/carla-simulator/carla">CARLA</a></td><td>運転の模擬</td><td>プログラムはMIT、3DモデルはCC BY</td><td>別の作者の物が混ざっていないか、1つずつ見る</td></tr>
+<tr><td><a href="https://github.com/Unity-Technologies/megacity-metro">Megacity Metro</a></td><td>ECSで大きな街を動かす見本</td><td>Unity Companion License</td><td>作り方を読むための見本とする</td></tr>
+<tr><td><a href="https://github.com/hadashiA/VContainer">VContainer</a></td><td>DIコンテナ</td><td>MIT</td><td>使える。自作をやめるときの乗り換え先になる</td></tr>
+<tr><td><a href="https://github.com/orangeduck/Motion-Matching">Motion-Matching（orangeduck）</a>、<a href="https://github.com/JLPM22/MotionMatching">MotionMatching（JLPM22）</a></td><td>動きを選ぶ方法の見本</td><td>MIT</td><td>プログラムは使える。<strong>動きのデータは別の条件</strong></td></tr>
+<tr><td><a href="https://github.com/NVlabs/ProtoMotions">ProtoMotions</a></td><td>物理で動く体の学習</td><td>Apache 2.0</td><td>プログラムは使える。学習済みのモデルは別の条件</td></tr>
+<tr><td><a href="https://github.com/sebastianstarke/AI4Animation">AI4Animation</a></td><td>動きの学習の研究</td><td>研究と教育だけ</td><td><strong>使えない。</strong> 考え方だけを読む</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="motion-data">学習に使う動きのデータ</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">データ</th><th scope="col">条件</th><th scope="col">製品に使えるか</th></tr></thead>
+<tbody>
+<tr><td><a href="https://www.ianxmason.com/100style/">100STYLE</a></td><td>CC BY 4.0（公開ページの記載）</td><td>作者の名前を出せば使える</td></tr>
+<tr><td><a href="https://github.com/ubisoft/ubisoft-laforge-animation-dataset">LaFAN1</a></td><td>CC BY-NC-ND 4.0</td><td>使えない。非商用だけで、作り変えも禁止</td></tr>
+<tr><td><a href="https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset">バンダイナムコ研究所の動きデータ</a></td><td>CC BY-NC 4.0</td><td>使えない。非商用だけ</td></tr>
+</tbody>
+</table>
+</div>
+<p>「試作だけだから」と使えないデータで学習した網を、そのまま製品に入れてしまう事故が起きます。学習した網には、<strong>どのデータから作ったかを必ず一緒に記録し</strong>、製品のビルドに入れる前に機械で確かめます。製品用には、自分たちで付けた動きと、条件の合うデータだけを使います。</p>
+<h2 id="how">講演を読んで取り入れる手順</h2>
+<ol>
+<li><strong>自分の問題を、先に1行で書く。</strong> 「スカートから脚が出る」のように、見て分かる言葉にします</li>
+<li><strong>数字には、機種、解像度、人数を添えて写す。</strong> 添えられない数字は、比べる材料にしません</li>
+<li><strong>今の方法と同じ場面で比べる。</strong> 比べる場面は、テストとして残します</li>
+<li><strong>採らなかった理由も書く。</strong> 半年後に、同じことをもう一度調べずに済みます</li>
+</ol>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>取り入れた方法のそれぞれに、比べた数字か、比べていない理由が書いてある</span></label></li>
+<li><label><input type="checkbox"><span>使っているオープンソースと学習データの全部に、条件と確かめた日が書いてある</span></label></li>
+<li><label><input type="checkbox"><span>製品に入れる網の全部で、学習に使ったデータを言える</span></label></li>
+</ul>
+<aside class="note">
+<strong>読めなかった資料</strong>
+<p>『モンスターハンターワイルズ』のCEDEC 2025の講演は、公開されている概要だけを読みました。細かい数字は載せていません。GTA 6は、開発者の講演がまだ公開されていないため、公式の発言を伝える記事と、公開された映像の分析だけを使っています。</p>
+</aside>
+<nav class="pager" aria-label="前後のページ">
+<a href="audio-ui.html" rel="prev">前: 音とUI</a>
+<a href="roadmap.html" rel="next">次: 進め方と用語集</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>画面をステートマシンで動かす</title>
+<meta name="claude:search" content="タイトル、キャラクリ、インゲーム、ポーズ、設定の移動を、1枚の表で決めるステートマシン。移る・重ねる・戻るの3種類、起きたことで付ける合図の名前、行けない画面や戻れない画面を起動前に見つける検査、連打と通信切断の扱い、開くのに失敗したときの戻り先、表から図を書き出す方法まで。動く図つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="outgame-flow">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html" aria-current="page">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html" aria-current="page">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>画面をステートマシンで動かす</h1>
+<p class="lead">画面の不具合の多くは、1枚の画面の中ではなく、画面と画面の間で起きます。二度押しで2枚開く、閉じたのに操作が効かない、読み込みに失敗すると真っ暗なまま戻れない。この章では、画面の移動をすべて1枚の表に書き、表のとおりにしか動かない仕組みにします。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#ids">画面と合図に名前を付ける</a>
+<a href="#map">移動を1枚の表に書く</a>
+<a href="#check-map">間違いを、遊ぶ前に見つける</a>
+<a href="#run">表のとおりに動かす</a>
+<a href="#add">画面を1枚足す手順</a>
+<a href="#others">ほかのステートマシンとの使い分け</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>移動は1枚の表に書く。</strong>「どの画面で、何が起きたら、どこへ」を1行ずつ。画面のクラスには、行き先を書きません。</li>
+<li><strong>動きは3種類だけ。</strong>移る、重ねる、戻る。これで、どの画面が開いているかがいつでも1列の積み重ねになります。</li>
+<li><strong>表の間違いは、遊ぶ前に見つける。</strong>行けない画面、出られない画面、戻れない重ね方を、テストが数え上げます。</li>
+<li><strong>画面1枚が、部品の範囲1つ。</strong>閉じるときに、その画面の部品がすべて片付きます。</li>
+</ul>
+<figure class="demo" id="demo-outgame-flow">
+<figcaption>左の表のとおりにしか動きません。続きから→ポーズ→設定と重ねてから「閉じる」を押してみてください。読み込みに失敗させると、途中まで作った部品も片付きます。</figcaption>
+</figure>
+<h2 id="ids">画面と合図に名前を付ける</h2>
+<figure class="code">
+<figcaption><span>画面の名前と、起きたことの名前（GameFlow.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">ScreenId</span> { <span class="t">Boot</span>, <span class="t">Title</span>, <span class="t">Creator</span>, <span class="t">InGame</span>, <span class="t">Pause</span>, <span class="t">Settings</span>, <span class="t">Failure</span>, <span class="t">Slots</span>, <span class="t">Inventory</span>, <span class="t">Quests</span>, <span class="t">News</span>, <span class="t">Controls</span> }
+
+<span class="c">/// &lt;summary&gt;画面で起きたこと。「どこへ行くか」ではなく「何が起きたか」で名前を付ける。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">Signal</span>
+{
+    <span class="t">NewGame</span>, <span class="t">Continue</span>, <span class="t">CharacterDecided</span>, <span class="t">OpenPause</span>, <span class="t">OpenSettings</span>, <span class="t">Close</span>, <span class="t">QuitToTitle</span>, <span class="t">SaveBroken</span>,
+    <span class="t">OpenSlots</span>, <span class="t">OpenInventory</span>, <span class="t">OpenQuests</span>, <span class="t">OpenNews</span>, <span class="t">OpenControls</span>,
+}</code></pre>
+</figure>
+<p>合図は「何が起きたか」で名付けます。<code>GoToInGame</code> のように行き先で名付けると、押す側が行き先を決めていることになり、流れを変えるたびに画面のコードを直すことになります。<code>CharacterDecided</code> なら、決めた後にチュートリアルを挟むことになっても、直すのは表の1行だけです。</p>
+<h2 id="map">移動を1枚の表に書く</h2>
+<figure class="code">
+<figcaption><span>このゲームの画面の移動は、これがすべて（GameFlow.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;このゲームの画面の移動は、この表がすべて。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">GameFlow</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="t">FlowMap</span>&lt;<span class="t">ScreenId</span>, <span class="t">Signal</span>&gt; <span class="t">Create</span>() =&gt; <span class="k">new</span> <span class="t">FlowMap</span>&lt;<span class="t">ScreenId</span>, <span class="t">Signal</span>&gt;(<span class="t">ScreenId</span>.<span class="t">Boot</span>, onFailure: <span class="t">ScreenId</span>.<span class="t">Failure</span>, home: <span class="t">ScreenId</span>.<span class="t">Title</span>)
+        .<span class="t">Then</span>(<span class="t">ScreenId</span>.<span class="t">Boot</span>, <span class="t">ScreenId</span>.<span class="t">Title</span>)
+
+        .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">NewGame</span>, <span class="t">ScreenId</span>.<span class="t">Creator</span>)
+        .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">Continue</span>, <span class="t">ScreenId</span>.<span class="t">InGame</span>, cancelTo: <span class="t">ScreenId</span>.<span class="t">Title</span>)
+        .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">OpenSlots</span>, <span class="t">ScreenId</span>.<span class="t">Slots</span>)
+        .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">OpenSettings</span>, <span class="t">ScreenId</span>.<span class="t">Settings</span>)
+        .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">OpenNews</span>, <span class="t">ScreenId</span>.<span class="t">News</span>)
+
+        .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Slots</span>, <span class="t">Signal</span>.<span class="t">Continue</span>, <span class="t">ScreenId</span>.<span class="t">InGame</span>, cancelTo: <span class="t">ScreenId</span>.<span class="t">Title</span>)
+        .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Slots</span>, <span class="t">Signal</span>.<span class="t">NewGame</span>, <span class="t">ScreenId</span>.<span class="t">Creator</span>)
+        .<span class="t">Back</span>(<span class="t">ScreenId</span>.<span class="t">Slots</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+
+        .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Creator</span>, <span class="t">Signal</span>.<span class="t">CharacterDecided</span>, <span class="t">ScreenId</span>.<span class="t">InGame</span>, cancelTo: <span class="t">ScreenId</span>.<span class="t">Title</span>)
+        .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Creator</span>, <span class="t">Signal</span>.<span class="t">Close</span>, <span class="t">ScreenId</span>.<span class="t">Title</span>)
+
+        .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">InGame</span>, <span class="t">Signal</span>.<span class="t">OpenPause</span>, <span class="t">ScreenId</span>.<span class="t">Pause</span>)
+        .<span class="t">Back</span>(<span class="t">ScreenId</span>.<span class="t">Pause</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+        .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">Pause</span>, <span class="t">Signal</span>.<span class="t">OpenInventory</span>, <span class="t">ScreenId</span>.<span class="t">Inventory</span>)
+        .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">Pause</span>, <span class="t">Signal</span>.<span class="t">OpenQuests</span>, <span class="t">ScreenId</span>.<span class="t">Quests</span>)
+        .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">Pause</span>, <span class="t">Signal</span>.<span class="t">OpenSettings</span>, <span class="t">ScreenId</span>.<span class="t">Settings</span>)
+        .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Pause</span>, <span class="t">Signal</span>.<span class="t">QuitToTitle</span>, <span class="t">ScreenId</span>.<span class="t">Title</span>)
+
+        .<span class="t">Back</span>(<span class="t">ScreenId</span>.<span class="t">Inventory</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+        .<span class="t">Back</span>(<span class="t">ScreenId</span>.<span class="t">Quests</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+        .<span class="t">Back</span>(<span class="t">ScreenId</span>.<span class="t">News</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+        .<span class="t">Back</span>(<span class="t">ScreenId</span>.<span class="t">Settings</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+        .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">Settings</span>, <span class="t">Signal</span>.<span class="t">OpenControls</span>, <span class="t">ScreenId</span>.<span class="t">Controls</span>)
+        .<span class="t">Back</span>(<span class="t">ScreenId</span>.<span class="t">Controls</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+
+        .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Failure</span>, <span class="t">Signal</span>.<span class="t">Close</span>, <span class="t">ScreenId</span>.<span class="t">Title</span>)
+        .<span class="t">GoFromAnywhere</span>(<span class="t">Signal</span>.<span class="t">SaveBroken</span>, <span class="t">ScreenId</span>.<span class="t">Failure</span>)
+
+        <span class="c">// 端末の「戻る」。重ねた画面は、上の Back と同じになるので書かない</span>
+        .<span class="t">DeviceBack</span>(<span class="t">ScreenId</span>.<span class="t">InGame</span>, <span class="t">Signal</span>.<span class="t">OpenPause</span>)
+        .<span class="t">DeviceBack</span>(<span class="t">ScreenId</span>.<span class="t">Creator</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+        .<span class="t">DeviceBack</span>(<span class="t">ScreenId</span>.<span class="t">Failure</span>, <span class="t">Signal</span>.<span class="t">Close</span>)
+
+        <span class="c">// 居る間に、次に開きそうな画面を作っておく</span>
+        .<span class="t">Soon</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">ScreenId</span>.<span class="t">Slots</span>, <span class="t">ScreenId</span>.<span class="t">Settings</span>)
+        .<span class="t">Soon</span>(<span class="t">ScreenId</span>.<span class="t">InGame</span>, <span class="t">ScreenId</span>.<span class="t">Pause</span>, <span class="t">ScreenId</span>.<span class="t">Inventory</span>)
+
+        <span class="c">// 通知から開く画面と、そこまでの道順</span>
+        .<span class="t">Link</span>(<span class="s">"news"</span>, (<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">OpenNews</span>))
+        .<span class="t">Link</span>(<span class="s">"quests"</span>, (<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">Continue</span>), (<span class="t">ScreenId</span>.<span class="t">InGame</span>, <span class="t">Signal</span>.<span class="t">OpenPause</span>), (<span class="t">ScreenId</span>.<span class="t">Pause</span>, <span class="t">Signal</span>.<span class="t">OpenQuests</span>))
+        .<span class="t">Link</span>(<span class="s">"bag"</span>, (<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">Continue</span>), (<span class="t">ScreenId</span>.<span class="t">InGame</span>, <span class="t">Signal</span>.<span class="t">OpenPause</span>), (<span class="t">ScreenId</span>.<span class="t">Pause</span>, <span class="t">Signal</span>.<span class="t">OpenInventory</span>))
+        .<span class="t">Holds</span>(<span class="t">ScreenId</span>.<span class="t">Creator</span>);
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">動き</th><th scope="col">意味</th><th scope="col">下の画面</th><th scope="col">使う場面</th></tr></thead>
+<tbody>
+<tr><td><code>Go</code></td><td>全部閉じて、次へ移る</td><td>片付ける</td><td>タイトルから遊びへ</td></tr>
+<tr><td><code>Push</code></td><td>今の画面の上に重ねる</td><td>残して、操作と計算を止める</td><td>ポーズ、設定、確認</td></tr>
+<tr><td><code>Back</code></td><td>一番上を閉じる</td><td>続きから動き出す</td><td>閉じる</td></tr>
+<tr><td><code>Then</code></td><td>開き終えたら、自動で次へ</td><td>片付ける</td><td>起動時の読み込み</td></tr>
+<tr><td><code>GoFromAnywhere</code></td><td>どこにいても移る</td><td>全部片付ける</td><td>保存データの破損、通信の切断</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>設定画面は2か所から開くが、書くのは1回</strong>：タイトルからもポーズからも重ねて開き、閉じれば元の画面に戻ります。「どこから来たか」を設定画面が覚える必要はありません</li>
+<li><strong>表にない合図は、何も起きない</strong>：キャラクリの途中で <code>OpenPause</code> が届いても、表に行がないので無視されます。「この画面では無効」の条件分岐を、画面ごとに書かずに済みます</li>
+<li><strong>どこからでも移る合図は、最小限にする</strong>：これが増えると、表を読んでも流れが分からなくなります。この資料のゲームでは1つだけです</li>
+</ul>
+<h2 id="check-map">間違いを、遊ぶ前に見つける</h2>
+<p>画面が30枚になると、目で追っても漏れます。表はデータなので、機械に数えさせます。</p>
+<figure class="code">
+<figcaption><span>表の間違いを数え上げる（FlowMap.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;行けない画面、出られない画面、戻れない重ね方、切れた道順を見つける。自動テストと、編集画面から呼ぶ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; <span class="t">FindProblems</span>()
+{
+    <span class="k">var</span> problems = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+    <span class="k">var</span> reached = <span class="t">FindReached</span>();
+    <span class="k">var</span> canGoHome = <span class="t">FindWhoCanGoHome</span>();
+    <span class="k">foreach</span> (<span class="t">TScreen</span> screen <span class="k">in</span> <span class="t">Enum</span>.<span class="t">GetValues</span>(<span class="k">typeof</span>(<span class="t">TScreen</span>)))
+    {
+        <span class="k">var</span> exits = _moves.<span class="t">Where</span>(pair =&gt; pair.<span class="t">Key</span>.<span class="t">Item1</span>.<span class="t">Equals</span>(screen)).<span class="t">Select</span>(pair =&gt; pair.<span class="t">Value</span>.<span class="t">Kind</span>).<span class="t">ToList</span>();
+        <span class="k">var</span> isPushed = _moves.<span class="t">Values</span>.<span class="t">Any</span>(move =&gt; move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Push</span> &amp;&amp; move.<span class="t">To</span>.<span class="t">Equals</span>(screen));
+        <span class="k">if</span> (!reached.<span class="t">Contains</span>(screen)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: どこからも来られません。"</span>);
+        <span class="k">if</span> (exits.<span class="t">Count</span> == 0 &amp;&amp; !_automatic.<span class="t">ContainsKey</span>(screen)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 出口がありません。"</span>);
+        <span class="k">else</span> <span class="k">if</span> (!canGoHome.<span class="t">Contains</span>(screen)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: {Home} へ帰る道がありません。"</span>);
+        <span class="k">if</span> (isPushed &amp;&amp; !exits.<span class="t">Contains</span>(<span class="t">MoveKind</span>.<span class="t">Back</span>)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 重ねて開くのに、戻る合図がありません。"</span>);
+        <span class="k">if</span> (!isPushed &amp;&amp; exits.<span class="t">Contains</span>(<span class="t">MoveKind</span>.<span class="t">Back</span>)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 重ねて開かないのに、戻る合図があります。"</span>);
+        <span class="k">if</span> (!<span class="t">TryFindBack</span>(screen, <span class="k">out</span> <span class="k">var</span> back))
+        {
+            <span class="k">if</span> (!screen.<span class="t">Equals</span>(<span class="t">Home</span>) &amp;&amp; !_automatic.<span class="t">ContainsKey</span>(screen)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 端末の「戻る」が効きません。"</span>);
+        }
+        <span class="k">else</span> <span class="k">if</span> (!<span class="t">TryFind</span>(screen, back, <span class="k">out</span> _)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 端末の「戻る」で送る {back} が、表にありません。"</span>);
+    }
+    <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _links) <span class="t">CheckLink</span>(pair.<span class="t">Key</span>, pair.<span class="t">Value</span>, problems);
+    <span class="k">return</span> problems;
+}
+
+<span class="k">private</span> <span class="k">void</span> <span class="t">CheckLink</span>(<span class="k">string</span> name, (<span class="t">TScreen</span> <span class="t">From</span>, <span class="t">TSignal</span> <span class="t">Signal</span>)[] steps, <span class="t">List</span>&lt;<span class="k">string</span>&gt; problems)
+{
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; steps.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (!_moves.<span class="t">TryGetValue</span>((steps[i].<span class="t">From</span>, steps[i].<span class="t">Signal</span>), <span class="k">out</span> <span class="k">var</span> move)) problems.<span class="t">Add</span>(<span class="s">$"通知「{name}」: {steps[i].From} の {steps[i].Signal} が、表にありません。"</span>);
+        <span class="k">else</span> <span class="k">if</span> (i + 1 &lt; steps.<span class="t">Length</span> &amp;&amp; !move.<span class="t">To</span>.<span class="t">Equals</span>(steps[i + 1].<span class="t">From</span>)) problems.<span class="t">Add</span>(<span class="s">$"通知「{name}」: {move.To} に着くのに、次は {steps[i + 1].From} から始まっています。"</span>);
+    }
+    <span class="k">if</span> (steps.<span class="t">Length</span> == 0 || !steps[0].<span class="t">From</span>.<span class="t">Equals</span>(<span class="t">Home</span>)) problems.<span class="t">Add</span>(<span class="s">$"通知「{name}」: 道順は {Home} から始めてください。"</span>);
+}</code></pre>
+</figure>
+<p>検査は、自動テストから1行で呼びます。画面を足して戻る行を書き忘れると、実機で触る前に、次のように知らせてくれます。</p>
+<figure class="code">
+<figcaption><span>戻る行を書き忘れたときの表示</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>Settings: 出口がありません。
+Settings: 重ねて開くのに、戻る合図がありません。</code></pre>
+</figure>
+<p>さらに、表を図の形（Mermaid）で書き出せます。手で描いた画面遷移図は、必ずコードとずれていきます。コードから書き出した図なら、いつ見ても今の動きです。</p>
+<details class="more"><summary>この表から書き出した図の文字</summary>
+
+{{text:|GameFlow.Create().ToMermaid() の結果}}
+stateDiagram-v2
+    [*] --> Boot
+    Boot --> Title: 準備ができたら
+    Title --> Creator: NewGame
+    Title --> InGame: Continue
+    Title --> Settings: OpenSettings（重ねる）
+    Creator --> InGame: CharacterDecided
+    Creator --> Title: Close
+    InGame --> Pause: OpenPause（重ねる）
+    Pause --> [*]: Close（戻る）
+    Pause --> Settings: OpenSettings（重ねる）
+    Pause --> Title: QuitToTitle
+    Settings --> [*]: Close（戻る）
+    Failure --> Title: Close
+{{end}}
+
+</details>
+<h2 id="run">表のとおりに動かす</h2>
+<p>動かす側が知っているのは、画面を開く、操作を止める、閉じる、の3つだけです。</p>
+<figure class="code">
+<figcaption><span>画面との約束（FlowMachine.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面1枚の振る舞い。Presenter が実装する。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">IScreen</span>
+{
+    <span class="c">/// &lt;summary&gt;表示の準備をして見せる。終わるまで、次の合図は受け付けられない。&lt;/summary&gt;</span>
+    <span class="t">Task</span> <span class="t">OpenAsync</span>(<span class="t">CancellationToken</span> cancellation);
+
+    <span class="c">/// &lt;summary&gt;一番上にいるかどうか。上に別の画面が重なったら、操作と更新を止める。&lt;/summary&gt;</span>
+    <span class="k">void</span> <span class="t">SetActive</span>(<span class="k">bool</span> isTop);
+
+    <span class="c">/// &lt;summary&gt;見せ終わりの動きを待つ。部品の後片付けは、このあとに行われる。&lt;/summary&gt;</span>
+    <span class="t">Task</span> <span class="t">CloseAsync</span>();
+}
+
+<span class="c">/// &lt;summary&gt;「戻る」を、画面の中で先に使いたい画面。詳細を閉じる、選択を外す、など。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">IHandlesBack</span>
+{
+    <span class="c">/// &lt;returns&gt;画面の中で使ったら true。false なら、画面を閉じる。&lt;/returns&gt;</span>
+    <span class="k">bool</span> <span class="t">OnBack</span>();
+}
+
+<span class="c">/// &lt;summary&gt;画面を作って渡し、使い終わったら片付ける係。コンテナを知っているのは、この実装だけ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">IScreenHost</span>&lt;<span class="t">TScreen</span>&gt;
+{
+    <span class="c">/// &lt;param name="argument"&gt;次の画面に渡す値。なければ null。&lt;/param&gt;</span>
+    <span class="t">IOpenedScreen</span> <span class="t">Create</span>(<span class="t">TScreen</span> id, <span class="k">object</span> argument);
+}
+
+<span class="k">public</span> <span class="k">interface</span> <span class="t">IOpenedScreen</span> : <span class="t">IDisposable</span>
+{
+    <span class="t">IScreen</span> <span class="t">Screen</span> { <span class="k">get</span>; }
+}
+
+<span class="c">/// &lt;summary&gt;Presenter に渡す窓口。起きたことを伝えるだけで、行き先は知らない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">IFlow</span>&lt;<span class="k">in</span> <span class="t">TSignal</span>&gt;
+{
+    <span class="c">/// &lt;returns&gt;受け付けたら true。移動の途中や、表にない合図なら false。&lt;/returns&gt;</span>
+    <span class="k">bool</span> <span class="t">Fire</span>(<span class="t">TSignal</span> signal, <span class="k">object</span> argument = <span class="k">null</span>);
+}</code></pre>
+</figure>
+<p><code>IFlow</code> と、実際に動かす <code>FlowMachine</code> を分けているのは、画面に余計な力を渡さないためです。画面にできるのは、合図を送ることだけです。今どの画面が開いているかを調べることも、ほかの画面を閉じることもできません。</p>
+<figure class="code">
+<figcaption><span>移動の本体（FlowMachine.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">RunAsync</span>(<span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; move, <span class="t">TSignal</span>? signal, <span class="k">object</span> argument)
+{
+    <span class="t">IsMoving</span> = <span class="k">true</span>;
+    _move = move;
+    _moving = <span class="t">CancellationTokenSource</span>.<span class="t">CreateLinkedTokenSource</span>(_lifetime.<span class="t">Token</span>);
+    <span class="t">Log</span>.<span class="t">Begin</span>(<span class="t">Current</span>.<span class="t">ToString</span>(), signal?.<span class="t">ToString</span>() ?? <span class="s">"自動"</span>);
+    <span class="t">Moving</span>?.<span class="t">Invoke</span>(<span class="k">true</span>);
+    <span class="k">try</span>
+    {
+        <span class="k">await</span> <span class="t">MoveAsync</span>(move, signal, argument);
+        <span class="k">while</span> (_map.<span class="t">TryFindNext</span>(<span class="t">Current</span>, <span class="k">out</span> <span class="k">var</span> next)) <span class="k">await</span> <span class="t">MoveAsync</span>(<span class="k">new</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;(<span class="t">MoveKind</span>.<span class="t">Go</span>, next), <span class="k">null</span>, <span class="k">null</span>);
+        <span class="t">Log</span>.<span class="t">End</span>(<span class="t">Current</span>.<span class="t">ToString</span>(), <span class="s">"着いた"</span>);
+    }
+    <span class="k">catch</span> (<span class="t">OperationCanceledException</span>) <span class="k">when</span> (_moving.<span class="t">IsCancellationRequested</span> &amp;&amp; !_lifetime.<span class="t">IsCancellationRequested</span>)
+    {
+        <span class="k">await</span> <span class="t">StepBackAsync</span>(move);
+        <span class="t">Log</span>.<span class="t">End</span>(<span class="t">Current</span>.<span class="t">ToString</span>(), <span class="s">"取り消した"</span>);
+    }
+    <span class="k">catch</span> (<span class="t">Exception</span> exception) <span class="k">when</span> (!_lifetime.<span class="t">IsCancellationRequested</span>)
+    {
+        _report(exception);
+        <span class="k">await</span> <span class="t">RecoverAsync</span>();
+        <span class="t">Log</span>.<span class="t">End</span>(<span class="t">Current</span>.<span class="t">ToString</span>(), <span class="s">"失敗した"</span>);
+    }
+    <span class="k">catch</span> (<span class="t">Exception</span>)
+    {
+        <span class="k">return</span>; <span class="c">// アプリの終了中。片付けは Dispose が受け持つ</span>
+    }
+    <span class="k">finally</span>
+    {
+        <span class="t">IsMoving</span> = <span class="k">false</span>;
+        _moving.<span class="t">Dispose</span>();
+        <span class="t">Moving</span>?.<span class="t">Invoke</span>(<span class="k">false</span>);
+    }
+
+    <span class="k">if</span> (_lifetime.<span class="t">IsCancellationRequested</span>) <span class="k">return</span>;
+    <span class="k">if</span> (_waiting <span class="k">is</span> { } waiting)
+    {
+        _waiting = <span class="k">null</span>;
+        <span class="k">if</span> (<span class="t">Fire</span>(waiting.<span class="t">Signal</span>, waiting.<span class="t">Argument</span>)) <span class="k">return</span>;
+    }
+    <span class="t">Arrived</span>?.<span class="t">Invoke</span>(<span class="t">Current</span>);
+}
+
+<span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">MoveAsync</span>(<span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; move, <span class="t">TSignal</span>? signal, <span class="k">object</span> argument)
+{
+    <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Push</span>) <span class="t">Top</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">false</span>);
+    <span class="k">else</span> <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Back</span>) <span class="k">await</span> <span class="t">CloseTopAsync</span>();
+    <span class="k">else</span> <span class="k">while</span> (_layers.<span class="t">Count</span> &gt; 0) <span class="k">await</span> <span class="t">CloseTopAsync</span>();
+
+    <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Back</span>) <span class="t">Top</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">true</span>);
+    <span class="k">else</span> <span class="k">await</span> <span class="t">OpenAsync</span>(<span class="k">new</span> <span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt;(move.<span class="t">To</span>, signal, argument), _moving.<span class="t">Token</span>);
+}
+
+<span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">OpenAsync</span>(<span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; by, <span class="t">CancellationToken</span> cancellation)
+{
+    cancellation.<span class="t">ThrowIfCancellationRequested</span>();
+    <span class="k">var</span> layer = <span class="k">new</span> <span class="t">Layer</span> { <span class="t">By</span> = by, <span class="t">Opened</span> = _host.<span class="t">Create</span>(by.<span class="t">Screen</span>, by.<span class="t">Argument</span>) };
+    _layers.<span class="t">Add</span>(layer); <span class="c">// 開く途中で失敗しても片付けられるように、待つ前に積む</span>
+    <span class="k">await</span> layer.<span class="t">Opened</span>.<span class="t">Screen</span>.<span class="t">OpenAsync</span>(cancellation);
+    cancellation.<span class="t">ThrowIfCancellationRequested</span>();
+    layer.<span class="t">Opened</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">true</span>);
+}
+
+<span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">CloseTopAsync</span>()
+{
+    <span class="k">var</span> layer = _layers[_layers.<span class="t">Count</span> - 1];
+    <span class="k">try</span>
+    {
+        layer.<span class="t">Opened</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">false</span>);
+        <span class="k">await</span> layer.<span class="t">Opened</span>.<span class="t">Screen</span>.<span class="t">CloseAsync</span>();
+    }
+    <span class="k">finally</span>
+    {
+        _layers.<span class="t">Remove</span>(layer);
+        layer.<span class="t">Opened</span>.<span class="t">Dispose</span>();
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>待つ前に積む</strong>：開いている途中で失敗したときも、積んであるので片付けられます。開き終えてから積むと、途中まで作った画面が誰にも片付けられずに残ります</li>
+<li><strong><code>async void</code> を使わない</strong>：<code>async void</code> の中で起きた例外は、呼んだ側では受け取れません。ここでは <code>Task</code> にして、失敗を必ず1か所で受けます</li>
+<li><strong>操作を受け付けるのは、移り終えてから</strong>：開く動きの途中でボタンが反応すると、まだ用意できていない値に触れます。ミラティブは、<a href="https://tech.mirrativ.stream/entry/2023/09/22/112042">画面ごとに範囲を1つ持ち、必要な通信を済ませてから移り、ボタンの購読は移り終えた後に始める</a>と紹介しています。この資料の約束も同じ順番です</li>
+<li><strong>上の画面が閉じきってから、下を動かす</strong>：閉じる動きの途中で下のボタンが押せると、二重の操作になります</li>
+</ul>
+<h3>連打と、緊急の知らせ</h3>
+<p>移動中の合図は、2つに分けて扱います。</p>
+<figure class="code">
+<figcaption><span>合図の受け付け（FlowMachine.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">bool</span> <span class="t">Fire</span>(<span class="t">TSignal</span> signal, <span class="k">object</span> argument = <span class="k">null</span>)
+{
+    <span class="k">if</span> (_lifetime.<span class="t">IsCancellationRequested</span> || !_map.<span class="t">TryFind</span>(<span class="t">Current</span>, signal, <span class="k">out</span> <span class="k">var</span> move)) <span class="k">return</span> <span class="k">false</span>;
+    <span class="k">if</span> (<span class="t">IsMoving</span>)
+    {
+        <span class="c">// ボタンの連打は捨てる。通信の切断のような合図だけは、移動が終わってから必ず処理する</span>
+        <span class="k">if</span> (_map.<span class="t">IsFromAnywhere</span>(signal)) _waiting = (signal, argument);
+        <span class="k">return</span> <span class="k">false</span>;
+    }
+    _ = <span class="t">RunAsync</span>(move, signal, argument);
+    <span class="k">return</span> <span class="k">true</span>;
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">移動中に届いた合図</th><th scope="col">扱い</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>ボタンの連打</td><td>捨てる</td><td>溜めておくと、次の画面で勝手にボタンが押される</td></tr>
+<tr><td>どこからでも移る合図</td><td>覚えておき、移動が終わってから処理する</td><td>保存データの破損や通信の切断は、聞き逃すと直せない</td></tr>
+</tbody>
+</table>
+</div>
+<h3>失敗したら、必ず人が操作できる画面に着く</h3>
+<p>画面を開く処理は、通信、読み込み、保存データの破損で失敗します。失敗したときは、開いている画面をすべて片付け、<code>Failure</code> の画面だけを開きます。<code>Failure</code> には、通信も読み込みも要らない、文字とボタン1つだけの画面を選びます。</p>
+<details class="more"><summary>失敗の画面で伝えること</summary>
+
+| 伝えること | 例 |
+|---|---|
+| 何が起きたか | 「続きのデータを読めませんでした」 |
+| 失われたものがあるか | 「前回の保存（12月27日 21:40）は残っています」 |
+| 次にできること | 「タイトルに戻る」。もう一度試せるなら、そのボタンも出す |
+| 問い合わせの番号 | 記録と突き合わせる短い番号。エラーの文章そのものは見せない |
+
+「エラーが発生しました」だけでは、遊ぶ人にも、問い合わせを受ける人にも、次の手がありません。
+
+</details>
+<h2 id="add">画面を1枚足す手順</h2>
+<p>例として「お知らせ」画面を、タイトルに重ねて出します。</p>
+<ol>
+<li><code>ScreenId</code> に <code>News</code> を、<code>Signal</code> に <code>OpenNews</code> を足します</li>
+<li>表に2行足します。<code>.Push(ScreenId.Title, Signal.OpenNews, ScreenId.News)</code> と <code>.Back(ScreenId.News, Signal.Close)</code></li>
+<li><a href="outgame-mvp.html">MVPの章</a>のとおり、<code>INewsView</code> と <code>NewsPresenter</code> を作り、偽物の画面でテストします</li>
+<li><a href="di-container.html#wiring">配線</a>に、お知らせ画面の範囲を1つ足します</li>
+<li>テストを回します。1から4のどれかを忘れていれば、ここで止まります</li>
+</ol>
+<p>既存の画面で直すのは、タイトルに「お知らせ」ボタンを足す所だけです。</p>
+<h2 id="others">ほかのステートマシンとの使い分け</h2>
+<p>このゲームには、ステートマシンが4種類あります。形は似ていますが、動く場所も数も違うので、1つの仕組みにまとめません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">何の状態か</th><th scope="col">仕組み</th><th scope="col">数</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>画面</td><td>この章の <code>FlowMap</code></td><td>1つ</td><td>非同期の読み込みと片付けがあり、流れを人が読む</td></tr>
+<tr><td>演出、クエストの進行</td><td><a href="sequence-runtime.html">シーケンス</a></td><td>同時に数十</td><td>企画がデータで書き、保存もする</td></tr>
+<tr><td>キャラクターの動き</td><td><a href="motion-overview.html">動きの状態</a>。ECSのコンポーネント</td><td>全員分</td><td>毎フレーム、全員分を並列に進める</td></tr>
+<tr><td>1枚の画面の中の細かい状態</td><td>Presenterの中の <code>enum</code> 1つ</td><td>画面ごと</td><td>「通信中、空、一覧、失敗」くらいなら、表を作るほどではない</td></tr>
+</tbody>
+</table>
+</div>
+<p>画面の中の状態が5つを超えたり、開け閉めする部品が付いてきたりしたら、それは独立した画面です。表に移します。</p>
+<h2 id="mistakes">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">何が起きるか</th><th scope="col">避け方</th></tr></thead>
+<tbody>
+<tr><td>画面のクラスが次の画面を開く</td><td>流れがコード全体に散らばり、全体を誰も説明できない</td><td>合図だけを送り、行き先は表に書く</td></tr>
+<tr><td><code>bool isPaused</code>、<code>bool isLoading</code> を増やす</td><td>組み合わせが増え、あり得ない状態になる</td><td>開いている画面の積み重ねだけを見る</td></tr>
+<tr><td>画面を隠すだけで消さない</td><td>見えない画面が合図に反応し、メモリも減らない</td><td>閉じるときに範囲ごと片付ける</td></tr>
+<tr><td>確認の小窓を、画面の中に直接作る</td><td>重なり順と操作の無効化を、画面ごとに書くことになる</td><td>小窓も1枚の画面として重ねる</td></tr>
+<tr><td>移動中の入力を溜める</td><td>次の画面で、勝手にボタンが押される</td><td>移動中の合図は捨てる</td></tr>
+<tr><td>端末の「戻る」を画面ごとに処理する</td><td>画面によって動きが違う</td><td><code>Signal.Close</code> を送るだけにする。表にない画面では何も起きない</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>表の全体（FlowMap.cs） <small>268行</small></summary>
+<figure class="code">
+<figcaption><span>表の全体（FlowMap.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Linq</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Text</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">OutGame</span>
+{
+    <span class="k">public</span> <span class="k">enum</span> <span class="t">MoveKind</span> : <span class="k">byte</span>
+    {
+        <span class="c">/// &lt;summary&gt;今の画面をすべて閉じて、次の画面へ移る。&lt;/summary&gt;</span>
+        <span class="t">Go</span>,
+
+        <span class="c">/// &lt;summary&gt;今の画面を残したまま、上に重ねる。&lt;/summary&gt;</span>
+        <span class="t">Push</span>,
+
+        <span class="c">/// &lt;summary&gt;一番上を閉じて、下の画面に戻る。&lt;/summary&gt;</span>
+        <span class="t">Back</span>,
+    }
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; <span class="k">where</span> <span class="t">TScreen</span> : <span class="k">struct</span>
+    {
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">MoveKind</span> <span class="t">Kind</span>;
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">TScreen</span> <span class="t">To</span>;
+
+        <span class="c">/// &lt;summary&gt;開いている途中でやめたときに着く画面。null なら、やめられない。重ねる移動は、いつでもやめられる。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">TScreen</span>? <span class="t">CancelTo</span>;
+
+        <span class="k">public</span> <span class="t">Move</span>(<span class="t">MoveKind</span> kind, <span class="t">TScreen</span> to, <span class="t">TScreen</span>? cancelTo = <span class="k">null</span>)
+        {
+            <span class="t">Kind</span> = kind;
+            <span class="t">To</span> = to;
+            <span class="t">CancelTo</span> = cancelTo;
+        }
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">CanCancel</span> =&gt; <span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Push</span> || <span class="t">CancelTo</span>.<span class="t">HasValue</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;表の1行。図と、編集画面が読む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">FlowRow</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="k">where</span> <span class="t">TScreen</span> : <span class="k">struct</span>
+    {
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">TScreen</span> <span class="t">From</span>;
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">TSignal</span> <span class="t">Signal</span>;
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; <span class="t">Move</span>;
+
+        <span class="k">public</span> <span class="t">FlowRow</span>(<span class="t">TScreen</span> from, <span class="t">TSignal</span> signal, <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; move)
+        {
+            <span class="t">From</span> = from;
+            <span class="t">Signal</span> = signal;
+            <span class="t">Move</span> = move;
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 「どの画面で、何が起きたら、どこへ行くか」の表。画面の移動は、すべてここに書く。</span>
+    <span class="c">/// 実行はせず、書き方の誤りを開始前に見つけるところまでを受け持つ。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt;
+        <span class="k">where</span> <span class="t">TScreen</span> : <span class="k">struct</span>, <span class="t">Enum</span>
+        <span class="k">where</span> <span class="t">TSignal</span> : <span class="k">struct</span>, <span class="t">Enum</span>
+    {
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;(<span class="t">TScreen</span>, <span class="t">TSignal</span>), <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;&gt; _moves = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">TSignal</span>, <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;&gt; _anywhere = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">TScreen</span>, <span class="t">TScreen</span>&gt; _automatic = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; _deviceBack = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">TScreen</span>, <span class="t">TScreen</span>[]&gt; _soon = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="k">string</span>, (<span class="t">TScreen</span> <span class="t">From</span>, <span class="t">TSignal</span> <span class="t">Signal</span>)[]&gt; _links = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">HashSet</span>&lt;<span class="t">TScreen</span>&gt; _holds = <span class="k">new</span>();
+
+        <span class="k">public</span> <span class="t">TScreen</span> <span class="t">Start</span> { <span class="k">get</span>; }
+
+        <span class="c">/// &lt;summary&gt;どの画面からも、最後には帰ってこられる画面。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">TScreen</span> <span class="t">Home</span> { <span class="k">get</span>; }
+
+        <span class="c">/// &lt;summary&gt;画面を開くのに失敗したときの行き先。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">TScreen</span> <span class="t">OnFailure</span> { <span class="k">get</span>; }
+
+        <span class="c">/// &lt;param name="home"&gt;省くと、最初の画面が帰る先になる。&lt;/param&gt;</span>
+        <span class="k">public</span> <span class="t">FlowMap</span>(<span class="t">TScreen</span> start, <span class="t">TScreen</span> onFailure, <span class="t">TScreen</span>? home = <span class="k">null</span>)
+        {
+            <span class="t">Start</span> = start;
+            <span class="t">OnFailure</span> = onFailure;
+            <span class="t">Home</span> = home ?? start;
+        }
+
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Go</span>(<span class="t">TScreen</span> from, <span class="t">TSignal</span> signal, <span class="t">TScreen</span> to, <span class="t">TScreen</span>? cancelTo = <span class="k">null</span>) =&gt;
+            <span class="t">Add</span>(from, signal, <span class="k">new</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;(<span class="t">MoveKind</span>.<span class="t">Go</span>, to, cancelTo));
+
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Push</span>(<span class="t">TScreen</span> from, <span class="t">TSignal</span> signal, <span class="t">TScreen</span> to) =&gt; <span class="t">Add</span>(from, signal, <span class="k">new</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;(<span class="t">MoveKind</span>.<span class="t">Push</span>, to));
+
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Back</span>(<span class="t">TScreen</span> from, <span class="t">TSignal</span> signal) =&gt; <span class="t">Add</span>(from, signal, <span class="k">new</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;(<span class="t">MoveKind</span>.<span class="t">Back</span>, <span class="k">default</span>));
+
+        <span class="c">/// &lt;summary&gt;開き終えたら、合図を待たずに次へ進む。起動時の読み込みなどに使う。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Then</span>(<span class="t">TScreen</span> from, <span class="t">TScreen</span> to)
+        {
+            _automatic.<span class="t">Add</span>(from, to);
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;どの画面にいても効く移動。通信の切断など、本当に例外的なものだけに使う。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">GoFromAnywhere</span>(<span class="t">TSignal</span> signal, <span class="t">TScreen</span> to)
+        {
+            _anywhere.<span class="t">Add</span>(signal, <span class="k">new</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;(<span class="t">MoveKind</span>.<span class="t">Go</span>, to));
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;端末の「戻る」で送る合図。書かなければ、Back の行の合図になる。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">DeviceBack</span>(<span class="t">TScreen</span> screen, <span class="t">TSignal</span> signal)
+        {
+            _deviceBack.<span class="t">Add</span>(screen, signal);
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;この画面に居る間に、先に作っておく画面。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Soon</span>(<span class="t">TScreen</span> screen, <span class="k">params</span> <span class="t">TScreen</span>[] next)
+        {
+            _soon.<span class="t">Add</span>(screen, next);
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;通知などから開く画面の名前と、そこまでの道順。途中の画面に居れば、そこから先だけを進む。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Link</span>(<span class="k">string</span> name, <span class="k">params</span> (<span class="t">TScreen</span> <span class="t">From</span>, <span class="t">TSignal</span> <span class="t">Signal</span>)[] steps)
+        {
+            _links.<span class="t">Add</span>(name, steps);
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;作りかけの物がある画面。通知から来ても、終わるまで動かさない。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Holds</span>(<span class="t">TScreen</span> screen)
+        {
+            _holds.<span class="t">Add</span>(screen);
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">TryFind</span>(<span class="t">TScreen</span> from, <span class="t">TSignal</span> signal, <span class="k">out</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; move)
+        {
+            <span class="k">return</span> _moves.<span class="t">TryGetValue</span>((from, signal), <span class="k">out</span> move) || _anywhere.<span class="t">TryGetValue</span>(signal, <span class="k">out</span> move);
+        }
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">TryFindNext</span>(<span class="t">TScreen</span> from, <span class="k">out</span> <span class="t">TScreen</span> to) =&gt; _automatic.<span class="t">TryGetValue</span>(from, <span class="k">out</span> to);
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsFromAnywhere</span>(<span class="t">TSignal</span> signal) =&gt; _anywhere.<span class="t">ContainsKey</span>(signal);
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">TryFindLink</span>(<span class="k">string</span> name, <span class="k">out</span> (<span class="t">TScreen</span> <span class="t">From</span>, <span class="t">TSignal</span> <span class="t">Signal</span>)[] steps) =&gt; _links.<span class="t">TryGetValue</span>(name, <span class="k">out</span> steps);
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsHolding</span>(<span class="t">TScreen</span> screen) =&gt; _holds.<span class="t">Contains</span>(screen);
+
+        <span class="k">public</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">TScreen</span>&gt; <span class="t">SoonFrom</span>(<span class="t">TScreen</span> screen) =&gt; _soon.<span class="t">TryGetValue</span>(screen, <span class="k">out</span> <span class="k">var</span> next) ? next : <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">TScreen</span>&gt;();
+
+        <span class="c">/// &lt;returns&gt;この画面で「戻る」が効くなら true。効かないのは、これ以上戻れない画面だけ。&lt;/returns&gt;</span>
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">TryFindBack</span>(<span class="t">TScreen</span> screen, <span class="k">out</span> <span class="t">TSignal</span> signal)
+        {
+            <span class="k">if</span> (_deviceBack.<span class="t">TryGetValue</span>(screen, <span class="k">out</span> signal)) <span class="k">return</span> <span class="k">true</span>;
+            <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _moves)
+            {
+                <span class="k">if</span> (pair.<span class="t">Value</span>.<span class="t">Kind</span> != <span class="t">MoveKind</span>.<span class="t">Back</span> || !pair.<span class="t">Key</span>.<span class="t">Item1</span>.<span class="t">Equals</span>(screen)) <span class="k">continue</span>;
+                signal = pair.<span class="t">Key</span>.<span class="t">Item2</span>;
+                <span class="k">return</span> <span class="k">true</span>;
+            }
+            <span class="k">return</span> <span class="k">false</span>;
+        }
+
+        <span class="k">public</span> <span class="t">IEnumerable</span>&lt;<span class="t">FlowRow</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt;&gt; <span class="t">Rows</span> =&gt;
+            _moves.<span class="t">Select</span>(pair =&gt; <span class="k">new</span> <span class="t">FlowRow</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt;(pair.<span class="t">Key</span>.<span class="t">Item1</span>, pair.<span class="t">Key</span>.<span class="t">Item2</span>, pair.<span class="t">Value</span>));
+
+        <span class="k">public</span> <span class="t">IEnumerable</span>&lt;<span class="k">string</span>&gt; <span class="t">LinkNames</span> =&gt; _links.<span class="t">Keys</span>;
+
+        <span class="c">/// &lt;summary&gt;行けない画面、出られない画面、戻れない重ね方、切れた道順を見つける。自動テストと、編集画面から呼ぶ。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; <span class="t">FindProblems</span>()
+        {
+            <span class="k">var</span> problems = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+            <span class="k">var</span> reached = <span class="t">FindReached</span>();
+            <span class="k">var</span> canGoHome = <span class="t">FindWhoCanGoHome</span>();
+            <span class="k">foreach</span> (<span class="t">TScreen</span> screen <span class="k">in</span> <span class="t">Enum</span>.<span class="t">GetValues</span>(<span class="k">typeof</span>(<span class="t">TScreen</span>)))
+            {
+                <span class="k">var</span> exits = _moves.<span class="t">Where</span>(pair =&gt; pair.<span class="t">Key</span>.<span class="t">Item1</span>.<span class="t">Equals</span>(screen)).<span class="t">Select</span>(pair =&gt; pair.<span class="t">Value</span>.<span class="t">Kind</span>).<span class="t">ToList</span>();
+                <span class="k">var</span> isPushed = _moves.<span class="t">Values</span>.<span class="t">Any</span>(move =&gt; move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Push</span> &amp;&amp; move.<span class="t">To</span>.<span class="t">Equals</span>(screen));
+                <span class="k">if</span> (!reached.<span class="t">Contains</span>(screen)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: どこからも来られません。"</span>);
+                <span class="k">if</span> (exits.<span class="t">Count</span> == 0 &amp;&amp; !_automatic.<span class="t">ContainsKey</span>(screen)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 出口がありません。"</span>);
+                <span class="k">else</span> <span class="k">if</span> (!canGoHome.<span class="t">Contains</span>(screen)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: {Home} へ帰る道がありません。"</span>);
+                <span class="k">if</span> (isPushed &amp;&amp; !exits.<span class="t">Contains</span>(<span class="t">MoveKind</span>.<span class="t">Back</span>)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 重ねて開くのに、戻る合図がありません。"</span>);
+                <span class="k">if</span> (!isPushed &amp;&amp; exits.<span class="t">Contains</span>(<span class="t">MoveKind</span>.<span class="t">Back</span>)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 重ねて開かないのに、戻る合図があります。"</span>);
+                <span class="k">if</span> (!<span class="t">TryFindBack</span>(screen, <span class="k">out</span> <span class="k">var</span> back))
+                {
+                    <span class="k">if</span> (!screen.<span class="t">Equals</span>(<span class="t">Home</span>) &amp;&amp; !_automatic.<span class="t">ContainsKey</span>(screen)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 端末の「戻る」が効きません。"</span>);
+                }
+                <span class="k">else</span> <span class="k">if</span> (!<span class="t">TryFind</span>(screen, back, <span class="k">out</span> _)) problems.<span class="t">Add</span>(<span class="s">$"{screen}: 端末の「戻る」で送る {back} が、表にありません。"</span>);
+            }
+            <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _links) <span class="t">CheckLink</span>(pair.<span class="t">Key</span>, pair.<span class="t">Value</span>, problems);
+            <span class="k">return</span> problems;
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">CheckLink</span>(<span class="k">string</span> name, (<span class="t">TScreen</span> <span class="t">From</span>, <span class="t">TSignal</span> <span class="t">Signal</span>)[] steps, <span class="t">List</span>&lt;<span class="k">string</span>&gt; problems)
+        {
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; steps.<span class="t">Length</span>; i++)
+            {
+                <span class="k">if</span> (!_moves.<span class="t">TryGetValue</span>((steps[i].<span class="t">From</span>, steps[i].<span class="t">Signal</span>), <span class="k">out</span> <span class="k">var</span> move)) problems.<span class="t">Add</span>(<span class="s">$"通知「{name}」: {steps[i].From} の {steps[i].Signal} が、表にありません。"</span>);
+                <span class="k">else</span> <span class="k">if</span> (i + 1 &lt; steps.<span class="t">Length</span> &amp;&amp; !move.<span class="t">To</span>.<span class="t">Equals</span>(steps[i + 1].<span class="t">From</span>)) problems.<span class="t">Add</span>(<span class="s">$"通知「{name}」: {move.To} に着くのに、次は {steps[i + 1].From} から始まっています。"</span>);
+            }
+            <span class="k">if</span> (steps.<span class="t">Length</span> == 0 || !steps[0].<span class="t">From</span>.<span class="t">Equals</span>(<span class="t">Home</span>)) problems.<span class="t">Add</span>(<span class="s">$"通知「{name}」: 道順は {Home} から始めてください。"</span>);
+        }
+
+        <span class="k">private</span> <span class="t">HashSet</span>&lt;<span class="t">TScreen</span>&gt; <span class="t">FindReached</span>()
+        {
+            <span class="k">var</span> reached = <span class="k">new</span> <span class="t">HashSet</span>&lt;<span class="t">TScreen</span>&gt; { <span class="t">Start</span>, <span class="t">OnFailure</span> };
+            <span class="k">foreach</span> (<span class="k">var</span> move <span class="k">in</span> _anywhere.<span class="t">Values</span>) reached.<span class="t">Add</span>(move.<span class="t">To</span>);
+            <span class="k">var</span> pending = <span class="k">new</span> <span class="t">Queue</span>&lt;<span class="t">TScreen</span>&gt;(reached);
+            <span class="k">while</span> (pending.<span class="t">Count</span> &gt; 0)
+            {
+                <span class="k">var</span> from = pending.<span class="t">Dequeue</span>();
+                <span class="k">if</span> (_automatic.<span class="t">TryGetValue</span>(from, <span class="k">out</span> <span class="k">var</span> next) &amp;&amp; reached.<span class="t">Add</span>(next)) pending.<span class="t">Enqueue</span>(next);
+                <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _moves)
+                {
+                    <span class="k">if</span> (!pair.<span class="t">Key</span>.<span class="t">Item1</span>.<span class="t">Equals</span>(from) || pair.<span class="t">Value</span>.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Back</span>) <span class="k">continue</span>;
+                    <span class="k">if</span> (reached.<span class="t">Add</span>(pair.<span class="t">Value</span>.<span class="t">To</span>)) pending.<span class="t">Enqueue</span>(pair.<span class="t">Value</span>.<span class="t">To</span>);
+                }
+            }
+            <span class="k">return</span> reached;
+        }
+
+        <span class="c">/// &lt;summary&gt;</span>
+        <span class="c">/// 帰る先から、逆にたどる。重ねた画面は、開いた側の全部が帰れるなら帰れる。</span>
+        <span class="c">/// 「閉じれば帰れる」だけの画面を重ねても、開いた側の帰り道には数えない。数えると、互いを頼って輪になる。</span>
+        <span class="c">/// &lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="t">HashSet</span>&lt;<span class="t">TScreen</span>&gt; <span class="t">FindWhoCanGoHome</span>()
+        {
+            <span class="k">var</span> home = <span class="k">new</span> <span class="t">HashSet</span>&lt;<span class="t">TScreen</span>&gt; { <span class="t">Home</span> };
+            <span class="k">var</span> bySelf = <span class="k">new</span> <span class="t">HashSet</span>&lt;<span class="t">TScreen</span>&gt; { <span class="t">Home</span> }; <span class="c">// 閉じる以外の道で帰れる画面</span>
+            <span class="k">for</span> (<span class="k">var</span> hasGrown = <span class="k">true</span>; hasGrown;)
+            {
+                hasGrown = <span class="k">false</span>;
+                <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _automatic) hasGrown |= home.<span class="t">Contains</span>(pair.<span class="t">Value</span>) &amp;&amp; home.<span class="t">Add</span>(pair.<span class="t">Key</span>) | bySelf.<span class="t">Add</span>(pair.<span class="t">Key</span>);
+                <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _moves)
+                {
+                    <span class="k">var</span> from = pair.<span class="t">Key</span>.<span class="t">Item1</span>;
+                    <span class="k">var</span> move = pair.<span class="t">Value</span>;
+                    <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Back</span>)
+                    {
+                        <span class="k">var</span> openers = _moves.<span class="t">Where</span>(other =&gt; other.<span class="t">Value</span>.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Push</span> &amp;&amp; other.<span class="t">Value</span>.<span class="t">To</span>.<span class="t">Equals</span>(from)).<span class="t">ToList</span>();
+                        hasGrown |= openers.<span class="t">Count</span> &gt; 0 &amp;&amp; openers.<span class="t">All</span>(other =&gt; home.<span class="t">Contains</span>(other.<span class="t">Key</span>.<span class="t">Item1</span>)) &amp;&amp; home.<span class="t">Add</span>(from);
+                    }
+                    <span class="k">else</span> <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Go</span> ? home.<span class="t">Contains</span>(move.<span class="t">To</span>) : bySelf.<span class="t">Contains</span>(move.<span class="t">To</span>)) hasGrown |= home.<span class="t">Add</span>(from) | bySelf.<span class="t">Add</span>(from);
+                }
+            }
+            <span class="k">return</span> home;
+        }
+
+        <span class="c">/// &lt;summary&gt;表を図の記法（Mermaid）で書き出す。資料の図とコードがずれなくなる。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">string</span> <span class="t">ToMermaid</span>()
+        {
+            <span class="k">var</span> text = <span class="k">new</span> <span class="t">StringBuilder</span>(<span class="s">"stateDiagram-v2\n"</span>);
+            text.<span class="t">Append</span>(<span class="s">"    [*] --&gt; "</span>).<span class="t">Append</span>(<span class="t">Start</span>).<span class="t">Append</span>(<span class="s">'\n'</span>);
+            <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _automatic) text.<span class="t">Append</span>(<span class="s">$"    {pair.Key} --&gt; {pair.Value}: 準備ができたら\n"</span>);
+            <span class="k">foreach</span> (<span class="k">var</span> row <span class="k">in</span> <span class="t">Rows</span>)
+            {
+                <span class="k">var</span> to = row.<span class="t">Move</span>.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Back</span> ? <span class="s">"[*]"</span> : row.<span class="t">Move</span>.<span class="t">To</span>.<span class="t">ToString</span>();
+                <span class="k">var</span> note = row.<span class="t">Move</span>.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Push</span> ? <span class="s">"（重ねる）"</span> : row.<span class="t">Move</span>.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Back</span> ? <span class="s">"（戻る）"</span> : <span class="s">""</span>;
+                text.<span class="t">Append</span>(<span class="s">$"    {row.From} --&gt; {to}: {row.Signal}{note}\n"</span>);
+            }
+            <span class="k">return</span> text.<span class="t">ToString</span>();
+        }
+
+        <span class="k">private</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Add</span>(<span class="t">TScreen</span> from, <span class="t">TSignal</span> signal, <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; move)
+        {
+            _moves.<span class="t">Add</span>((from, signal), move);
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>動かす側の全体（FlowMachine.cs） <small>290行</small></summary>
+<figure class="code">
+<figcaption><span>動かす側の全体（FlowMachine.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>.<span class="t">Tasks</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">OutGame</span>
+{
+    <span class="c">/// &lt;summary&gt;画面1枚の振る舞い。Presenter が実装する。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">interface</span> <span class="t">IScreen</span>
+    {
+        <span class="c">/// &lt;summary&gt;表示の準備をして見せる。終わるまで、次の合図は受け付けられない。&lt;/summary&gt;</span>
+        <span class="t">Task</span> <span class="t">OpenAsync</span>(<span class="t">CancellationToken</span> cancellation);
+
+        <span class="c">/// &lt;summary&gt;一番上にいるかどうか。上に別の画面が重なったら、操作と更新を止める。&lt;/summary&gt;</span>
+        <span class="k">void</span> <span class="t">SetActive</span>(<span class="k">bool</span> isTop);
+
+        <span class="c">/// &lt;summary&gt;見せ終わりの動きを待つ。部品の後片付けは、このあとに行われる。&lt;/summary&gt;</span>
+        <span class="t">Task</span> <span class="t">CloseAsync</span>();
+    }
+
+    <span class="c">/// &lt;summary&gt;「戻る」を、画面の中で先に使いたい画面。詳細を閉じる、選択を外す、など。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">interface</span> <span class="t">IHandlesBack</span>
+    {
+        <span class="c">/// &lt;returns&gt;画面の中で使ったら true。false なら、画面を閉じる。&lt;/returns&gt;</span>
+        <span class="k">bool</span> <span class="t">OnBack</span>();
+    }
+
+    <span class="c">/// &lt;summary&gt;画面を作って渡し、使い終わったら片付ける係。コンテナを知っているのは、この実装だけ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">interface</span> <span class="t">IScreenHost</span>&lt;<span class="t">TScreen</span>&gt;
+    {
+        <span class="c">/// &lt;param name="argument"&gt;次の画面に渡す値。なければ null。&lt;/param&gt;</span>
+        <span class="t">IOpenedScreen</span> <span class="t">Create</span>(<span class="t">TScreen</span> id, <span class="k">object</span> argument);
+    }
+
+    <span class="k">public</span> <span class="k">interface</span> <span class="t">IOpenedScreen</span> : <span class="t">IDisposable</span>
+    {
+        <span class="t">IScreen</span> <span class="t">Screen</span> { <span class="k">get</span>; }
+    }
+
+    <span class="c">/// &lt;summary&gt;Presenter に渡す窓口。起きたことを伝えるだけで、行き先は知らない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">interface</span> <span class="t">IFlow</span>&lt;<span class="k">in</span> <span class="t">TSignal</span>&gt;
+    {
+        <span class="c">/// &lt;returns&gt;受け付けたら true。移動の途中や、表にない合図なら false。&lt;/returns&gt;</span>
+        <span class="k">bool</span> <span class="t">Fire</span>(<span class="t">TSignal</span> signal, <span class="k">object</span> argument = <span class="k">null</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;開いている画面1枚の、開き方。中断した後に、同じ順で開き直すために使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="k">where</span> <span class="t">TScreen</span> : <span class="k">struct</span> <span class="k">where</span> <span class="t">TSignal</span> : <span class="k">struct</span>
+    {
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">TScreen</span> <span class="t">Screen</span>;
+
+        <span class="c">/// &lt;summary&gt;どの合図で開いたか。自動で開いた画面では null。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">TSignal</span>? <span class="t">Signal</span>;
+        <span class="k">public</span> <span class="k">readonly</span> <span class="k">object</span> <span class="t">Argument</span>;
+
+        <span class="k">public</span> <span class="t">OpenedBy</span>(<span class="t">TScreen</span> screen, <span class="t">TSignal</span>? signal, <span class="k">object</span> argument)
+        {
+            <span class="t">Screen</span> = screen;
+            <span class="t">Signal</span> = signal;
+            <span class="t">Argument</span> = argument;
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 表にしたがって画面を開け閉めする。画面の中身も、作り方も知らない。メインスレッド専用。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FlowMachine</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; : <span class="t">IFlow</span>&lt;<span class="t">TSignal</span>&gt;, <span class="t">IDisposable</span>
+        <span class="k">where</span> <span class="t">TScreen</span> : <span class="k">struct</span>, <span class="t">Enum</span>
+        <span class="k">where</span> <span class="t">TSignal</span> : <span class="k">struct</span>, <span class="t">Enum</span>
+    {
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Layer</span>
+        {
+            <span class="k">public</span> <span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">By</span>;
+            <span class="k">public</span> <span class="t">IOpenedScreen</span> <span class="t">Opened</span>;
+        }
+
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; _map;
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">IScreenHost</span>&lt;<span class="t">TScreen</span>&gt; _host;
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Action</span>&lt;<span class="t">Exception</span>&gt; _report;
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">Layer</span>&gt; _layers = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">CancellationTokenSource</span> _lifetime = <span class="k">new</span>();
+        <span class="k">private</span> (<span class="t">TSignal</span> <span class="t">Signal</span>, <span class="k">object</span> <span class="t">Argument</span>)? _waiting;
+        <span class="k">private</span> <span class="t">CancellationTokenSource</span> _moving;
+        <span class="k">private</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; _move;
+
+        <span class="c">/// &lt;summary&gt;移動の始まり（true）と終わり（false）。操作を止める板と、読み込みの画面が聞く。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">bool</span>&gt; <span class="t">Moving</span>;
+
+        <span class="c">/// &lt;summary&gt;移動が終わり、操作できるようになった画面。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">TScreen</span>&gt; <span class="t">Arrived</span>;
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsMoving</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+        <span class="k">public</span> <span class="k">int</span> <span class="t">LayerCount</span> =&gt; _layers.<span class="t">Count</span>;
+        <span class="k">public</span> <span class="t">TScreen</span> <span class="t">Current</span> =&gt; _layers.<span class="t">Count</span> &gt; 0 ? _layers[_layers.<span class="t">Count</span> - 1].<span class="t">By</span>.<span class="t">Screen</span> : _map.<span class="t">Start</span>;
+        <span class="k">public</span> <span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; <span class="t">Map</span> =&gt; _map;
+
+        <span class="c">/// &lt;summary&gt;直近の移動の記録。不具合の報告と、編集画面が読む。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">FlowLog</span> <span class="t">Log</span> { <span class="k">get</span>; } = <span class="k">new</span>();
+
+        <span class="k">public</span> <span class="t">FlowMachine</span>(<span class="t">FlowMap</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; map, <span class="t">IScreenHost</span>&lt;<span class="t">TScreen</span>&gt; host, <span class="t">Action</span>&lt;<span class="t">Exception</span>&gt; report)
+        {
+            _map = map;
+            _host = host;
+            _report = report;
+        }
+
+        <span class="k">public</span> <span class="t">Task</span> <span class="t">StartAsync</span>() =&gt; <span class="t">RunAsync</span>(<span class="k">new</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;(<span class="t">MoveKind</span>.<span class="t">Go</span>, _map.<span class="t">Start</span>), <span class="k">null</span>, <span class="k">null</span>);
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">Fire</span>(<span class="t">TSignal</span> signal, <span class="k">object</span> argument = <span class="k">null</span>)
+        {
+            <span class="k">if</span> (_lifetime.<span class="t">IsCancellationRequested</span> || !_map.<span class="t">TryFind</span>(<span class="t">Current</span>, signal, <span class="k">out</span> <span class="k">var</span> move)) <span class="k">return</span> <span class="k">false</span>;
+            <span class="k">if</span> (<span class="t">IsMoving</span>)
+            {
+                <span class="c">// ボタンの連打は捨てる。通信の切断のような合図だけは、移動が終わってから必ず処理する</span>
+                <span class="k">if</span> (_map.<span class="t">IsFromAnywhere</span>(signal)) _waiting = (signal, argument);
+                <span class="k">return</span> <span class="k">false</span>;
+            }
+            _ = <span class="t">RunAsync</span>(move, signal, argument);
+            <span class="k">return</span> <span class="k">true</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;端末の「戻る」。画面の中、画面の外の順に試す。&lt;/summary&gt;</span>
+        <span class="c">/// &lt;returns&gt;使ったら true。false は、これ以上戻れない画面に居るときだけ。&lt;/returns&gt;</span>
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">Back</span>()
+        {
+            <span class="k">if</span> (<span class="t">IsMoving</span>)
+            {
+                <span class="t">CancelMove</span>(); <span class="c">// 移動中の「戻る」は、やめる操作とみなす。やめられない移動なら、捨てる</span>
+                <span class="k">return</span> <span class="k">true</span>;
+            }
+            <span class="k">if</span> (_layers.<span class="t">Count</span> &gt; 0 &amp;&amp; <span class="t">Top</span>.<span class="t">Screen</span> <span class="k">is</span> <span class="t">IHandlesBack</span> screen &amp;&amp; screen.<span class="t">OnBack</span>()) <span class="k">return</span> <span class="k">true</span>;
+            <span class="k">return</span> _map.<span class="t">TryFindBack</span>(<span class="t">Current</span>, <span class="k">out</span> <span class="k">var</span> signal) &amp;&amp; <span class="t">Fire</span>(signal);
+        }
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">CanCancelMove</span> =&gt; <span class="t">IsMoving</span> &amp;&amp; _move.<span class="t">CanCancel</span> &amp;&amp; !_moving.<span class="t">IsCancellationRequested</span>;
+
+        <span class="c">/// &lt;summary&gt;開いている途中の画面をやめる。重ねる途中なら下へ、移る途中なら表に書いた画面へ着く。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">CancelMove</span>()
+        {
+            <span class="k">if</span> (!<span class="t">CanCancelMove</span>) <span class="k">return</span> <span class="k">false</span>;
+            _moving.<span class="t">Cancel</span>();
+            <span class="k">return</span> <span class="k">true</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;今の画面の積み重ねを、開いた順に写す。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt;[] <span class="t">TakeSnapshot</span>() =&gt; _layers.<span class="t">ConvertAll</span>(layer =&gt; layer.<span class="t">By</span>).<span class="t">ToArray</span>();
+
+        <span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">RunAsync</span>(<span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; move, <span class="t">TSignal</span>? signal, <span class="k">object</span> argument)
+        {
+            <span class="t">IsMoving</span> = <span class="k">true</span>;
+            _move = move;
+            _moving = <span class="t">CancellationTokenSource</span>.<span class="t">CreateLinkedTokenSource</span>(_lifetime.<span class="t">Token</span>);
+            <span class="t">Log</span>.<span class="t">Begin</span>(<span class="t">Current</span>.<span class="t">ToString</span>(), signal?.<span class="t">ToString</span>() ?? <span class="s">"自動"</span>);
+            <span class="t">Moving</span>?.<span class="t">Invoke</span>(<span class="k">true</span>);
+            <span class="k">try</span>
+            {
+                <span class="k">await</span> <span class="t">MoveAsync</span>(move, signal, argument);
+                <span class="k">while</span> (_map.<span class="t">TryFindNext</span>(<span class="t">Current</span>, <span class="k">out</span> <span class="k">var</span> next)) <span class="k">await</span> <span class="t">MoveAsync</span>(<span class="k">new</span> <span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt;(<span class="t">MoveKind</span>.<span class="t">Go</span>, next), <span class="k">null</span>, <span class="k">null</span>);
+                <span class="t">Log</span>.<span class="t">End</span>(<span class="t">Current</span>.<span class="t">ToString</span>(), <span class="s">"着いた"</span>);
+            }
+            <span class="k">catch</span> (<span class="t">OperationCanceledException</span>) <span class="k">when</span> (_moving.<span class="t">IsCancellationRequested</span> &amp;&amp; !_lifetime.<span class="t">IsCancellationRequested</span>)
+            {
+                <span class="k">await</span> <span class="t">StepBackAsync</span>(move);
+                <span class="t">Log</span>.<span class="t">End</span>(<span class="t">Current</span>.<span class="t">ToString</span>(), <span class="s">"取り消した"</span>);
+            }
+            <span class="k">catch</span> (<span class="t">Exception</span> exception) <span class="k">when</span> (!_lifetime.<span class="t">IsCancellationRequested</span>)
+            {
+                _report(exception);
+                <span class="k">await</span> <span class="t">RecoverAsync</span>();
+                <span class="t">Log</span>.<span class="t">End</span>(<span class="t">Current</span>.<span class="t">ToString</span>(), <span class="s">"失敗した"</span>);
+            }
+            <span class="k">catch</span> (<span class="t">Exception</span>)
+            {
+                <span class="k">return</span>; <span class="c">// アプリの終了中。片付けは Dispose が受け持つ</span>
+            }
+            <span class="k">finally</span>
+            {
+                <span class="t">IsMoving</span> = <span class="k">false</span>;
+                _moving.<span class="t">Dispose</span>();
+                <span class="t">Moving</span>?.<span class="t">Invoke</span>(<span class="k">false</span>);
+            }
+
+            <span class="k">if</span> (_lifetime.<span class="t">IsCancellationRequested</span>) <span class="k">return</span>;
+            <span class="k">if</span> (_waiting <span class="k">is</span> { } waiting)
+            {
+                _waiting = <span class="k">null</span>;
+                <span class="k">if</span> (<span class="t">Fire</span>(waiting.<span class="t">Signal</span>, waiting.<span class="t">Argument</span>)) <span class="k">return</span>;
+            }
+            <span class="t">Arrived</span>?.<span class="t">Invoke</span>(<span class="t">Current</span>);
+        }
+
+        <span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">MoveAsync</span>(<span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; move, <span class="t">TSignal</span>? signal, <span class="k">object</span> argument)
+        {
+            <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Push</span>) <span class="t">Top</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">false</span>);
+            <span class="k">else</span> <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Back</span>) <span class="k">await</span> <span class="t">CloseTopAsync</span>();
+            <span class="k">else</span> <span class="k">while</span> (_layers.<span class="t">Count</span> &gt; 0) <span class="k">await</span> <span class="t">CloseTopAsync</span>();
+
+            <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Back</span>) <span class="t">Top</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">true</span>);
+            <span class="k">else</span> <span class="k">await</span> <span class="t">OpenAsync</span>(<span class="k">new</span> <span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt;(move.<span class="t">To</span>, signal, argument), _moving.<span class="t">Token</span>);
+        }
+
+        <span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">OpenAsync</span>(<span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt; by, <span class="t">CancellationToken</span> cancellation)
+        {
+            cancellation.<span class="t">ThrowIfCancellationRequested</span>();
+            <span class="k">var</span> layer = <span class="k">new</span> <span class="t">Layer</span> { <span class="t">By</span> = by, <span class="t">Opened</span> = _host.<span class="t">Create</span>(by.<span class="t">Screen</span>, by.<span class="t">Argument</span>) };
+            _layers.<span class="t">Add</span>(layer); <span class="c">// 開く途中で失敗しても片付けられるように、待つ前に積む</span>
+            <span class="k">await</span> layer.<span class="t">Opened</span>.<span class="t">Screen</span>.<span class="t">OpenAsync</span>(cancellation);
+            cancellation.<span class="t">ThrowIfCancellationRequested</span>();
+            layer.<span class="t">Opened</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">true</span>);
+        }
+
+        <span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">CloseTopAsync</span>()
+        {
+            <span class="k">var</span> layer = _layers[_layers.<span class="t">Count</span> - 1];
+            <span class="k">try</span>
+            {
+                layer.<span class="t">Opened</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">false</span>);
+                <span class="k">await</span> layer.<span class="t">Opened</span>.<span class="t">Screen</span>.<span class="t">CloseAsync</span>();
+            }
+            <span class="k">finally</span>
+            {
+                _layers.<span class="t">Remove</span>(layer);
+                layer.<span class="t">Opened</span>.<span class="t">Dispose</span>();
+            }
+        }
+
+        <span class="c">/// &lt;summary&gt;開きかけた画面だけを片付け、やめる前の場所へ戻る。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">StepBackAsync</span>(<span class="t">Move</span>&lt;<span class="t">TScreen</span>&gt; move)
+        {
+            <span class="k">try</span>
+            {
+                <span class="k">if</span> (move.<span class="t">Kind</span> == <span class="t">MoveKind</span>.<span class="t">Push</span>)
+                {
+                    <span class="k">if</span> (_layers.<span class="t">Count</span> &gt; 1 &amp;&amp; <span class="t">Current</span>.<span class="t">Equals</span>(move.<span class="t">To</span>)) <span class="t">DisposeTop</span>();
+                    <span class="t">Top</span>.<span class="t">Screen</span>.<span class="t">SetActive</span>(<span class="k">true</span>);
+                    <span class="k">return</span>;
+                }
+                <span class="t">DisposeLayers</span>();
+                <span class="k">await</span> <span class="t">OpenAsync</span>(<span class="k">new</span> <span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt;(move.<span class="t">CancelTo</span> ?? _map.<span class="t">Home</span>, <span class="k">null</span>, <span class="k">null</span>), _lifetime.<span class="t">Token</span>);
+            }
+            <span class="k">catch</span> (<span class="t">Exception</span> exception) <span class="k">when</span> (!_lifetime.<span class="t">IsCancellationRequested</span>)
+            {
+                _report(exception);
+                <span class="k">await</span> <span class="t">RecoverAsync</span>();
+            }
+        }
+
+        <span class="c">/// &lt;summary&gt;残りの画面を待たずに片付け、失敗を知らせる画面だけにする。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">RecoverAsync</span>()
+        {
+            <span class="t">DisposeLayers</span>();
+            <span class="k">try</span>
+            {
+                <span class="k">await</span> <span class="t">OpenAsync</span>(<span class="k">new</span> <span class="t">OpenedBy</span>&lt;<span class="t">TScreen</span>, <span class="t">TSignal</span>&gt;(_map.<span class="t">OnFailure</span>, <span class="k">null</span>, <span class="k">null</span>), _lifetime.<span class="t">Token</span>);
+            }
+            <span class="k">catch</span> (<span class="t">Exception</span> exception)
+            {
+                _report(exception); <span class="c">// 失敗の画面も開けない。これ以上は繰り返さない</span>
+            }
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">DisposeLayers</span>()
+        {
+            <span class="k">while</span> (_layers.<span class="t">Count</span> &gt; 0) <span class="t">DisposeTop</span>();
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">DisposeTop</span>()
+        {
+            <span class="k">var</span> layer = _layers[_layers.<span class="t">Count</span> - 1];
+            _layers.<span class="t">RemoveAt</span>(_layers.<span class="t">Count</span> - 1);
+            <span class="k">try</span>
+            {
+                layer.<span class="t">Opened</span>.<span class="t">Dispose</span>();
+            }
+            <span class="k">catch</span> (<span class="t">Exception</span> exception)
+            {
+                _report(exception);
+            }
+        }
+
+        <span class="k">private</span> <span class="t">IOpenedScreen</span> <span class="t">Top</span> =&gt; _layers[_layers.<span class="t">Count</span> - 1].<span class="t">Opened</span>;
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+        {
+            <span class="k">if</span> (_lifetime.<span class="t">IsCancellationRequested</span>) <span class="k">return</span>;
+            _lifetime.<span class="t">Cancel</span>();
+            <span class="t">DisposeLayers</span>();
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>画面のステートマシンのテスト（FlowTests.cs） <small>238行</small></summary>
+<figure class="code">
+<figcaption><span>画面のステートマシンのテスト（FlowTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>.<span class="t">Tasks</span>;
+<span class="k">using</span> <span class="t">NUnit</span>.<span class="t">Framework</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">OutGame</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Tests</span>
+{
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FlowTests</span> : <span class="t">OutGameTest</span>
+    {
+        <span class="k">private</span> <span class="k">static</span> <span class="t">FlowMachine</span>&lt;<span class="t">ScreenId</span>, <span class="t">Signal</span>&gt; <span class="t">Create</span>(<span class="t">FakeHost</span> host, <span class="t">List</span>&lt;<span class="t">Exception</span>&gt; errors = <span class="k">null</span>)
+        {
+            <span class="k">return</span> <span class="k">new</span> <span class="t">FlowMachine</span>&lt;<span class="t">ScreenId</span>, <span class="t">Signal</span>&gt;(<span class="t">GameFlow</span>.<span class="t">Create</span>(), host, error =&gt;
+            {
+                <span class="k">if</span> (errors == <span class="k">null</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">AssertionException</span>(error.<span class="t">ToString</span>());
+                errors.<span class="t">Add</span>(error);
+            });
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> このゲームの画面の表に_問題がない()
+        {
+            <span class="t">Assert</span>.<span class="t">IsEmpty</span>(<span class="t">GameFlow</span>.<span class="t">Create</span>().<span class="t">FindProblems</span>());
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 行けない画面と_戻れない重ね方が見つかる()
+        {
+            <span class="k">var</span> map = <span class="k">new</span> <span class="t">FlowMap</span>&lt;<span class="t">ScreenId</span>, <span class="t">Signal</span>&gt;(<span class="t">ScreenId</span>.<span class="t">Boot</span>, <span class="t">ScreenId</span>.<span class="t">Failure</span>)
+                .<span class="t">Then</span>(<span class="t">ScreenId</span>.<span class="t">Boot</span>, <span class="t">ScreenId</span>.<span class="t">Title</span>)
+                .<span class="t">Push</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">OpenSettings</span>, <span class="t">ScreenId</span>.<span class="t">Settings</span>);
+            <span class="k">var</span> problems = <span class="k">string</span>.<span class="t">Join</span>(<span class="s">"\n"</span>, map.<span class="t">FindProblems</span>());
+
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"Creator: どこからも来られません"</span>, problems);
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"Settings: 重ねて開くのに、戻る合図がありません"</span>, problems);
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"Failure: 出口がありません"</span>, problems);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 帰れない画面と_戻るが効かない画面と_切れた道順が見つかる()
+        {
+            <span class="k">var</span> map = <span class="k">new</span> <span class="t">FlowMap</span>&lt;<span class="t">ScreenId</span>, <span class="t">Signal</span>&gt;(<span class="t">ScreenId</span>.<span class="t">Boot</span>, <span class="t">ScreenId</span>.<span class="t">Failure</span>, <span class="t">ScreenId</span>.<span class="t">Title</span>)
+                .<span class="t">Then</span>(<span class="t">ScreenId</span>.<span class="t">Boot</span>, <span class="t">ScreenId</span>.<span class="t">Title</span>)
+                .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">NewGame</span>, <span class="t">ScreenId</span>.<span class="t">Creator</span>)
+                .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">Creator</span>, <span class="t">Signal</span>.<span class="t">CharacterDecided</span>, <span class="t">ScreenId</span>.<span class="t">InGame</span>)
+                .<span class="t">Go</span>(<span class="t">ScreenId</span>.<span class="t">InGame</span>, <span class="t">Signal</span>.<span class="t">Close</span>, <span class="t">ScreenId</span>.<span class="t">Creator</span>)
+                .<span class="t">Link</span>(<span class="s">"bag"</span>, (<span class="t">ScreenId</span>.<span class="t">Title</span>, <span class="t">Signal</span>.<span class="t">NewGame</span>), (<span class="t">ScreenId</span>.<span class="t">InGame</span>, <span class="t">Signal</span>.<span class="t">OpenInventory</span>));
+            <span class="k">var</span> problems = <span class="k">string</span>.<span class="t">Join</span>(<span class="s">"\n"</span>, map.<span class="t">FindProblems</span>());
+
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"InGame: Title へ帰る道がありません"</span>, problems);
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"Creator: 端末の「戻る」が効きません"</span>, problems);
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"通知「bag」: Creator に着くのに、次は InGame から始まっています"</span>, problems);
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"通知「bag」: InGame の OpenInventory が、表にありません"</span>, problems);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 読み込みの途中でやめると_表に書いた画面へ着き_途中の物は片付く()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            host.<span class="t">Waits</span>[<span class="t">ScreenId</span>.<span class="t">InGame</span>] = <span class="k">new</span> <span class="t">TaskCompletionSource</span>&lt;<span class="k">bool</span>&gt;();
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Continue</span>);
+
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(flow.<span class="t">CanCancelMove</span>);
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(flow.<span class="t">Back</span>()); <span class="c">// 端末の「戻る」も、移動中は「やめる」になる</span>
+
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(flow.<span class="t">IsMoving</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, flow.<span class="t">Current</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, host.<span class="t">OpenCount</span>);
+            <span class="t">CollectionAssert</span>.<span class="t">Contains</span>(host.<span class="t">Log</span>, <span class="s">"片付け InGame"</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"取り消した"</span>, flow.<span class="t">Log</span>[0].<span class="t">Result</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 重ねる途中でやめると_下の画面がそのまま使える()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+            host.<span class="t">Waits</span>[<span class="t">ScreenId</span>.<span class="t">News</span>] = <span class="k">new</span> <span class="t">TaskCompletionSource</span>&lt;<span class="k">bool</span>&gt;();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenNews</span>);
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(flow.<span class="t">CancelMove</span>());
+
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, flow.<span class="t">Current</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"操作できる Title"</span>, host.<span class="t">Log</span>[^1]);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, flow.<span class="t">LayerCount</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> やめられない移動は_戻るを押しても続く()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Continue</span>);
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenPause</span>);
+            host.<span class="t">Waits</span>[<span class="t">ScreenId</span>.<span class="t">Title</span>] = <span class="k">new</span> <span class="t">TaskCompletionSource</span>&lt;<span class="k">bool</span>&gt;();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">QuitToTitle</span>);
+
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(flow.<span class="t">CanCancelMove</span>);
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(flow.<span class="t">Back</span>());
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(flow.<span class="t">IsMoving</span>);
+            host.<span class="t">Waits</span>[<span class="t">ScreenId</span>.<span class="t">Title</span>].<span class="t">SetResult</span>(<span class="k">true</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, flow.<span class="t">Current</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 記録は_新しい64回だけを残す()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 50; i++)
+            {
+                flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenSettings</span>);
+                flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Close</span>);
+            }
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(101, flow.<span class="t">Log</span>.<span class="t">Total</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">FlowLog</span>.<span class="t">Capacity</span>, flow.<span class="t">Log</span>.<span class="t">Count</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"Close"</span>, flow.<span class="t">Log</span>[0].<span class="t">Signal</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(10, flow.<span class="t">Log</span>.<span class="t">Write</span>().<span class="t">Trim</span>().<span class="t">Split</span>(<span class="s">'\n'</span>).<span class="t">Length</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 起動すると_タイトルまで自動で進む()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, flow.<span class="t">Current</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, flow.<span class="t">LayerCount</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 重ねた画面を閉じると_元の画面がそのまま戻る()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Continue</span>);
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenPause</span>);
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenSettings</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(3, flow.<span class="t">LayerCount</span>);
+
+            host.<span class="t">Log</span>.<span class="t">Clear</span>();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Close</span>);
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Close</span>);
+
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">InGame</span>, flow.<span class="t">Current</span>);
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[]
+            {
+                <span class="s">"止める Settings"</span>, <span class="s">"閉じる Settings"</span>, <span class="s">"片付け Settings"</span>, <span class="s">"操作できる Pause"</span>,
+                <span class="s">"止める Pause"</span>, <span class="s">"閉じる Pause"</span>, <span class="s">"片付け Pause"</span>, <span class="s">"操作できる InGame"</span>,
+            }, host.<span class="t">Log</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 重ねたままタイトルに戻ると_上から順に全部片付く()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Continue</span>);
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenPause</span>);
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">QuitToTitle</span>);
+
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, flow.<span class="t">Current</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, flow.<span class="t">LayerCount</span>);
+            <span class="t">Assert</span>.<span class="t">Less</span>(host.<span class="t">Log</span>.<span class="t">IndexOf</span>(<span class="s">"片付け Pause"</span>), host.<span class="t">Log</span>.<span class="t">IndexOf</span>(<span class="s">"片付け InGame"</span>));
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 表にない合図は_何も起こさない()
+        {
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(<span class="k">new</span> <span class="t">FakeHost</span>());
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">QuitToTitle</span>));
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">Title</span>, flow.<span class="t">Current</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">async</span> <span class="t">Task</span> 移動中の連打は捨て_緊急の合図だけは後で処理する()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            host.<span class="t">Waits</span>[<span class="t">ScreenId</span>.<span class="t">InGame</span>] = <span class="k">new</span> <span class="t">TaskCompletionSource</span>&lt;<span class="k">bool</span>&gt;();
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            <span class="k">await</span> flow.<span class="t">StartAsync</span>();
+
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Continue</span>));
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(flow.<span class="t">IsMoving</span>);
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenPause</span>));
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">SaveBroken</span>));
+
+            host.<span class="t">Waits</span>[<span class="t">ScreenId</span>.<span class="t">InGame</span>].<span class="t">SetResult</span>(<span class="k">true</span>);
+            <span class="k">while</span> (flow.<span class="t">IsMoving</span>) <span class="k">await</span> <span class="t">Task</span>.<span class="t">Yield</span>();
+
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">Failure</span>, flow.<span class="t">Current</span>);
+            <span class="t">CollectionAssert</span>.<span class="t">DoesNotContain</span>(host.<span class="t">Log</span>, <span class="s">"開く Pause"</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 開けない画面があっても_失敗の画面で止まり_やり直せる()
+        {
+            <span class="k">var</span> errors = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">Exception</span>&gt;();
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span> { <span class="t">Broken</span> = <span class="t">ScreenId</span>.<span class="t">InGame</span> };
+            <span class="k">using</span> <span class="k">var</span> flow = <span class="t">Create</span>(host, errors);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Continue</span>);
+
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">Failure</span>, flow.<span class="t">Current</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, errors.<span class="t">Count</span>);
+            <span class="t">CollectionAssert</span>.<span class="t">Contains</span>(host.<span class="t">Log</span>, <span class="s">"片付け InGame"</span>);
+
+            host.<span class="t">Broken</span> = <span class="k">null</span>;
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Close</span>);
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Continue</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ScreenId</span>.<span class="t">InGame</span>, flow.<span class="t">Current</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 終了すると_残りの画面が全部片付く()
+        {
+            <span class="k">var</span> host = <span class="k">new</span> <span class="t">FakeHost</span>();
+            <span class="k">var</span> flow = <span class="t">Create</span>(host);
+            flow.<span class="t">StartAsync</span>().<span class="t">Wait</span>();
+            flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">OpenSettings</span>);
+            flow.<span class="t">Dispose</span>();
+
+            <span class="t">CollectionAssert</span>.<span class="t">Contains</span>(host.<span class="t">Log</span>, <span class="s">"片付け Settings"</span>);
+            <span class="t">CollectionAssert</span>.<span class="t">Contains</span>(host.<span class="t">Log</span>, <span class="s">"片付け Title"</span>);
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(flow.<span class="t">Fire</span>(<span class="t">Signal</span>.<span class="t">Close</span>));
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>画面のクラスを検索して、ほかの画面の名前が1つも出てこない</span></label></li>
+<li><label><input type="checkbox"><span>ボタンを10回連打しても、画面は1枚しか開かない</span></label></li>
+<li><label><input type="checkbox"><span>読み込みを必ず失敗させても、操作できる画面に着く</span></label></li>
+<li><label><input type="checkbox"><span>タイトルから全部の画面を開いて戻った後、残っている部品が起動直後と同じ</span></label></li>
+<li><label><input type="checkbox"><span>書き出した図を企画に見せて、流れの確認に使える</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="outgame-overview.html" rel="prev">前: 分け方と境目</a>
+<a href="outgame-mvp.html" rel="next">次: MVPで画面を作る</a>
+</nav>
+</main>
+</div>
+<script src="demo/outgame-flow.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>NPCと群衆</title>
+<meta name="claude:search" content="Unity ECSで数千体のNPCを動かす設計。空間ハッシュによる近傍検索、ユーティリティAI、思考の間引きと分散、経路探索、群衆の描画。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="npc-ai">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html" aria-current="page">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html" aria-current="page">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>NPCと群衆</h1>
+<p class="lead">街に千人いても、プレイヤーが同時に見ているのは数十人です。近くの人には丁寧に、遠くの人には粗く計算し、それでも全員が自分の考えで動いているように見せます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">考えるNPCを3つの層に分ける</a>
+<a href="#s2">周囲だけを調べる</a>
+<a href="#s3">点数で行動を選ぶ</a>
+<a href="#s4">遠いほど考える回数を減らす</a>
+<a href="#s5">道を探す</a>
+<a href="#s6">群衆を出す</a>
+<a href="#s7">できたかを確かめる</a>
+</nav>
+<h2 id="s1">考えるNPCを3つの層に分ける</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">層</th><th scope="col">決めること</th><th scope="col">担当</th><th scope="col">頻度</th></tr></thead>
+<tbody>
+<tr><td>生活</td><td>今は寝る時間か、働く時間か</td><td><a href="sequence-cookbook.html">シーケンス</a></td><td>数分に1回</td></tr>
+<tr><td>判断</td><td>逃げるか、戦うか、様子を見るか</td><td>点数による選択</td><td>0.1〜5秒に1回</td></tr>
+<tr><td>動き</td><td>次の1歩をどこへ出すか</td><td>移動と回避</td><td>毎フレーム</td></tr>
+</tbody>
+</table>
+</div>
+<p>全部を1つの大きな木やグラフで作ると、すぐに読めなくなります。層ごとに頻度も道具も変えてください。</p>
+<h2 id="s2">周囲だけを調べる</h2>
+<p>「近くに敵がいるか」を全員が全員に対して調べると、1,000体で約100万回になります。空間を格子に区切り、同じ場所にいるものだけを調べます。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 860 325" role="img" aria-label="空間ハッシュ。視界の円に重なる9マスだけを調べる">
+<defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="30" y="20" width="55" height="55" class="soft"/>
+<rect x="30" y="78" width="55" height="55" class="soft"/>
+<rect x="30" y="136" width="55" height="55" class="soft"/>
+<rect x="30" y="194" width="55" height="55" class="soft"/>
+<rect x="30" y="252" width="55" height="55" class="soft"/>
+<rect x="88" y="20" width="55" height="55" class="soft"/>
+<rect x="88" y="78" width="55" height="55" class="warm"/>
+<rect x="88" y="136" width="55" height="55" class="warm"/>
+<rect x="88" y="194" width="55" height="55" class="warm"/>
+<rect x="88" y="252" width="55" height="55" class="soft"/>
+<rect x="146" y="20" width="55" height="55" class="soft"/>
+<rect x="146" y="78" width="55" height="55" class="warm"/>
+<rect x="146" y="136" width="55" height="55" class="warm"/>
+<rect x="146" y="194" width="55" height="55" class="warm"/>
+<rect x="146" y="252" width="55" height="55" class="soft"/>
+<rect x="204" y="20" width="55" height="55" class="soft"/>
+<rect x="204" y="78" width="55" height="55" class="warm"/>
+<rect x="204" y="136" width="55" height="55" class="warm"/>
+<rect x="204" y="194" width="55" height="55" class="warm"/>
+<rect x="204" y="252" width="55" height="55" class="soft"/>
+<rect x="262" y="20" width="55" height="55" class="soft"/>
+<rect x="262" y="78" width="55" height="55" class="soft"/>
+<rect x="262" y="136" width="55" height="55" class="soft"/>
+<rect x="262" y="194" width="55" height="55" class="soft"/>
+<rect x="262" y="252" width="55" height="55" class="soft"/>
+<rect x="320" y="20" width="55" height="55" class="soft"/>
+<rect x="320" y="78" width="55" height="55" class="soft"/>
+<rect x="320" y="136" width="55" height="55" class="soft"/>
+<rect x="320" y="194" width="55" height="55" class="soft"/>
+<rect x="320" y="252" width="55" height="55" class="soft"/>
+<circle cx="187" cy="181" r="4" class="head"/>
+<circle cx="340" cy="156" r="4" class="head"/>
+<circle cx="205" cy="189" r="4" class="head"/>
+<circle cx="100" cy="168" r="4" class="head"/>
+<circle cx="245" cy="244" r="4" class="head"/>
+<circle cx="71" cy="112" r="4" class="head"/>
+<circle cx="69" cy="249" r="4" class="head"/>
+<circle cx="265" cy="41" r="4" class="head"/>
+<circle cx="359" cy="290" r="4" class="head"/>
+<circle cx="253" cy="196" r="4" class="head"/>
+<circle cx="91" cy="34" r="4" class="head"/>
+<circle cx="212" cy="46" r="4" class="head"/>
+<circle cx="102" cy="95" r="4" class="head"/>
+<circle cx="50" cy="155" r="4" class="head"/>
+<circle cx="183" cy="257" r="4" class="head"/>
+<circle cx="209" cy="203" r="4" class="head"/>
+<circle cx="202" cy="209" r="4" class="head"/>
+<circle cx="189" cy="105" r="4" class="head"/>
+<circle cx="364" cy="299" r="4" class="head"/>
+<circle cx="313" cy="221" r="4" class="head"/>
+<circle cx="142" cy="92" r="4" class="head"/>
+<circle cx="134" cy="49" r="4" class="head"/>
+<circle cx="289" cy="138" r="4" class="head"/>
+<circle cx="315" cy="134" r="4" class="head"/>
+<circle cx="351" cy="259" r="4" class="head"/>
+<circle cx="40" cy="87" r="4" class="head"/>
+<circle cx="336" cy="157" r="4" class="head"/>
+<circle cx="359" cy="137" r="4" class="head"/>
+<circle cx="64" cy="200" r="4" class="head"/>
+<circle cx="293" cy="103" r="4" class="head"/>
+<circle cx="68" cy="120" r="4" class="head"/>
+<circle cx="353" cy="235" r="4" class="head"/>
+<circle cx="78" cy="97" r="4" class="head"/>
+<circle cx="73" cy="46" r="4" class="head"/>
+<circle cx="175" cy="164" r="8" class="hot-fill"/>
+<circle cx="175" cy="164" r="58" class="hot"/>
+<text x="410" y="70" text-anchor="start" class="strong">調べるのは周囲9マスだけ</text>
+<text x="410" y="98" text-anchor="start" class="sub">1,000体の総当たりは約100万回の距離計算になる。</text>
+<text x="410" y="120" text-anchor="start" class="sub">マスで絞ると、1体あたり数十回で済む。</text>
+<text x="410" y="172" text-anchor="start" class="sub">マスの大きさは、視界の半径と同じ程度にする。</text>
+<text x="410" y="194" text-anchor="start" class="sub">小さすぎると調べるマスが増え、大きすぎると絞れない。</text>
+</svg>
+</div>
+<figcaption>視界の円に重なるマスだけを調べる。</figcaption>
+</figure>
+<figure class="code">
+<figcaption><span>毎フレーム作り直す、使い捨ての索引（<code>SpatialHash.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">Unity</span>.<span class="t">Burst</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Collections</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Jobs</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Transforms</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Gameplay</span>
+{
+    <span class="c">/// &lt;summary&gt;近傍検索の対象であることを示す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">Perceivable</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="k">byte</span> <span class="t">Faction</span>;
+    }
+
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">SpatialEntry</span>
+    {
+        <span class="k">public</span> <span class="t">Entity</span> <span class="t">Entity</span>;
+        <span class="k">public</span> <span class="k">float3</span> <span class="t">Position</span>;
+        <span class="k">public</span> <span class="k">byte</span> <span class="t">Faction</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;周囲だけを調べるための空間ハッシュ。全探索の O(N^2) を避ける。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">SpatialHash</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CellSize</span> = <span class="s">16f</span>;
+        <span class="k">public</span> <span class="t">NativeParallelMultiHashMap</span>&lt;<span class="k">int</span>, <span class="t">SpatialEntry</span>&gt; <span class="t">Map</span>;
+
+        <span class="k">public</span> <span class="k">static</span> int2 <span class="t">ToCell</span>(<span class="k">float3</span> position) =&gt; (int2)math.floor(position.xz / <span class="t">CellSize</span>);
+        <span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Key</span>(int2 cell) =&gt; (<span class="k">int</span>)math.hash(cell);
+    }
+
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+    <span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">SpatialHashSystem</span> : <span class="t">ISystem</span>
+    {
+        <span class="k">private</span> <span class="t">EntityQuery</span> _query;
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+        {
+            _query = <span class="t">SystemAPI</span>.<span class="t">QueryBuilder</span>().<span class="t">WithAll</span>&lt;<span class="t">Perceivable</span>, <span class="t">LocalToWorld</span>&gt;().<span class="t">Build</span>();
+            state.<span class="t">EntityManager</span>.<span class="t">AddComponentData</span>(state.<span class="t">SystemHandle</span>, <span class="k">new</span> <span class="t">SpatialHash</span>
+            {
+                <span class="t">Map</span> = <span class="k">new</span> <span class="t">NativeParallelMultiHashMap</span>&lt;<span class="k">int</span>, <span class="t">SpatialEntry</span>&gt;(<span class="s">1024</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>),
+            });
+        }
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnDestroy</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+        {
+            state.<span class="t">Dependency</span>.<span class="t">Complete</span>();
+            <span class="t">SystemAPI</span>.<span class="t">GetComponent</span>&lt;<span class="t">SpatialHash</span>&gt;(state.<span class="t">SystemHandle</span>).<span class="t">Map</span>.<span class="t">Dispose</span>();
+        }
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+        {
+            <span class="c">// 消去と容量変更はジョブと並行できないため、前フレームの読み手の完了を待つ</span>
+            <span class="k">var</span> map = <span class="t">SystemAPI</span>.<span class="t">GetComponentRW</span>&lt;<span class="t">SpatialHash</span>&gt;(state.<span class="t">SystemHandle</span>).<span class="t">ValueRW</span>.<span class="t">Map</span>;
+            state.<span class="t">CompleteDependency</span>();
+            map.<span class="t">Clear</span>();
+
+            <span class="k">var</span> count = _query.<span class="t">CalculateEntityCount</span>();
+            <span class="k">if</span> (map.<span class="t">Capacity</span> &lt; count) map.<span class="t">Capacity</span> = count * <span class="s">2</span>;
+
+            state.<span class="t">Dependency</span> = <span class="k">new</span> <span class="t">InsertJob</span> { <span class="t">Writer</span> = map.<span class="t">AsParallelWriter</span>() }
+                .<span class="t">ScheduleParallel</span>(_query, state.<span class="t">Dependency</span>);
+        }
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">InsertJob</span> : <span class="t">IJobEntity</span>
+        {
+            <span class="k">public</span> <span class="t">NativeParallelMultiHashMap</span>&lt;<span class="k">int</span>, <span class="t">SpatialEntry</span>&gt;.<span class="t">ParallelWriter</span> <span class="t">Writer</span>;
+
+            <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="t">Entity</span> entity, <span class="k">in</span> <span class="t">LocalToWorld</span> transform, <span class="k">in</span> <span class="t">Perceivable</span> perceivable)
+            {
+                <span class="t">Writer</span>.<span class="t">Add</span>(<span class="t">SpatialHash</span>.<span class="t">Key</span>(<span class="t">SpatialHash</span>.<span class="t">ToCell</span>(transform.<span class="t">Position</span>)), <span class="k">new</span> <span class="t">SpatialEntry</span>
+                {
+                    <span class="t">Entity</span> = entity,
+                    <span class="t">Position</span> = transform.<span class="t">Position</span>,
+                    <span class="t">Faction</span> = perceivable.<span class="t">Faction</span>,
+                });
+            }
+        }
+    }
+}</code></pre>
+</figure>
+<p>毎フレーム作り直すのは無駄に見えますが、動いたものだけを直す方法より単純で、並列に書き込めます。索引のデータは <code>SpatialHash</code> コンポーネントとして公開しているので、読む側は同じように <code>GetSingleton</code> で受け取れます。</p>
+<p>違うマスが偶然同じ番号になることがあります。その場合は関係ない相手が混ざるだけなので、最後に必ず距離を確かめれば正しい結果になります。</p>
+<h2 id="s3">点数で行動を選ぶ</h2>
+<figure class="code">
+<figcaption><span>「やりたさ」を0〜1で比べる（<code>NpcBrain.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;各行動の「やりたさ」を 0〜1 で採点する純粋関数。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">NpcUtility</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">IdleScore</span> = <span class="s">0.15f</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">NpcGoal</span> <span class="t">Choose</span>(<span class="k">float</span> healthRatio, <span class="k">float</span> targetDistance, <span class="k">bool</span> hasTarget, <span class="k">in</span> <span class="t">NpcPersonality</span> self)
+    {
+        <span class="k">if</span> (!hasTarget) <span class="k">return</span> <span class="t">NpcGoal</span>.<span class="t">Idle</span>;
+
+        <span class="k">var</span> closeness = <span class="s">1f</span> - math.saturate(targetDistance / self.<span class="t">SightRadius</span>);
+        <span class="k">var</span> attack = self.<span class="t">Aggression</span> * healthRatio * math.sqrt(closeness);
+        <span class="k">var</span> flee = self.<span class="t">Caution</span> * (<span class="s">1f</span> - healthRatio) * closeness;
+        <span class="k">var</span> investigate = <span class="s">0.3f</span> * (<span class="s">1f</span> - closeness);
+
+        <span class="k">var</span> best = <span class="t">NpcGoal</span>.<span class="t">Idle</span>;
+        <span class="k">var</span> bestScore = <span class="t">IdleScore</span>;
+        <span class="t">Consider</span>(<span class="t">NpcGoal</span>.<span class="t">Investigate</span>, investigate, <span class="k">ref</span> best, <span class="k">ref</span> bestScore);
+        <span class="t">Consider</span>(<span class="t">NpcGoal</span>.<span class="t">Attack</span>, attack, <span class="k">ref</span> best, <span class="k">ref</span> bestScore);
+        <span class="t">Consider</span>(<span class="t">NpcGoal</span>.<span class="t">Flee</span>, flee, <span class="k">ref</span> best, <span class="k">ref</span> bestScore);
+        <span class="k">return</span> best;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Consider</span>(<span class="t">NpcGoal</span> goal, <span class="k">float</span> score, <span class="k">ref</span> <span class="t">NpcGoal</span> best, <span class="k">ref</span> <span class="k">float</span> bestScore)
+    {
+        <span class="k">if</span> (score &lt;= bestScore) <span class="k">return</span>;
+        best = goal;
+        bestScore = score;
+    }
+}</code></pre>
+</figure>
+<p>条件分岐を並べる方法と違い、行動を足しても既存の条件を書き直しません。数値の意味は言葉で説明できます。</p>
+<ul>
+<li><strong>攻撃</strong>は、好戦的なほど、元気なほど、近いほど高い</li>
+<li><strong>逃走</strong>は、慎重なほど、傷付いているほど、近いほど高い</li>
+<li><strong>様子見</strong>は、遠いほど高い</li>
+<li><strong>何もしない</strong>は常に0.15。どれもやりたくないときの受け皿</li>
+</ul>
+<p><code>sqrt(closeness)</code> は、少し近づいただけで攻撃したくなるようにする曲線です。このように、性格は式の形ではなく <code>NpcPersonality</code> の数値で変えます。同じコードから、臆病な村人も勇敢な兵士も作れます。</p>
+<aside class="note">
+<strong>note 行動が細かく切り替わるとき</strong>
+<p>点数が近い2つの行動の間で、毎回選択が変わることがあります。今の行動の点数に0.1ほど上乗せすると落ち着きます。<a href="streaming.html">読み込みの2つの半径</a>と同じ考え方です。</p>
+</aside>
+<h2 id="s4">遠いほど考える回数を減らす</h2>
+<figure class="code">
+<figcaption><span>距離に応じた間隔と、個体ごとのずらし（<code>NpcBrain.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;プレイヤーからの距離で思考頻度を変える。遠い NPC に毎フレーム考えさせない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">AiLevelOfDetail</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">ThinkInterval</span>(<span class="k">float</span> distanceToPlayer) =&gt; distanceToPlayer <span class="k">switch</span>
+    {
+        &lt; <span class="s">30f</span> =&gt; <span class="s">0.1f</span>,
+        &lt; <span class="s">80f</span> =&gt; <span class="s">0.4f</span>,
+        &lt; <span class="s">200f</span> =&gt; <span class="s">1.5f</span>,
+        _ =&gt; <span class="s">5f</span>,
+    };
+
+    <span class="c">/// &lt;summary&gt;個体ごとに間隔を 0.75〜1.25 倍ずらす。同じフレームに思考が集中するのを防ぐ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Spread</span>(<span class="k">int</span> entityIndex)
+    {
+        <span class="k">return</span> math.lerp(<span class="s">0.75f</span>, <span class="s">1.25f</span>, <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>.<span class="t">CreateFromIndex</span>((<span class="k">uint</span>)entityIndex).<span class="t">NextFloat</span>());
+    }
+}
+
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">SpatialHashSystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">NpcThinkSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">SpatialHash</span>&gt;();
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">StreamingFocus</span>&gt;();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">ThinkJob</span>
+        {
+            <span class="t">Now</span> = (<span class="k">float</span>)<span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>,
+            <span class="t">PlayerPosition</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">StreamingFocus</span>&gt;().<span class="t">Position</span>,
+            <span class="t">Neighbors</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">SpatialHash</span>&gt;().<span class="t">Map</span>,
+        }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ThinkJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Now</span>;
+        <span class="k">public</span> <span class="k">float3</span> <span class="t">PlayerPosition</span>;
+        [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeParallelMultiHashMap</span>&lt;<span class="k">int</span>, <span class="t">SpatialEntry</span>&gt; <span class="t">Neighbors</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="t">Entity</span> entity, <span class="k">ref</span> <span class="t">NpcBrain</span> brain, <span class="k">in</span> <span class="t">NpcPersonality</span> self, <span class="k">in</span> <span class="t">Health</span> health, <span class="k">in</span> <span class="t">LocalToWorld</span> transform)
+        {
+            <span class="k">if</span> (<span class="t">Now</span> &lt; brain.<span class="t">NextThinkTime</span>) <span class="k">return</span>;
+
+            <span class="k">var</span> position = transform.<span class="t">Position</span>;
+            <span class="k">var</span> interval = <span class="t">AiLevelOfDetail</span>.<span class="t">ThinkInterval</span>(math.distance(position, <span class="t">PlayerPosition</span>));
+            brain.<span class="t">NextThinkTime</span> = <span class="t">Now</span> + interval * <span class="t">AiLevelOfDetail</span>.<span class="t">Spread</span>(entity.<span class="t">Index</span>);
+
+            <span class="k">var</span> hasTarget = <span class="t">TryFindNearestEnemy</span>(position, self, <span class="k">out</span> <span class="k">var</span> target, <span class="k">out</span> <span class="k">var</span> distance);
+            brain.<span class="t">Target</span> = target;
+            brain.<span class="t">TargetDistance</span> = distance;
+            brain.<span class="t">Goal</span> = <span class="t">NpcUtility</span>.<span class="t">Choose</span>(health.<span class="t">Ratio</span>, distance, hasTarget, self);
+        }
+
+        <span class="k">private</span> <span class="k">bool</span> <span class="t">TryFindNearestEnemy</span>(
+            <span class="k">float3</span> position, <span class="k">in</span> <span class="t">NpcPersonality</span> self, <span class="k">out</span> <span class="t">Entity</span> target, <span class="k">out</span> <span class="k">float</span> distance)
+        {
+            target = <span class="t">Entity</span>.<span class="t">Null</span>;
+            <span class="k">var</span> nearestSquared = self.<span class="t">SightRadius</span> * self.<span class="t">SightRadius</span>;
+            <span class="k">var</span> center = <span class="t">SpatialHash</span>.<span class="t">ToCell</span>(position);
+            <span class="k">var</span> range = (<span class="k">int</span>)math.ceil(self.<span class="t">SightRadius</span> / <span class="t">SpatialHash</span>.<span class="t">CellSize</span>);
+
+            <span class="k">for</span> (<span class="k">var</span> z = -range; z &lt;= range; z++)
+            <span class="k">for</span> (<span class="k">var</span> x = -range; x &lt;= range; x++)
+            {
+                <span class="k">var</span> key = <span class="t">SpatialHash</span>.<span class="t">Key</span>(center + <span class="k">new</span> int2(x, z));
+                <span class="k">foreach</span> (<span class="k">var</span> entry <span class="k">in</span> <span class="t">Neighbors</span>.<span class="t">GetValuesForKey</span>(key))
+                {
+                    <span class="k">if</span> (entry.<span class="t">Faction</span> == self.<span class="t">Faction</span>) <span class="k">continue</span>;
+
+                    <span class="k">var</span> squared = math.distancesq(entry.<span class="t">Position</span>, position);
+                    <span class="k">if</span> (squared &gt;= nearestSquared) <span class="k">continue</span>;
+                    nearestSquared = squared;
+                    target = entry.<span class="t">Entity</span>;
+                }
+            }
+
+            distance = math.sqrt(nearestSquared);
+            <span class="k">return</span> target != <span class="t">Entity</span>.<span class="t">Null</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<p>間隔を空けるだけでは、同じ瞬間に生まれたNPCが全員同じフレームに考え、そのフレームだけ重くなります。個体ごとに間隔を0.75〜1.25倍にずらすと、時間とともに均等に散らばります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">距離</th><th scope="col">間隔</th><th scope="col">1,000体のうち、1フレームに考える数（60fps）</th></tr></thead>
+<tbody>
+<tr><td>〜30m</td><td>0.1秒</td><td>全員がこの距離なら約167体</td></tr>
+<tr><td>〜80m</td><td>0.4秒</td><td>約42体</td></tr>
+<tr><td>〜200m</td><td>1.5秒</td><td>約11体</td></tr>
+<tr><td>200m〜</td><td>5秒</td><td>約3体</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s5">道を探す</h2>
+<p>6.7では、ナビメッシュをジョブから使うための新しい低水準API（<code>Unity.AI.Navigation.LowLevel</code>）が用意されました。使うときの要点は次のとおりです。</p>
+<ul>
+<li><strong>道を探すのは、目的地が変わったときだけ。</strong> 毎フレーム探し直しません。</li>
+<li><strong>1フレームに探す数に上限を付ける。</strong> 残りは次のフレームに回します。待っている間は、目的地の方向へまっすぐ歩かせておけば気付かれません。</li>
+<li><strong>ナビメッシュもセルごとに分ける。</strong> 読み込まれていない場所を通る長い道は、道路の地図のような粗いグラフで先に決めます。</li>
+<li><strong>ジョブの依存を登録する。</strong> <code>NavWorld.AddDependency</code> を忘れると、ナビメッシュの更新と読み取りがぶつかります。</li>
+</ul>
+<p>人どうしがぶつからないようにするには、<a href="#s2">空間ハッシュ</a>で近くの人を見つけ、離れる方向へ少しだけ <code>CharacterIntent</code> を曲げます。完全に避けるより、少し肩が触れるくらいの方が人混みらしく見えます。</p>
+<h2 id="s6">群衆を出す</h2>
+<figure class="code">
+<figcaption><span>大量の生成をジョブで記録し、まとめて反映する（<code>CrowdSpawner.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;ジョブ内では構造変更できないため、コマンドに記録してフレームの決まった位置で再生する。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">CrowdSpawnSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">BeginSimulationEntityCommandBufferSystem</span>.<span class="t">Singleton</span>&gt;();
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">CrowdSpawner</span>&gt;();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">var</span> commands = <span class="t">SystemAPI</span>
+            .<span class="t">GetSingleton</span>&lt;<span class="t">BeginSimulationEntityCommandBufferSystem</span>.<span class="t">Singleton</span>&gt;()
+            .<span class="t">CreateCommandBuffer</span>(state.<span class="t">WorldUnmanaged</span>);
+
+        <span class="k">new</span> <span class="t">SpawnJob</span> { <span class="t">Commands</span> = commands.<span class="t">AsParallelWriter</span>() }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">SpawnJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="t">EntityCommandBuffer</span>.<span class="t">ParallelWriter</span> <span class="t">Commands</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            [<span class="t">ChunkIndexInQuery</span>] <span class="k">int</span> sortKey, <span class="t">Entity</span> entity, <span class="k">in</span> <span class="t">CrowdSpawner</span> spawner, <span class="k">in</span> <span class="t">LocalTransform</span> origin)
+        {
+            <span class="k">var</span> random = <span class="t">Random</span>.<span class="t">CreateFromIndex</span>((<span class="k">uint</span>)entity.<span class="t">Index</span>);
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; spawner.<span class="t">Count</span>; i++)
+            {
+                <span class="k">var</span> offset = random.<span class="t">NextFloat2Direction</span>() * math.sqrt(random.<span class="t">NextFloat</span>()) * spawner.<span class="t">Radius</span>;
+                <span class="k">var</span> instance = <span class="t">Commands</span>.<span class="t">Instantiate</span>(sortKey, spawner.<span class="t">Prefab</span>);
+                <span class="t">Commands</span>.<span class="t">SetComponent</span>(sortKey, instance,
+                    <span class="t">LocalTransform</span>.<span class="t">FromPosition</span>(origin.<span class="t">Position</span> + <span class="k">new</span> <span class="k">float3</span>(offset.x, <span class="s">0f</span>, offset.y)));
+            }
+
+            <span class="t">Commands</span>.<span class="t">RemoveComponent</span>&lt;<span class="t">CrowdSpawner</span>&gt;(sortKey, entity);
+        }
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">距離</th><th scope="col">見た目</th><th scope="col">動き</th></tr></thead>
+<tbody>
+<tr><td>〜25m</td><td>専用のモデル、表情、揺れもの</td><td>Animator</td></tr>
+<tr><td>〜80m</td><td>共通のモデル、色違い</td><td>Animatorの更新を2〜4フレームに1回</td></tr>
+<tr><td>〜200m</td><td>簡単なモデル</td><td>頂点の動きを焼いたテクスチャ</td></tr>
+<tr><td>200m〜</td><td>板絵</td><td>歩く絵を数コマ</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>人数より、違いの見せ方</strong>が重要です。服の色、背の高さ、歩く速さ、動き出す時刻を個体ごとに変えるだけで、同じモデルの使い回しが目立たなくなります。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>この表の「揺れもの」は、25mまでの全員に掛けるわけではありません。PCで近い12人、スマートフォンで近い5人までにし、残りは<a href="secondary-overview.html#lod">髪だけ、または手付けの動き</a>に落とします。</p>
+<p>違いを見せるには、<a href="creator-overview.html">キャラクリのレシピ</a>が使えます。NPCの見た目を番号の列で持てば、モデルを増やさずに顔つきと服を変えられます。焼いた後の人物は1つの描き方あたり4回で描けるので、主人公と同じ仕組みを並べても重さが読めます。</p>
+</div>
+<h2 id="s7">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>1,000体を出しても、AIのCPU時間が急に跳ねるフレームがない</span></label></li>
+<li><label><input type="checkbox"><span>行動の理由を、点数の一覧として画面に出せる</span></label></li>
+<li><label><input type="checkbox"><span>プレイヤーが離れて戻ってきても、NPCが不自然な場所にいない</span></label></li>
+<li><label><input type="checkbox"><span>性格の数値を変えるだけで、臆病なNPCと勇敢なNPCを作れる</span></label></li>
+</ul>
+<div class="added">
+<span class="new">追記</span>
+<p>街に人が増えたら、考える細かさは距離だけで決めません。先に<a href="city-crowd.html#assign">近い人の上限（PC 70人、スマートフォン 15人）</a>を置き、その中の人だけに、この章の間隔（0.1秒、0.4秒）を使います。<code>NpcPersonality</code> には<a href="city-crowd.html#personality">縄張りと好奇心</a>を足します。</p>
+<p>点数で選ぶ行動に、「危険」を1つ足してください。<a href="destruction-world.html#npc">倒れてくる塔から横へ逃げる向き</a>は、破壊の側が計算して返します。NPCは、その点数がほかの行動より高いときに走るだけです。</p>
+<p>この章は、NPC1人が「周りを見て、選んで、動く」所までを扱います。街に見せるには、その先が要ります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">知りたいこと</th><th scope="col">章</th></tr></thead>
+<tbody>
+<tr><td>1人ずつに家と仕事と日課を持たせ、離れても続ける</td><td><a href="city-crowd.html">住民と群衆</a></td></tr>
+<tr><td>考える細かさを、描く細かさと別に決める</td><td><a href="city-crowd.html">住民と群衆</a></td></tr>
+<tr><td>車を流し、信号と歩行者で止める</td><td><a href="city-traffic.html">交通</a></td></tr>
+<tr><td>事件を見た人が逃げ、通報し、店が覚えている</td><td><a href="city-reaction.html">反応と警察</a></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<nav class="pager" aria-label="前後のページ">
+<a href="combat.html" rel="prev">前: 戦闘と属性</a>
+<a href="quest.html" rel="next">次: クエスト</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

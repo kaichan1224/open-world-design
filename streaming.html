@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ストリーミング</title>
+<meta name="claude:search" content="Unity Entitiesのサブシーンを使ったワールドストリーミング。セル分割、読み込み半径と解放半径、移動方向の先読み、同時読み込み数の制限、HLOD、インポスター、浮動原点。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="streaming">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html" aria-current="page">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html" aria-current="page">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>ストリーミング</h1>
+<p class="lead">8km四方の世界をまるごとメモリに置くことはできません。世界をセルに区切り、これから必要になる場所を先に読み、離れた場所は軽い代用品で見せます。プレイヤーが読み込みに気付かないことが目標です。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">世界をセルに区切る</a>
+<a href="#s2">2つの半径と先読み</a>
+<a href="#s3">データ、判断、実行を分ける</a>
+<a href="#s4">遠くは代用品で見せる</a>
+<a href="#s5">位置の精度</a>
+<a href="#s6">切れ目を感じさせない工夫</a>
+<a href="#s7">よくある失敗</a>
+<a href="#s8">できたかを確かめる</a>
+</nav>
+<h2 id="s1">世界をセルに区切る</h2>
+<p>1セルを1つのサブシーンにします。大きさは、移動速度と1セルのデータ量から決めます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">セルの大きさ</th><th scope="col">8km四方での数</th><th scope="col">向いている場面</th></tr></thead>
+<tbody>
+<tr><td>128m</td><td>4,096</td><td>街のように物が多い場所。読み書きの回数は増える</td></tr>
+<tr><td>256m</td><td>1,024</td><td>標準。この資料の前提</td></tr>
+<tr><td>512m</td><td>256</td><td>海や砂漠。1回の読み込みが重くなる</td></tr>
+</tbody>
+</table>
+</div>
+<p>最も速い移動手段が秒速40mなら、256mのセルを6.4秒で通り抜けます。読み込みが2秒で終わるなら、先読みの余裕は十分です。<strong>先に「一番速い乗り物」を決めないと、セルの大きさは決まりません。</strong></p>
+<p>街だけを細かくしたいときは、セルの大きさを混ぜるのではなく、1つのサブシーンを<strong>セクション</strong>に分けます。建物の外側をセクション0、家具などの小物をセクション1に入れ、近づいたときだけセクション1を読みます。セクション0は必ず最初に読み込まれ、他のセクションどうしのエンティティ参照は切れる点に注意してください。</p>
+<h2 id="s2">2つの半径と先読み</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 340" role="img" aria-label="読み込み半径と、それより大きい解放半径。進行方向の予測位置も読み込みの対象になる">
+<defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="60" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="52" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="82" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="112" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="142" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="172" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="202" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="232" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="262" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="60" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="52" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="82" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="112" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="142" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="172" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="202" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="232" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="262" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="90" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="52" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="82" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="112" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="142" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="172" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="202" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="232" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="262" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="120" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="150" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="150" y="52" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="150" y="82" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="150" y="112" width="28" height="28" class="soft" opacity="1"/>
+<rect x="150" y="142" width="28" height="28" class="soft" opacity="1"/>
+<rect x="150" y="172" width="28" height="28" class="soft" opacity="1"/>
+<rect x="150" y="202" width="28" height="28" class="soft" opacity="1"/>
+<rect x="150" y="232" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="150" y="262" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="150" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="180" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="180" y="52" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="180" y="82" width="28" height="28" class="soft" opacity="1"/>
+<rect x="180" y="112" width="28" height="28" class="soft" opacity="1"/>
+<rect x="180" y="142" width="28" height="28" class="warm" opacity="1"/>
+<rect x="180" y="172" width="28" height="28" class="warm" opacity="1"/>
+<rect x="180" y="202" width="28" height="28" class="soft" opacity="1"/>
+<rect x="180" y="232" width="28" height="28" class="soft" opacity="1"/>
+<rect x="180" y="262" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="180" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="210" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="210" y="52" width="28" height="28" class="soft" opacity="1"/>
+<rect x="210" y="82" width="28" height="28" class="soft" opacity="1"/>
+<rect x="210" y="112" width="28" height="28" class="warm" opacity="1"/>
+<rect x="210" y="142" width="28" height="28" class="warm" opacity="1"/>
+<rect x="210" y="172" width="28" height="28" class="warm" opacity="1"/>
+<rect x="210" y="202" width="28" height="28" class="warm" opacity="1"/>
+<rect x="210" y="232" width="28" height="28" class="soft" opacity="1"/>
+<rect x="210" y="262" width="28" height="28" class="soft" opacity="1"/>
+<rect x="210" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="240" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="240" y="52" width="28" height="28" class="soft" opacity="1"/>
+<rect x="240" y="82" width="28" height="28" class="warm" opacity="1"/>
+<rect x="240" y="112" width="28" height="28" class="warm" opacity="1"/>
+<rect x="240" y="142" width="28" height="28" class="warm" opacity="1"/>
+<rect x="240" y="172" width="28" height="28" class="warm" opacity="1"/>
+<rect x="240" y="202" width="28" height="28" class="warm" opacity="1"/>
+<rect x="240" y="232" width="28" height="28" class="warm" opacity="1"/>
+<rect x="240" y="262" width="28" height="28" class="soft" opacity="1"/>
+<rect x="240" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="270" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="270" y="52" width="28" height="28" class="soft" opacity="1"/>
+<rect x="270" y="82" width="28" height="28" class="warm" opacity="1"/>
+<rect x="270" y="112" width="28" height="28" class="warm" opacity="1"/>
+<rect x="270" y="142" width="28" height="28" class="warm" opacity="1"/>
+<rect x="270" y="172" width="28" height="28" class="warm" opacity="1"/>
+<rect x="270" y="202" width="28" height="28" class="warm" opacity="1"/>
+<rect x="270" y="232" width="28" height="28" class="warm" opacity="1"/>
+<rect x="270" y="262" width="28" height="28" class="soft" opacity="1"/>
+<rect x="270" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="300" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="300" y="52" width="28" height="28" class="soft" opacity="1"/>
+<rect x="300" y="82" width="28" height="28" class="warm" opacity="1"/>
+<rect x="300" y="112" width="28" height="28" class="warm" opacity="1"/>
+<rect x="300" y="142" width="28" height="28" class="warm" opacity="1"/>
+<rect x="300" y="172" width="28" height="28" class="warm" opacity="1"/>
+<rect x="300" y="202" width="28" height="28" class="warm" opacity="1"/>
+<rect x="300" y="232" width="28" height="28" class="warm" opacity="1"/>
+<rect x="300" y="262" width="28" height="28" class="soft" opacity="1"/>
+<rect x="300" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="330" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="330" y="52" width="28" height="28" class="soft" opacity="1"/>
+<rect x="330" y="82" width="28" height="28" class="warm" opacity="1"/>
+<rect x="330" y="112" width="28" height="28" class="warm" opacity="1"/>
+<rect x="330" y="142" width="28" height="28" class="warm" opacity="1"/>
+<rect x="330" y="172" width="28" height="28" class="warm" opacity="1"/>
+<rect x="330" y="202" width="28" height="28" class="warm" opacity="1"/>
+<rect x="330" y="232" width="28" height="28" class="warm" opacity="1"/>
+<rect x="330" y="262" width="28" height="28" class="soft" opacity="1"/>
+<rect x="330" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="360" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="360" y="52" width="28" height="28" class="soft" opacity="1"/>
+<rect x="360" y="82" width="28" height="28" class="warm" opacity="1"/>
+<rect x="360" y="112" width="28" height="28" class="warm" opacity="1"/>
+<rect x="360" y="142" width="28" height="28" class="warm" opacity="1"/>
+<rect x="360" y="172" width="28" height="28" class="warm" opacity="1"/>
+<rect x="360" y="202" width="28" height="28" class="warm" opacity="1"/>
+<rect x="360" y="232" width="28" height="28" class="warm" opacity="1"/>
+<rect x="360" y="262" width="28" height="28" class="soft" opacity="1"/>
+<rect x="360" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="390" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="390" y="52" width="28" height="28" class="soft" opacity="1"/>
+<rect x="390" y="82" width="28" height="28" class="soft" opacity="1"/>
+<rect x="390" y="112" width="28" height="28" class="warm" opacity="1"/>
+<rect x="390" y="142" width="28" height="28" class="warm" opacity="1"/>
+<rect x="390" y="172" width="28" height="28" class="warm" opacity="1"/>
+<rect x="390" y="202" width="28" height="28" class="warm" opacity="1"/>
+<rect x="390" y="232" width="28" height="28" class="soft" opacity="1"/>
+<rect x="390" y="262" width="28" height="28" class="soft" opacity="1"/>
+<rect x="390" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="420" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="420" y="52" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="420" y="82" width="28" height="28" class="soft" opacity="1"/>
+<rect x="420" y="112" width="28" height="28" class="soft" opacity="1"/>
+<rect x="420" y="142" width="28" height="28" class="soft" opacity="1"/>
+<rect x="420" y="172" width="28" height="28" class="soft" opacity="1"/>
+<rect x="420" y="202" width="28" height="28" class="soft" opacity="1"/>
+<rect x="420" y="232" width="28" height="28" class="soft" opacity="1"/>
+<rect x="420" y="262" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="420" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="22" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="52" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="82" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="112" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="142" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="172" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="202" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="232" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="262" width="28" height="28" class="soft" opacity="0.35"/>
+<rect x="450" y="292" width="28" height="28" class="soft" opacity="0.35"/>
+<circle cx="270" cy="172" r="62" class="hot"/>
+<circle cx="270" cy="172" r="105" class="faint"/>
+<circle cx="270" cy="172" r="5" class="head"/>
+<circle cx="345" cy="172" r="62" class="hot" stroke-dasharray="4 5"/>
+<path d="M270 172 L343 172" class="rule" marker-end="url(#a5)"/>
+<line x1="270" y1="110" x2="520" y2="60" class="faint"/>
+<text x="528" y="65" text-anchor="start" class="">読み込み半径。この内側に入ったら読む</text>
+<line x1="407" y1="172" x2="520" y2="130" class="faint"/>
+<text x="528" y="135" text-anchor="start" class="">2秒後の予測位置。進む先を先に読む</text>
+<line x1="270" y1="277" x2="520" y2="262" class="faint"/>
+<text x="528" y="267" text-anchor="start" class="">解放半径。ここを出るまで解放しない</text>
+<text x="528" y="200" text-anchor="start" class="sub">2つの半径の間では今の状態を保つ。</text>
+<text x="528" y="221" text-anchor="start" class="sub">境界を往復しても読み直しが起きない。</text>
+</svg>
+</div>
+<figcaption>色の濃いセルが読み込む対象。薄い青は、読み込み済みなら残しておく範囲。</figcaption>
+</figure>
+<ul>
+<li><strong>読み込み半径と解放半径を分けます。</strong> 同じ値にすると、境界の上を歩くだけで読み込みと解放が繰り返されます。</li>
+<li><strong>進む先も中心として扱います。</strong> 現在地と、数秒後の予測位置の近い方で優先度を決めます。現在地も残しているのは、急に引き返しても穴が空かないようにするためです。</li>
+<li><strong>同時に読む数を制限します。</strong> 一度に全部を頼むと、足元のセルが遠くのセルの後ろに並んでしまいます。</li>
+</ul>
+<figure class="code">
+<figcaption><span>判定は純粋関数に置き、テストで境界を確かめる（<code>StreamingMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">WorldSim</span>
+{
+    <span class="c">/// &lt;summary&gt;ストリーミング判定の純粋関数。ECS に依存しないため単体テストできる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">StreamingMath</span>
+    {
+        <span class="k">public</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">CellCenter</span>(int2 coordinate, <span class="k">float</span> cellSize)
+        {
+            <span class="k">return</span> ((<span class="k">float2</span>)coordinate + <span class="s">0.5f</span>) * cellSize;
+        }
+
+        <span class="k">public</span> <span class="k">static</span> int2 <span class="t">ToCell</span>(<span class="k">float3</span> position, <span class="k">float</span> cellSize)
+        {
+            <span class="k">return</span> (int2)math.floor(position.xz / cellSize);
+        }
+
+        <span class="c">/// &lt;summary&gt;点からセル矩形までの最短距離。セル内なら 0。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">DistanceToCell</span>(<span class="k">float2</span> point, int2 coordinate, <span class="k">float</span> cellSize)
+        {
+            <span class="k">var</span> outside = math.abs(point - <span class="t">CellCenter</span>(coordinate, cellSize)) - cellSize * <span class="s">0.5f</span>;
+            <span class="k">return</span> math.length(math.max(outside, <span class="s">0f</span>));
+        }
+
+        <span class="c">/// &lt;summary&gt;</span>
+        <span class="c">/// 読み込み半径より解放半径を大きく取り、境界の往復で読み込みと解放が繰り返されるのを防ぐ。</span>
+        <span class="c">/// &lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsWanted</span>(<span class="k">float</span> distance, <span class="k">bool</span> isResident, <span class="k">in</span> <span class="t">StreamingSettings</span> settings)
+        {
+            <span class="k">return</span> distance &lt;= (isResident ? settings.<span class="t">UnloadRadius</span> : settings.<span class="t">LoadRadius</span>);
+        }
+
+        <span class="c">/// &lt;summary&gt;小さいほど先に読む。現在地と予測地点の近い方を使い、急な方向転換にも備える。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Priority</span>(int2 coordinate, <span class="k">in</span> <span class="t">StreamingFocus</span> focus, <span class="k">in</span> <span class="t">StreamingSettings</span> settings)
+        {
+            <span class="k">var</span> current = focus.<span class="t">Position</span>.xz;
+            <span class="k">var</span> predicted = current + focus.<span class="t">Velocity</span>.xz * settings.<span class="t">PredictionSeconds</span>;
+            <span class="k">return</span> math.min(
+                <span class="t">DistanceToCell</span>(current, coordinate, settings.<span class="t">CellSize</span>),
+                <span class="t">DistanceToCell</span>(predicted, coordinate, settings.<span class="t">CellSize</span>));
+        }
+    }
+}</code></pre>
+</figure>
+<div class="added">
+<span class="new">追記</span>
+<p>室内は、セルとは別に読みます。セルの半径では、入らない部屋まで全部読むからです。<a href="city-interior.html#predict">扉に着く6秒前</a>から1部屋ずつ読み、同時に持つのは、PCで6部屋、スマートフォンで2部屋までにします。</p>
+</div>
+<h2 id="s3">データ、判断、実行を分ける</h2>
+<figure class="code">
+<figcaption><span>変わらない情報と、変わる情報を別のコンポーネントにする（<code>StreamingComponents.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>.<span class="t">Serialization</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">WorldSim</span>
+{
+    <span class="k">public</span> <span class="k">enum</span> <span class="t">CellPhase</span> : <span class="k">byte</span> { <span class="t">Unloaded</span>, <span class="t">Loading</span>, <span class="t">Loaded</span> }
+
+    <span class="c">/// &lt;summary&gt;セルの不変情報。ベイク時に決まり、実行中は書き換えない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">StreamingCell</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> int2 <span class="t">Coordinate</span>;
+        <span class="k">public</span> <span class="t">EntitySceneReference</span> <span class="t">Scene</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;セルの可変情報。評価ジョブが Priority を、配車システムが Phase を書く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">StreamingCellStatus</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="t">Entity</span> <span class="t">SceneEntity</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Priority</span>;
+        <span class="k">public</span> <span class="t">CellPhase</span> <span class="t">Phase</span>;
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsWanted</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;読み込みの中心。通常はプレイヤー、ファストトラベル中は目的地に差し替える。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">StreamingFocus</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="k">float3</span> <span class="t">Position</span>;
+        <span class="k">public</span> <span class="k">float3</span> <span class="t">Velocity</span>;
+    }
+
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">StreamingSettings</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">CellSize</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">LoadRadius</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">UnloadRadius</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">PredictionSeconds</span>;
+        <span class="k">public</span> <span class="k">int</span> <span class="t">MaxConcurrentLoads</span>;
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>判断は並列ジョブ、読み書きの指示はメインスレッド（<code>StreamingSystems.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">Unity</span>.<span class="t">Burst</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Collections</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Scenes</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">WorldSim</span>
+{
+    [<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">InitializationSystemGroup</span>))]
+    [<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">SceneSystemGroup</span>))]
+    <span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">StreamingSystemGroup</span> : <span class="t">ComponentSystemGroup</span> { }
+
+    <span class="c">/// &lt;summary&gt;全セルの要否と優先度を並列に求める。構造変更はしない。&lt;/summary&gt;</span>
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">StreamingSystemGroup</span>))]
+    <span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">StreamingEvaluationSystem</span> : <span class="t">ISystem</span>
+    {
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+        {
+            state.<span class="t">RequireForUpdate</span>&lt;<span class="t">StreamingFocus</span>&gt;();
+            state.<span class="t">RequireForUpdate</span>&lt;<span class="t">StreamingSettings</span>&gt;();
+        }
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+        {
+            <span class="k">new</span> <span class="t">EvaluateCellJob</span>
+            {
+                <span class="t">Focus</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">StreamingFocus</span>&gt;(),
+                <span class="t">Settings</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">StreamingSettings</span>&gt;(),
+            }.<span class="t">ScheduleParallel</span>();
+        }
+
+        [<span class="t">BurstCompile</span>]
+        <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">EvaluateCellJob</span> : <span class="t">IJobEntity</span>
+        {
+            <span class="k">public</span> <span class="t">StreamingFocus</span> <span class="t">Focus</span>;
+            <span class="k">public</span> <span class="t">StreamingSettings</span> <span class="t">Settings</span>;
+
+            <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">in</span> <span class="t">StreamingCell</span> cell, <span class="k">ref</span> <span class="t">StreamingCellStatus</span> status)
+            {
+                status.<span class="t">Priority</span> = <span class="t">StreamingMath</span>.<span class="t">Priority</span>(cell.<span class="t">Coordinate</span>, <span class="t">Focus</span>, <span class="t">Settings</span>);
+                status.<span class="t">IsWanted</span> = <span class="t">StreamingMath</span>.<span class="t">IsWanted</span>(
+                    status.<span class="t">Priority</span>, status.<span class="t">Phase</span> != <span class="t">CellPhase</span>.<span class="t">Unloaded</span>, <span class="t">Settings</span>);
+            }
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 評価結果に従ってサブシーンを読み書きする。</span>
+    <span class="c">/// SceneSystem は構造変更を伴うため、クエリの走査中には呼ばず、対象を集めてから実行する。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    [<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">StreamingSystemGroup</span>))]
+    [<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">StreamingEvaluationSystem</span>))]
+    <span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">StreamingDispatchSystem</span> : <span class="t">ISystem</span>
+    {
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; state.<span class="t">RequireForUpdate</span>&lt;<span class="t">StreamingSettings</span>&gt;();
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+        {
+            <span class="k">var</span> settings = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">StreamingSettings</span>&gt;();
+            <span class="k">var</span> loads = <span class="k">new</span> <span class="t">NativeList</span>&lt;<span class="t">LoadCandidate</span>&gt;(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+            <span class="k">var</span> unloads = <span class="k">new</span> <span class="t">NativeList</span>&lt;<span class="t">Entity</span>&gt;(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+            <span class="k">var</span> loadingCount = <span class="s">0</span>;
+
+            <span class="k">foreach</span> (<span class="k">var</span> (status, entity) <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRW</span>&lt;<span class="t">StreamingCellStatus</span>&gt;&gt;().<span class="t">WithEntityAccess</span>())
+            {
+                <span class="t">RefreshPhase</span>(state.<span class="t">WorldUnmanaged</span>, <span class="k">ref</span> status.<span class="t">ValueRW</span>);
+                <span class="k">if</span> (status.<span class="t">ValueRO</span>.<span class="t">Phase</span> == <span class="t">CellPhase</span>.<span class="t">Loading</span>) loadingCount++;
+
+                <span class="k">var</span> isUnloaded = status.<span class="t">ValueRO</span>.<span class="t">Phase</span> == <span class="t">CellPhase</span>.<span class="t">Unloaded</span>;
+                <span class="k">if</span> (status.<span class="t">ValueRO</span>.<span class="t">IsWanted</span> &amp;&amp; isUnloaded)
+                {
+                    loads.<span class="t">Add</span>(<span class="k">new</span> <span class="t">LoadCandidate</span> { <span class="t">Cell</span> = entity, <span class="t">Priority</span> = status.<span class="t">ValueRO</span>.<span class="t">Priority</span> });
+                }
+                <span class="k">else</span> <span class="k">if</span> (!status.<span class="t">ValueRO</span>.<span class="t">IsWanted</span> &amp;&amp; !isUnloaded)
+                {
+                    unloads.<span class="t">Add</span>(entity);
+                }
+            }
+
+            <span class="k">foreach</span> (<span class="k">var</span> cell <span class="k">in</span> unloads) <span class="t">Unload</span>(<span class="k">ref</span> state, cell);
+
+            loads.<span class="t">Sort</span>();
+            <span class="k">var</span> capacity = settings.<span class="t">MaxConcurrentLoads</span> - loadingCount;
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; loads.<span class="t">Length</span> &amp;&amp; i &lt; capacity; i++) <span class="t">Load</span>(<span class="k">ref</span> state, loads[i].<span class="t">Cell</span>);
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">RefreshPhase</span>(<span class="t">WorldUnmanaged</span> world, <span class="k">ref</span> <span class="t">StreamingCellStatus</span> status)
+        {
+            <span class="k">if</span> (status.<span class="t">Phase</span> == <span class="t">CellPhase</span>.<span class="t">Loading</span> &amp;&amp; <span class="t">SceneSystem</span>.<span class="t">IsSceneLoaded</span>(world, status.<span class="t">SceneEntity</span>))
+            {
+                status.<span class="t">Phase</span> = <span class="t">CellPhase</span>.<span class="t">Loaded</span>;
+            }
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Load</span>(<span class="k">ref</span> <span class="t">SystemState</span> state, <span class="t">Entity</span> cell)
+        {
+            <span class="k">var</span> scene = state.<span class="t">EntityManager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">StreamingCell</span>&gt;(cell).<span class="t">Scene</span>;
+            <span class="k">var</span> sceneEntity = <span class="t">SceneSystem</span>.<span class="t">LoadSceneAsync</span>(state.<span class="t">WorldUnmanaged</span>, scene);
+
+            <span class="k">var</span> status = state.<span class="t">EntityManager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">StreamingCellStatus</span>&gt;(cell);
+            status.<span class="t">SceneEntity</span> = sceneEntity;
+            status.<span class="t">Phase</span> = <span class="t">CellPhase</span>.<span class="t">Loading</span>;
+            state.<span class="t">EntityManager</span>.<span class="t">SetComponentData</span>(cell, status);
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Unload</span>(<span class="k">ref</span> <span class="t">SystemState</span> state, <span class="t">Entity</span> cell)
+        {
+            <span class="k">var</span> status = state.<span class="t">EntityManager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">StreamingCellStatus</span>&gt;(cell);
+            <span class="t">SceneSystem</span>.<span class="t">UnloadScene</span>(
+                state.<span class="t">WorldUnmanaged</span>, status.<span class="t">SceneEntity</span>, <span class="t">SceneSystem</span>.<span class="t">UnloadParameters</span>.<span class="t">DestroyMetaEntities</span>);
+
+            status.<span class="t">SceneEntity</span> = <span class="t">Entity</span>.<span class="t">Null</span>;
+            status.<span class="t">Phase</span> = <span class="t">CellPhase</span>.<span class="t">Unloaded</span>;
+            state.<span class="t">EntityManager</span>.<span class="t">SetComponentData</span>(cell, status);
+        }
+
+        <span class="k">private</span> <span class="k">struct</span> <span class="t">LoadCandidate</span> : <span class="t">System</span>.<span class="t">IComparable</span>&lt;<span class="t">LoadCandidate</span>&gt;
+        {
+            <span class="k">public</span> <span class="t">Entity</span> <span class="t">Cell</span>;
+            <span class="k">public</span> <span class="k">float</span> <span class="t">Priority</span>;
+
+            <span class="k">public</span> <span class="k">int</span> <span class="t">CompareTo</span>(<span class="t">LoadCandidate</span> other) =&gt; <span class="t">Priority</span>.<span class="t">CompareTo</span>(other.<span class="t">Priority</span>);
+        }
+    }
+}</code></pre>
+</figure>
+<p>読み書きを担当するシステムは、対象をいったんリストに集めています。<code>SceneSystem</code> の呼び出しは構造変更を伴うため、クエリの走査中には行えません。</p>
+<p>距離の計算が1,000セル程度なら、並列化しなくても十分に速い処理です。それでも分けているのは、速さのためだけではなく、<strong>判断の規則だけを読んで直せるようにするため</strong>です。</p>
+<aside class="note">
+<strong>note 読み込みに失敗した場合</strong>
+<p>このコードは、読み込みの失敗を扱っていません。<code>SceneSystem.GetSceneStreamingState</code> で状態を調べ、失敗したら記録を残して一定時間後にやり直す処理を、製品では必ず加えてください。</p>
+</aside>
+<h2 id="s4">遠くは代用品で見せる</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 125" role="img" aria-label="距離による表示の切り替え。近景は実物、中景はHLOD、遠景はインポスター">
+<defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="40" width="244" height="74" class="warm"/>
+<text x="34" y="72" text-anchor="start" class="strong">実物のセル</text>
+<text x="34" y="97" text-anchor="start" class="sub">物理・AI・草・影のすべて</text>
+<text x="20" y="30" text-anchor="start" class="sub">0〜300m</text>
+<rect x="270" y="40" width="264" height="74" class="soft"/>
+<text x="284" y="72" text-anchor="start" class="strong">HLOD</text>
+<text x="284" y="97" text-anchor="start" class="sub">まとめた1メッシュ、物理なし</text>
+<text x="270" y="30" text-anchor="start" class="sub">〜1.5km</text>
+<rect x="540" y="40" width="334" height="74" class="soft"/>
+<text x="554" y="72" text-anchor="start" class="strong">インポスター</text>
+<text x="554" y="97" text-anchor="start" class="sub">板絵の山と建物、霧で溶かす</text>
+<text x="540" y="30" text-anchor="start" class="sub">〜8km</text>
+</svg>
+</div>
+<figcaption>距離は目安。切り替わりが見えないように、少し重ねて入れ替える。</figcaption>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">作り方</th><th scope="col">気を付けること</th></tr></thead>
+<tbody>
+<tr><td>実物</td><td>通常のサブシーン</td><td>メッシュのLODはインポート設定で自動生成できる</td></tr>
+<tr><td>HLOD</td><td>セル内の建物と岩を1つのメッシュと1つのテクスチャに焼く</td><td>色と明るさを実物とそろえる。ずれると、切り替わりが目立つ</td></tr>
+<tr><td>インポスター</td><td>数方向から撮った画像を板に貼る</td><td>影と霧を同じ計算にする。時間帯で色が変わるので、光の色は掛けずに撮る</td></tr>
+</tbody>
+</table>
+</div>
+<p>アニメ調では、遠景を写実的に作り込む必要がありません。<strong>形の輪郭と、霧で溶けた色の層</strong>がきれいなら成立します。写実的なゲームより、ここで大きく節約できます。詳しくは<a href="anime-world.html">アニメ調の背景</a>を見てください。</p>
+<div class="added">
+<span class="new">追記</span>
+<p><strong>壊れた建物は、遠景でも壊れて見えるようにします。</strong> まとめて焼いた遠景の頂点に建物の番号を入れておくと、焼き直さずに1軒だけを隠せます。<a href="destruction-world.html#far">遠くから見たとき</a>に、距離ごとの見せ方があります。</p>
+<p><strong>切り替えの瞬間を消すには、形を少しずつ寄せます。</strong> 『ゼルダの伝説 ティアーズ オブ ザ キングダム』の洞窟は、<a href="https://gamemakers.jp/article/2024_09_04_78145/">八分木で大きさを変えた塊に分け、細かい形と粗い形の間で頂点を動かしてつなぐ</a>作りです。隣がまだ読めていないときは、境目を粗い側の形に合わせて待ちます。穴が開くより、少し角張って見える方がましだからです。この資料の地形も、同じ考えで直せます。隣り合うセルの段が違うときは、必ず<strong>粗い方に合わせます。</strong></p>
+</div>
+<h2 id="s5">位置の精度</h2>
+<p>32ビットの浮動小数点数は、原点から離れるほど刻みが粗くなります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">原点からの距離</th><th scope="col">1段の大きさ</th><th scope="col">見え方</th></tr></thead>
+<tbody>
+<tr><td>4km</td><td>約0.24〜0.49mm</td><td>問題ない</td></tr>
+<tr><td>16km</td><td>約1〜2mm</td><td>手に持った小物や影が震え始める</td></tr>
+<tr><td>100km</td><td>約8mm</td><td>キャラクターの関節が震える</td></tr>
+</tbody>
+</table>
+</div>
+<p>8km四方なら、世界の中心を原点に置けば最大でも約5.7kmなので、特別な対策は要りません。より広い世界では、一定の距離を進むたびに全体を原点側へ戻す<strong>浮動原点</strong>が必要です。後から入れると、位置を保存しているすべての場所を直すことになるため、広さは最初に決めてください。</p>
+<h2 id="s6">切れ目を感じさせない工夫</h2>
+<ul>
+<li><strong>地形の当たり判定だけは広めに読む。</strong> 見た目が間に合わなくても、落下だけは防げます。</li>
+<li><strong>着地する前に待つ。</strong> ファストトラベルでは <code>StreamingFocus</code> を目的地に変え、足元のセルがすべて <code>Loaded</code> になってから画面を明けます。</li>
+<li><strong>速い移動には理由を付けて遅くする。</strong> 狭い谷や向かい風は、読み込みの時間を稼ぐ定番の方法です。</li>
+<li><strong>1フレームの統合量を抑える。</strong> 読み込みは別スレッドで進みますが、最後に世界へ加える処理はメインスレッドで動きます。1セルのエンティティ数に上限を決めてください。</li>
+</ul>
+<div class="added">
+<span class="new">追記</span>
+<p><strong>速く落ちる場面は、別の問題として測ります。</strong> 空から地底まで続けて落ちられるゲームでは、横の移動を前提にした先読みが役に立ちません。上の講演では、最初は読み込みで約5秒止まり、次の4つで縮めたと話しています。</p>
+<ol>
+<li>どのファイルが、どの順で読まれるかを記録し、並べ替える</li>
+<li>その場所からは見えない物を、前もって調べて外す</li>
+<li>テクスチャの細かさを、実際に使われた大きさに合わせて自動で決める</li>
+<li>穴に近づいた時点で、下の世界を読み始める</li>
+</ol>
+<p>この資料の <code>StreamingFocus</code> は、<a href="#s2">2秒後の予測位置</a>を持っています。落ちられる場所では、予測を「水平の位置」ではなく「落ちた先のセル」に置き換えます。</p>
+<p><strong>読む回数を減らす方が、読む量を減らすより効くことがあります。</strong> 『Ghost of Yōtei』の開発者は、<a href="https://blog.playstation.com/?p=411201">最初の1枚に要る細かさのテクスチャと形だけを、1つの要素につき1回の読み込みで済ませる</a>と書いています。ティアーズ オブ ザ キングダムの洞窟も、読み書きの単位を2MBに固定しています。大きさがそろっていると、空いた場所を使い回せて、メモリが細切れになりません。</p>
+</div>
+<h2 id="s7">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">何が起きるか</th><th scope="col">避け方</th></tr></thead>
+<tbody>
+<tr><td>セルをまたぐ参照を持つ</td><td>片方だけ解放され、参照先が消える</td><td><a href="architecture.html">識別子</a>で探し直す。見つからない場合を正常として扱う</td></tr>
+<tr><td>敵をセルのエンティティのままにする</td><td>追いかけてきた敵が、セルと一緒に消える</td><td>動くものは生成時に <code>SceneSection</code> を外し、別の仕組みで寿命を管理する</td></tr>
+<tr><td>全セルを1つのシーンで編集する</td><td>作業が衝突する。開くだけで数分かかる</td><td>セルごとにファイルを分け、担当の範囲を決める</td></tr>
+<tr><td>解放をまとめて行う</td><td>数百ミリ秒止まる</td><td>1フレームに解放する数にも上限を付ける</td></tr>
+<tr><td>壊した建物が、離れて戻ると直っている <span class="new">追記</span></td><td>プレイヤーの行動が無かったことになる</td><td><a href="destruction-world.html">壊れた部品の記録</a>を、セルを読んだ直後、見える前に反映する</td></tr>
+<tr><td>崩れている途中でセルを解放する <span class="new">追記</span></td><td>落ちている破片が空中で消える</td><td>破片はセルから外し、寿命で消す。記録には「壊れた」とだけ書く</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s8">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>最も速い乗り物で世界を横断し、未読み込みの地面が一度も見えない</span></label></li>
+<li><label><input type="checkbox"><span>境界の上を10往復しても、読み込みの回数が増えない</span></label></li>
+<li><label><input type="checkbox"><span>30分走り回った後、メモリの使用量が開始直後と同じ範囲に戻る</span></label></li>
+<li><label><input type="checkbox"><span>セルを1つ壊しても、エラーが記録され、他の場所は遊べる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="di-internals.html" rel="prev">前: DIコンテナの中身と速さ</a>
+<a href="terrain-vegetation.html" rel="next">次: 地形と植生</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

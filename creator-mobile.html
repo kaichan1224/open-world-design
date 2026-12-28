@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>スマートフォンで動かす</title>
+<meta name="claude:search" content="横持ちのキャラクリ画面、親指の届く範囲に合わせた分類とつまみの置き場所、項目に合わせて寄るカメラ、縦持ちに対応する場合、3分で作る道と1時間作り込む道、編集中と決定後の描画回数とメモリの予算、画面のステートマシンとMVP、裏に回ったときの保存、名前と共有コードの通報、作り直しの扱い、最小版から拡張版までの作る順番。持ち方を変えて試せる図つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="creator-mobile">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html" aria-current="page">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html" aria-current="page">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>スマートフォンで動かす</h1>
+<p class="lead">細かいキャラクリをスマートフォンで難しくしているのは、計算の重さではありません。144個の項目を、左右の親指と小さな画面で触ることです。この章では、触りやすい画面と、重さの切り替え方を一緒に決めます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#thumb">親指の届く範囲に置く</a>
+<a href="#paths">3分の道と1時間の道</a>
+<a href="#ui">画面の作り方</a>
+<a href="#loading">読み込む順番</a>
+<a href="#switch">編集中と決定した後を切り替える</a>
+<a href="#heat">熱と、弱い機種</a>
+<a href="#save">いつ閉じられても続ける</a>
+<a href="#safety">名前と共有コードの安全</a>
+<a href="#redo">作り直しをどう扱うか</a>
+<a href="#plan">作る順番と作業量</a>
+<a href="#s11">よくある失敗</a>
+<a href="#s12">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>左で選び、中央で見て、右で動かす。</strong>横持ちでは、左右の親指の間に顔を置けます。動かした結果が、手で隠れません。</li>
+<li><strong>触る項目に合わせて、カメラが寄る。</strong>横持ちは画面の縦が短いので、顔全体を映したままでは目や口が小さすぎます。</li>
+<li><strong>3分の道と1時間の道を、同じ画面に作る。</strong>見本を選ぶだけでも始められ、奥へ進めば全部の項目に触れます。</li>
+<li><strong>編集中だけぜいたくをする。</strong>画面に1人しかいないので、7回の描画と約30MBを使えます。決定したら、武器を除いて3回と約9MBに戻します。</li>
+<li><strong>いつ閉じられても、続きから始められる。</strong>指を離すたびに、変わったところを保存します。</li>
+</ul>
+<script src="assets/demo-face.js"></script>
+<figure class="demo" id="demo-creator-mobile">
+<figcaption>「操作の置き場所」を「顔の周り」に替えると、上の部品に親指が届かず、つまみが顔を隠します。「目元に寄る」にすると、小さな画面でも目の形を細かく見られます。</figcaption>
+</figure>
+<h2 id="thumb">親指の届く範囲に置く</h2>
+<p>このゲームは横持ちです。キャラクリも横持ちのまま作ります。持ち替えを求めず、遊ぶときと同じ手の形で、最後まで進めます。</p>
+<p>6.1型のスマートフォンを横に持つと、使える高さは6cmほどです。左右の親指の間に、幅5cmほどの、どちらの手にも隠れない場所が残ります。ここに顔を置きます。</p>
+<aside class="note">
+<strong>この章の寸法の確かさ</strong>
+<p>画面の大きさと親指の長さは、よくある値を使った目安です。図のつまみで50mmから80mmまで変えて、小さな手でも届くことを確かめてください。届く範囲の決め方は<a href="landscape-ui.html#reach">横持ちの画面と操作</a>と同じです。</p>
+</aside>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">置く物</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>左端</td><td>分類。2列×5段で、10個を全部見せる</td><td>送らなくても、どこに何があるか分かる</td></tr>
+<tr><td>中央</td><td>顔。高さはおよそ54mm</td><td>両手の間なので、隠れない</td></tr>
+<tr><td>右</td><td>形の見本を1段、つまみを3本</td><td>よく触る物を、右の親指の楽な範囲に入れる</td></tr>
+<tr><td>右下</td><td>「戻す」「比べる」</td><td>つまみの直後に押す</td></tr>
+<tr><td>右上</td><td>「決定」</td><td>つまみから離し、間違えて押さないようにする</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>一度に見せるつまみは3本</strong>：4本目からは、上下に動かして出します。全部を小さく並べると、隣のつまみを動かしてしまいます</li>
+<li><strong>押せる範囲は9mm四方以上</strong>：見た目の丸が小さくても、反応する範囲は広く取ります。重要でないボタンだけ、高さを8mmまで下げます</li>
+<li><strong>つまみは、触った場所へ飛ばさない</strong>：横になぞった量だけ動かします。どこを触っても同じように動くので、手に近い右の端だけで操作できます</li>
+<li><strong>左右を入れ替えられるようにする</strong>：左手が利き手の人は、つまみを左、分類を右に置きます</li>
+<li><strong>欠けの幅は、左右の両方で空ける</strong>：持ち替えても、部品の位置が動きません</li>
+</ul>
+<h3 id="closeup">触る項目に合わせて、カメラを寄せる</h3>
+<p>横持ちの弱点は、縦の短さです。顔全体を映すと、目の高さは1cmほどしかありません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">選んだ分類</th><th scope="col">映す範囲</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>見本、輪郭</td><td>顔全体</td><td>全体の釣り合いを見る</td></tr>
+<tr><td>目、眉</td><td>片目を2.4倍に寄せる</td><td>左右は対称なので、片方で足りる</td></tr>
+<tr><td>鼻、口</td><td>顔の下半分を1.8倍</td><td>正面と、30度回した向きを1回ずつ見せる</td></tr>
+<tr><td>髪</td><td>肩まで</td><td>後ろ髪の長さが入る</td></tr>
+<tr><td>化粧</td><td>動かしている柄を中央に置く</td><td>直接なぞって動かせる</td></tr>
+<tr><td>肌</td><td>頬に寄せる</td><td>質感としわが見える</td></tr>
+<tr><td>体</td><td>足まで</td><td>身長と脚の長さを見る</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>寄る動きは0.3秒で終わらせる</strong>：待たされると、分類を替えるのが面倒になります</li>
+<li><strong>自分で動かしたカメラは、勝手に戻さない</strong>：同じ分類にいる間は、その向きと近さを守ります</li>
+<li><strong>「比べる」の間は、カメラを動かさない</strong>：同じ場所で見比べないと、差が分かりません</li>
+</ul>
+<h3 id="portrait">縦持ちにも対応するなら</h3>
+<p>縦持ちは必須ではありません。片手で作りたいという声が多ければ、後から足します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">縦に持つとき</th></tr></thead>
+<tbody>
+<tr><td>顔</td><td>上の6割。高さはおよそ60mmで、横持ちより1割ほど大きい</td></tr>
+<tr><td>分類</td><td>つまみのすぐ上に、横並び。5個から先は送って出す</td></tr>
+<tr><td>つまみ</td><td>下から3本</td></tr>
+<tr><td>「戻す」と「決定」</td><td>左右の端に離す</td></tr>
+</tbody>
+</table>
+</div>
+<p>ViewとPresenterの約束は同じです。足すのは、部品の並べ方だけです。横持ちだけで始めても、作り直しにはなりません。</p>
+<h3>小さな画面で、細かく合わせる</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">したいこと</th><th scope="col">操作</th></tr></thead>
+<tbody>
+<tr><td>大きく動かす</td><td>つまみを横になぞる</td></tr>
+<tr><td>1段ずつ動かす</td><td>つまみの両端の「−」と「＋」を押す</td></tr>
+<tr><td>もっと細かく動かす</td><td>なぞったまま、指を上へ離すほど動きが遅くなる</td></tr>
+<tr><td>始めた値に戻す</td><td>つまみの横の「戻す」</td></tr>
+<tr><td>顔を回す、寄せる</td><td>顔を1本指でなぞる、2本指で広げる</td></tr>
+<tr><td>前と比べる</td><td>「比べる」を押している間だけ、始めた顔になる</td></tr>
+<tr><td>化粧を動かす</td><td>顔の上の化粧を、直接なぞる</td></tr>
+<tr><td>反対側へ写す</td><td>「左を右へ写す」。瞳だけで使う</td></tr>
+</tbody>
+</table>
+</div>
+<p>回す向きは、横に120度までにします。真後ろまで回ると、戻すのに手間がかかります。髪を選んでいるときだけ、1周できるようにします。</p>
+<h3>見分けやすさ</h3>
+<ul>
+<li><strong>色だけで伝えない</strong>：選んだ見本には、色の枠と、チェックの印の両方を付けます。色の見本には「色相 38、明るさ 14」のような数字も出します</li>
+<li><strong>文字を大きくしても崩れない</strong>：端末の文字の大きさに合わせます。大きいときは、つまみの名前と値を2行に分けます</li>
+<li><strong>表情と光を切り替えられる</strong>：昼、夕方、夜の光と、笑顔、驚き、目を閉じた顔を、いつでも見られるようにします。真顔だけで決めると、ゲームが始まってから後悔します</li>
+</ul>
+<h2 id="paths">3分の道と1時間の道</h2>
+<p>全員に144項目を見せると、多くの人が最初の画面で疲れます。最初は見本を並べ、作り込みたい人だけが奥へ進みます。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 290" role="img" aria-label="見本から始めて、3分で決める道と、作り込む道に分かれ、最後は同じ確認の画面に着く"><defs><marker id="cmb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="16" y="100" width="150" height="84" rx="6" class="warm"/><text x="91" y="136" text-anchor="middle" class="strong">見本24人</text><text x="91" y="160" text-anchor="middle" class="sub">1人選ぶ</text>
+<rect x="246" y="30" width="230" height="84" rx="6" class="box"/><text x="361" y="64" text-anchor="middle" class="strong">3分の道</text><text x="361" y="90" text-anchor="middle" class="sub">髪型、髪の色、瞳の色、体</text>
+<rect x="246" y="176" width="230" height="84" rx="6" class="box"/><text x="361" y="210" text-anchor="middle" class="strong">1時間の道</text><text x="361" y="236" text-anchor="middle" class="sub">9つの分類、144項目</text>
+<path d="M166 130 L240 80" class="rule" marker-end="url(#cmb-a)"/><path d="M166 156 L240 210" class="rule" marker-end="url(#cmb-a)"/><path d="M340 114 L340 170" class="rule" marker-end="url(#cmb-a)"/><path d="M382 176 L382 120" class="rule" marker-end="url(#cmb-a)"/><text x="394" y="150" class="sub">いつでも行き来できる</text>
+<rect x="560" y="100" width="150" height="84" rx="6" class="box"/><text x="635" y="136" text-anchor="middle" class="strong">確かめる</text><text x="635" y="160" text-anchor="middle" class="sub">昼夜、表情、動き</text>
+<path d="M476 72 L554 124" class="rule" marker-end="url(#cmb-a)"/><path d="M476 218 L554 160" class="rule" marker-end="url(#cmb-a)"/>
+<rect x="770" y="100" width="116" height="84" rx="6" class="soft"/><text x="828" y="136" text-anchor="middle" class="strong">名前</text><text x="828" y="160" text-anchor="middle" class="sub">決定</text><path d="M710 142 L764 142" class="rule" marker-end="url(#cmb-a)"/>
+</svg>
+</div>
+<figcaption>どちらの道も、触るのは同じレシピ。3分の道は、項目を絞って見せているだけ。</figcaption>
+</figure>
+<ul>
+<li><strong>見本は、そのまま使える顔にする</strong>：「素材」ではなく、24人の完成したキャラクターを並べます。最初の1人を決めるまでの時間が短くなります</li>
+<li><strong>「おまかせ」は、固定した分類を変えない</strong>：気に入った目を固定して、ほかだけを変えられるようにします</li>
+<li><strong>おまかせは標準の近くから選ぶ</strong>：全部の項目を均等に選ぶと、ほとんどが奇妙な顔になります。中央に寄せて選びます</li>
+<li><strong>戻せる回数は60回</strong>：1回は、つまみを離すまでの全部です</li>
+</ul>
+<details class="more">
+<summary>つまみの連続操作を1回にまとめる履歴（EditHistory.cs） <small>47行</small></summary>
+<figure class="code">
+<figcaption><span>つまみの連続操作を1回にまとめる履歴（EditHistory.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;元に戻す、やり直す。レシピは1つ約350バイトなので、差分ではなく丸ごと残す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">EditHistory</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">AppearanceRecipe</span>&gt; _items = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">int</span> _capacity;
+    <span class="k">private</span> <span class="k">int</span> _current;
+    <span class="k">private</span> <span class="t">Feature</span>? _continuous;
+
+    <span class="k">public</span> <span class="t">EditHistory</span>(<span class="t">AppearanceRecipe</span> initial, <span class="k">int</span> capacity = 60)
+    {
+        _capacity = <span class="t">Math</span>.<span class="t">Max</span>(2, capacity);
+        _items.<span class="t">Add</span>(initial.<span class="t">Clone</span>());
+    }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">CanUndo</span> =&gt; _current &gt; 0;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">CanRedo</span> =&gt; _current &lt; _items.<span class="t">Count</span> - 1;
+
+    <span class="c">/// &lt;summary&gt;同じつまみを動かし続ける間は1回分にまとめる。指を離したら EndSlide を呼ぶ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Record</span>(<span class="t">AppearanceRecipe</span> recipe, <span class="t">Feature</span>? continuous = <span class="k">null</span>)
+    {
+        <span class="k">var</span> isSameSlide = continuous != <span class="k">null</span> &amp;&amp; continuous == _continuous &amp;&amp; !<span class="t">CanRedo</span>;
+        _continuous = continuous;
+        <span class="k">if</span> (isSameSlide)
+        {
+            _items[_current] = recipe.<span class="t">Clone</span>();
+            <span class="k">return</span>;
+        }
+
+        _items.<span class="t">RemoveRange</span>(_current + 1, _items.<span class="t">Count</span> - _current - 1);
+        _items.<span class="t">Add</span>(recipe.<span class="t">Clone</span>());
+        <span class="k">if</span> (_items.<span class="t">Count</span> &gt; _capacity) _items.<span class="t">RemoveAt</span>(0);
+        _current = _items.<span class="t">Count</span> - 1;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">EndSlide</span>() =&gt; _continuous = <span class="k">null</span>;
+
+    <span class="k">public</span> <span class="t">AppearanceRecipe</span> <span class="t">Undo</span>() =&gt; <span class="t">Move</span>(-1);
+
+    <span class="k">public</span> <span class="t">AppearanceRecipe</span> <span class="t">Redo</span>() =&gt; <span class="t">Move</span>(1);
+
+    <span class="k">private</span> <span class="t">AppearanceRecipe</span> <span class="t">Move</span>(<span class="k">int</span> step)
+    {
+        _continuous = <span class="k">null</span>;
+        _current = <span class="t">Math</span>.<span class="t">Clamp</span>(_current + step, 0, _items.<span class="t">Count</span> - 1);
+        <span class="k">return</span> _items[_current].<span class="t">Clone</span>();
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>標準の近くから選ぶ「おまかせ」（AppearanceRandomizer.cs） <small>33行</small></summary>
+<figure class="code">
+<figcaption><span>標準の近くから選ぶ「おまかせ」（AppearanceRandomizer.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;おまかせ。均等な乱数では極端な顔ばかりになるので、標準の近くほど出やすくする。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">AppearanceRandomizer</span>
+{
+    <span class="c">/// &lt;summary&gt;標準から離れる幅の目安（段）。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Spread</span> = 26f;
+
+    <span class="c">/// &lt;param name="lockedGroups"&gt;変えないまとまり。FeatureGroup の番号のビット。気に入った目だけを残せる。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">AppearanceRecipe</span> <span class="t">Create</span>(<span class="t">AppearanceRecipe</span> current, <span class="k">uint</span> lockedGroups, <span class="k">ref</span> <span class="t">Random</span> random)
+    {
+        <span class="k">var</span> recipe = current.<span class="t">Clone</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> field <span class="k">in</span> <span class="t">AppearanceSchema</span>.<span class="t">Fields</span>)
+        {
+            <span class="k">var</span> isLocked = (lockedGroups &amp; (1u &lt;&lt; (<span class="k">int</span>)field.<span class="t">Group</span>)) != 0;
+
+            <span class="c">// 色と部品は、作り手が選んだ見本の一覧から別に選ぶ。乱数で混ぜると、濁った色が多く出る</span>
+            <span class="k">var</span> isColor = field.<span class="t">Steps</span> <span class="k">is</span> <span class="t">AppearanceSchema</span>.<span class="t">HueSteps</span> <span class="k">or</span> <span class="t">AppearanceSchema</span>.<span class="t">ToneSteps</span>;
+            <span class="k">if</span> (isLocked || isColor || field.<span class="t">IsPart</span>) <span class="k">continue</span>;
+            recipe[(<span class="t">Feature</span>)field.<span class="t">Index</span>] = <span class="t">Choose</span>(field, <span class="k">ref</span> random);
+        }
+
+        <span class="k">return</span> recipe;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Choose</span>(<span class="k">in</span> <span class="t">AppearanceField</span> field, <span class="k">ref</span> <span class="t">Random</span> random)
+    {
+        <span class="k">var</span> isSlider = field.<span class="t">Steps</span> == <span class="t">AppearanceSchema</span>.<span class="t">SliderSteps</span> &amp;&amp; field.<span class="t">Default</span> == <span class="t">AppearanceSchema</span>.<span class="t">SliderCenter</span>;
+        <span class="k">if</span> (!isSlider) <span class="k">return</span> random.<span class="t">NextInt</span>(field.<span class="t">Steps</span>);
+
+        <span class="c">// 3つの乱数を足すと、中央が高い山の形の分布になる</span>
+        <span class="k">var</span> hill = math.csum(random.<span class="t">NextFloat3</span>()) - 1.5f;
+        <span class="k">return</span> (<span class="k">int</span>)math.round(<span class="t">AppearanceSchema</span>.<span class="t">SliderCenter</span> + hill * <span class="t">Spread</span>);
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="ui">画面の作り方</h2>
+<p>キャラクリの画面は、<a href="outgame-flow.html">アウトゲームの流れ</a>の中の1つの状態です。中では、値を持つModel、映すだけのView、つなぐPresenterに分けます。分け方の全体は<a href="creator-overview.html">キャラクタークリエイトの全体像</a>で説明しました。ここでは、UI Toolkitで作るViewを見ます。</p>
+<details class="more">
+<summary>操作を知らせ、渡された値を映すだけのView（CreatorView.cs） <small>88行</small></summary>
+<figure class="code">
+<figcaption><span>操作を知らせ、渡された値を映すだけのView（CreatorView.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// UI Toolkit で作った画面。部品の名前は UXML と合わせる。</span>
+<span class="c">/// つまみの列は作り直さずに使い回し、分類を切り替えても部品を増やさない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">CreatorView</span> : <span class="t">ICreatorView</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">SliderRow</span>&gt; _rows = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">VisualElement</span> _list;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Button</span> _undo;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Button</span> _redo;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Label</span> _code;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Label</span> _message;
+
+    <span class="k">public</span> <span class="t">CreatorView</span>(<span class="t">VisualElement</span> root)
+    {
+        _list = root.<span class="t">Q</span>(<span class="s">"sliders"</span>);
+        _undo = root.<span class="t">Q</span>&lt;<span class="t">Button</span>&gt;(<span class="s">"undo"</span>);
+        _redo = root.<span class="t">Q</span>&lt;<span class="t">Button</span>&gt;(<span class="s">"redo"</span>);
+        _code = root.<span class="t">Q</span>&lt;<span class="t">Label</span>&gt;(<span class="s">"share-code"</span>);
+        _message = root.<span class="t">Q</span>&lt;<span class="t">Label</span>&gt;(<span class="s">"message"</span>);
+
+        _undo.clicked += () =&gt; <span class="t">UndoRequested</span>?.<span class="t">Invoke</span>();
+        _redo.clicked += () =&gt; <span class="t">RedoRequested</span>?.<span class="t">Invoke</span>();
+        root.<span class="t">Q</span>&lt;<span class="t">Button</span>&gt;(<span class="s">"random"</span>).clicked += () =&gt; <span class="t">RandomRequested</span>?.<span class="t">Invoke</span>();
+        root.<span class="t">Q</span>&lt;<span class="t">Button</span>&gt;(<span class="s">"decide"</span>).clicked += () =&gt; <span class="t">DecideRequested</span>?.<span class="t">Invoke</span>();
+        root.<span class="t">Q</span>&lt;<span class="t">Button</span>&gt;(<span class="s">"cancel"</span>).clicked += () =&gt; <span class="t">CancelRequested</span>?.<span class="t">Invoke</span>();
+
+        <span class="k">var</span> codeInput = root.<span class="t">Q</span>&lt;<span class="t">TextField</span>&gt;(<span class="s">"code-input"</span>);
+        root.<span class="t">Q</span>&lt;<span class="t">Button</span>&gt;(<span class="s">"load-code"</span>).clicked += () =&gt; <span class="t">CodeEntered</span>?.<span class="t">Invoke</span>(codeInput.value);
+
+        <span class="k">var</span> compare = root.<span class="t">Q</span>(<span class="s">"compare"</span>);
+        compare.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerDownEvent</span>&gt;(_ =&gt; <span class="t">CompareChanged</span>?.<span class="t">Invoke</span>(<span class="k">true</span>));
+        compare.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerUpEvent</span>&gt;(_ =&gt; <span class="t">CompareChanged</span>?.<span class="t">Invoke</span>(<span class="k">false</span>));
+        <span class="c">// 指が部品の外へ滑ったり、着信で途切れたりしても、比べる表示のまま残さない</span>
+        compare.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerLeaveEvent</span>&gt;(_ =&gt; <span class="t">CompareChanged</span>?.<span class="t">Invoke</span>(<span class="k">false</span>));
+        compare.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerCancelEvent</span>&gt;(_ =&gt; <span class="t">CompareChanged</span>?.<span class="t">Invoke</span>(<span class="k">false</span>));
+
+        <span class="k">foreach</span> (<span class="t">CreatorTab</span> tab <span class="k">in</span> <span class="t">Enum</span>.<span class="t">GetValues</span>(<span class="k">typeof</span>(<span class="t">CreatorTab</span>)))
+        {
+            <span class="k">var</span> button = root.<span class="t">Q</span>&lt;<span class="t">Button</span>&gt;(<span class="s">$"tab-{tab.ToString().ToLowerInvariant()}"</span>);
+            <span class="k">if</span> (button != <span class="k">null</span>) button.clicked += () =&gt; <span class="t">TabSelected</span>?.<span class="t">Invoke</span>(tab);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">CreatorTab</span>&gt; <span class="t">TabSelected</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">Feature</span>, <span class="k">int</span>&gt; <span class="t">SliderMoved</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">SliderReleased</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">Feature</span>&gt; <span class="t">ResetRequested</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">PartSlot</span>, <span class="k">int</span>&gt; <span class="t">PartSelected</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">UndoRequested</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">RedoRequested</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">RandomRequested</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">bool</span>&gt; <span class="t">CompareChanged</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="k">string</span>&gt; <span class="t">CodeEntered</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">DecideRequested</span>;
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">CancelRequested</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowSliders</span>(<span class="t">CreatorTab</span> tab, <span class="t">IReadOnlyList</span>&lt;<span class="t">SliderViewData</span>&gt; sliders)
+    {
+        <span class="k">while</span> (_rows.<span class="t">Count</span> &lt; sliders.<span class="t">Count</span>) _rows.<span class="t">Add</span>(<span class="t">CreateRow</span>());
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _rows.<span class="t">Count</span>; i++)
+        {
+            <span class="k">var</span> isUsed = i &lt; sliders.<span class="t">Count</span>;
+            _rows[i].<span class="t">Root</span>.style.display = isUsed ? <span class="t">DisplayStyle</span>.<span class="t">Flex</span> : <span class="t">DisplayStyle</span>.<span class="t">None</span>;
+            <span class="k">if</span> (isUsed) _rows[i].<span class="t">Show</span>(sliders[i]);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">UpdateSlider</span>(<span class="t">SliderViewData</span> slider)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> row <span class="k">in</span> _rows)
+        {
+            <span class="k">if</span> (row.<span class="t">Feature</span> == slider.<span class="t">Feature</span> &amp;&amp; row.<span class="t">Root</span>.style.display == <span class="t">DisplayStyle</span>.<span class="t">Flex</span>) row.<span class="t">Show</span>(slider);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowHistory</span>(<span class="k">bool</span> canUndo, <span class="k">bool</span> canRedo)
+    {
+        _undo.<span class="t">SetEnabled</span>(canUndo);
+        _redo.<span class="t">SetEnabled</span>(canRedo);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowShareCode</span>(<span class="k">string</span> formattedCode) =&gt; _code.text = formattedCode;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ShowMessage</span>(<span class="k">string</span> message) =&gt; _message.text = message;
+
+    <span class="c">/// &lt;summary&gt;部品の一覧の札から呼ぶ。札は一覧の側が作り、番号だけを渡す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SelectPart</span>(<span class="t">PartSlot</span> slot, <span class="k">int</span> shareNumber) =&gt; <span class="t">PartSelected</span>?.<span class="t">Invoke</span>(slot, shareNumber);</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>つまみの列は使い回す</strong>：分類を替えるたびに部品を作り直すと、その瞬間に止まり、ゴミも増えます</li>
+<li><strong>映すときは通知を出さない</strong>：表示の更新が「つまみが動いた」という操作として戻ると、終わらない往復が起きます</li>
+<li><strong>比べる表示は、指が外れても必ず戻す</strong>：着信や、指が画面の外へ滑ったときも、始めた顔のまま残しません</li>
+</ul>
+<p>項目と名前の表は、Presenterの側に1つだけ置きます。</p>
+<details class="more">
+<summary>分類ごとの項目と名前（CreatorTabs.cs） <small>75行</small></summary>
+<figure class="code">
+<figcaption><span>分類ごとの項目と名前（CreatorTabs.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;分類ごとの項目と、画面に出す名前。項目を足すときは、この表に1行足すだけでよい。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">CreatorTabs</span>
+{
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">CreatorTab</span>, (<span class="t">Feature</span> <span class="t">Feature</span>, <span class="k">string</span> <span class="t">Label</span>)[]&gt; <span class="t">Items</span> = <span class="k">new</span>()
+    {
+        [<span class="t">CreatorTab</span>.<span class="t">Skin</span>] = <span class="k">new</span>[]
+        {
+            (<span class="t">Feature</span>.<span class="t">SkinHue</span>, <span class="s">"色相"</span>), (<span class="t">Feature</span>.<span class="t">SkinChroma</span>, <span class="s">"鮮やかさ"</span>), (<span class="t">Feature</span>.<span class="t">SkinLight</span>, <span class="s">"明るさ"</span>),
+            (<span class="t">Feature</span>.<span class="t">SkinTextureAmount</span>, <span class="s">"質感の強さ"</span>), (<span class="t">Feature</span>.<span class="t">WrinkleAmount</span>, <span class="s">"しわの深さ"</span>),
+        },
+        [<span class="t">CreatorTab</span>.<span class="t">Outline</span>] = <span class="k">new</span>[]
+        {
+            (<span class="t">Feature</span>.<span class="t">OutlineBlend</span>, <span class="s">"形1から形2へ"</span>), (<span class="t">Feature</span>.<span class="t">FaceLength</span>, <span class="s">"顔の長さ"</span>), (<span class="t">Feature</span>.<span class="t">CheekWidth</span>, <span class="s">"頬の幅"</span>),
+            (<span class="t">Feature</span>.<span class="t">JawWidth</span>, <span class="s">"えらの幅"</span>), (<span class="t">Feature</span>.<span class="t">ChinLength</span>, <span class="s">"あごの長さ"</span>), (<span class="t">Feature</span>.<span class="t">ChinWidth</span>, <span class="s">"あごの幅"</span>),
+        },
+        [<span class="t">CreatorTab</span>.<span class="t">Eyes</span>] = <span class="k">new</span>[]
+        {
+            (<span class="t">Feature</span>.<span class="t">EyeBlend</span>, <span class="s">"形1から形2へ"</span>), (<span class="t">Feature</span>.<span class="t">EyeSize</span>, <span class="s">"大きさ"</span>), (<span class="t">Feature</span>.<span class="t">EyeWidth</span>, <span class="s">"横幅"</span>),
+            (<span class="t">Feature</span>.<span class="t">EyeHeight</span>, <span class="s">"縦の長さ"</span>), (<span class="t">Feature</span>.<span class="t">EyeSpacing</span>, <span class="s">"左右の間隔"</span>), (<span class="t">Feature</span>.<span class="t">EyeRotation</span>, <span class="s">"傾き"</span>),
+            (<span class="t">Feature</span>.<span class="t">EyeInner</span>, <span class="s">"目頭の高さ"</span>), (<span class="t">Feature</span>.<span class="t">EyeOuter</span>, <span class="s">"目尻の高さ"</span>),
+        },
+        [<span class="t">CreatorTab</span>.<span class="t">Brows</span>] = <span class="k">new</span>[]
+        {
+            (<span class="t">Feature</span>.<span class="t">BrowHeight</span>, <span class="s">"高さ"</span>), (<span class="t">Feature</span>.<span class="t">BrowSpacing</span>, <span class="s">"左右の間隔"</span>), (<span class="t">Feature</span>.<span class="t">BrowWidth</span>, <span class="s">"横幅"</span>),
+            (<span class="t">Feature</span>.<span class="t">BrowAngle</span>, <span class="s">"傾き"</span>), (<span class="t">Feature</span>.<span class="t">BrowThickness</span>, <span class="s">"太さ"</span>), (<span class="t">Feature</span>.<span class="t">BrowOpacity</span>, <span class="s">"濃さ"</span>),
+        },
+        [<span class="t">CreatorTab</span>.<span class="t">Nose</span>] = <span class="k">new</span>[]
+        {
+            (<span class="t">Feature</span>.<span class="t">NoseBlend</span>, <span class="s">"形1から形2へ"</span>), (<span class="t">Feature</span>.<span class="t">NoseHeight</span>, <span class="s">"高さ"</span>), (<span class="t">Feature</span>.<span class="t">NoseWidth</span>, <span class="s">"幅"</span>),
+            (<span class="t">Feature</span>.<span class="t">NoseDepth</span>, <span class="s">"奥行き"</span>), (<span class="t">Feature</span>.<span class="t">NoseAngle</span>, <span class="s">"先の向き"</span>), (<span class="t">Feature</span>.<span class="t">NostrilWidth</span>, <span class="s">"小鼻"</span>),
+        },
+        [<span class="t">CreatorTab</span>.<span class="t">Mouth</span>] = <span class="k">new</span>[]
+        {
+            (<span class="t">Feature</span>.<span class="t">MouthBlend</span>, <span class="s">"形1から形2へ"</span>), (<span class="t">Feature</span>.<span class="t">MouthHeight</span>, <span class="s">"高さ"</span>), (<span class="t">Feature</span>.<span class="t">MouthWidth</span>, <span class="s">"幅"</span>),
+            (<span class="t">Feature</span>.<span class="t">LipThickness</span>, <span class="s">"唇の厚み"</span>), (<span class="t">Feature</span>.<span class="t">MouthCorner</span>, <span class="s">"口角"</span>),
+        },
+        [<span class="t">CreatorTab</span>.<span class="t">Hair</span>] = <span class="k">new</span>[]
+        {
+            (<span class="t">Feature</span>.<span class="t">HairFrontLength</span>, <span class="s">"前髪の長さ"</span>), (<span class="t">Feature</span>.<span class="t">HairBackLength</span>, <span class="s">"後ろ髪の長さ"</span>),
+            (<span class="t">Feature</span>.<span class="t">HairAccentRatio</span>, <span class="s">"2色目の割合"</span>), (<span class="t">Feature</span>.<span class="t">HairAccentSmooth</span>, <span class="s">"境目のなめらかさ"</span>),
+        },
+        [<span class="t">CreatorTab</span>.<span class="t">Makeup</span>] = <span class="t">CreateMakeup</span>(0),
+        [<span class="t">CreatorTab</span>.<span class="t">Body</span>] = <span class="k">new</span>[]
+        {
+            (<span class="t">Feature</span>.<span class="t">BodyHeight</span>, <span class="s">"身長"</span>), (<span class="t">Feature</span>.<span class="t">HeadSize</span>, <span class="s">"頭の大きさ"</span>), (<span class="t">Feature</span>.<span class="t">LegLength</span>, <span class="s">"脚の長さ"</span>),
+            (<span class="t">Feature</span>.<span class="t">BodyGirth</span>, <span class="s">"体の太さ"</span>), (<span class="t">Feature</span>.<span class="t">Muscle</span>, <span class="s">"筋肉"</span>),
+        },
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">IReadOnlyList</span>&lt;(<span class="t">Feature</span> <span class="t">Feature</span>, <span class="k">string</span> <span class="t">Label</span>)&gt; <span class="t">FeaturesOf</span>(<span class="t">CreatorTab</span> tab) =&gt; <span class="t">Items</span>[tab];
+
+    <span class="c">/// &lt;summary&gt;標準が中央のつまみは、差を「+3」「-3」と見せる。段の番号のままより、動かした量が伝わる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">string</span> <span class="t">Format</span>(<span class="t">Feature</span> feature, <span class="k">int</span> value)
+    {
+        <span class="k">if</span> (feature == <span class="t">Feature</span>.<span class="t">BodyHeight</span>)
+        {
+            <span class="k">var</span> recipe = <span class="k">new</span> <span class="t">AppearanceRecipe</span> { [<span class="t">Feature</span>.<span class="t">BodyHeight</span>] = value };
+            <span class="k">return</span> <span class="s">$"{Math.Round(BodyShape.FromRecipe(recipe).Height * 100f)}cm"</span>;
+        }
+
+        <span class="k">var</span> isCentered = <span class="t">AppearanceSchema</span>.<span class="t">StepsOf</span>(feature) == <span class="t">AppearanceSchema</span>.<span class="t">SliderSteps</span>
+                         &amp;&amp; <span class="t">AppearanceSchema</span>.<span class="t">DefaultOf</span>(feature) == <span class="t">AppearanceSchema</span>.<span class="t">SliderCenter</span>;
+        <span class="k">return</span> isCentered ? (value - <span class="t">AppearanceSchema</span>.<span class="t">SliderCenter</span>).<span class="t">ToString</span>(<span class="s">"+0;-0;0"</span>) : value.<span class="t">ToString</span>();
+    }
+
+    <span class="k">private</span> <span class="k">static</span> (<span class="t">Feature</span>, <span class="k">string</span>)[] <span class="t">CreateMakeup</span>(<span class="k">int</span> slot)
+    {
+        <span class="k">return</span> <span class="k">new</span>[]
+        {
+            (<span class="t">MakeupField</span>.<span class="t">Opacity</span>, <span class="s">"濃さ"</span>), (<span class="t">MakeupField</span>.<span class="t">X</span>, <span class="s">"横の位置"</span>), (<span class="t">MakeupField</span>.<span class="t">Y</span>, <span class="s">"縦の位置"</span>),
+            (<span class="t">MakeupField</span>.<span class="t">Size</span>, <span class="s">"大きさ"</span>), (<span class="t">MakeupField</span>.<span class="t">Angle</span>, <span class="s">"角度"</span>), (<span class="t">MakeupField</span>.<span class="t">Gloss</span>, <span class="s">"つや"</span>),
+            (<span class="t">MakeupField</span>.<span class="t">Metal</span>, <span class="s">"金属"</span>), (<span class="t">MakeupField</span>.<span class="t">Relief</span>, <span class="s">"立体"</span>), (<span class="t">MakeupField</span>.<span class="t">Emission</span>, <span class="s">"発光"</span>),
+        }.<span class="t">Select</span>(item =&gt; (<span class="t">AppearanceSchema</span>.<span class="t">Makeup</span>(slot, item.<span class="t">Item1</span>), item.<span class="t">Item2</span>)).<span class="t">ToArray</span>();
+    }
+}</code></pre>
+</figure>
+</details>
+<p>「決定」を押した後の移り方は、Presenterが決めません。<code>Completed</code> を受け取った側が、焼き込みを待ち、保存し、次の画面へ進みます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きたこと</th><th scope="col">受け取る側がすること</th></tr></thead>
+<tbody>
+<tr><td><code>Completed</code></td><td>焼く → 保存する → 次の状態へ。途中で値が変わったら編集に戻る</td></tr>
+<tr><td><code>Cancelled</code></td><td>変更があれば確かめる → 焼かずに前の状態へ</td></tr>
+<tr><td>焼くのに失敗した</td><td>編集中の顔に戻し、もう一度押せるようにする</td></tr>
+</tbody>
+</table>
+</div>
+<p>部品の組み立ては<a href="di-container.html">DIコンテナ</a>が行い、画面を出るときに <code>Dispose</code> します。Presenterが画面の操作から外れ、描画先の画像も消えます。</p>
+<h2 id="loading">読み込む順番</h2>
+<p>画面が開いてから触れるまでを、短く見せます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">順番</th><th scope="col">読む物</th><th scope="col">その間に見せる物</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>標準の体と顔、見本1人分の部品</td><td>前の画面のまま</td></tr>
+<tr><td>2</td><td>見本24人の小さな絵</td><td>顔が出る。見本の一覧も触れる</td></tr>
+<tr><td>3</td><td>9つの形の差、化粧の柄</td><td>つまみに触れる</td></tr>
+<tr><td>4</td><td>選んだ分類の部品の小さな絵</td><td>分類を開いた所から順に</td></tr>
+<tr><td>5</td><td>選んだ部品の本体</td><td>前の部品のまま</td></tr>
+</tbody>
+</table>
+</div>
+<p>3番は、下のメモリの表で合わせて約15MBです。最初の見本を選んでいる間に読み終えるのが目標です。間に合わなければ、輪郭の分類だけを先に使えるようにします。</p>
+<h2 id="switch">編集中と決定した後を切り替える</h2>
+<p>見た目は、4つの状態のどれかにいます。値を変えたら、いつでも編集中へ戻ります。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 164" role="img" aria-label="読み込み、編集中、焼いている、完成の順に進み、値を変えると編集中へ戻る"><defs><marker id="cmb-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="16" y="70" width="170" height="78" rx="6" class="box"/><text x="101" y="104" text-anchor="middle" class="strong">読み込み</text><text x="101" y="128" text-anchor="middle" class="sub">標準の顔を読む</text>
+<rect x="246" y="70" width="170" height="78" rx="6" class="warm"/><text x="331" y="104" text-anchor="middle" class="strong">編集中</text><text x="331" y="128" text-anchor="middle" class="sub">描画先に直接塗る</text>
+<rect x="476" y="70" width="170" height="78" rx="6" class="box"/><text x="561" y="104" text-anchor="middle" class="strong">焼いている</text><text x="561" y="128" text-anchor="middle" class="sub">画像を1枚ずつ圧縮</text>
+<rect x="706" y="70" width="170" height="78" rx="6" class="soft"/><text x="791" y="104" text-anchor="middle" class="strong">完成</text><text x="791" y="128" text-anchor="middle" class="sub">圧縮した画像を使う</text>
+<path d="M186 109 L240 109" class="rule" marker-end="url(#cmb-s)"/><path d="M416 109 L470 109" class="rule" marker-end="url(#cmb-s)"/><path d="M646 109 L700 109" class="rule" marker-end="url(#cmb-s)"/><text x="446" y="98" text-anchor="middle" class="sub">決定</text>
+<path d="M561 70 L561 46 L352 46 L352 64" class="rule" marker-end="url(#cmb-s)"/><path d="M791 70 L791 22 L310 22 L310 64" class="rule" marker-end="url(#cmb-s)"/><text x="456" y="40" text-anchor="middle" class="sub">値を変えた</text>
+</svg>
+</div>
+<figcaption>焼いている途中で戻ったら、作りかけの結果は捨てる。古い顔が後から出ることはない。</figcaption>
+</figure>
+<details class="more">
+<summary>編集中、焼いている途中、焼いた後の切り替え（LookStateMachine.cs） <small>47行</small></summary>
+<figure class="code">
+<figcaption><span>編集中、焼いている途中、焼いた後の切り替え（LookStateMachine.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 編集中の見た目と、焼いた後の見た目を切り替える順番。</span>
+<span class="c">/// 焼いている間に値が変わったら、古い結果を捨てる。番号を比べるだけで判断できる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">LookStateMachine</span>
+{
+    <span class="k">private</span> <span class="k">int</span> _revision;
+    <span class="k">private</span> <span class="k">int</span> _bakingRevision;
+
+    <span class="k">public</span> <span class="t">LookState</span> <span class="t">State</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; } = <span class="t">LookState</span>.<span class="t">Loading</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">CompleteLoading</span>()
+    {
+        <span class="k">if</span> (<span class="t">State</span> == <span class="t">LookState</span>.<span class="t">Loading</span>) <span class="t">State</span> = <span class="t">LookState</span>.<span class="t">Editing</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;レシピが変わった。焼いた後や焼いている途中なら、編集中へ戻る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Edit</span>()
+    {
+        _revision++;
+        <span class="k">if</span> (<span class="t">State</span> != <span class="t">LookState</span>.<span class="t">Loading</span>) <span class="t">State</span> = <span class="t">LookState</span>.<span class="t">Editing</span>;
+    }
+
+    <span class="c">/// &lt;returns&gt;焼き終えたときに渡す番号。始められなければ null。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">int</span>? <span class="t">TryBeginBake</span>()
+    {
+        <span class="k">if</span> (<span class="t">State</span> != <span class="t">LookState</span>.<span class="t">Editing</span>) <span class="k">return</span> <span class="k">null</span>;
+        <span class="t">State</span> = <span class="t">LookState</span>.<span class="t">Baking</span>;
+        _bakingRevision = _revision;
+        <span class="k">return</span> _bakingRevision;
+    }
+
+    <span class="c">/// &lt;returns&gt;この結果を使ってよければ true。false なら、作ったメッシュと画像を捨てる。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">TryCompleteBake</span>(<span class="k">int</span> revision)
+    {
+        <span class="k">if</span> (<span class="t">State</span> != <span class="t">LookState</span>.<span class="t">Baking</span> || revision != _revision || revision != _bakingRevision) <span class="k">return</span> <span class="k">false</span>;
+        <span class="t">State</span> = <span class="t">LookState</span>.<span class="t">Baked</span>;
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;途中でやめた、または失敗した。編集中に戻せば、もう一度決定を押せる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">CancelBake</span>(<span class="k">int</span> revision)
+    {
+        <span class="c">// 番号が違えば、後から始めた別の焼き込みが動いている。それは止めない</span>
+        <span class="k">if</span> (<span class="t">State</span> == <span class="t">LookState</span>.<span class="t">Baking</span> &amp;&amp; revision == _bakingRevision) <span class="t">State</span> = <span class="t">LookState</span>.<span class="t">Editing</span>;
+    }
+}</code></pre>
+</figure>
+</details>
+<h3>メモリの表</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">持っている物</th><th scope="col">編集中</th><th scope="col">決定した後</th></tr></thead>
+<tbody>
+<tr><td>顔の画像2枚</td><td>8.0MB</td><td>2.7MB</td></tr>
+<tr><td>髪の画像2枚</td><td>2.0MB</td><td>0.7MB</td></tr>
+<tr><td>体と服の画像2枚</td><td>2.7MB</td><td>2.7MB</td></tr>
+<tr><td>柄、質感、しわ、マスク</td><td>9.7MB</td><td>0MB</td></tr>
+<tr><td>形の元データ</td><td>5.0MB</td><td>0MB</td></tr>
+<tr><td>メッシュ</td><td>3.0MB</td><td>3.0MB</td></tr>
+<tr><td>合計</td><td>30.4MB</td><td>9.0MB</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more"><summary>計算の前提</summary>
+
+- 編集中の顔と髪は、1画素32ビットの描画先。縮小画像なし
+- 圧縮した画像は、1画素8ビット。質感としわは、1画素4ビット。どれも縮小画像つき
+- 柄は256画素で48枚、質感は512画素で6枚、しわは1024画素で4枚、マスクは1024画素が1枚と512画素が2枚
+- 形の差は、顔12,000頂点×36個と、体9,000頂点×1個。1頂点12バイト。法線の差も持つと、さらに5.0MB増える
+- メッシュは、[主役の33,000頂点](model-standard.html#reference)×96バイト
+- 合計は、四捨五入する前の値を足した
+- 髪型の一覧などの小さな絵は含まない。64枚で1.5MBを上限にする
+
+</details>
+<h3>描画の表</h3>
+<p>編集中も決定した後も、本体、輪郭線、影、奥行きの4つの描き方で描きます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">1つの描き方あたり</th><th scope="col">編集中</th><th scope="col">決定した後</th></tr></thead>
+<tbody>
+<tr><td>体と顔と髪</td><td>3回</td><td>3回（服もここに入る）</td></tr>
+<tr><td>上、下、手、足</td><td>4回</td><td>0回</td></tr>
+<tr><td>武器</td><td>なし</td><td>1回</td></tr>
+<tr><td>合計</td><td>7回</td><td>4回</td></tr>
+<tr><td>背景</td><td>1回。床と遠景の絵1枚</td><td>野外の予算から</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>編集画面では、世界を描かない</strong>：背景は1枚の絵と床だけです。野外の描画の予算を、全部1人に使えます</li>
+<li><strong>光は3組を切り替えるだけ</strong>：昼、夕方、夜の光の値を持ち、本物の時間は進めません</li>
+<li><strong>焼いた後の値は、<a href="performance.html">動作の予算</a>と同じ物差しで数える</strong>：近くの15人が全員作り込んだ顔でも、1人ずつの重さは変わりません</li>
+</ul>
+<h2 id="heat">熱と、弱い機種</h2>
+<p>1時間、同じ画面を開いたままにする人がいます。戦闘より軽い画面でも、60fpsで描き続ければ熱くなります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">状態</th><th scope="col">描く速さ</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>つまみや顔に触っている</td><td>60fps</td><td>指に付いてくる感じが要る</td></tr>
+<tr><td>触っていない</td><td>30fps</td><td>まばたきと髪の揺れには十分</td></tr>
+<tr><td>30秒触っていない</td><td>15fps。まばたきだけ</td><td>考えている間の熱を減らす</td></tr>
+<tr><td>本体が熱い</td><td>触っていても30fps</td><td>端末に強制的に遅くされる前に下げる</td></tr>
+</tbody>
+</table>
+</div>
+<p>弱い機種では、次の順番で減らします。上ほど、見た目への影響が小さい物です。</p>
+<ol>
+<li>影の画像の細かさを半分にする</li>
+<li>髪の揺れを、毎フレームから2フレームに1回にする</li>
+<li>編集中の顔の画像を、1024から512にする。決定するときだけ1024で焼く</li>
+<li>画面全体の描く細かさを、85%にする。顔の線がぼやけるので、これより下げない</li>
+</ol>
+<aside class="note">
+<strong>測っていない数字</strong>
+<p>この表の速さと順番は、作り始めるときの設定です。この章で測ったのは、M2のMacでの計算と圧縮の時間だけです。スマートフォンでの熱と電池は、最小版を作った時点で、いちばん弱い対象の機種で30分動かして測ります。</p>
+</aside>
+<h2 id="save">いつ閉じられても続ける</h2>
+<p>スマートフォンでは、着信や通知でゲームが裏に回ります。そのまま終了させられることもあります。</p>
+<ul>
+<li><strong>指を離すたびに、下書きを保存する</strong>：レシピは1人340バイトほどです。毎回書いても重くありません</li>
+<li><strong>下書きと完成を分ける</strong>：決定するまで、本編の見た目は変えません。次に開いたとき、「続きから」か「最初から」を選べます</li>
+<li><strong>裏に回ったら、焼くのをやめる</strong>：画像の読み戻しの途中で止まると、失敗することがあります。戻ってきたら、保存したレシピから作り直します</li>
+<li><strong>描画先は消えることがあると考える</strong>：裏にいる間に、GPUの画像が失われる場合があります。表に戻ったときに確かめ、消えていれば塗り直します</li>
+</ul>
+<p>通信するのは、レシピの文字列だけです。長くても170文字です。受け取った人の端末が、同じ手順で顔を組み立てます。画像は送りません。</p>
+<h2 id="safety">名前と共有コードの安全</h2>
+<p>人が作って人に見せる物には、嫌がらせや、だれかのまねが必ず混ざります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起こりうること</th><th scope="col">備え</th></tr></thead>
+<tbody>
+<tr><td>名前に悪口を入れる</td><td>使えない言葉の一覧、通報、名前だけを初期値に戻す手段</td></tr>
+<tr><td>化粧の3枠で、差別的な印を作る</td><td>柄の一覧を選ぶときに、組み合わせた形も確かめる。通報で直せるようにする</td></tr>
+<tr><td>実在の人に似せた顔で、だれかをからかう</td><td>通報を受けて、共有だけを止める。本人の顔のデータは消さない</td></tr>
+<tr><td>壊れたコードで、ゲームを止めようとする</td><td>値を必ず範囲の中に収める。範囲外のコードは読まない</td></tr>
+<tr><td>コードから、作った人を調べる</td><td>コードには、作った人の番号や日付を入れない</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>コードの一覧を公開する場所は、最初は作らない</strong>：見回る人が必要になります。友達に直接渡す形なら、小さく始められます</li>
+<li><strong>他人の化粧を隠す設定を用意する</strong>：見たくない人が、自分の画面だけで標準の顔に替えられます</li>
+</ul>
+<h2 id="redo">作り直しをどう扱うか</h2>
+<p>作った顔は、後から必ず直したくなります。ワイルズの扱いを調べると、資料によって次のように書かれています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">出典</th><th scope="col">書かれていること</th></tr></thead>
+<tbody>
+<tr><td><a href="https://kamigame.jp/mhwilds/page/340821663153154867.html">kamigame（2025年4月）</a></td><td>1回の作り直しに券が1枚要る。肌、目の形、声などは変更できない</td></tr>
+<tr><td><a href="https://wikiwiki.jp/nenaiko/%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0/%E3%82%AD%E3%83%A3%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%BC%E3%83%A1%E3%82%A4%E3%82%AF">wikiwiki（2026年12月）</a></td><td>体験版は何度でも作り直せる。製品版は券が要り、大型の更新で券は廃止される予定</td></tr>
+<tr><td><a href="https://monsterhunterwilds.wiki.fextralife.com/Character_Creation">Fextralife（2026年12月）</a></td><td>更新後は、無料で何度でも作り直せる。券の販売は終わり、無料の券も配られた</td></tr>
+</tbody>
+</table>
+</div>
+<p>変更できる範囲と、無料になる時期の説明は一致していません。ただし、作り直しを無料にする方向へ進んだという点は共通しています。</p>
+<p>このゲームでは、顔と体の作り直しを、最初から無料にします。理由は3つです。</p>
+<ul>
+<li><strong>有料の作り直しは、最初の画面を重くする</strong>：「後で直せない」と思うと、遊び始める前に1時間悩みます。3分の道が成り立ちません</li>
+<li><strong>作り直す人は、続ける人</strong>：顔を変えに戻ってくる理由が増えます</li>
+<li><strong>売るなら、足す物を売る</strong>：髪型、服、化粧の柄です。直す権利ではなく、新しい選択肢に値段を付けます</li>
+</ul>
+<p>ほかの人と遊ぶ場では、短い時間に何度も姿を変えられると混乱します。作り直しの場所を、町の鏡と拠点だけにします。</p>
+<h2 id="plan">作る順番と作業量</h2>
+<h3>最小版</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部品</th><th scope="col">数</th></tr></thead>
+<tbody>
+<tr><td>素体</td><td>1</td></tr>
+<tr><td>輪郭、目、鼻、口の形</td><td>3つずつ</td></tr>
+<tr><td>髪型、眉、化粧の柄</td><td>6、4、8</td></tr>
+<tr><td>服</td><td>上3、下3、靴2</td></tr>
+<tr><td>つまみ</td><td>24本</td></tr>
+<tr><td>見本</td><td>6人</td></tr>
+<tr><td>画面</td><td>横持ちの1組。寄るカメラは、顔全体と目元の2つ</td></tr>
+<tr><td>共有コード、下書きの保存、焼き込み</td><td>最初から入れる</td></tr>
+</tbody>
+</table>
+</div>
+<p>数は少なくても、仕組みは全部通します。後から焼き込みや共有コードを足すと、部品の約束を作り直すことになるからです。</p>
+<h3>広げる順番</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">足す物</th><th scope="col">次へ進む条件</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>灰色の顔に、形の混合と骨のつまみ</td><td>実機で触って、指に付いてくる</td></tr>
+<tr><td>2</td><td>色、化粧、焼き込み</td><td>いちばん弱い機種で、決定した後の重さが予算に収まる</td></tr>
+<tr><td>3</td><td>最小版の部品と画面</td><td>初めての人が、3分で納得する顔を作れる</td></tr>
+<tr><td>4</td><td>形を9つずつ、髪型45、服の量産</td><td>組み合わせの検査が、毎晩自動で動いている</td></tr>
+<tr><td>5</td><td>写真からの作成、共有の一覧</td><td>通報を見る人がいる</td></tr>
+</tbody>
+</table>
+</div>
+<h3>作業量の見積もり方</h3>
+<p>合計の日数を、いきなり当てようとしません。1つ作って時間を測り、数を掛けます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">種類</th><th scope="col">数</th><th scope="col">1つあたり</th><th scope="col">数の決まり方</th></tr></thead>
+<tbody>
+<tr><td>目の形。閉じ目も含む</td><td>9</td><td>最初の3つを測る</td><td>最大値が決まっている</td></tr>
+<tr><td>髪型。つぶす変形と、前後の分け方も含む</td><td>45</td><td>難しい1つと、簡単な1つを測る</td><td>揺れる束の数で変わる</td></tr>
+<tr><td>服1着。隠す面と、変形の写しも含む</td><td>40から60</td><td>布の服と鎧を1着ずつ測る</td><td>硬い部品の数で変わる</td></tr>
+<tr><td>化粧の柄</td><td>48</td><td>5つ測る</td><td>ほぼ一定</td></tr>
+<tr><td>検査で見つかった直し</td><td>組の数の3%から始める</td><td>20件測る</td><td>最初の1か月で割合を直す</td></tr>
+</tbody>
+</table>
+</div>
+<p>「3%」は根拠のある数字ではなく、置いておくための仮の値です。最初の検査の結果で書き換えます。</p>
+<h2 id="s11">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>つまみを動かすと、変わった所が指で見えない</td><td>顔の上につまみがある</td><td>左で選び、中央で見て、右で動かす</td></tr>
+<tr><td>目の形を変えても、違いが見えない</td><td>顔全体を映したままにしている</td><td>触る項目に合わせて、カメラを寄せる</td></tr>
+<tr><td>作り込んだ顔が、ゲームの中では別人に見える</td><td>編集画面の光とカメラが、本編と違いすぎる</td><td>確認の画面で、本編と同じ光と距離を見せる</td></tr>
+<tr><td>着信の後、1時間分が消えた</td><td>決定まで保存していない</td><td>指を離すたびに下書きを保存する</td></tr>
+<tr><td>決定した後も、メモリが減らない</td><td>柄や形の元データを、画面が持ち続けている</td><td>画面を閉じるときに、まとめて手放す</td></tr>
+<tr><td>30分で本体が熱くなり、遅くなる</td><td>触っていない間も60fpsで描いている</td><td>触っていない間は30fpsに下げる</td></tr>
+<tr><td>最初の画面でやめる人が多い</td><td>全部の項目を最初に見せている</td><td>見本と「この顔で始める」を先に出す</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s12">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>初めて触る人が、説明なしで3分以内に顔を決められる</span></label></li>
+<li><label><input type="checkbox"><span>横に持ったまま、左右の親指だけで、すべての分類とつまみに届く</span></label></li>
+<li><label><input type="checkbox"><span>左右を入れ替えた設定でも、同じように届く</span></label></li>
+<li><label><input type="checkbox"><span>いちばん小さい対象の画面でも、つまみを動かしている間に、変えている所が手で隠れない</span></label></li>
+<li><label><input type="checkbox"><span>編集の途中でアプリを強制的に閉じても、続きから始められる</span></label></li>
+<li><label><input type="checkbox"><span>決定した後のメモリと描画回数が、表の値に収まる</span></label></li>
+<li><label><input type="checkbox"><span>いちばん弱い対象の機種で30分触り続けても、30fpsを下回らない</span></label></li>
+<li><label><input type="checkbox"><span>通報から、名前と見た目を止めるまでの手順を、担当の人が1回試している</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="creator-outfit.html" rel="prev">前: 服と髪の組み合わせ</a>
+<a href="model-standard.html" rel="next">次: モデルの品質基準</a>
+</nav>
+</main>
+</div>
+<script src="demo/creator-mobile.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

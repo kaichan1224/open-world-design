@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>モデルの品質基準</title>
+<meta name="claude:search" content="コンシューマ級に見えるキャラクターモデルの条件を、輪郭の滑らかさ、曲げたときの形、素材の描き分け、髪、目、縫い目に分け、三角形、骨、画像、マテリアルの数へ置き換えます。発注と検査にそのまま使う点数表付きです。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="model-standard">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html" aria-current="page">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html" aria-current="page">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>モデルの品質基準</h1>
+<p class="lead">「コンシューマ級のモデル」と頼んでも、作る人には伝わりません。この章では、良く見える理由を10の条件に分け、それぞれに数字と確かめ方を付けます。発注書、作業中の目標、受け取りの検査に、同じ表を使います。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#conditions">コンシューマ級に見える10の条件</a>
+<a href="#reference">目標の数字と、公開されている作品</a>
+<a href="#triangles">三角形を部位ごとに配る</a>
+<a href="#smooth">輪郭は、画面の大きさから逆算する</a>
+<a href="#bones">骨の数と使い道</a>
+<a href="#textures">画像の枚数と大きさ</a>
+<a href="#materials">マテリアルと描画の回数</a>
+<a href="#lod">距離ごとの段と、52万の内訳</a>
+<a href="#tiers">端末の段階ごとに落とす順番</a>
+<a href="#closeup">会話の寄りだけの上乗せ</a>
+<a href="#lookdev">LookDevの部屋で見る</a>
+<a href="#score">点数表</a>
+<a href="#s13">よくある失敗</a>
+<a href="#s14">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>三角形の数だけでは決まらない。</strong> 輪郭、曲げた関節、素材の差、目と髪がそろって、初めて良く見えます。</li>
+<li><strong>スマートフォンの主役は6万三角形。</strong> 顔に21,000、髪に17,000、体と服に22,000を配ります。</li>
+<li><strong>1つの作業データから、PC版とスマートフォン版を出す。</strong> 映像専用のモデルは作りません。</li>
+<li><strong>同じ部屋で、同じ72枚を撮って比べる。</strong> 良し悪しを、好みの言い合いにしません。</li>
+</ul>
+<figure class="demo" id="demo-model-standard">
+<figcaption>つまみを右へ動かすと、滑らかな形、顔の法線、影の形、輪郭線、髪の輪と縁の光、細部が1つずつ足されます。なぞると向きが変わります</figcaption>
+</figure>
+<p>どの段階も、同じ人物の同じ角度です。形を細かくしただけでは、まだ人形に見えます。影の形、線、素材の差がそろうにつれて、作品の絵になっていきます。</p>
+<h2 id="conditions">コンシューマ級に見える10の条件</h2>
+<p>良いモデルは、どこを見ても「手を抜いた所」が見つかりません。反対に、1か所でも粗い所があると、そこだけが目に入ります。次の10個を、全部平均点以上にします。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">条件</th><th scope="col">欠けていると見えること</th><th scope="col">目標の数字</th><th scope="col">確かめ方</th></tr></thead>
+<tbody>
+<tr><td>1. 形の情報量</td><td>のっぺりして、おもちゃに見える</td><td>大、中、小の形が、どの部位にも入っている</td><td>色を消し、灰色だけで見る</td></tr>
+<tr><td>2. 輪郭の滑らかさ</td><td>頬や肩が、かくかくする</td><td>角のずれが0.5画素以内</td><td>会話の寄りで、輪郭だけを塗りつぶす</td></tr>
+<tr><td>3. 曲げたときの形</td><td>肘が潰れ、手首がねじ切れる</td><td>関節の太さが、元の85%以上</td><td>12個の動きを通しで見る</td></tr>
+<tr><td>4. 素材の描き分け</td><td>布も革も金属も、同じ質感に見える</td><td>最低4つの素材を、色なしで言い当てられる</td><td>色を同じ灰色にして、光だけを回す</td></tr>
+<tr><td>5. 髪</td><td>ヘルメットに見える</td><td>太い束、中の束、細い束の3段。抜ける毛先がある</td><td>逆光で、毛先の影を見る</td></tr>
+<tr><td>6. 目</td><td>視線が合わない、死んで見える</td><td>まぶたの影、瞳の奥行き、2つのハイライト</td><td>顔を8方向から見る</td></tr>
+<tr><td>7. 顔の角度補正</td><td>斜めと横顔が、別人になる</td><td>角度ごとに直す形が6つ</td><td>設定画の3方向と重ねる</td></tr>
+<tr><td>8. 服の厚みと縫い目</td><td>紙を貼ったように見える</td><td>裾と袖口に3〜6mmの厚み。裏地と縫い目がある</td><td>襟元と裾を、下から見る</td></tr>
+<tr><td>9. 影と線の設計</td><td>汚れのような影、うるさい線</td><td>線の太さを、場所ごとに塗り分けている</td><td>太陽を1周させる</td></tr>
+<tr><td>10. 重さ</td><td>広場で遅くなる</td><td><a href="#lod">下の予算</a>に収まる</td><td>150人を並べる</td></tr>
+</tbody>
+</table>
+</div>
+<p>1の「大、中、小」は、見る距離に対応します。大は、20m離れても分かる輪郭です。中は、野外で見える襟や筋肉の流れです。小は、会話で見える縫い目や留め具です。小さい形だけを増やしても、遠くではただのざらつきになります。</p>
+<aside class="note">
+<strong>平均ではなく、いちばん悪い所で決まる</strong>
+<p>顔が満点でも、指が棒のようなら、手を振った瞬間に評価が落ちます。時間が余ったら、良い所をさらに磨かず、いちばん低い所を直します。</p>
+</aside>
+<h2 id="reference">目標の数字と、公開されている作品</h2>
+<p>数字は、公開されている制作資料と並べて決めました。絵柄が近いスマートフォンの作品と、写実的な家庭用の作品の両方を見ています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">スマートフォン版</th><th scope="col">PC版</th><th scope="col">学園アイドルマスター</th></tr></thead>
+<tbody>
+<tr><td>1体の三角形</td><td>60,000</td><td>120,000〜150,000</td><td>約6万</td></tr>
+<tr><td>髪</td><td>17,000</td><td>45,000</td><td>23,000〜26,000</td></tr>
+<tr><td>顔</td><td>21,000</td><td>42,000</td><td>8,200</td></tr>
+<tr><td>体と服</td><td>22,000</td><td>48,000</td><td>25,000〜26,000</td></tr>
+<tr><td>頂点（全身）</td><td>33,000</td><td>約74,000</td><td>公開なし</td></tr>
+<tr><td>骨</td><td>208</td><td>335</td><td>321</td></tr>
+<tr><td>画像の種類</td><td>色と制御の2種類、6枚</td><td>同じ</td><td>8種類、約30枚</td></tr>
+</tbody>
+</table>
+</div>
+<p>ほかに、モンスターハンターストーリーズ3の防具と衣装は、<a href="https://cgworld.jp/article/202609-cedec-mhs3.html">平均5万頂点</a>です。重さは頂点の数ではなく、描く時間で管理しています。FINAL FANTASY XVI は、<a href="https://gamemakers.jp/article/2023_12_12_57060/">顔だけで100本強の骨</a>を使います。この資料でも、数の上限は目安とし、最後は実機の描く時間で決めます。</p>
+<p>学園アイドルマスターの数字は、<a href="https://www.4gamer.net/games/778/G077853/20240822037/">4Gamer</a> と <a href="https://cgworld.jp/article/202410-cedec-imas.html">CGWORLD</a> の講演記事から取りました。</p>
+<h3>顔に多く、髪に少なく配る理由</h3>
+<p>学園アイドルマスターとは、顔と髪の配分が逆です。理由は、作る物の違いです。</p>
+<ul>
+<li><strong>顔を作り替える:</strong> キャラクタークリエイトで、鼻、あご、目の形を大きく動かします。動かした後も滑らかに見せるには、面の余裕が要ります。<a href="creator-face.html#topology">顔は12,000頂点</a>に決めてあります</li>
+<li><strong>歌って踊る場面が中心ではない:</strong> 髪の束を大量に揺らす場面は少なく、帽子や兜で隠れることもあります</li>
+<li><strong>髪型を着せ替える:</strong> 1つの髪型を重くすると、読み込みと保存の量が、髪型の数だけ増えます</li>
+</ul>
+<p>髪の不足分は、毛先の細い束と、髪の輪の描き方で補います。</p>
+<h3>映像専用のモデルを作らない理由</h3>
+<p>FINAL FANTASY XVI は、映像専用のモデルを作らず、<a href="https://gamemakers.jp/article/2023_10_17_52272/">操作中と同じモデル</a>で全部の場面を作っています。この資料も同じ方針にします。</p>
+<ul>
+<li>着せ替えた姿のまま、物語の場面に出せる</li>
+<li>直す場所が1つで済む。映像用だけが古い、という事故がない</li>
+<li>場面の切り替わりで、顔や服が変わって見えない</li>
+</ul>
+<p>作業データを1つ作り、そこからPC版とスマートフォン版を書き出します。会話の寄りだけは、<a href="#closeup">上乗せの設定</a>で画質を上げます。</p>
+<h2 id="triangles">三角形を部位ごとに配る</h2>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 330" role="img" aria-label="三角形の配分を帯で比べた図。学園アイドルマスターは髪に多く、この資料は顔に多く使う。PC版は全体を2倍強に増やす。">
+<text x="20" y="34" class="sub">顔</text><rect x="46" y="22" width="18" height="16" class="warm"/><text x="90" y="34" class="sub">髪</text><rect x="116" y="22" width="18" height="16" class="soft"/><text x="160" y="34" class="sub">体と服</text><rect x="216" y="22" width="18" height="16" class="box"/>
+<text x="20" y="78" class="strong">この資料（スマートフォン）60,000</text>
+<rect x="20" y="90" width="119" height="42" class="warm"/><text x="79" y="117" text-anchor="middle" class="strong">21,000</text><rect x="139" y="90" width="96" height="42" class="soft"/><text x="187" y="117" text-anchor="middle" class="strong">17,000</text><rect x="235" y="90" width="125" height="42" class="box"/><text x="297" y="117" text-anchor="middle" class="strong">22,000</text>
+<text x="20" y="168" class="strong">学園アイドルマスター 約6万</text>
+<rect x="20" y="180" width="46" height="42" class="warm"/><text x="43" y="207" text-anchor="middle" class="sub">8,200</text><rect x="66" y="180" width="139" height="42" class="soft"/><text x="135" y="207" text-anchor="middle" class="strong">24,500</text><rect x="205" y="180" width="144" height="42" class="box"/><text x="277" y="207" text-anchor="middle" class="strong">25,500</text>
+<text x="20" y="258" class="strong">この資料（PC）135,000</text>
+<rect x="20" y="270" width="238" height="42" class="warm"/><text x="139" y="297" text-anchor="middle" class="strong">42,000</text><rect x="258" y="270" width="255" height="42" class="soft"/><text x="385" y="297" text-anchor="middle" class="strong">45,000</text><rect x="513" y="270" width="272" height="42" class="box"/><text x="649" y="297" text-anchor="middle" class="strong">48,000</text>
+</svg></div><figcaption>帯の長さは三角形の数です。学園アイドルマスターの髪と体は、記事にある幅の真ん中の値で描きました。</figcaption></figure>
+<h3>顔まわり</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部位</th><th scope="col">スマートフォン</th><th scope="col">PCの三角形</th><th scope="col">使い道</th></tr></thead>
+<tbody>
+<tr><td>顔の皮膚</td><td>9,000</td><td>18,000</td><td>口と目の周りへ、輪の形に集める。額と頬は粗くてよい</td></tr>
+<tr><td>目（両方）</td><td>2,400</td><td>5,000</td><td>白目、奥へへこんだ瞳、手前のハイライトの板</td></tr>
+<tr><td>まつげ、眉、二重の線</td><td>2,600</td><td>6,000</td><td>線を画像ではなく形で作る。寄っても、ぼけない</td></tr>
+<tr><td>口の中</td><td>3,000</td><td>6,000</td><td>歯、歯ぐき、舌。話す場面で必ず見える</td></tr>
+<tr><td>耳（両方）</td><td>3,000</td><td>5,000</td><td>横顔の印象を決める。耳飾りの土台にもなる</td></tr>
+<tr><td>首</td><td>1,000</td><td>2,000</td><td>筋の線と、振り向いたときの張り</td></tr>
+<tr><td>合計</td><td>21,000</td><td>42,000</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<h3>髪</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部位</th><th scope="col">スマートフォン</th><th scope="col">PCの三角形</th><th scope="col">使い道</th></tr></thead>
+<tbody>
+<tr><td>前髪</td><td>5,000</td><td>12,000</td><td>いちばん近くで見える。束の断面を丸くする</td></tr>
+<tr><td>横の髪</td><td>3,000</td><td>8,000</td><td>顔の輪郭を隠す。左右を同じ形にしない</td></tr>
+<tr><td>後ろ髪</td><td>6,500</td><td>17,000</td><td>操作中は、ずっと後ろ姿を見る</td></tr>
+<tr><td>頭皮の側の土台</td><td>1,000</td><td>2,000</td><td>束のすき間から、地肌が見えるのを防ぐ</td></tr>
+<tr><td>細い束、おくれ毛</td><td>1,500</td><td>6,000</td><td>輪郭から数本だけ外へ出す。ヘルメットに見えなくなる</td></tr>
+<tr><td>合計</td><td>17,000</td><td>45,000</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<h3>体と服</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部位</th><th scope="col">スマートフォン</th><th scope="col">PCの三角形</th><th scope="col">使い道</th></tr></thead>
+<tbody>
+<tr><td>見えている肌</td><td>3,000</td><td>6,000</td><td>服の下は<a href="creator-outfit.html#hide">消す</a>。隠れた面に使わない</td></tr>
+<tr><td>手（両方）</td><td>5,000</td><td>12,000</td><td>指1本に400。関節ごとに3本の輪</td></tr>
+<tr><td>上の服</td><td>5,500</td><td>12,000</td><td>襟、袖口、合わせ目に厚みを付ける</td></tr>
+<tr><td>下の服</td><td>4,000</td><td>8,000</td><td>裾の裏側と、膝の輪</td></tr>
+<tr><td>靴</td><td>3,000</td><td>6,000</td><td>靴底の溝まで作る。走ると裏が見える</td></tr>
+<tr><td>ベルト、留め具、飾り</td><td>1,500</td><td>4,000</td><td>光を受ける小さな角を付ける</td></tr>
+<tr><td>合計</td><td>22,000</td><td>48,000</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>頂点は、スマートフォン版で約33,000です。三角形の半分より多いのは、UVの切れ目、硬い角、マテリアルの境目で、同じ場所の頂点が分かれるためです。切れ目を減らすと、見た目を変えずに軽くできます。</p>
+<aside class="note">
+<strong>縫い目、裏地、靴底まで作る</strong>
+<p>学園アイドルマスターでは、<a href="https://cgworld.jp/article/202410-cedec-imas.html">縫い目や裏地、靴の裏</a>まで作り込んでいます。見えないはずの場所は、ジャンプ、登り、倒れた姿で必ず見えます。</p>
+</aside>
+<h2 id="smooth">輪郭は、画面の大きさから逆算する</h2>
+<p>「頬をもっと滑らかに」と頼む代わりに、分割の数を決めます。円を何角形で作れば、角が目立たないか。画面に映る半径が分かれば、計算で出ます。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 280" role="img" aria-label="円と、その内側の多角形。辺の真ん中で、円との間にすき間ができる。このすき間が0.5画素より小さければ、角は見えない。">
+<circle cx="170" cy="140" r="110" class="faint"/><path d="M170 30 L265.3 85 L265.3 195 L170 250 L74.7 195 L74.7 85 Z" class="rule"/><path d="M265.3 140 L280 140" class="hot"/><text x="292" y="136" class="strong">すき間</text><text x="292" y="158" class="sub">0.5画素より小さくする</text>
+<text x="480" y="52" class="strong">円の半径と、1周の分割数</text>
+<text x="480" y="92" class="sub">半径 15画素（野外で見る腕）</text><text x="830" y="92" text-anchor="end" class="strong">13</text>
+<text x="480" y="126" class="sub">半径 50画素（野外で見る胴）</text><text x="830" y="126" text-anchor="end" class="strong">23</text>
+<text x="480" y="160" class="sub">半径 136画素（会話で見る首と腕）</text><text x="830" y="160" text-anchor="end" class="strong">37</text>
+<text x="480" y="194" class="sub">半径 275画素（会話で見る頬）</text><text x="830" y="194" text-anchor="end" class="strong">53</text>
+<path d="M480 208 L830 208" class="faint"/><text x="480" y="236" class="sub">分割数 = π ÷ acos(1 − 0.5 ÷ 半径)</text>
+</svg></div><figcaption>必要な分割は、画面の大きさの平方根でしか増えません。4倍の大きさに映っても、2倍の分割で足ります。</figcaption></figure>
+<p>会話の寄りは、縦1,080画素の画面で、顔の高さ22cmが約750画素に映る距離です。1cmが34画素です。この距離で、頬は半径8cm、つまり275画素の円の一部に見えます。1周に53分割の細かさが要ります。</p>
+<p>実際には、頬の全体を53分割にはしません。輪郭になる可能性のある帯だけを細かくし、額の真ん中のように正面しか向かない所は粗くします。</p>
+<figure class="code">
+<figcaption><span>発注書に書く、輪郭の決まり</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>会話の寄り（1cm = 34画素）で、輪郭のずれを0.5画素以内にする
+  頬、あご、額の縁    1周53分割の細かさ
+  首、手首            1周32分割以上（PCは40）
+  指                  1周10分割以上（PCは16）
+  二の腕、太もも      1周24分割以上（PCは36）
+測り方: 部位を白、背景を黒で描き、1段細かい版の絵と引き算する</code></pre>
+</figure>
+<p>首と二の腕を計算より少なくしたのは、会話の画面では顔に目が行くためです。PC版では計算どおりにします。</p>
+<h2 id="bones">骨の数と使い道</h2>
+<p>骨は「体を動かす」「形を保つ」「揺らす」の3つの仕事に分けて数えます。良く見えるモデルは、2つ目に多くの骨を使っています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">種類</th><th scope="col">スマートフォン</th><th scope="col">PCの骨</th><th scope="col">何をするか</th></tr></thead>
+<tbody>
+<tr><td>体</td><td>22</td><td>22</td><td>動きのデータが入る骨。全員同じ</td></tr>
+<tr><td>指</td><td>30</td><td>30</td><td>左右15本ずつ</td></tr>
+<tr><td>ねじれ</td><td>12</td><td>18</td><td>前腕、上腕、太ももの<a href="model-build.html#helpers">ねじれを分ける</a></td></tr>
+<tr><td>補助</td><td>12</td><td>24</td><td>肘、膝、肩、脇、尻、股の形を保つ</td></tr>
+<tr><td>皮膚の揺れ</td><td>6</td><td>10</td><td><a href="model-build.html#slide">太もも、ふくらはぎ、二の腕</a></td></tr>
+<tr><td>顔</td><td>6</td><td>10</td><td>目2、あご1、舌3。PCは頬とまぶたを足す</td></tr>
+<tr><td>髪と服の揺れ</td><td>120</td><td>197</td><td>計算で動かす98本と、手付けの22本</td></tr>
+<tr><td>おくれ毛</td><td>0</td><td>24</td><td>細い束1本ずつ。スマートフォンでは頂点で揺らす</td></tr>
+<tr><td>合計</td><td>208</td><td>335</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>揺れものは、<a href="secondary-overview.html#budget">1人平均80点</a>の予算に合わせました。マントのない主人公が98点、近くの4人を含めた平均が80点です。</p>
+<p>学園アイドルマスターの骨は321本です。揺れなどのために足した骨が約200本あり、髪に約半分を使っています。FINAL FANTASY XVI は、顔だけに100本強を使い、形の切り替え（ブレンドシェイプ）を使いません。この資料は、<a href="creator-face.html#expression">表情を形の切り替えで作り</a>、骨を目、あご、舌だけにします。頂点の並びを全員でそろえてあり、1つの形を全員で使い回せるからです。</p>
+<aside class="note">
+<strong>顔の骨の30本は、編集中だけ使う</strong>
+<p>キャラクタークリエイトで鼻や頬を動かす<a href="creator-face.html#bones">30本の骨</a>は、決定した後に形へ焼き込みます。遊んでいる間は、上の表の6本だけが残ります。</p>
+</aside>
+<h2 id="textures">画像の枚数と大きさ</h2>
+<p>画像は、大きさを1つに決めません。作業データを大きく作り、使う場面ごとに縮めて書き出します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">顔の色</th><th scope="col">体と服の色</th><th scope="col">髪の色</th><th scope="col">制御（顔、体、髪）</th><th scope="col">圧縮</th><th scope="col">合計の大きさ</th></tr></thead>
+<tbody>
+<tr><td>作業データ</td><td>4096</td><td>4096</td><td>4096</td><td>2048、2048、2048</td><td>しない</td><td>保存用</td></tr>
+<tr><td>PC 会話の寄り</td><td>4096</td><td>4096</td><td>2048</td><td>2048、2048、1024</td><td>BC7</td><td>60MB</td></tr>
+<tr><td>PC 野外</td><td>2048</td><td>2048</td><td>1024</td><td>1024、1024、512</td><td>BC7</td><td>15MB</td></tr>
+<tr><td>スマートフォン 会話の寄り</td><td>2048</td><td>2048</td><td>1024</td><td>1024、1024、512</td><td>ASTC 4×4。体の色だけ6×6</td><td>12MB</td></tr>
+<tr><td>スマートフォン 野外</td><td>1024</td><td>1024</td><td>512</td><td>1024、1024、512</td><td>ASTC 4×4</td><td>6MB</td></tr>
+<tr><td>他人</td><td>512</td><td>1024</td><td>256</td><td>512、1024、256</td><td>ASTC 4×4</td><td>3.5MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>合計には縮小画像を含みます。寄りの画像を持つのは、同時に2人までです。</p>
+<ul>
+<li><strong>色は大きく、計算用は小さくする:</strong> モンスターハンターストーリーズ3は、<a href="https://cgworld.jp/article/202609-cedec-mhs3.html">線を描いた質を保つために基本色を4Kで作り、計算用の画像は小さくしています</a>。影の付きやすさは境目がなだらかで、半分の大きさでも差が見えません</li>
+<li><strong>4Kのまま配らない:</strong> スマートフォンの会話の寄りでは、顔の22cmが約750画素に映ります。2048の画像なら、顔に約1,500画素あり、画面の2倍の細かさです。それ以上は見えません</li>
+<li><strong>寄りの画像は、会話を始めるときに読む:</strong> カメラが寄る0.5秒の間に読み、間に合うまでは野外用を使います</li>
+</ul>
+<h3>キャラクタークリエイトの焼き込みは、1024のまま</h3>
+<p>作り手が用意した人物と違い、プレイヤーが作った顔は、<a href="creator-texture.html#compose">端末の中で化粧を重ねて焼きます</a>。ここだけは2048にしません。</p>
+<ul>
+<li>画素が4倍になり、焼く時間、圧縮の時間、途中の置き場所が全部4倍になる。顔の色1枚の途中の置き場所は、4MBから16MBに増える</li>
+<li>まつげ、眉、二重の線を形で作るので、画像がぼけても、線の端はぼけない</li>
+<li>1024でも、顔に768画素が割り当たる。会話の寄りで、画面とほぼ同じ細かさになる</li>
+</ul>
+<p>体と服は焼かずに読むだけなので、会話の寄りで2048に替えます。</p>
+<h3>1cmあたりの画素数をそろえる</h3>
+<p>隣り合う部位で細かさが違うと、襟だけがぼけて見えます。1cmに何画素あるかで決めます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部位</th><th scope="col">スマートフォン 野外</th><th scope="col">スマートフォン 寄り</th><th scope="col">繰り返しの柄を足した後</th></tr></thead>
+<tbody>
+<tr><td>顔</td><td>35</td><td>70</td><td>使わない</td></tr>
+<tr><td>髪</td><td>10</td><td>20</td><td>使わない</td></tr>
+<tr><td>体と服</td><td>5</td><td>10</td><td>64</td></tr>
+</tbody>
+</table>
+</div>
+<p>服は、顔の7分の1の細かさしかありません。大きな画像で埋めると、4倍の大きさにしても届きません。そこで、布目、革、編み目の小さな柄を、<a href="model-build.html#detail">4cmごとに繰り返して重ねます</a>。256画素の柄16枚を全キャラクターで共有し、約1.4MBで済みます。</p>
+<p>FINAL FANTASY XVI と ELDEN RING も、<a href="https://www.4gamer.net/games/463/G046388/20220827012/">汎用の柄をマスクで塗り分ける</a>方法です。キャラクターを増やしても、画像がほとんど増えません。</p>
+<h3>制御の画像の中身</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">入れるもの</th></tr></thead>
+<tbody>
+<tr><td>赤</td><td>影の付きやすさ。首の下や脇を暗くする</td></tr>
+<tr><td>緑</td><td>ハイライトの強さと形</td></tr>
+<tr><td>青</td><td>影の色のランプの行。肌、布、革、金属を分ける</td></tr>
+<tr><td>アルファ</td><td>発光。目や魔法の紋様に使う</td></tr>
+<tr><td>色の画像のアルファ</td><td>繰り返しの柄のマスク2種類</td></tr>
+</tbody>
+</table>
+</div>
+<p>並びは<a href="anime-character.html#s11">アニメ調のキャラクター</a>と同じです。法線の画像は使いません。アニメ調では、細かい凹凸の影が汚れに見えます。凹凸は、制御の画像の赤と緑を柄で揺らして表します。</p>
+<p>学園アイドルマスターも、影のずらし、なめらかさ、金属らしさ、ハイライトのマスクを、<a href="https://cgworld.jp/article/202410-cedec-imas.html">1枚の画像の4つの場所</a>に入れています。</p>
+<h2 id="materials">マテリアルと描画の回数</h2>
+<p>マテリアルは、体、顔、髪の3つです。武器を持つと4つになります。素材の違いは、マテリアルを分けずに、制御の画像と頂点の塗りで表します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">描き方</th><th scope="col">体</th><th scope="col">顔</th><th scope="col">髪</th><th scope="col">武器</th><th scope="col">使う距離</th></tr></thead>
+<tbody>
+<tr><td>本体</td><td>1</td><td>1</td><td>1</td><td>1</td><td>全部</td></tr>
+<tr><td>輪郭線</td><td>1</td><td>1</td><td>1</td><td>1</td><td>主役と近い4人</td></tr>
+<tr><td>影</td><td>1</td><td>まとめる</td><td>まとめる</td><td>1</td><td>近い15人</td></tr>
+<tr><td>奥行き</td><td>1</td><td>1</td><td>1</td><td>1</td><td>主役、近い人、中くらい</td></tr>
+</tbody>
+</table>
+</div>
+<p>骨の変形は、GPUで1回だけ計算し、4つの描き方で使い回します。描き方を足しても、骨の計算は増えません。</p>
+<p>学園アイドルマスターは、シェーダー9種類、マテリアル9〜11個です。1人をじっくり見せる作品と、150人を出すオープンワールドの違いです。目の中を分けたいときも、まず顔のマテリアルの中で場合分けし、描画を増やさずに済むかを確かめます。</p>
+<h2 id="lod">距離ごとの段と、52万の内訳</h2>
+<p>スマートフォンの画面全体は<a href="performance.html#s2">100万三角形</a>です。キャラクターには52万までを使います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段</th><th scope="col">人数</th><th scope="col">1人の三角形</th><th scope="col">輪郭線</th><th scope="col">骨</th><th scope="col">小計</th></tr></thead>
+<tbody>
+<tr><td>主役</td><td>1</td><td>60,000</td><td>あり</td><td>208</td><td>120,000</td></tr>
+<tr><td>近い人（8mまで）</td><td>4</td><td>24,000</td><td>あり</td><td>110</td><td>192,000</td></tr>
+<tr><td>中くらい（30mまで）</td><td>10</td><td>8,000</td><td>なし</td><td>60</td><td>80,000</td></tr>
+<tr><td>群衆</td><td>135</td><td>500</td><td>なし</td><td>0（動きを画像に焼く）</td><td>67,500</td></tr>
+<tr><td>影だけの形</td><td>15</td><td>4,000</td><td></td><td>体の骨だけ</td><td>60,000</td></tr>
+<tr><td>合計</td><td>150</td><td></td><td></td><td></td><td>519,500</td></tr>
+</tbody>
+</table>
+</div>
+<p>奥行きの描き方は、この合計に入れていません。主役、近い人、中くらいで使うと、約24万が増えます。奥行きは頂点の計算だけで軽いのですが、実機で測り、重ければ主役と近い人だけに絞ります。</p>
+<p>段は、距離だけで決めません。広場に人が集まると、全員が「近い」になり、予算を超えるからです。近い順に並べ、人数の上限まで配ります。</p>
+<figure class="code">
+<figcaption><span>端末ごとの人数と三角形の上限（<code>CharacterDetail.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;端末ごとの、段の人数と三角形の数。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">DetailLimits</span>
+{
+    <span class="k">public</span> <span class="k">int</span> <span class="t">NearPeople</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">MiddlePeople</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">NearDistance</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">MiddleDistance</span>;
+
+    <span class="c">/// &lt;summary&gt;Hero、Near、Middle、Crowd の順。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int4</span> <span class="t">Triangles</span>;
+
+    <span class="k">public</span> <span class="k">int</span> <span class="t">ShadowPeople</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">ShadowTriangles</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">DetailLimits</span> <span class="t">Mobile</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">NearPeople</span> = 4, <span class="t">NearDistance</span> = 8f,
+        <span class="t">MiddlePeople</span> = 10, <span class="t">MiddleDistance</span> = 30f,
+        <span class="t">Triangles</span> = <span class="k">new</span> <span class="k">int4</span>(60000, 24000, 8000, 500),
+        <span class="t">ShadowPeople</span> = 15, <span class="t">ShadowTriangles</span> = 4000,
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">DetailLimits</span> <span class="t">Desktop</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">NearPeople</span> = 12, <span class="t">NearDistance</span> = 15f,
+        <span class="t">MiddlePeople</span> = 37, <span class="t">MiddleDistance</span> = 60f,
+        <span class="t">Triangles</span> = <span class="k">new</span> <span class="k">int4</span>(135000, 60000, 24000, 2000),
+        <span class="t">ShadowPeople</span> = 50, <span class="t">ShadowTriangles</span> = 8000,
+    };
+
+    <span class="c">/// &lt;summary&gt;輪郭線は、同じ三角形をもう一度描く。使うのは、線が見える近い2段だけ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">DrawnTriangles</span>(<span class="t">DetailLevel</span> level)
+    {
+        <span class="k">var</span> count = <span class="t">Triangles</span>[(<span class="k">int</span>)level];
+        <span class="k">return</span> level &lt;= <span class="t">DetailLevel</span>.<span class="t">Near</span> ? count * 2 : count;
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>近い人から順に、段を配る（<code>CharacterDetail.cs</code>） <small>63行</small></summary>
+<figure class="code">
+<figcaption><span>近い人から順に、段を配る（<code>CharacterDetail.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 近い人から順に、細かい段を配る。距離だけで決めると、広場に人が集まった瞬間に全員が細かくなり、予算を超える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">AssignDetailJob</span> : <span class="t">IJob</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">KeepBonus</span> = 0.85f;
+
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Distances</span>;
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">DetailLevel</span>&gt; <span class="t">Levels</span>; <span class="c">// 前のフレームの段が入っている。新しい段で上書きする</span>
+    <span class="k">public</span> <span class="t">DetailLimits</span> <span class="t">Limits</span>;
+
+    <span class="c">/// &lt;summary&gt;操作している人、または会話の相手。距離に関係なく、いちばん細かい段を使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Hero</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Execute</span>()
+    {
+        <span class="k">var</span> order = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">Candidate</span>&gt;(<span class="t">Distances</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; order.<span class="t">Length</span>; i++)
+        {
+            <span class="c">// 今細かい人を少し近いとみなす。境目に立つ人の形が、毎フレーム切り替わるのを防ぐ</span>
+            <span class="k">var</span> bonus = <span class="t">Levels</span>[i] <span class="k">is</span> <span class="t">DetailLevel</span>.<span class="t">Near</span> <span class="k">or</span> <span class="t">DetailLevel</span>.<span class="t">Middle</span> ? <span class="t">KeepBonus</span> : 1f;
+            order[i] = <span class="k">new</span> <span class="t">Candidate</span> { <span class="t">Index</span> = i, <span class="t">Distance</span> = <span class="t">Distances</span>[i] * bonus };
+        }
+        order.<span class="t">Sort</span>();
+
+        <span class="k">var</span> near = <span class="t">Limits</span>.<span class="t">NearPeople</span>;
+        <span class="k">var</span> middle = <span class="t">Limits</span>.<span class="t">MiddlePeople</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> person <span class="k">in</span> order)
+        {
+            <span class="k">if</span> (person.<span class="t">Index</span> == <span class="t">Hero</span>)
+            {
+                <span class="t">Levels</span>[person.<span class="t">Index</span>] = <span class="t">DetailLevel</span>.<span class="t">Hero</span>;
+            }
+            <span class="k">else</span> <span class="k">if</span> (near &gt; 0 &amp;&amp; person.<span class="t">Distance</span> &lt;= <span class="t">Limits</span>.<span class="t">NearDistance</span>)
+            {
+                <span class="t">Levels</span>[person.<span class="t">Index</span>] = <span class="t">DetailLevel</span>.<span class="t">Near</span>;
+                near--;
+            }
+            <span class="k">else</span> <span class="k">if</span> (middle &gt; 0 &amp;&amp; person.<span class="t">Distance</span> &lt;= <span class="t">Limits</span>.<span class="t">MiddleDistance</span>)
+            {
+                <span class="t">Levels</span>[person.<span class="t">Index</span>] = <span class="t">DetailLevel</span>.<span class="t">Middle</span>;
+                middle--;
+            }
+            <span class="k">else</span>
+            {
+                <span class="t">Levels</span>[person.<span class="t">Index</span>] = <span class="t">DetailLevel</span>.<span class="t">Crowd</span>;
+            }
+        }
+    }
+
+    <span class="k">private</span> <span class="k">struct</span> <span class="t">Candidate</span> : <span class="t">IComparable</span>&lt;<span class="t">Candidate</span>&gt;
+    {
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Index</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Distance</span>;
+
+        <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">CompareTo</span>(<span class="t">Candidate</span> other)
+        {
+            <span class="k">var</span> byDistance = <span class="t">Distance</span>.<span class="t">CompareTo</span>(other.<span class="t">Distance</span>);
+            <span class="k">return</span> byDistance != 0 ? byDistance : <span class="t">Index</span>.<span class="t">CompareTo</span>(other.<span class="t">Index</span>);
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>150人が4m以内に集まっても、519,500に収まる（<code>ModelLookTests.cs</code>） <small>37行</small></summary>
+<figure class="code">
+<figcaption><span>150人が4m以内に集まっても、519,500に収まる（<code>ModelLookTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 広場に150人が集まっても_52万の三角形に収まる()
+{
+    <span class="k">using</span> <span class="k">var</span> distances = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(150, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+    <span class="k">using</span> <span class="k">var</span> levels = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">DetailLevel</span>&gt;(150, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+    <span class="k">var</span> crowd = distances;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; crowd.<span class="t">Length</span>; i++) crowd[i] = 1f + i * 0.02f; <span class="c">// 全員が4m以内</span>
+
+    <span class="k">new</span> <span class="t">AssignDetailJob</span> { <span class="t">Distances</span> = distances, <span class="t">Levels</span> = levels, <span class="t">Limits</span> = <span class="t">DetailLimits</span>.<span class="t">Mobile</span>, <span class="t">Hero</span> = 77 }.<span class="t">Run</span>();
+    <span class="k">var</span> total = <span class="t">DetailCost</span>.<span class="t">Total</span>(levels, <span class="t">DetailLimits</span>.<span class="t">Mobile</span>);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"150人が4m以内: {total:N0} 三角形"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(519500, total);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">DetailLevel</span>.<span class="t">Hero</span>, levels[77], <span class="s">"操作している人は、順番に関係なくいちばん細かい"</span>);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 境目を行き来しても_毎フレーム切り替わらない()
+{
+    <span class="k">using</span> <span class="k">var</span> distances = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(2, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+    <span class="k">using</span> <span class="k">var</span> levels = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">DetailLevel</span>&gt;(2, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
+    <span class="k">var</span> walker = distances;
+    walker[1] = 7.9f;
+    <span class="k">var</span> job = <span class="k">new</span> <span class="t">AssignDetailJob</span> { <span class="t">Distances</span> = distances, <span class="t">Levels</span> = levels, <span class="t">Limits</span> = <span class="t">DetailLimits</span>.<span class="t">Mobile</span>, <span class="t">Hero</span> = 0 };
+    job.<span class="t">Run</span>();
+    <span class="k">var</span> changes = 0;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 100; i++)
+    {
+        <span class="k">var</span> before = levels[1];
+        walker[1] = 8f + 0.3f * math.sin(i);
+        job.<span class="t">Run</span>();
+        <span class="k">if</span> (levels[1] != before) changes++;
+    }
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, changes);
+    walker[1] = 9.5f;
+    job.<span class="t">Run</span>();
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">DetailLevel</span>.<span class="t">Middle</span>, levels[1], <span class="s">"十分に離れたら下げる"</span>);
+}</code></pre>
+</figure>
+</details>
+<p>M2 の Mac では、1,000人に段を配る計算が0.04msでした。距離を並べ替えるだけなので、毎フレーム行っても負担になりません。</p>
+<h3>切り替わりを見せない工夫</h3>
+<ul>
+<li><strong>境目に15%の余裕を持たせる:</strong> 今細かい人を、少し近いとみなします。境目に立つ人が、毎フレーム切り替わりません</li>
+<li><strong>輪郭を変えない:</strong> 減らすのは、面の内側、指の間、服の裏からです。帽子のつばや裾の先は最後まで残します</li>
+<li><strong>切り替えの距離は、画面の大きさで直す:</strong> 望遠や会話で視野が狭くなったら、その分だけ遠くを「近い」とみなします</li>
+<li><strong>線を先に細くする:</strong> 近い人から中くらいへ移る前に、輪郭線の太さを0へ近づけます。線が消える瞬間が見えません</li>
+</ul>
+<h2 id="tiers">端末の段階ごとに落とす順番</h2>
+<p>弱い機種では、目立たない所から順に落とします。顔の形と骨は、最後まで落としません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">落とすもの</th><th scope="col">見た目の変化</th></tr></thead>
+<tbody>
+<tr><td>1. 近い人の皮膚の揺れ、おくれ毛</td><td>ほぼ分からない</td></tr>
+<tr><td>2. 繰り返しの柄を、主役だけにする</td><td>近い人の服が、少し平らになる</td></tr>
+<tr><td>3. 近い人を4人から2人へ</td><td>3人目から輪郭線が消える</td></tr>
+<tr><td>4. 会話の寄りの画像を、野外用と同じにする</td><td>襟と模様がぼける</td></tr>
+<tr><td>5. 主役を24,000三角形の版にする</td><td>頬と髪の縁に、角が見え始める</td></tr>
+</tbody>
+</table>
+</div>
+<p>5まで落ちる機種は、対応機種から外すことを先に考えます。</p>
+<h2 id="closeup">会話の寄りだけの上乗せ</h2>
+<p>会話では、画面に2人しかいません。野外の予算が空いた分を、見えている顔に使います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">足すもの</th><th scope="col">中身</th><th scope="col">費用</th></tr></thead>
+<tbody>
+<tr><td>画像を寄り用に替える</td><td>顔と体の色を2048に</td><td>1人6MB</td></tr>
+<tr><td>見る角度の補正を強くする</td><td><a href="model-build.html#face">6つの形</a>を全部使う</td><td>形の計算1回</td></tr>
+<tr><td>まぶたの落ち影</td><td>白目の上に影の板を置き、まばたきに合わせてずらす</td><td>描画なし。顔の三角形に含む</td></tr>
+<tr><td>頬の赤み、汗、涙</td><td>顔の画像に重ねる層を足す</td><td>画素の計算だけ</td></tr>
+<tr><td>髪の影を顔に落とす</td><td>前髪の形をずらして描く</td><td>1人につき描画1回</td></tr>
+<tr><td>揺れの刻みを増やす</td><td>1フレームの計算を2倍に細かく</td><td>1人0.03ms増（M2のMacでの値から）</td></tr>
+<tr><td>背景のぼかし</td><td>奥の描く量を減らし、上の費用に充てる</td><td>差し引きで軽くなる</td></tr>
+</tbody>
+</table>
+</div>
+<p>まぶたの落ち影は、モンスターハンターストーリーズ3の工夫です。<a href="https://cgworld.jp/article/202609-cedec-mhs3.html">矯正用の影とハイライトの画像を、骨の動きに合わせてずらし、まばたきに連動させています</a>。学園アイドルマスターは、<a href="https://cgworld.jp/article/202410-cedec-imas.html">汗を画像の層と粒子の組み合わせ</a>で作っています。</p>
+<h2 id="lookdev">LookDevの部屋で見る</h2>
+<p>LookDevは、モデルの見た目を決める作業です。作る人ごとに違う光で見ていると、部屋に集めた瞬間に色がばらつきます。全員が使う部屋を、1つのシーンとして用意します。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 340" role="img" aria-label="LookDevの部屋を上から見た図。中央にキャラクターがいて、45度ごとに8つのカメラがある。光は3組、距離は3つを切り替える。">
+<circle cx="230" cy="165" r="54" class="faint"/><circle cx="230" cy="165" r="98" class="faint"/><circle cx="230" cy="165" r="142" class="faint"/><circle cx="230" cy="165" r="16" class="warm"/><path d="M230 181 L230 196" class="hot"/>
+<circle cx="230" cy="307" r="8" class="hot-fill"/><circle cx="330" cy="265" r="8" class="soft"/><circle cx="372" cy="165" r="8" class="soft"/><circle cx="330" cy="65" r="8" class="soft"/><circle cx="230" cy="23" r="8" class="soft"/><circle cx="130" cy="65" r="8" class="soft"/><circle cx="88" cy="165" r="8" class="soft"/><circle cx="130" cy="265" r="8" class="soft"/>
+<text x="230" y="334" text-anchor="middle" class="sub">正面</text>
+<text x="450" y="48" class="strong">光 3組</text><text x="450" y="72" class="sub">昼の日なた、夕方の逆光、室内の弱い光</text>
+<text x="450" y="116" class="strong">距離 3つ</text><text x="450" y="140" class="sub">会話 1.2m、野外 4m、遠景 20m</text>
+<text x="450" y="184" class="strong">角度 8つ</text><text x="450" y="208" class="sub">45度ごと。会話の距離では、上下20度も足す</text>
+<text x="450" y="252" class="strong">動き 12個</text><text x="450" y="276" class="sub">関節、髪、服が最も崩れる動きを選ぶ</text>
+<path d="M450 292 L840 292" class="faint"/><text x="450" y="316" class="sub">静止画は 3 × 3 × 8 = 72枚。ボタン1つで撮る</text>
+</svg></div><figcaption>毎回同じ72枚を撮ると、前の版との違いを、重ねて比べられます。</figcaption></figure>
+<p>FINAL FANTASY XVI の開発でも、<a href="https://gamemakers.jp/article/2023_10_17_52272/">ゲームに近い光と動きで確かめる専用の道具</a>を使っています。モデリングの道具の画面で良く見えても、ゲームの中で良いとは限りません。</p>
+<h3>12個の動き</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">動き</th><th scope="col">見る所</th></tr></thead>
+<tbody>
+<tr><td>1. 立ったまま息をする</td><td>肩と服の浮き</td></tr>
+<tr><td>2. 走る、急に止まる</td><td>髪、裾、太ももの揺れ</td></tr>
+<tr><td>3. しゃがむ</td><td>膝、尻、腰の布</td></tr>
+<tr><td>4. 両手を真上に上げる</td><td>脇、肩、上着の裾</td></tr>
+<tr><td>5. 手のひらを裏返す</td><td>前腕と手首のねじれ</td></tr>
+<tr><td>6. 腕を組む</td><td>肘の内側、二の腕の潰れ</td></tr>
+<tr><td>7. 振り向いて見上げる</td><td>首の筋、あごの下</td></tr>
+<tr><td>8. 崖を登る</td><td>肩と背中。いちばん無理な姿勢</td></tr>
+<tr><td>9. 剣を振り抜く</td><td>手首、握った指</td></tr>
+<tr><td>10. 泳ぐ</td><td>股、足首</td></tr>
+<tr><td>11. 笑う、怒る、泣く</td><td>口の中、目の下</td></tr>
+<tr><td>12. 倒れて起き上がる</td><td>靴底、裏地、髪の裏</td></tr>
+</tbody>
+</table>
+</div>
+<p>動きは、<a href="motion-overview.html#clips">キャラクターの動き</a>で作ったものをそのまま使います。モデルの確認のためだけの動きは作りません。</p>
+<h3>合わせる背景</h3>
+<p>草原の昼、洞窟、夕焼けの3つの小さな背景を、部屋の後ろに置きます。灰色の背景だけで仕上げると、本番で浮いたり、埋もれたりします。色の合わせ方は<a href="anime-world.html">アニメ調の背景</a>にあります。</p>
+<h2 id="score">点数表</h2>
+<p>検査は、この表で行います。0から3の4段階です。3人が別々に付け、2点以上離れた項目だけを話し合います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">1点</th><th scope="col">2点（合格）</th><th scope="col">3点</th></tr></thead>
+<tbody>
+<tr><td>1. 灰色で見た形</td><td>大きな形だけがある</td><td>大、中、小がそろう</td><td>遠くからでも、誰か分かる</td></tr>
+<tr><td>2. 会話の輪郭</td><td>角が3か所以上見える</td><td>探さないと見つからない</td><td>線が絵のように流れる</td></tr>
+<tr><td>3. 関節</td><td>目立つ潰れがある</td><td>12個の動きで、85%以上を保つ</td><td>しわと肉の動きまである</td></tr>
+<tr><td>4. 素材</td><td>2つしか見分けられない</td><td>4つを見分けられる</td><td>新しさと使い込みまで分かる</td></tr>
+<tr><td>5. 髪</td><td>束の太さが1種類</td><td>3段の束と、抜ける毛先</td><td>動いた後の形まで良い</td></tr>
+<tr><td>6. 目</td><td>正面だけ良い</td><td>8方向で視線が合う</td><td>まばたきと影が連動する</td></tr>
+<tr><td>7. 横顔と斜め</td><td>設定画と違う</td><td>3方向が設定画と重なる</td><td>どの角度でも似ている</td></tr>
+<tr><td>8. 服の作り</td><td>厚みがない所がある</td><td>裾、襟、裏地に厚みがある</td><td>縫い方の順番まで想像できる</td></tr>
+<tr><td>9. 影と線</td><td>汚れた影が残る</td><td>光を1周させて、汚れない</td><td>影の形が、感情を助ける</td></tr>
+<tr><td>10. 重さ</td><td>上限を超えている</td><td>全部の段が上限以内</td><td>上限より1割軽い</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>合格は、合計20点以上で、1点以下が1つもないことです。</strong> 主役と、宣伝に使う人物は25点以上にします。10の「重さ」だけは、<a href="model-build.html#check">検査の道具</a>が自動で付けます。</p>
+<aside class="note">
+<strong>点数を、作る人の評価に使わない</strong>
+<p>点数は、次に直す場所を決めるためのものです。人の評価に使うと、低い点を付けにくくなり、表が役に立たなくなります。</p>
+</aside>
+<h2 id="s13">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>三角形を増やしたのに、良くならない</td><td>小さい形だけを足した</td><td>灰色で見て、中くらいの形から足す</td></tr>
+<tr><td>正面は良いのに、走ると安っぽい</td><td>静止画だけで合格にした</td><td>12個の動きを、必ず通しで見る</td></tr>
+<tr><td>1人ずつは良いのに、並べると変</td><td>1cmあたりの画素数と、線の太さが違う</td><td>5人を横に並べて撮る</td></tr>
+<tr><td>PCでは良いが、スマートフォンでちらつく</td><td>細い飾りが1画素より小さい</td><td>20mの段で、細い物を消すか太くする</td></tr>
+<tr><td>途中から、全員の顔が似てくる</td><td>同じ土台から形を離していない</td><td>影だけの絵を並べ、名前を当ててもらう</td></tr>
+<tr><td>終わりの時期に、重さが見つかる</td><td>描く時間を、最後に測った</td><td>ブロックモデルの段階で、150人を並べて測る</td></tr>
+</tbody>
+</table>
+</div>
+<p>モンスターハンターストーリーズ3では、早い時期の試作が<a href="https://cgworld.jp/article/202609-cedec-mhs3.html">最悪で約7fpsまで落ち</a>、描き方を大きく変えています。モデルの出来がまだ粗い時期でも、数だけを本番に合わせて測ります。</p>
+<h2 id="s14">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>色を消した灰色の絵で、5人の主要人物を言い当てられる</span></label></li>
+<li><label><input type="checkbox"><span>会話の寄りで、頬、首、肩の輪郭に角が見えない</span></label></li>
+<li><label><input type="checkbox"><span>12個の動きのどこで止めても、関節が元の太さの85%以上ある</span></label></li>
+<li><label><input type="checkbox"><span>肌、布、革、金属を、同じ灰色で塗っても見分けられる</span></label></li>
+<li><label><input type="checkbox"><span>主役のスマートフォン版が、60,000三角形、骨210本、マテリアル3つに収まる</span></label></li>
+<li><label><input type="checkbox"><span>150人を4m以内に集めても、三角形の合計が52万を超えない</span></label></li>
+<li><label><input type="checkbox"><span>72枚の写真を、ボタン1つで撮り直し、前の版と重ねられる</span></label></li>
+<li><label><input type="checkbox"><span>点数表で、1点以下の項目が1つもない</span></label></li>
+<li><label><input type="checkbox"><span>スマートフォンの実機で、会話の寄りと150人の広場を測った（この資料では未計測）</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="creator-mobile.html" rel="prev">前: スマートフォンで動かす</a>
+<a href="model-build.html" rel="next">次: モデルの作り方</a>
+</nav>
+</main>
+</div>
+<script src="demo/model-standard.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

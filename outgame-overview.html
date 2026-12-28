@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>インゲームとアウトゲームの分け方</title>
+<meta name="claude:search" content="遊んでいる最中（インゲーム）はECSで速さを、タイトルや設定などの画面（アウトゲーム）はステートマシンとMVPで直しやすさを優先する分け方。2つの間を通す情報を3つに絞る窓口、Worldの作成と破棄、ポーズで固定間隔の計算が暴走する罠、管理コードの部品をコンテナからECSへ渡す方法、アセンブリと予算の違いまで。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="outgame-overview">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html" aria-current="page">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html" aria-current="page">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>インゲームとアウトゲームの分け方</h1>
+<p class="lead">同じゲームの中に、性格の違う2つのプログラムがあります。遊んでいる最中の「インゲーム」と、タイトルや設定などの「アウトゲーム」です。1つの作り方で両方を通そうとすると、どちらかが必ず苦しくなります。この設計では、インゲームはECSで速さを、アウトゲームはステートマシンとMVPで直しやすさを優先し、間に細い窓口を1つだけ置きます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#difference">性格が違うから、作り方も変える</a>
+<a href="#contract">境目を通るものを決める</a>
+<a href="#world">Worldの一生を、画面の一生に合わせる</a>
+<a href="#setup">管理コードの部品をECSに渡す</a>
+<a href="#outbox">ECSからの知らせを、1か所から出す</a>
+<a href="#assembly">アセンブリで守る</a>
+<a href="#budget">予算も別々に持つ</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>優先するものが違う。</strong>インゲームは1フレーム16.6ミリ秒を守ること。アウトゲームは、来週の変更が怖くないこと。</li>
+<li><strong>間を通るのは3つだけ。</strong>始めるときの条件、「ポーズが押された」などの知らせ、止める合図。画面はECSを知らず、ECSは画面を知りません。</li>
+<li><strong>インゲームも、画面から見れば1枚の画面。</strong>開くとWorldができ、閉じるとWorldごと消えます。前回の遊びの残りかすは残りません。</li>
+<li><strong>組み立ては自作のDIコンテナがする。</strong>コンテナが触れるのは画面と管理コードの部品まで。ECSのジョブには持ち込みません。</li>
+</ul>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 420" role="img" aria-label="左がアウトゲーム、右がインゲーム。間を、開始の条件、知らせ、停止の3本だけが通る。下にDIコンテナがあり、両方の部品を組み立てる"><defs><marker id="ogo-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="12" y="16" width="330" height="270" rx="8" class="soft"/><text x="30" y="46" class="strong">アウトゲーム</text><text x="30" y="68" class="sub">直しやすさを優先。C#のクラスで書く</text>
+<rect x="30" y="88" width="294" height="52" rx="6" class="box"/><text x="48" y="110" class="strong">画面のステートマシン</text><text x="48" y="130" class="sub">どの画面へ移るかを1枚の表で決める</text>
+<rect x="30" y="152" width="90" height="56" rx="6" class="box"/><text x="75" y="178" text-anchor="middle" class="strong">View</text><text x="75" y="197" text-anchor="middle" class="sub">見せる</text>
+<rect x="132" y="152" width="90" height="56" rx="6" class="box"/><text x="177" y="178" text-anchor="middle" class="strong">Presenter</text><text x="177" y="197" text-anchor="middle" class="sub">橋渡し</text>
+<rect x="234" y="152" width="90" height="56" rx="6" class="box"/><text x="279" y="178" text-anchor="middle" class="strong">Model</text><text x="279" y="197" text-anchor="middle" class="sub">覚える</text>
+<text x="30" y="240" class="sub">タイトル、キャラクリ、設定、ポーズ、失敗</text><text x="30" y="262" class="sub">30fpsでもよい。GCの割り当てもしてよい</text>
+<rect x="558" y="16" width="330" height="270" rx="8" class="warm"/><text x="576" y="46" class="strong">インゲーム</text><text x="576" y="68" class="sub">速さを優先。ECSで書く</text>
+<rect x="576" y="88" width="294" height="52" rx="6" class="box"/><text x="594" y="110" class="strong">World</text><text x="594" y="130" class="sub">計算の正本。BurstとJobで並列に動く</text>
+<rect x="576" y="152" width="141" height="56" rx="6" class="box"/><text x="646" y="178" text-anchor="middle" class="strong">見た目と音</text><text x="646" y="197" text-anchor="middle" class="sub">GameObjectは写し絵</text>
+<rect x="729" y="152" width="141" height="56" rx="6" class="box"/><text x="799" y="178" text-anchor="middle" class="strong">HUD</text><text x="799" y="197" text-anchor="middle" class="sub">体力、地図、照準</text>
+<text x="576" y="240" class="sub">移動、戦闘、NPC、破壊、揺れもの、天候</text><text x="576" y="262" class="sub">60fps。毎フレームのGCの割り当ては0</text>
+<path d="M342 104 L552 104" class="rule" marker-end="url(#ogo-a)"/><text x="447" y="94" text-anchor="middle">開始の条件</text>
+<path d="M558 164 L348 164" class="rule" marker-end="url(#ogo-a)"/><text x="447" y="154" text-anchor="middle">知らせ</text>
+<path d="M342 224 L552 224" class="rule" marker-end="url(#ogo-a)"/><text x="447" y="214" text-anchor="middle">止める、終わる</text>
+<rect x="12" y="336" width="876" height="68" rx="8" class="box"/><text x="450" y="364" text-anchor="middle" class="strong">App：自作のDIコンテナで、両方の部品を組み立てる</text><text x="450" y="387" text-anchor="middle" class="sub">具象クラスを知ってよいのは、ここだけ</text>
+<path d="M177 336 L177 292" class="rule" marker-end="url(#ogo-a)"/><path d="M723 336 L723 292" class="rule" marker-end="url(#ogo-a)"/>
+</svg>
+</div>
+<figcaption>矢印3本の太さを保つことが、この章の目的。4本目を足したくなったら、どちらかの置き場所を間違えている合図。</figcaption>
+</figure>
+<h2 id="difference">性格が違うから、作り方も変える</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">インゲーム</th><th scope="col">アウトゲーム</th></tr></thead>
+<tbody>
+<tr><td>何が多いか</td><td>物の数。敵200体、破片、草、髪の点</td><td>決まりの数。画面30枚、条件、例外、文言</td></tr>
+<tr><td>変わる速さ</td><td>毎フレーム</td><td>人がボタンを押したとき</td></tr>
+<tr><td>失敗すると</td><td>動きがかくつく</td><td>進めなくなる、設定や課金が消えて見える</td></tr>
+<tr><td>直す人</td><td>ゲームプレイを書く人</td><td>UIの担当、企画、運営。人数が多く、入れ替わる</td></tr>
+<tr><td>優先するもの</td><td>速さと、並列に動くこと</td><td>読みやすさと、壊さずに直せること</td></tr>
+<tr><td>書き方</td><td>ECS、Burst、Job</td><td>ステートマシン、MVP、DIコンテナ</td></tr>
+<tr><td>GCの割り当て</td><td>毎フレーム0</td><td>画面を開くときや押したときなら、してよい</td></tr>
+<tr><td>フレーム</td><td>60fps</td><td>30fpsに落とし、電池と熱を休ませてよい</td></tr>
+<tr><td>テスト</td><td>Worldを作り、計算の結果を見る</td><td>画面の偽物を渡し、表示された文字を見る</td></tr>
+</tbody>
+</table>
+</div>
+<p>ECSは、同じ形のデータが並んでいるときに速くなります。設定画面には5行しかなく、行ごとに意味も違うので、速くする材料がありません。得るものがないまま、読みにくさだけが残ります。逆に、敵200体をクラスで書くと、メモリのあちこちを読みに行くことになり、並列にも動かせません。</p>
+<aside class="note">
+<strong>迷ったら「人の操作を待つか、時間で進むか」で決める</strong>
+<p>人が押すまで何も起きないものはアウトゲーム、放っておいても進むものはインゲームです。ポーズ中に止まってほしいものはインゲーム、ポーズ中にも動いてほしいものはアウトゲーム、と言い換えることもできます。</p>
+</aside>
+<h3>この画面はどちらか</h3>
+<p>境目で迷いやすいものを、先に決めておきます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">画面</th><th scope="col">置き場所</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>体力、照準、ミニマップ</td><td>インゲームの見た目</td><td>毎フレーム変わり、計算の結果を写すだけ。<a href="audio-ui.html">UIの章</a>のとおり、ECSの値を読んで変わったときだけ書き換える</td></tr>
+<tr><td>ダメージの数字</td><td>インゲームの見た目</td><td>数が多く、世界の座標に付いて動く</td></tr>
+<tr><td>会話の吹き出しと選択肢</td><td>インゲーム。<a href="sequence-overview.html">シーケンス</a>が進める</td><td>会話中もキャラクターとカメラが動き続ける</td></tr>
+<tr><td>ポーズ、設定</td><td>アウトゲーム</td><td>世界が止まっている間に、人の操作を待つ</td></tr>
+<tr><td>全画面の地図、図鑑</td><td>アウトゲーム。ポーズの上に重ねる</td><td>開いた瞬間の世界の写しを1回受け取れば足りる</td></tr>
+<tr><td>持ち物</td><td>表示と並べ替えはアウトゲーム、中身の正本はインゲーム</td><td>下の「正本がインゲームにある画面」を参照</td></tr>
+<tr><td>ストア、お知らせ、フレンド</td><td>アウトゲーム</td><td>通信と例外が多く、世界とは関係がない</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more"><summary>正本がインゲームにある画面（持ち物など）の作り方</summary>
+
+持ち物の画面は、見せ方はアウトゲームの仕事ですが、薬を使えば体力が増え、武器を替えれば見た目が変わります。画面が直接ECSを書き換えると、矢印が4本目、5本目と増えていきます。
+
+次の順に通すと、3本のまま保てます。
+
+1. ポーズの入口で、インゲームが持ち物の一覧を**写し**として渡します。画面のModelは、この写しから作ります
+2. 画面での操作は、写しの中だけを変えます。並べ替えや比較は、ECSを1度も触らずに終わります
+3. 「使う」「装備する」は、**してほしいことの一覧**として溜めます
+4. 閉じるときに一覧をまとめて渡し、インゲームが次のフレームで1つずつ確かめて実行します
+
+途中で電話がかかってきても、写しが消えるだけで世界は壊れません。実行の可否を最後に決めるのがインゲームなので、画面側の計算が古くなっていても、持っていない薬は使えません。
+
+</details>
+<h2 id="contract">境目を通るものを決める</h2>
+<p>アウトゲームから見えるインゲームは、次の型がすべてです。ECSの言葉は1つも出てきません。</p>
+<figure class="code">
+<figcaption><span>アウトゲームから見たインゲーム（GameSession.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;インゲームに入るときに渡す物のすべて。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StageRequest</span>
+{
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Stage</span> { <span class="k">get</span>; }
+
+    <span class="c">/// &lt;summary&gt;キャラクタークリエイトの共有コード。続きから始めるときは null。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">string</span> <span class="t">CharacterCode</span> { <span class="k">get</span>; }
+
+    <span class="k">public</span> <span class="t">StageRequest</span>(<span class="k">string</span> stage, <span class="k">string</span> characterCode)
+    {
+        <span class="t">Stage</span> = stage;
+        <span class="t">CharacterCode</span> = characterCode;
+    }
+}
+
+<span class="c">/// &lt;summary&gt;インゲームからアウトゲームへ知らせること。毎フレームの情報は通さない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">SessionNotice</span> : <span class="k">byte</span> { <span class="t">PausePressed</span>, <span class="t">SaveBroken</span> }
+
+<span class="c">/// &lt;summary&gt;アウトゲームから見たインゲーム。ECS を使っていることも、ここから先は知らない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">IGameSession</span>
+{
+    <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">SessionNotice</span>&gt; <span class="t">Noticed</span>;
+    <span class="t">Task</span> <span class="t">StartAsync</span>(<span class="t">StageRequest</span> request, <span class="t">CancellationToken</span> cancellation);
+    <span class="k">void</span> <span class="t">SetPaused</span>(<span class="k">bool</span> isPaused);
+    <span class="t">Task</span> <span class="t">EndAsync</span>();
+}</code></pre>
+</figure>
+<ul>
+<li><strong>始めるときの条件は1つの型にまとめる</strong>：引数を3つ、4つと増やすと、呼ぶ側と受ける側の両方を毎回直すことになります。<code>StageRequest</code> に足すだけで済むようにします</li>
+<li><strong>キャラクリの結果は共有コードで渡す</strong>：<a href="creator-overview.html#share-code">共有コード</a>は、見た目を表す1つの文字列です。オブジェクトを渡すと、画面が片付いた後も参照が残り、メモリが返ってきません</li>
+<li><strong>知らせは「起きたこと」だけ</strong>：<code>PausePressed</code> は「ポーズが押された」であって、「ポーズ画面を開け」ではありません。開くかどうかは、<a href="outgame-flow.html">画面の表</a>が決めます</li>
+<li><strong>毎フレームの情報は通さない</strong>：体力や座標をここに通すと、アウトゲームの画面が60回毎秒の知らせで埋まります。それらはインゲームの見た目の仕事です</li>
+</ul>
+<p>画面のステートマシンは、インゲームをほかの画面と同じように扱います。次のクラスが、その変換のすべてです。</p>
+<figure class="code">
+<figcaption><span>インゲームを1枚の画面として見せる（GameSession.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面のステートマシンから見れば、インゲームも1枚の画面でしかない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">InGameScreen</span> : <span class="t">IScreen</span>, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IGameSession</span> _session;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">StageRequest</span> _request;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt; _flow;
+
+    <span class="k">public</span> <span class="t">InGameScreen</span>(<span class="t">IGameSession</span> session, <span class="t">StageRequest</span> request, <span class="t">IFlow</span>&lt;<span class="t">Signal</span>&gt; flow)
+    {
+        _session = session;
+        _request = request;
+        _flow = flow;
+        _session.<span class="t">Noticed</span> += <span class="t">OnNoticed</span>;
+    }
+
+    <span class="k">public</span> <span class="t">Task</span> <span class="t">OpenAsync</span>(<span class="t">CancellationToken</span> cancellation) =&gt; _session.<span class="t">StartAsync</span>(_request, cancellation);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SetActive</span>(<span class="k">bool</span> isTop) =&gt; _session.<span class="t">SetPaused</span>(!isTop);
+
+    <span class="k">public</span> <span class="t">Task</span> <span class="t">CloseAsync</span>() =&gt; _session.<span class="t">EndAsync</span>();
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnNoticed</span>(<span class="t">SessionNotice</span> notice)
+    {
+        _flow.<span class="t">Fire</span>(notice == <span class="t">SessionNotice</span>.<span class="t">PausePressed</span> ? <span class="t">Signal</span>.<span class="t">OpenPause</span> : <span class="t">Signal</span>.<span class="t">SaveBroken</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _session.<span class="t">Noticed</span> -= <span class="t">OnNoticed</span>;
+}</code></pre>
+</figure>
+<p><code>SetActive(false)</code> は「上に別の画面が重なった」という意味です。ポーズ画面が重なれば止まり、消えれば動き出します。「ポーズ中かどうか」の旗を別に持たないので、旗の戻し忘れが起きません。</p>
+<h2 id="world">Worldの一生を、画面の一生に合わせる</h2>
+<p>ECSの入れ物であるWorldは、何もしなければUnityが起動時に1つ作り、終了まで残ります。タイトル画面でも敵のシステムが動き、2回目の遊びに1回目の状態が残ります。ここでは、インゲームに入るときに作り、出るときに消します。</p>
+<figure class="code">
+<figcaption><span>インゲームの始まりと終わり（EcsGameSession.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// インゲームの一生。World を作る → 既定にする → 場面を読む → 遊ぶ → 場面を片付ける → World を消す。</span>
+<span class="c">/// 場面の部品は、始まりにも終わりにも World を使う。だから World は、場面より先に生まれ、場面より後に消える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">EcsGameSession</span> : <span class="t">IGameSession</span>, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IWorldFactory</span> _worlds;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IStageLoader</span> _stages;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ILoadProgress</span> _progress;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">IWorldSetup</span>&gt; _setups;
+    <span class="k">private</span> <span class="t">World</span> _world;
+    <span class="k">private</span> <span class="t">World</span> _before;
+
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">SessionNotice</span>&gt; <span class="t">Noticed</span>;
+
+    <span class="k">public</span> <span class="t">EcsGameSession</span>(<span class="t">IWorldFactory</span> worlds, <span class="t">IStageLoader</span> stages, <span class="t">ILoadProgress</span> progress, <span class="t">IReadOnlyList</span>&lt;<span class="t">IWorldSetup</span>&gt; setups)
+    {
+        _worlds = worlds;
+        _stages = stages;
+        _progress = progress;
+        _setups = setups;
+    }
+
+    <span class="k">public</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">StartAsync</span>(<span class="t">StageRequest</span> request, <span class="t">CancellationToken</span> cancellation)
+    {
+        <span class="k">if</span> (_world != <span class="k">null</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">"インゲームはすでに始まっています。"</span>);
+        <span class="k">try</span>
+        {
+            _progress.<span class="t">Report</span>(<span class="t">TextId</span>.<span class="t">LoadWorld</span>, 0.05f);
+            _before = <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span>;
+            _world = _worlds.<span class="t">Create</span>();
+            <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span> = _world;
+            <span class="t">Tell</span>(request);
+            <span class="k">foreach</span> (<span class="k">var</span> setup <span class="k">in</span> _setups) setup.<span class="t">Configure</span>(_world);
+            <span class="t">SetPaused</span>(<span class="k">true</span>); <span class="c">// 地面が来る前に計算を始めると、人が落ちていく</span>
+
+            <span class="k">await</span> _stages.<span class="t">LoadAsync</span>(request.<span class="t">Stage</span>, _world, share =&gt; _progress.<span class="t">Report</span>(<span class="t">TextId</span>.<span class="t">LoadGround</span>, 0.1f + share * 0.8f), cancellation);
+
+            _progress.<span class="t">Report</span>(<span class="t">TextId</span>.<span class="t">LoadSave</span>, 0.95f);
+            <span class="k">foreach</span> (<span class="k">var</span> setup <span class="k">in</span> _setups) setup.<span class="t">OnStageLoaded</span>(_world);
+        }
+        <span class="k">catch</span>
+        {
+            <span class="k">await</span> <span class="t">EndAsync</span>(); <span class="c">// やめたときも、失敗したときも、半分だけの場面を残さない</span>
+            <span class="k">throw</span>;
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Tell</span>(<span class="t">StageRequest</span> request)
+    {
+        <span class="k">var</span> entity = _world.<span class="t">EntityManager</span>.<span class="t">CreateEntity</span>();
+        _world.<span class="t">EntityManager</span>.<span class="t">AddComponentData</span>(entity, <span class="k">new</span> <span class="t">SessionStart</span>
+        {
+            <span class="t">Stage</span> = request.<span class="t">Stage</span> ?? <span class="s">""</span>,
+            <span class="t">CharacterCode</span> = request.<span class="t">CharacterCode</span> ?? <span class="s">""</span>,
+        });
+        _world.<span class="t">EntityManager</span>.<span class="t">AddBuffer</span>&lt;<span class="t">SessionOutbox</span>&gt;(entity);
+        _world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">SessionOutboxSystem</span>&gt;().<span class="t">Deliver</span> = notice =&gt; <span class="t">Noticed</span>?.<span class="t">Invoke</span>(notice);
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 計算と、World の時計を止める。見た目の反映は続けるので、止めた瞬間の絵が残る。</span>
+    <span class="c">/// 時計を動かしたままにすると、再開した直後に、止めていた分の固定間隔の計算がまとめて走る。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SetPaused</span>(<span class="k">bool</span> isPaused)
+    {
+        <span class="k">if</span> (_world <span class="k">is</span> <span class="k">not</span> { <span class="t">IsCreated</span>: <span class="k">true</span> }) <span class="k">return</span>;
+        _world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">SimulationSystemGroup</span>&gt;().<span class="t">Enabled</span> = !isPaused;
+        _world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">UpdateWorldTimeSystem</span>&gt;().<span class="t">Enabled</span> = !isPaused;
+        <span class="k">if</span> (isPaused) _world.<span class="t">SetTime</span>(<span class="k">new</span> <span class="t">TimeData</span>(_world.<span class="t">Time</span>.<span class="t">ElapsedTime</span>, 0f));
+    }
+
+    <span class="k">public</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">EndAsync</span>()
+    {
+        <span class="k">if</span> (_world == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">try</span>
+        {
+            <span class="k">await</span> _stages.<span class="t">UnloadAsync</span>();
+        }
+        <span class="k">finally</span>
+        {
+            <span class="t">Dispose</span>();
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;待てないときの終わり方。アプリを閉じるときは、場面も Unity が一緒に消す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        <span class="k">if</span> (_world == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">var</span> world = _world;
+        _world = <span class="k">null</span>;
+        <span class="k">if</span> (<span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span> == world) <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span> = _before <span class="k">is</span> { <span class="t">IsCreated</span>: <span class="k">true</span> } ? _before : <span class="k">null</span>;
+        _worlds.<span class="t">Destroy</span>(world);
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>Worldを自分で作り、自分で消す（EcsGameSession.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 本番用の World。自動で作られる World は止めてある</span>
+<span class="c">/// （定義 UNITY_DISABLE_AUTOMATIC_SYSTEM_BOOTSTRAP_RUNTIME_WORLD）。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">DefaultWorldFactory</span> : <span class="t">IWorldFactory</span>
+{
+    <span class="k">public</span> <span class="t">World</span> <span class="t">Create</span>() =&gt; <span class="t">DefaultWorldInitialization</span>.<span class="t">Initialize</span>(<span class="s">"InGame"</span>);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Destroy</span>(<span class="t">World</span> world)
+    {
+        <span class="k">if</span> (!world.<span class="t">IsCreated</span>) <span class="k">return</span>;
+        <span class="t">ScriptBehaviourUpdateOrder</span>.<span class="t">RemoveWorldFromCurrentPlayerLoop</span>(world);
+        world.<span class="t">Dispose</span>();
+    }
+}</code></pre>
+</figure>
+<p>消すときは、毎フレームの呼び出しの列から外してからWorldを捨てます。順番を逆にすると、捨てたWorldが次のフレームに呼ばれます。</p>
+<aside class="note">
+<strong>自動で作られるWorldの止め方</strong>
+<p>Player Settingsの Scripting Define Symbols に <code>UNITY_DISABLE_AUTOMATIC_SYSTEM_BOOTSTRAP_RUNTIME_WORLD</code> を足します。<code>ICustomBootstrap</code> を実装して <code>true</code> を返す方法もありますが、Entities 6.7では、その時点でWorldを1つも作っていないと検査に引っかかって止まります。「後で自分で作る」場合は、定義で止めるほうを使います。</p>
+</aside>
+<h3>ポーズで時計も止める</h3>
+<p>ポーズは <code>SimulationSystemGroup</code> を止めるだけでよさそうに見えます。ところが、それだけだと、再開した直後にキャラクターが猛烈な速さで動きます。</p>
+<p>物理などの固定間隔の計算は、「Worldの時計が進んだ分だけ、足りない回数を実行する」という作りです。計算の側だけを止めて時計を動かし続けると、60秒のポーズの後には60秒分の借りができます。Entities 6.7は1フレームに最大で3分の1秒分まで追いかけるので、60fpsなら1フレームに20回、それがおよそ3秒間続きます。</p>
+<p>上のコードは、時計を進める <code>UpdateWorldTimeSystem</code> も一緒に止め、経過時間を0にしています。画面への反映は続けるので、止めた瞬間の絵は残り、写真モードのカメラも動かせます。</p>
+<details class="more">
+<summary>境目のテスト。Worldを作り、止め、消すところまで確かめる（SessionTests.cs） <small>223行</small></summary>
+<figure class="code">
+<figcaption><span>境目のテスト。Worldを作り、止め、消すところまで確かめる（SessionTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>.<span class="t">Tasks</span>;
+<span class="k">using</span> <span class="t">NUnit</span>.<span class="t">Framework</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">App</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">Injection</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">OutGame</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>.<span class="t">TestTools</span>.<span class="t">Constraints</span>;
+<span class="k">using</span> <span class="t">Is</span> = <span class="t">UnityEngine</span>.<span class="t">TestTools</span>.<span class="t">Constraints</span>.<span class="t">Is</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Tests</span>
+{
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SessionTests</span> : <span class="t">OutGameTest</span>
+    {
+        <span class="c">/// &lt;summary&gt;システムを必要な分だけ入れた、試験用の World。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">TestWorldFactory</span> : <span class="t">IWorldFactory</span>
+        {
+            <span class="k">public</span> <span class="t">World</span> <span class="t">Last</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+            <span class="k">public</span> <span class="t">World</span> <span class="t">Create</span>()
+            {
+                <span class="t">Last</span> = <span class="k">new</span> <span class="t">World</span>(<span class="s">"Test"</span>);
+                <span class="t">Last</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">InitializationSystemGroup</span>&gt;();
+                <span class="k">var</span> presentation = <span class="t">Last</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">PresentationSystemGroup</span>&gt;();
+                <span class="t">Last</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">SimulationSystemGroup</span>&gt;();
+                <span class="t">Last</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">UpdateWorldTimeSystem</span>&gt;();
+                presentation.<span class="t">AddSystemToUpdateList</span>(<span class="t">Last</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">SessionOutboxSystem</span>&gt;());
+                <span class="k">return</span> <span class="t">Last</span>;
+            }
+
+            <span class="k">public</span> <span class="k">void</span> <span class="t">Destroy</span>(<span class="t">World</span> world) =&gt; world.<span class="t">Dispose</span>();
+        }
+
+        <span class="c">/// &lt;summary&gt;場面の代わり。読んだときと片付けたときの、World の様子を書き残す。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FakeStage</span> : <span class="t">IStageLoader</span>
+        {
+            <span class="k">public</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; <span class="t">Log</span> = <span class="k">new</span>();
+            <span class="k">public</span> <span class="t">TaskCompletionSource</span>&lt;<span class="k">bool</span>&gt; <span class="t">Wait</span>;
+            <span class="k">public</span> <span class="t">Exception</span> <span class="t">Problem</span>;
+
+            <span class="k">public</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">LoadAsync</span>(<span class="k">string</span> stage, <span class="t">World</span> world, <span class="t">Action</span>&lt;<span class="k">float</span>&gt; progress, <span class="t">CancellationToken</span> cancellation)
+            {
+                <span class="t">Log</span>.<span class="t">Add</span>(<span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span> == world ? <span class="s">$"読む {stage}（World は既定）"</span> : <span class="s">"読む（World が既定でない）"</span>);
+                <span class="k">if</span> (world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">SimulationSystemGroup</span>&gt;().<span class="t">Enabled</span>) <span class="t">Log</span>.<span class="t">Add</span>(<span class="s">"地面が無いのに、計算が動いている"</span>);
+                progress(0.5f);
+                <span class="k">if</span> (<span class="t">Problem</span> != <span class="k">null</span>) <span class="k">throw</span> <span class="t">Problem</span>;
+                <span class="k">if</span> (<span class="t">Wait</span> == <span class="k">null</span>) <span class="k">return</span>;
+                <span class="k">using</span> <span class="k">var</span> stop = cancellation.<span class="t">Register</span>(() =&gt; <span class="t">Wait</span>.<span class="t">TrySetCanceled</span>());
+                <span class="k">await</span> <span class="t">Wait</span>.<span class="t">Task</span>;
+            }
+
+            <span class="k">public</span> <span class="t">Task</span> <span class="t">UnloadAsync</span>()
+            {
+                <span class="t">Log</span>.<span class="t">Add</span>(<span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span> <span class="k">is</span> { <span class="t">IsCreated</span>: <span class="k">true</span> } ? <span class="s">"片付ける（World はまだある）"</span> : <span class="s">"片付ける（World が先に消えた）"</span>);
+                <span class="k">return</span> <span class="t">Task</span>.<span class="t">CompletedTask</span>;
+            }
+        }
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">LogSetup</span> : <span class="t">IWorldSetup</span>
+        {
+            <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; _log;
+            <span class="k">public</span> <span class="t">LogSetup</span>(<span class="t">List</span>&lt;<span class="k">string</span>&gt; log) =&gt; _log = log;
+            <span class="k">public</span> <span class="k">void</span> <span class="t">Configure</span>(<span class="t">World</span> world) =&gt; _log.<span class="t">Add</span>(<span class="s">"部品を渡す"</span>);
+            <span class="k">public</span> <span class="k">void</span> <span class="t">OnStageLoaded</span>(<span class="t">World</span> world) =&gt; _log.<span class="t">Add</span>(<span class="s">"場面がそろった"</span>);
+        }
+
+        <span class="k">private</span> <span class="t">World</span> _before;
+        <span class="k">private</span> <span class="t">FakeStage</span> _stage;
+        <span class="k">private</span> <span class="t">LoadingModel</span> _loading;
+        <span class="k">private</span> <span class="t">TestWorldFactory</span> _worlds;
+        <span class="k">private</span> <span class="t">GameSettings</span> _settings;
+        <span class="k">private</span> <span class="t">PreferenceSetup</span> _preference;
+        <span class="k">private</span> <span class="t">EcsGameSession</span> _session;
+
+        [<span class="t">SetUp</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">SetUp</span>()
+        {
+            _before = <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span>;
+            _stage = <span class="k">new</span> <span class="t">FakeStage</span>();
+            _loading = <span class="k">new</span> <span class="t">LoadingModel</span>();
+            _worlds = <span class="k">new</span> <span class="t">TestWorldFactory</span>();
+            _settings = <span class="k">new</span> <span class="t">GameSettings</span>();
+            _preference = <span class="k">new</span> <span class="t">PreferenceSetup</span>(_settings);
+            _session = <span class="k">new</span> <span class="t">EcsGameSession</span>(_worlds, _stage, _loading, <span class="k">new</span> <span class="t">IWorldSetup</span>[] { _preference, <span class="k">new</span> <span class="t">LogSetup</span>(_stage.<span class="t">Log</span>) });
+            _session.<span class="t">StartAsync</span>(<span class="k">new</span> <span class="t">StageRequest</span>(<span class="s">"village"</span>, <span class="s">"ABCD-1234"</span>), <span class="t">CancellationToken</span>.<span class="t">None</span>).<span class="t">Wait</span>();
+        }
+
+        [<span class="t">TearDown</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">TearDown</span>()
+        {
+            _preference.<span class="t">Dispose</span>();
+            _session.<span class="t">Dispose</span>();
+            <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span> = _before;
+        }
+
+        <span class="k">private</span> <span class="t">T</span> <span class="t">Read</span>&lt;<span class="t">T</span>&gt;() <span class="k">where</span> <span class="t">T</span> : unmanaged, <span class="t">IComponentData</span>
+        {
+            <span class="k">using</span> <span class="k">var</span> query = _worlds.<span class="t">Last</span>.<span class="t">EntityManager</span>.<span class="t">CreateEntityQuery</span>(<span class="k">typeof</span>(<span class="t">T</span>));
+            <span class="k">return</span> query.<span class="t">GetSingleton</span>&lt;<span class="t">T</span>&gt;();
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 開始の条件が<span class="t">ECS</span>に届く()
+        {
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"village"</span>, <span class="t">Read</span>&lt;<span class="t">SessionStart</span>&gt;().<span class="t">Stage</span>.<span class="t">ToString</span>());
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"ABCD-1234"</span>, <span class="t">Read</span>&lt;<span class="t">SessionStart</span>&gt;().<span class="t">CharacterCode</span>.<span class="t">ToString</span>());
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 設定を変えると_動いている<span class="t">ECS</span>にもすぐ届く()
+        {
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(1f, <span class="t">Read</span>&lt;<span class="t">PlayerPreference</span>&gt;().<span class="t">CameraShake</span>);
+            _settings.<span class="t">Set</span>(<span class="s">"camera.shake"</span>, 0.25f);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0.25f, <span class="t">Read</span>&lt;<span class="t">PlayerPreference</span>&gt;().<span class="t">CameraShake</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">ECS</span>からの知らせは_1回だけ届く()
+        {
+            <span class="k">var</span> received = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">SessionNotice</span>&gt;();
+            _session.<span class="t">Noticed</span> += received.<span class="t">Add</span>;
+            <span class="k">using</span> <span class="k">var</span> query = _worlds.<span class="t">Last</span>.<span class="t">EntityManager</span>.<span class="t">CreateEntityQuery</span>(<span class="k">typeof</span>(<span class="t">SessionOutbox</span>));
+            query.<span class="t">GetSingletonBuffer</span>&lt;<span class="t">SessionOutbox</span>&gt;().<span class="t">Add</span>(<span class="k">new</span> <span class="t">SessionOutbox</span> { <span class="t">Notice</span> = <span class="t">SessionNotice</span>.<span class="t">PausePressed</span> });
+
+            <span class="k">var</span> presentation = _worlds.<span class="t">Last</span>.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">PresentationSystemGroup</span>&gt;();
+            presentation.<span class="t">Update</span>();
+            presentation.<span class="t">Update</span>();
+
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="t">SessionNotice</span>.<span class="t">PausePressed</span> }, received);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> ポーズすると_計算と時計が止まり_見た目の反映は続く()
+        {
+            <span class="k">var</span> world = _worlds.<span class="t">Last</span>;
+            world.<span class="t">SetTime</span>(<span class="k">new</span> <span class="t">Unity</span>.<span class="t">Core</span>.<span class="t">TimeData</span>(12.5, 0.016f));
+
+            _session.<span class="t">SetPaused</span>(<span class="k">true</span>);
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">SimulationSystemGroup</span>&gt;().<span class="t">Enabled</span>);
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">UpdateWorldTimeSystem</span>&gt;().<span class="t">Enabled</span>);
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">PresentationSystemGroup</span>&gt;().<span class="t">Enabled</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0f, world.<span class="t">Time</span>.<span class="t">DeltaTime</span>);
+
+            _session.<span class="t">SetPaused</span>(<span class="k">false</span>);
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">SimulationSystemGroup</span>&gt;().<span class="t">Enabled</span>);
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">UpdateWorldTimeSystem</span>&gt;().<span class="t">Enabled</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(12.5, world.<span class="t">Time</span>.<span class="t">ElapsedTime</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">World</span>を既定にしてから場面を読み_場面を片付けてから<span class="t">World</span>を消す()
+        {
+            _session.<span class="t">EndAsync</span>().<span class="t">Wait</span>();
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="s">"部品を渡す"</span>, <span class="s">"読む village（World は既定）"</span>, <span class="s">"場面がそろった"</span>, <span class="s">"片付ける（World はまだある）"</span> }, _stage.<span class="t">Log</span>);
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(_before, <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span>, <span class="s">"前の World が、既定に戻る"</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 読んでいる途中でやめると_半分の場面も_Worldも残らない()
+        {
+            _session.<span class="t">EndAsync</span>().<span class="t">Wait</span>();
+            _stage.<span class="t">Log</span>.<span class="t">Clear</span>();
+            _stage.<span class="t">Wait</span> = <span class="k">new</span> <span class="t">TaskCompletionSource</span>&lt;<span class="k">bool</span>&gt;();
+            <span class="k">using</span> <span class="k">var</span> stop = <span class="k">new</span> <span class="t">CancellationTokenSource</span>();
+            <span class="k">var</span> starting = _session.<span class="t">StartAsync</span>(<span class="k">new</span> <span class="t">StageRequest</span>(<span class="s">"harbor"</span>, <span class="k">null</span>), stop.<span class="t">Token</span>);
+            <span class="k">var</span> <span class="k">half</span> = _worlds.<span class="t">Last</span>;
+            stop.<span class="t">Cancel</span>();
+
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(starting.<span class="t">IsCanceled</span>);
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(<span class="k">half</span>.<span class="t">IsCreated</span>);
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="s">"部品を渡す"</span>, <span class="s">"読む harbor（World は既定）"</span>, <span class="s">"片付ける（World はまだある）"</span> }, _stage.<span class="t">Log</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 場面が無くても_同じように片付き_もう一度始められる()
+        {
+            _session.<span class="t">EndAsync</span>().<span class="t">Wait</span>();
+            _stage.<span class="t">Problem</span> = <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">"ない"</span>);
+            <span class="t">Assert</span>.<span class="t">Catch</span>&lt;<span class="t">AggregateException</span>&gt;(() =&gt; _session.<span class="t">StartAsync</span>(<span class="k">new</span> <span class="t">StageRequest</span>(<span class="s">"nowhere"</span>, <span class="k">null</span>), <span class="t">CancellationToken</span>.<span class="t">None</span>).<span class="t">Wait</span>());
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(_worlds.<span class="t">Last</span>.<span class="t">IsCreated</span>);
+            _stage.<span class="t">Problem</span> = <span class="k">null</span>;
+            _session.<span class="t">StartAsync</span>(<span class="k">new</span> <span class="t">StageRequest</span>(<span class="s">"harbor"</span>, <span class="k">null</span>), <span class="t">CancellationToken</span>.<span class="t">None</span>).<span class="t">Wait</span>();
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(_worlds.<span class="t">Last</span>.<span class="t">IsCreated</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 三百回入って出ても_Worldは残らない()
+        {
+            _session.<span class="t">EndAsync</span>().<span class="t">Wait</span>();
+            <span class="k">var</span> before = <span class="t">World</span>.<span class="t">All</span>.<span class="t">Count</span>;
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 300; i++)
+            {
+                _session.<span class="t">StartAsync</span>(<span class="k">new</span> <span class="t">StageRequest</span>(<span class="s">"harbor"</span>, <span class="k">null</span>), <span class="t">CancellationToken</span>.<span class="t">None</span>).<span class="t">Wait</span>();
+                _session.<span class="t">EndAsync</span>().<span class="t">Wait</span>();
+            }
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(before, <span class="t">World</span>.<span class="t">All</span>.<span class="t">Count</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 終わると<span class="t">World</span>ごと消え_もう一度始められる()
+        {
+            <span class="k">var</span> first = _worlds.<span class="t">Last</span>;
+            _session.<span class="t">EndAsync</span>().<span class="t">Wait</span>();
+            <span class="t">Assert</span>.<span class="t">IsFalse</span>(first.<span class="t">IsCreated</span>);
+
+            _session.<span class="t">StartAsync</span>(<span class="k">new</span> <span class="t">StageRequest</span>(<span class="s">"harbor"</span>, <span class="k">null</span>), <span class="t">CancellationToken</span>.<span class="t">None</span>).<span class="t">Wait</span>();
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">"harbor"</span>, <span class="t">Read</span>&lt;<span class="t">SessionStart</span>&gt;().<span class="t">Stage</span>.<span class="t">ToString</span>());
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 作り終えた部品の取り出しは_GCを出さない()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Give</span>(_settings);
+            <span class="k">using</span> <span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>();
+            scope.<span class="t">Get</span>&lt;<span class="t">GameSettings</span>&gt;();
+
+            <span class="t">Assert</span>.<span class="t">That</span>(() =&gt; { scope.<span class="t">Get</span>&lt;<span class="t">GameSettings</span>&gt;(); }, <span class="t">Is</span>.<span class="t">Not</span>.<span class="t">AllocatingGCMemory</span>());
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="setup">管理コードの部品をECSに渡す</h2>
+<p>音を鳴らす、台詞を出す、Addressablesから読み込む、といった仕事は、ECSの外にあるC#の部品が受け持ちます。これらはコンテナが作りますが、ECSのシステムはコンテナを知りません。Worldを作った直後に、部品の側から自分を登録しに行きます。</p>
+<figure class="code">
+<figcaption><span>部品をWorldに渡す役割（EcsGameSession.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// World に、管理コードの部品を渡す役割。音、台詞、破壊の効果音など、機能ごとに1つ実装し、InList で登録する。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">IWorldSetup</span>
+{
+    <span class="c">/// &lt;summary&gt;World を作った直後。場面は、まだ無い。&lt;/summary&gt;</span>
+    <span class="k">void</span> <span class="t">Configure</span>(<span class="t">World</span> world);
+
+    <span class="c">/// &lt;summary&gt;場面がそろった後、遊びが動き出す前。セーブの中身を戻すのは、ここ。&lt;/summary&gt;</span>
+    <span class="k">void</span> <span class="t">OnStageLoaded</span>(<span class="t">World</span> world) { }
+}</code></pre>
+</figure>
+<p>たとえば設定の「カメラの揺れ」は、画面のModelからECSへ、次のように写します。</p>
+<figure class="code">
+<figcaption><span>設定のうち、計算が使う値だけを写す（PreferenceSetup.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;設定のうち、ECS の計算が使う値だけを写したもの。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">PlayerPreference</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">CameraShake</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">HoldIsToggle</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">Vibrates</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">HasSubtitles</span>;
+
+    <span class="c">/// &lt;summary&gt;1 が標準。1 より上は、画面の露出を持ち上げる側（カメラ）が読む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Brightness</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">MusicVolume</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">EffectVolume</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">VoiceVolume</span>;
+}
+
+<span class="c">/// &lt;summary&gt;設定画面の変更を ECS へ写す。ポーズ中に変えた値も、再開した瞬間から効く。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">PreferenceSetup</span> : <span class="t">IWorldSetup</span>, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">GameSettings</span> _settings;
+    <span class="k">private</span> <span class="t">World</span> _world;
+    <span class="k">private</span> <span class="t">Entity</span> _entity;
+
+    <span class="k">public</span> <span class="t">PreferenceSetup</span>(<span class="t">GameSettings</span> settings)
+    {
+        _settings = settings;
+        _settings.<span class="t">Changed</span> += <span class="t">OnChanged</span>;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Configure</span>(<span class="t">World</span> world)
+    {
+        _world = world;
+        _entity = world.<span class="t">EntityManager</span>.<span class="t">CreateEntity</span>(<span class="k">typeof</span>(<span class="t">PlayerPreference</span>));
+        <span class="t">Write</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnChanged</span>(<span class="k">int</span> index) =&gt; <span class="t">Write</span>();
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Write</span>()
+    {
+        <span class="k">if</span> (_world <span class="k">is</span> <span class="k">not</span> { <span class="t">IsCreated</span>: <span class="k">true</span> }) <span class="k">return</span>;
+        _world.<span class="t">EntityManager</span>.<span class="t">SetComponentData</span>(_entity, <span class="k">new</span> <span class="t">PlayerPreference</span>
+        {
+            <span class="t">CameraShake</span> = _settings[<span class="s">"camera.shake"</span>],
+            <span class="t">HoldIsToggle</span> = _settings.<span class="t">IsOn</span>(<span class="s">"hold.toggle"</span>),
+            <span class="t">Vibrates</span> = _settings.<span class="t">IsOn</span>(<span class="s">"vibration"</span>),
+            <span class="t">HasSubtitles</span> = _settings.<span class="t">IsOn</span>(<span class="s">"subtitles"</span>),
+            <span class="t">Brightness</span> = _settings[<span class="s">"graphics.brightness"</span>],
+            <span class="t">MusicVolume</span> = _settings[<span class="s">"volume.music"</span>],
+            <span class="t">EffectVolume</span> = _settings[<span class="s">"volume.effect"</span>],
+            <span class="t">VoiceVolume</span> = _settings[<span class="s">"volume.voice"</span>],
+        });
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _settings.<span class="t">Changed</span> -= <span class="t">OnChanged</span>;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>使う値だけを写す</strong>：設定をまるごとECSに置くと、文字の大きさを変えただけで、戦闘のジョブがデータの変化に反応します</li>
+<li><strong>変わったときだけ書く</strong>：毎フレーム写すと、読んでいるジョブを毎フレーム待たせることになります</li>
+</ul>
+<h3 id="features">揺れものと破壊に渡す</h3>
+<p>同じ形で、<a href="secondary-overview.html">揺れもの</a>と<a href="destruction-overview.html">破壊</a>にも、必要な物を渡します。どちらの分野も、設定がどこから来るかを知りません。</p>
+<figure class="code">
+<figcaption><span>分野ごとに1つ、渡す役を作る（FeatureSetups.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;揺れものに、この端末の上限を渡す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SwaySetup</span> : <span class="t">IWorldSetup</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">DeviceProfile</span> _device;
+
+    <span class="k">public</span> <span class="t">SwaySetup</span>(<span class="t">DeviceProfile</span> device) =&gt; _device = device;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Configure</span>(<span class="t">World</span> world)
+    {
+        <span class="k">var</span> entity = world.<span class="t">EntityManager</span>.<span class="t">CreateEntity</span>();
+        world.<span class="t">EntityManager</span>.<span class="t">AddComponentData</span>(entity, <span class="k">new</span> <span class="t">SecondaryQualitySetting</span> { <span class="t">Value</span> = <span class="t">SecondaryQuality</span>.<span class="t">For</span>(_device.<span class="t">Row</span>.<span class="t">Sway</span>) });
+    }
+}
+
+<span class="c">/// &lt;summary&gt;破壊に、上限、素材の表、保存の区画、見た目の入れ物、知らせの出口を渡す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">DestructionSetup</span> : <span class="t">IWorldSetup</span>, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">DeviceProfile</span> _device;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">StructureSaveSection</span> _broken;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">StructureViewPool</span> _views;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IEventPublisher</span>&lt;<span class="t">StructureEvent</span>&gt; _events;
+    <span class="k">private</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">MaterialTableBlob</span>&gt; _materials;
+
+    <span class="k">public</span> <span class="t">DestructionSetup</span>(
+        <span class="t">DeviceProfile</span> device, <span class="t">StructureSaveSection</span> broken, <span class="t">StructureViewPool</span> views, <span class="t">IEventPublisher</span>&lt;<span class="t">StructureEvent</span>&gt; events)
+    {
+        _device = device;
+        _broken = broken;
+        _views = views;
+        _events = events;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Configure</span>(<span class="t">World</span> world)
+    {
+        _materials = <span class="t">DefaultMaterials</span>.<span class="t">Create</span>(<span class="t">Allocator</span>.<span class="t">Persistent</span>);
+        <span class="t">DestructionInstaller</span>.<span class="t">Install</span>(world.<span class="t">EntityManager</span>, <span class="t">DestructionBudget</span>.<span class="t">For</span>(_device.<span class="t">Row</span>.<span class="t">Destruction</span>), _materials);
+        world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">StructurePersistenceSystem</span>&gt;().<span class="t">Initialize</span>(_broken);
+        world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">StructureRepairSystem</span>&gt;().<span class="t">Initialize</span>(_broken);
+        world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">StructureViewSystem</span>&gt;().<span class="t">Initialize</span>(_views);
+        world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">StructureEventBridge</span>&gt;().<span class="t">Initialize</span>(_events);
+    }
+
+    <span class="c">/// &lt;summary&gt;World は、これを使う EcsGameSession が先に片付ける。だから、読んでいるジョブは残っていない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        <span class="k">if</span> (_materials.<span class="t">IsCreated</span>) _materials.<span class="t">Dispose</span>();
+    }
+}</code></pre>
+</figure>
+<p>端末ごとの上限は、分野に散らさず1つの表に集めます。弱い機種の対応で値を直すとき、開くファイルが1つで済みます。</p>
+<figure class="code">
+<figcaption><span>端末ごとの上限（DeviceProfile.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 端末の段1つから、全部の分野の段を決める表。対応はここだけに書く。</span>
+<span class="c">/// 分野の側は App を知らない。知っているのは、自分の段だけ。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">TierRow</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">WorldTier</span> <span class="t">World</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">CityTier</span> <span class="t">City</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">PoseTier</span> <span class="t">Pose</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">SecondaryTier</span> <span class="t">Sway</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">FieldTier</span> <span class="t">Field</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">DestructionTier</span> <span class="t">Destruction</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">CombatTier</span> <span class="t">Combat</span>;
+
+    <span class="k">private</span> <span class="t">TierRow</span>(<span class="t">WorldTier</span> world, <span class="t">CityTier</span> city, <span class="t">PoseTier</span> pose, <span class="t">SecondaryTier</span> sway, <span class="t">FieldTier</span> field, <span class="t">DestructionTier</span> destruction, <span class="t">CombatTier</span> combat)
+    {
+        <span class="t">World</span> = world;
+        <span class="t">City</span> = city;
+        <span class="t">Pose</span> = pose;
+        <span class="t">Sway</span> = sway;
+        <span class="t">Field</span> = field;
+        <span class="t">Destruction</span> = destruction;
+        <span class="t">Combat</span> = combat;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">TierRow</span> <span class="t">Of</span>(<span class="t">WorldTier</span> tier) =&gt; tier <span class="k">switch</span>
+    {
+        <span class="t">WorldTier</span>.<span class="t">MobileLow</span> =&gt; <span class="k">new</span>(tier, <span class="t">CityTier</span>.<span class="t">PhoneLow</span>, <span class="t">PoseTier</span>.<span class="t">PhoneLow</span>, <span class="t">SecondaryTier</span>.<span class="t">MobileLow</span>, <span class="t">FieldTier</span>.<span class="t">MobileLow</span>, <span class="t">DestructionTier</span>.<span class="t">MobileLow</span>, <span class="t">CombatTier</span>.<span class="t">PhoneLow</span>),
+        <span class="t">WorldTier</span>.<span class="t">Mobile</span> =&gt; <span class="k">new</span>(tier, <span class="t">CityTier</span>.<span class="t">PhoneMid</span>, <span class="t">PoseTier</span>.<span class="t">PhoneMiddle</span>, <span class="t">SecondaryTier</span>.<span class="t">Mobile</span>, <span class="t">FieldTier</span>.<span class="t">Mobile</span>, <span class="t">DestructionTier</span>.<span class="t">MobileMedium</span>, <span class="t">CombatTier</span>.<span class="t">PhoneMiddle</span>),
+        <span class="t">WorldTier</span>.<span class="t">MobileHigh</span> =&gt; <span class="k">new</span>(tier, <span class="t">CityTier</span>.<span class="t">PhoneHigh</span>, <span class="t">PoseTier</span>.<span class="t">PhoneHigh</span>, <span class="t">SecondaryTier</span>.<span class="t">MobileHigh</span>, <span class="t">FieldTier</span>.<span class="t">MobileHigh</span>, <span class="t">DestructionTier</span>.<span class="t">MobileHigh</span>, <span class="t">CombatTier</span>.<span class="t">PhoneHigh</span>),
+        _ =&gt; <span class="k">new</span>(tier, <span class="t">CityTier</span>.<span class="t">Desktop</span>, <span class="t">PoseTier</span>.<span class="t">Desktop</span>, <span class="t">SecondaryTier</span>.<span class="t">Pc</span>, <span class="t">FieldTier</span>.<span class="t">Pc</span>, <span class="t">DestructionTier</span>.<span class="t">Desktop</span>, <span class="t">CombatTier</span>.<span class="t">Desktop</span>),
+    };
+}
+
+<span class="c">/// &lt;summary&gt;この端末の段。初めは端末から選び、設定画面の「画質」で替わる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">DeviceProfile</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">WorldTier</span> _automatic;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">bool</span> _isPhone;
+
+    <span class="k">public</span> <span class="t">WorldTier</span> <span class="t">Tier</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="t">TierRow</span> <span class="t">Row</span> =&gt; <span class="t">TierRow</span>.<span class="t">Of</span>(<span class="t">Tier</span>);
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">Changed</span>;
+
+    <span class="k">public</span> <span class="t">DeviceProfile</span>(<span class="t">WorldTier</span> automatic, <span class="k">bool</span> isPhone)
+    {
+        _automatic = automatic;
+        _isPhone = isPhone;
+        <span class="t">Tier</span> = automatic;
+    }
+
+    <span class="c">/// &lt;param name="quality"&gt;設定の「画質」の名前。auto、low、middle、high。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Use</span>(<span class="k">string</span> quality)
+    {
+        <span class="k">var</span> tier = quality <span class="k">switch</span>
+        {
+            <span class="s">"low"</span> =&gt; _isPhone ? <span class="t">WorldTier</span>.<span class="t">MobileLow</span> : <span class="t">WorldTier</span>.<span class="t">Mobile</span>,
+            <span class="s">"middle"</span> =&gt; _isPhone ? <span class="t">WorldTier</span>.<span class="t">Mobile</span> : <span class="t">WorldTier</span>.<span class="t">MobileHigh</span>,
+            <span class="s">"high"</span> =&gt; _isPhone ? <span class="t">WorldTier</span>.<span class="t">MobileHigh</span> : <span class="t">WorldTier</span>.<span class="t">Pc</span>,
+            _ =&gt; _automatic,
+        };
+        <span class="k">if</span> (tier == <span class="t">Tier</span>) <span class="k">return</span>;
+        <span class="t">Tier</span> = tier;
+        <span class="t">Changed</span>?.<span class="t">Invoke</span>();
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">DeviceProfile</span> <span class="t">Phone</span> =&gt; <span class="k">new</span>(<span class="t">WorldTier</span>.<span class="t">Mobile</span>, isPhone: <span class="k">true</span>);
+    <span class="k">public</span> <span class="k">static</span> <span class="t">DeviceProfile</span> <span class="t">Desktop</span> =&gt; <span class="k">new</span>(<span class="t">WorldTier</span>.<span class="t">Pc</span>, isPhone: <span class="k">false</span>);
+    <span class="k">public</span> <span class="k">static</span> <span class="t">DeviceProfile</span> <span class="t">Current</span> =&gt; <span class="t">Application</span>.isMobilePlatform ? <span class="k">new</span>(<span class="t">Guess</span>(<span class="t">SystemInfo</span>.systemMemorySize), isPhone: <span class="k">true</span>) : <span class="t">Desktop</span>;
+
+    <span class="c">/// &lt;summary&gt;メモリーの量で選ぶ。機種の名前の表は、新しい機種が出るたびに古くなる。境目は実機で測って決め直す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">WorldTier</span> <span class="t">Guess</span>(<span class="k">int</span> memoryMegabytes) =&gt; memoryMegabytes <span class="k">switch</span>
+    {
+        &lt; 3600 =&gt; <span class="t">WorldTier</span>.<span class="t">MobileLow</span>,
+        &lt; 7000 =&gt; <span class="t">WorldTier</span>.<span class="t">Mobile</span>,
+        _ =&gt; <span class="t">WorldTier</span>.<span class="t">MobileHigh</span>,
+    };
+}</code></pre>
+</figure>
+<ul>
+<li><strong>機能を足すときは、このクラスを1つ足す</strong>：<code>EcsGameSession</code> は直しません。登録は<a href="di-container.html#list">コンテナの一覧</a>が集めます</li>
+</ul>
+<aside class="note">
+<strong>ECSのシステムに、コンテナから引く処理を書かない</strong>
+<p><code>ISystem</code> は構造体で、Burstで動かすためにクラスを持てません。<code>OnUpdate</code> の中でコンテナを引くと、Burstが使えなくなり、並列にも動かせなくなります。システムが必要とするものは、コンポーネントか、<code>BlobAsset</code> か、上の <code>IWorldSetup</code> で渡した部品のどれかにします。</p>
+</aside>
+<h2 id="outbox">ECSからの知らせを、1か所から出す</h2>
+<p>反対向きの知らせも、出口を1つにします。ジョブからも積めるように、バッファに溜めて、フレームの最後にまとめて渡します。</p>
+<figure class="code">
+<figcaption><span>境目に置くコンポーネント（SessionComponents.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;アウトゲームから渡された開始の条件。ECS の側は、これだけを読んで始める。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SessionStart</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="t">FixedString64Bytes</span> <span class="t">Stage</span>;
+    <span class="k">public</span> <span class="t">FixedString512Bytes</span> <span class="t">CharacterCode</span>;
+}
+
+<span class="c">/// &lt;summary&gt;アウトゲームに知らせたいこと。ジョブからも積めて、フレームの最後にまとめて届く。&lt;/summary&gt;</span>
+[<span class="t">InternalBufferCapacity</span>(4)]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SessionOutbox</span> : <span class="t">IBufferElementData</span>
+{
+    <span class="k">public</span> <span class="t">SessionNotice</span> <span class="t">Notice</span>;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>フレームの最後に、まとめて届ける（SessionOutboxSystem.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;ECS からアウトゲームへの、ただ1つの出口。&lt;/summary&gt;</span>
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">PresentationSystemGroup</span>), <span class="t">OrderLast</span> = <span class="k">true</span>)]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">SessionOutboxSystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="c">/// &lt;summary&gt;EcsGameSession が、World を作った直後に入れる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">Action</span>&lt;<span class="t">SessionNotice</span>&gt; <span class="t">Deliver</span> { <span class="k">get</span>; <span class="k">set</span>; }
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnCreate</span>() =&gt; <span class="t">RequireForUpdate</span>&lt;<span class="t">SessionOutbox</span>&gt;();
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+    {
+        <span class="k">var</span> outbox = <span class="t">SystemAPI</span>.<span class="t">GetSingletonBuffer</span>&lt;<span class="t">SessionOutbox</span>&gt;();
+        <span class="k">if</span> (outbox.<span class="t">IsEmpty</span>) <span class="k">return</span>;
+
+        <span class="c">// 届け先が World を閉じることもあるので、写して空にしてから渡す</span>
+        <span class="k">using</span> <span class="k">var</span> notices = outbox.<span class="t">ToNativeArray</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        outbox.<span class="t">Clear</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> item <span class="k">in</span> notices) <span class="t">Deliver</span>?.<span class="t">Invoke</span>(item.<span class="t">Notice</span>);
+    }
+}</code></pre>
+</figure>
+<p>写してから空にし、それから渡す順番が大切です。届け先が「タイトルへ戻る」を選ぶと、渡している途中でWorldが消えることがあるためです。</p>
+<h2 id="assembly">アセンブリで守る</h2>
+<p><a href="architecture.html">全体設計</a>のアセンブリに、4つ足します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">アセンブリ</th><th scope="col">役割</th><th scope="col">知ってよいもの</th><th scope="col">置いてはいけないもの</th></tr></thead>
+<tbody>
+<tr><td>Injection</td><td>DIコンテナ。Unityも知らない</td><td>なし</td><td>ゲームの用語</td></tr>
+<tr><td>OutGame</td><td>画面の表、Presenter、Model</td><td>Core</td><td>ECS、UI Toolkit、<code>UnityEngine</code></td></tr>
+<tr><td>App</td><td>組み立て、画面の実物、Worldの作成</td><td>すべて</td><td>ゲームの決まりごと</td></tr>
+<tr><td>OutGame.Tests</td><td>上の3つのテスト</td><td>すべて</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>OutGame</code> の定義ファイルでは <code>noEngineReferences</code> をオンにし、<code>UnityEngine</code> を参照できないようにしています。「PresenterがGameObjectを触る」という近道は、コンパイルエラーになって止まります。おまけに、Unityを起動しなくても、普通の .NET でテストが動きます。この資料のテストのうち、画面とコンテナの分は、そうやって32件を約0.1秒で回しました。</p>
+<h2 id="budget">予算も別々に持つ</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">インゲーム</th><th scope="col">アウトゲーム</th></tr></thead>
+<tbody>
+<tr><td>1フレーム</td><td>16.6ms。内訳は<a href="performance.html">性能の章</a></td><td>33ms。画面が動いていない間は、描画も減らす</td></tr>
+<tr><td>画面を開く</td><td>なし</td><td>0.3秒以内に最初の表示。通信を待つなら、先に枠を見せる</td></tr>
+<tr><td>GCの割り当て</td><td>毎フレーム0</td><td>画面を開くときに数百KBまで</td></tr>
+<tr><td>片付け</td><td>World、セル、GameObjectのプール</td><td>範囲を閉じると、画面の部品がすべて消える</td></tr>
+<tr><td>GCを動かす時</td><td>動かさない</td><td>画面の切り替わり、暗転中</td></tr>
+</tbody>
+</table>
+</div>
+<p>GCは、画面が切り替わる暗転の間に動かします。アウトゲームで気楽に割り当てられるのは、「遊びに入る前に必ず掃除する」と決めてあるからです。</p>
+<h2 id="mistakes">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">何が起きるか</th><th scope="col">避け方</th></tr></thead>
+<tbody>
+<tr><td>設定画面もECSで書く</td><td>5行の画面に、システムとコンポーネントが10個できる</td><td>人の操作を待つものはアウトゲームにする</td></tr>
+<tr><td>画面がEntityManagerを触る</td><td>画面を1枚直すと、戦闘の並列処理が止まって待つ</td><td><code>IGameSession</code> だけを渡し、アセンブリで防ぐ</td></tr>
+<tr><td>ECSから画面を直接開く</td><td>演出中やロード中にポーズが開き、二重に止まる</td><td>知らせだけを積み、開くかどうかは表に任せる</td></tr>
+<tr><td>ポーズで計算だけを止める</td><td>再開した直後に、数十秒分の計算が一気に走る</td><td>Worldの時計も止める</td></tr>
+<tr><td>Worldを消さずに使い回す</td><td>2回目だけ起きる不具合になり、再現できない</td><td>出るときにWorldごと捨てる</td></tr>
+<tr><td><code>static</code> に進行状況を置く</td><td>タイトルに戻っても前回の値が残る</td><td>範囲の中の部品にする。閉じれば必ず消える</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span><code>OutGame</code> アセンブリの参照が、<code>Core</code> だけになっている</span></label></li>
+<li><label><input type="checkbox"><span>タイトルと遊びを10往復しても、Worldの数は常に0か1で、メモリが増え続けない</span></label></li>
+<li><label><input type="checkbox"><span>60秒ポーズして再開しても、1フレームの計算の回数が増えない</span></label></li>
+<li><label><input type="checkbox"><span>インゲームを偽物に差し替えて、画面の移動だけを最初から最後まで試せる</span></label></li>
+<li><label><input type="checkbox"><span>境目を通る型の名前を、3つとも言える</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="town-corner.html" rel="prev">前: 町の一角</a>
+<a href="outgame-flow.html" rel="next">次: 画面のステートマシン</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

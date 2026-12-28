@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>IK</title>
+<meta name="claude:search" content="IK インバースキネマティクス 逆運動学 足 接地 腰 足首 手 視線 首 目 狙い エイム 二本骨 余弦定理 TwoBone FABRIK CCD 尻尾 鎖 重み Animation Rigging IAnimationJob 階段 坂 めり込み 浮き 手すり 扉 武器の持ち手 体形">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="motion-ik">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html" aria-current="page">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html" aria-current="page">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>IK</h1>
+<p class="lead">IK（逆運動学）は、「手をここへ」と先に決めて、肩と肘の角度を後から求める方法です。作った動きと、実際の地形のずれを直します。ただし、何にでもかけると動きが固くなります。この章では、使う場面と使わない場面を先に分け、足、手、視線の順に作ります。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#when">使う場面、使わない場面</a>
+<a href="#two-bone">二本骨の解き方</a>
+<a href="#foot">足を地面に合わせる</a>
+<a href="#hand">手を合わせる</a>
+<a href="#gaze">視線を配る</a>
+<a href="#aim">狙いを付ける</a>
+<a href="#chain">尻尾、触手、長い鎖</a>
+<a href="#write">骨に書き込む場所</a>
+<a href="#limits">体形、距離、限界</a>
+<a href="#failures">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>直すのは最後の数cmだけ。</strong>10cmを超えるずれは、体ごと寄せて直します。</li>
+<li><strong>足のIKは、腰を下げてから解きます。</strong>順番が逆だと、低い方の足が宙に浮きます。</li>
+<li><strong>上げている足には、かけません。</strong>かけると、足を引きずって歩きます。</li>
+<li><strong>計算は軽く、人数が重い。</strong>両足で1人0.36µs（M2のMac）。それでもスマートフォンでは近い3人までにします。</li>
+</ul>
+<script src="assets/demo-figure.js"></script>
+<figure class="demo" id="demo-motion-ik">
+<figcaption>地面を指やマウスでなぞると、形が変わります。「足のIK」と「腰を下げる」を切って、浮きとめり込みを比べてください</figcaption>
+</figure>
+<h2 id="when">使う場面、使わない場面</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">使うか</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>階段、坂、岩の上に立つ</td><td>使う（足）</td><td>立ち止まると、足のずれが最も目立つ</td></tr>
+<tr><td>歩き、小走りで坂を進む</td><td>使う（足）</td><td>付いている足だけに弱くかける</td></tr>
+<tr><td>全力で走る</td><td>弱める</td><td>足が付いている時間が短く、気付かれない。かけると動きが固くなる</td></tr>
+<tr><td>崖の縁、扉、はしご</td><td>使う（手）</td><td>手が触れる物は、必ず見られる</td></tr>
+<tr><td>両手で持つ武器</td><td>使う（左手）</td><td>右手は武器の親にし、左手だけを合わせる</td></tr>
+<tr><td>話す相手、近くの敵を見る</td><td>使う（視線）</td><td>少しの角度で、生きて見える。効果が最も大きい</td></tr>
+<tr><td>弓、銃の狙い</td><td>使う（背骨）</td><td>上下に向ける角度が、操作で変わる</td></tr>
+<tr><td>剣を振る</td><td>使わない</td><td>剣筋は、作った動きの形が命。当たった相手の側を動かす</td></tr>
+<tr><td>空中、泳ぎ</td><td>使わない（足）</td><td>合わせる地面がない</td></tr>
+<tr><td>顔、指</td><td>使わない</td><td>形を直接作る方が、狙いどおりになる</td></tr>
+<tr><td>遠い人物</td><td>使わない</td><td>画面で数ピクセルのずれは見えない</td></tr>
+</tbody>
+</table>
+</div>
+<p>迷ったら、使わない方を選びます。IKの切り忘れは、かけ忘れよりずっと目立ちます。</p>
+<h2 id="two-bone">二本骨の解き方</h2>
+<p>腕も脚も、骨は2本です。付け根と目標が決まれば、三角形の3辺の長さが決まります。角度は、高校で習う余弦定理で<strong>1回で</strong>求まります。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 300" role="img" aria-label="付け根、膝、足首の三角形。3辺の長さから、付け根の角度が決まる">
+<defs><marker id="mi1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<path d="M110 40 L240 140 L130 262" class="rule"/><path d="M110 40 L130 262" class="faint"/>
+<circle cx="110" cy="40" r="9" class="hot-fill"/><circle cx="240" cy="140" r="9" class="hot-fill"/><circle cx="130" cy="262" r="9" class="hot-fill"/>
+<path d="M114 86 A46 46 0 0 0 146 68" class="hot"/>
+<text x="90" y="34" text-anchor="end">付け根</text><text x="240" y="122" text-anchor="middle">膝</text><text x="110" y="284" text-anchor="end">目標</text>
+<text x="166" y="66">太もも a</text><text x="200" y="216">すね b</text><text x="108" y="162" text-anchor="end">距離 c</text>
+<path d="M256 140 H318" class="rule" marker-end="url(#mi1)"/><text x="326" y="136" class="sub">曲がる向きの</text><text x="326" y="154" class="sub">目印</text>
+<text x="470" y="56" class="strong">1. 付け根から目標までの距離 c を測る</text><text x="488" y="80" class="sub">届く長さ（a + b）を超えたら、手前で止める</text>
+<text x="470" y="122" class="strong">2. 余弦定理で、付け根の角度を出す</text><text x="488" y="146" class="sub">cos = (a² + c² − b²) ÷ 2ac</text>
+<text x="470" y="188" class="strong">3. 膝を、目印の側へ曲げる</text><text x="488" y="212" class="sub">同じ長さの三角形は、裏返しにも作れるため</text>
+<text x="470" y="254" class="strong">4. 元の骨に、足りない回転だけを足す</text><text x="488" y="278" class="sub">骨のひねりが、元の動きのまま残る</text>
+</svg></div><figcaption>二本骨のIKは、三角形を1つ解くだけです。繰り返し計算は要りません。</figcaption></figure>
+<figure class="code">
+<figcaption><span>手足1本分と、目標（<code>TwoBoneIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;腕や脚の1本分。位置も回転も、同じ座標系（ふつうはワールド）で渡す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">TwoBoneLimb</span>
+{
+    <span class="c">/// &lt;summary&gt;付け根（肩、股関節）&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Root</span>;
+
+    <span class="c">/// &lt;summary&gt;中間（肘、膝）&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Middle</span>;
+
+    <span class="c">/// &lt;summary&gt;先端（手首、足首）&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">End</span>;
+
+    <span class="k">public</span> <span class="k">quaternion</span> <span class="t">RootRotation</span>;
+    <span class="k">public</span> <span class="k">quaternion</span> <span class="t">MiddleRotation</span>;
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">TwoBoneGoal</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Target</span>;
+
+    <span class="c">/// &lt;summary&gt;肘や膝を向ける場所。付け根から見た方向だけを使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">BendHint</span>;
+
+    <span class="c">/// &lt;summary&gt;0 で元の姿勢のまま、1 で目標に合わせる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Weight</span>;
+
+    <span class="c">/// &lt;summary&gt;伸び切る手前でゆるめ始める長さの割合。0.02 なら全長の最後の 2%。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Softness</span>;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>三角形を解く（<code>TwoBoneIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">static</span> <span class="t">TwoBoneLimb</span> <span class="t">Solve</span>(<span class="k">in</span> <span class="t">TwoBoneLimb</span> limb, <span class="k">in</span> <span class="t">TwoBoneGoal</span> goal)
+{
+    <span class="k">var</span> upper = math.distance(limb.<span class="t">Root</span>, limb.<span class="t">Middle</span>);
+    <span class="k">var</span> lower = math.distance(limb.<span class="t">Middle</span>, limb.<span class="t">End</span>);
+    <span class="k">var</span> weight = math.saturate(goal.<span class="t">Weight</span>);
+    <span class="k">if</span> (weight &lt;= 0f || upper &lt; <span class="t">MinLength</span> || lower &lt; <span class="t">MinLength</span>) <span class="k">return</span> limb;
+
+    <span class="c">// 重みは回転ではなく目標の位置に掛ける。途中の重みでも骨の長さが変わらない</span>
+    <span class="k">var</span> target = math.lerp(limb.<span class="t">End</span>, goal.<span class="t">Target</span>, weight);
+    <span class="k">var</span> toTarget = target - limb.<span class="t">Root</span>;
+    <span class="k">var</span> direction = math.normalizesafe(toTarget, math.normalizesafe(limb.<span class="t">End</span> - limb.<span class="t">Root</span>, -math.up()));
+    <span class="k">var</span> reach = <span class="t">Reach</span>(math.length(toTarget), upper, lower, goal.<span class="t">Softness</span> * weight);
+
+    <span class="k">var</span> bend = <span class="t">BendDirection</span>(limb, goal.<span class="t">BendHint</span>, direction, weight);
+    <span class="k">var</span> cosine = math.clamp((upper * upper + reach * reach - lower * lower) / (2f * upper * reach), -1f, 1f);
+    <span class="k">var</span> sine = math.sqrt(1f - cosine * cosine);
+
+    <span class="k">var</span> middle = limb.<span class="t">Root</span> + (direction * cosine + bend * sine) * upper;
+    <span class="k">var</span> end = limb.<span class="t">Root</span> + direction * reach;
+    <span class="k">return</span> <span class="t">Rotate</span>(limb, middle, end);
+}</code></pre>
+</figure>
+<ul>
+<li><strong>重みは、回転ではなく目標の位置に掛けます。</strong> 回転を混ぜると、途中で手が目標とは違う弧を描きます。</li>
+<li><strong>曲がる向きの目印は必ず渡します。</strong> 渡さないと、腕を伸ばした瞬間に肘が裏返ります。</li>
+</ul>
+<h3 id="soft">伸び切る手前をゆるめる</h3>
+<p>手足が伸び切る直前は、目標が1mm動くだけで膝が大きく回ります。膝が「カクッ」とはじけて見えるのは、このためです。最後の3%だけ、ゆっくり近づけます。</p>
+<figure class="code">
+<figcaption><span>伸び切る手前のゆるみ（<code>TwoBoneIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 実際に手足を伸ばす長さ。伸び切る直前は角度の変わり方が急になり、膝がはじけて見える。</span>
+<span class="c">/// 残りの softness の分だけ、指数でゆっくり近づける。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Reach</span>(<span class="k">float</span> distance, <span class="k">float</span> upper, <span class="k">float</span> lower, <span class="k">float</span> softness)
+{
+    <span class="k">var</span> full = upper + lower;
+    <span class="k">var</span> shortest = math.abs(upper - lower) + <span class="t">MinLength</span>;
+    <span class="k">var</span> soft = full * math.saturate(softness);
+    <span class="k">var</span> start = full - soft;
+
+    <span class="k">if</span> (soft &lt; <span class="t">MinLength</span>) <span class="k">return</span> math.clamp(distance, shortest, full - <span class="t">MinLength</span>);
+    <span class="k">if</span> (distance &lt;= start) <span class="k">return</span> math.max(distance, shortest);
+    <span class="k">return</span> start + soft * (1f - math.exp(-(distance - start) / soft));
+}</code></pre>
+</figure>
+<p>テストで比べると、目標が1mm動いたときの膝の最大の変化は、3.9度から0.6度に下がりました。代わりに、目標が脚の長さちょうどの所にあると、約1%手前（脚82cmで9mm）で止まります。見た目では、まず気付きません。</p>
+<h2 id="foot">足を地面に合わせる</h2>
+<p>足のIKは4段階です。順番が大切です。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 268" role="img" aria-label="足のIKの4段階。調べる、腰を下げる、脚を解く、足首を傾ける">
+<text x="112" y="26" text-anchor="middle" class="strong">1 調べる</text><text x="337" y="26" text-anchor="middle" class="strong">2 腰を下げる</text><text x="562" y="26" text-anchor="middle" class="strong">3 脚を解く</text><text x="787" y="26" text-anchor="middle" class="strong">4 足首を傾ける</text>
+<path d="M20 206 H110 V166 H205" class="rule"/><path d="M245 206 H335 V166 H430" class="rule"/><path d="M470 206 H560 V166 H655" class="rule"/><path d="M695 206 L880 160" class="rule"/>
+<path d="M112 70 L76 118 L72 166" class="rule"/><path d="M112 70 L150 118 L152 166" class="rule"/><circle cx="112" cy="66" r="9" class="hot-fill"/>
+<path d="M72 98 V204" class="faint"/><path d="M152 98 V164" class="faint"/><circle cx="72" cy="206" r="5" class="hot-fill"/><circle cx="152" cy="166" r="5" class="hot-fill"/>
+<path d="M337 110 L301 158 L297 206" class="rule"/><path d="M337 110 L375 158 L377 206" class="faint"/><circle cx="337" cy="106" r="9" class="hot-fill"/><path d="M337 66 V94" class="hot"/><circle cx="337" cy="66" r="5" class="box"/>
+<path d="M562 110 L526 158 L522 206" class="rule"/><path d="M562 110 L616 126 L602 166" class="rule"/><circle cx="562" cy="106" r="9" class="hot-fill"/>
+<path d="M787 80 L820 122 L792 168" class="rule"/><path d="M764 190 L826 174" class="hot"/><circle cx="787" cy="76" r="9" class="hot-fill"/>
+<text x="112" y="238" text-anchor="middle" class="sub">両足の下の高さと傾き</text><text x="337" y="238" text-anchor="middle" class="sub">低い方の足に合わせる</text><text x="562" y="238" text-anchor="middle" class="sub">高い方の膝が曲がる</text><text x="787" y="238" text-anchor="middle" class="sub">35度まで</text>
+<text x="450" y="262" text-anchor="middle" class="sub">2を飛ばすと、低い方の足が届かずに浮く</text>
+</svg></div><figcaption>低い方の足に腰を合わせてから、両脚を解きます。</figcaption></figure>
+<figure class="code">
+<figcaption><span>地面の情報と、調整する値（<code>FootPlacement.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;足の下の地面。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FootGround</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Point</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Normal</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsFound</span>;
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FootIkTuning</span>
+{
+    <span class="c">/// &lt;summary&gt;腰を下げてよい量。脚の長さに対する割合。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">MaxPelvisDrop</span>;
+
+    <span class="c">/// &lt;summary&gt;足を上げてよい量。脚の長さに対する割合。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">MaxFootRaise</span>;
+
+    <span class="c">/// &lt;summary&gt;この高さまで上がった足は、地面に付いていないものとして扱う。脚の長さに対する割合。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">ReleaseLift</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">MaxAnkleAngle</span>;
+
+    <span class="c">/// &lt;summary&gt;何秒先の足元を調べるか。段差の手前から足を上げ始めるため。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LeadSeconds</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">PelvisSharpness</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FootSharpness</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">FootIkTuning</span> <span class="t">Standard</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">MaxPelvisDrop</span> = 0.4f, <span class="t">MaxFootRaise</span> = 0.5f, <span class="t">ReleaseLift</span> = 0.15f,
+        <span class="t">MaxAnkleAngle</span> = math.radians(35f), <span class="t">LeadSeconds</span> = 0.08f, <span class="t">PelvisSharpness</span> = 12f, <span class="t">FootSharpness</span> = 25f,
+    };
+}
+
+<span class="c">/// &lt;summary&gt;前のフレームから持ち越す値。急な段差でも腰が飛ばないように、ゆっくり変える。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FootIkMemory</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Pelvis</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Left</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Right</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">LeftNormal</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">RightNormal</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">FootIkMemory</span> <span class="t">Flat</span> =&gt; <span class="k">new</span>() { <span class="t">LeftNormal</span> = math.up(), <span class="t">RightNormal</span> = math.up() };
+}</code></pre>
+</figure>
+<h3 id="plant">上げている足を見分ける</h3>
+<p>足が上がっている間は、地面に合わせてはいけません。元の動きで足首がどれだけ上がっているかから、付いている割合を求めます。</p>
+<figure class="code">
+<figcaption><span>付いている割合と、足をずらす量（<code>FootPlacement.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;足がどれだけ地面に付いているか。元の動きで上がっているほど 0 に近づく。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">PlantWeight</span>(<span class="k">float</span> lift, <span class="k">float</span> legLength, <span class="k">in</span> <span class="t">FootIkTuning</span> tuning)
+{
+    <span class="k">return</span> 1f - <span class="t">MotionMath</span>.<span class="t">SmoothStep01</span>(lift / math.max(legLength * tuning.<span class="t">ReleaseLift</span>, 1e-4f));
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 足をずらす量。地面が高い分は必ず持ち上げる（めり込みを防ぐ）。</span>
+<span class="c">/// 地面が低い分は、付いている足だけを下げる（上げた足を地面へ引きずらない）。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">FootOffset</span>(<span class="k">float</span> groundHeight, <span class="k">float</span> bodyHeight, <span class="k">float</span> plant)
+{
+    <span class="k">var</span> difference = groundHeight - bodyHeight;
+    <span class="k">return</span> difference &gt;= 0f ? difference : difference * plant;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>高い地面には、いつでも持ち上げます。</strong> 上げている足でも、段差にめり込ませないためです。</li>
+<li><strong>低い地面には、付いている足だけを下げます。</strong> 上げている足まで下げると、すり足になります。</li>
+</ul>
+<h3 id="pelvis">腰、足首、先の地面</h3>
+<figure class="code">
+<figcaption><span>腰は、低い方の足に合わせる（<code>FootPlacement.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 腰を下げる量（0 以下）。低い方の足に合わせる。高い方に合わせると、低い足が届かず浮く。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">PelvisOffset</span>(<span class="k">float</span> left, <span class="k">float</span> right, <span class="k">float</span> legLength, <span class="k">in</span> <span class="t">FootIkTuning</span> tuning)
+{
+    <span class="k">return</span> math.clamp(math.min(left, right), -legLength * tuning.<span class="t">MaxPelvisDrop</span>, 0f);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>足首の傾き（<code>FootPlacement.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;足首の傾き。地面の法線に合わせ、人の足首が曲がる範囲で止める。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">quaternion</span> <span class="t">AnkleTilt</span>(<span class="k">float3</span> normal, <span class="k">float</span> plant, <span class="k">in</span> <span class="t">FootIkTuning</span> tuning)
+{
+    <span class="k">var</span> tilt = <span class="t">MotionMath</span>.<span class="t">FromTo</span>(math.up(), normal);
+    <span class="k">return</span> <span class="t">MotionMath</span>.<span class="t">Weighted</span>(<span class="t">MotionMath</span>.<span class="t">LimitAngle</span>(tilt, tuning.<span class="t">MaxAnkleAngle</span>), plant);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>少し先の地面と、かかと・つま先の2点（<code>FootPlacement.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;地面を調べる位置。上がっている足ほど進む先を調べ、段差の手前から足を上げ始める。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">ProbePoint</span>(<span class="k">float3</span> foot, <span class="k">float3</span> velocity, <span class="k">float</span> plant, <span class="k">in</span> <span class="t">FootIkTuning</span> tuning)
+{
+    <span class="k">var</span> lead = tuning.<span class="t">LeadSeconds</span> * (1f - plant);
+    <span class="k">return</span> foot + <span class="k">new</span> <span class="k">float3</span>(velocity.x, 0f, velocity.z) * lead;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// かかととつま先の2点で測った地面から、足の下の面を作る。</span>
+<span class="c">/// 足の中央の1点だけで測ると、段の角に乗ったときに足の半分が宙に浮く。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">FootGround</span> <span class="t">FromHeelAndToe</span>(<span class="k">in</span> <span class="t">FootGround</span> heel, <span class="k">in</span> <span class="t">FootGround</span> toe)
+{
+    <span class="k">if</span> (!heel.<span class="t">IsFound</span>) <span class="k">return</span> toe;
+    <span class="k">if</span> (!toe.<span class="t">IsFound</span>) <span class="k">return</span> heel;
+
+    <span class="k">var</span> forward = toe.<span class="t">Point</span> - heel.<span class="t">Point</span>;
+    <span class="k">var</span> side = math.cross(math.up(), forward);
+    <span class="k">var</span> slope = math.normalizesafe(math.cross(forward, side), math.up());
+    <span class="c">// 2点を結ぶ傾きが、どちらの面の傾きとも合わなければ、坂ではなく段の角。高い方の段に足の前か後ろを乗せる。</span>
+    <span class="c">// 間を取ると、足の半分が段に埋まる</span>
+    <span class="k">if</span> (math.dot(slope, math.normalizesafe(heel.<span class="t">Normal</span> + toe.<span class="t">Normal</span>, math.up())) &lt; 0.85f) <span class="k">return</span> heel.<span class="t">Point</span>.y &gt; toe.<span class="t">Point</span>.y ? heel : toe;
+    <span class="k">return</span> <span class="k">new</span> <span class="t">FootGround</span>
+    {
+        <span class="t">Point</span> = math.lerp(heel.<span class="t">Point</span>, toe.<span class="t">Point</span>, 0.5f),
+        <span class="c">// 横の傾きは元の法線から、前後の傾きは2点の高さの差から取る</span>
+        <span class="t">Normal</span> = math.normalizesafe(slope + heel.<span class="t">Normal</span> + toe.<span class="t">Normal</span>, math.up()),
+        <span class="t">IsFound</span> = <span class="k">true</span>,
+    };
+}</code></pre>
+</figure>
+<p>全部をまとめると、次の1つの関数になります。</p>
+<figure class="code">
+<figcaption><span>1人分の両足（<code>LegIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">static</span> <span class="t">LegIkResult</span> <span class="t">Solve</span>(
+    <span class="k">in</span> <span class="t">LegIkInput</span> input, <span class="k">ref</span> <span class="t">FootIkMemory</span> memory, <span class="k">in</span> <span class="t">FootIkTuning</span> tuning, <span class="k">float</span> deltaTime)
+{
+    <span class="k">var</span> pose = input.<span class="t">Pose</span>;
+    <span class="k">var</span> leg = input.<span class="t">LegLength</span>;
+    <span class="k">var</span> leftGoal = input.<span class="t">HasGoals</span> ? input.<span class="t">LeftGoal</span> : pose.<span class="t">Left</span>.<span class="t">End</span>;
+    <span class="k">var</span> rightGoal = input.<span class="t">HasGoals</span> ? input.<span class="t">RightGoal</span> : pose.<span class="t">Right</span>.<span class="t">End</span>;
+    <span class="k">var</span> leftPlant = <span class="t">Plant</span>(leftGoal, pose, leg, tuning);
+    <span class="k">var</span> rightPlant = <span class="t">Plant</span>(rightGoal, pose, leg, tuning);
+
+    <span class="t">Follow</span>(<span class="k">ref</span> memory.<span class="t">Left</span>, <span class="k">ref</span> memory.<span class="t">LeftNormal</span>, input.<span class="t">LeftGround</span>, leftGoal, input.<span class="t">LeftVelocity</span>, leftPlant, input, tuning, deltaTime);
+    <span class="t">Follow</span>(<span class="k">ref</span> memory.<span class="t">Right</span>, <span class="k">ref</span> memory.<span class="t">RightNormal</span>, input.<span class="t">RightGround</span>, rightGoal, input.<span class="t">RightVelocity</span>, rightPlant, input, tuning, deltaTime);
+
+    <span class="k">var</span> pelvis = <span class="t">FootPlacement</span>.<span class="t">PelvisOffset</span>(memory.<span class="t">Left</span>, memory.<span class="t">Right</span>, leg, tuning);
+    <span class="k">if</span> (input.<span class="t">IsLeftDown</span>) pelvis = math.min(pelvis, <span class="t">ReachDrop</span>(pose.<span class="t">Left</span>, leftGoal, memory.<span class="t">Left</span>, leg));
+    <span class="k">if</span> (input.<span class="t">IsRightDown</span>) pelvis = math.min(pelvis, <span class="t">ReachDrop</span>(pose.<span class="t">Right</span>, rightGoal, memory.<span class="t">Right</span>, leg));
+    pelvis *= input.<span class="t">Weight</span>;
+    memory.<span class="t">Pelvis</span> = <span class="t">MotionMath</span>.<span class="t">Approach</span>(memory.<span class="t">Pelvis</span>, pelvis, tuning.<span class="t">PelvisSharpness</span>, deltaTime);
+
+    <span class="k">return</span> <span class="k">new</span> <span class="t">LegIkResult</span>
+    {
+        <span class="t">Pelvis</span> = memory.<span class="t">Pelvis</span>,
+        <span class="t">Left</span> = <span class="t">SolveLeg</span>(pose.<span class="t">Left</span>, leftGoal, memory.<span class="t">Left</span>, memory.<span class="t">Pelvis</span>, pose.<span class="t">KneeForward</span>, input.<span class="t">Weight</span>),
+        <span class="t">Right</span> = <span class="t">SolveLeg</span>(pose.<span class="t">Right</span>, rightGoal, memory.<span class="t">Right</span>, memory.<span class="t">Pelvis</span>, pose.<span class="t">KneeForward</span>, input.<span class="t">Weight</span>),
+        <span class="t">LeftAnkle</span> = math.mul(
+            <span class="t">FootPlacement</span>.<span class="t">AnkleTilt</span>(memory.<span class="t">LeftNormal</span>, leftPlant * input.<span class="t">Weight</span>, tuning), pose.<span class="t">LeftAnkle</span>),
+        <span class="t">RightAnkle</span> = math.mul(
+            <span class="t">FootPlacement</span>.<span class="t">AnkleTilt</span>(memory.<span class="t">RightNormal</span>, rightPlant * input.<span class="t">Weight</span>, tuning), pose.<span class="t">RightAnkle</span>),
+    };
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">値</th><th scope="col">標準</th><th scope="col">大きくすると</th><th scope="col">小さくすると</th></tr></thead>
+<tbody>
+<tr><td>腰の追い付き</td><td>12</td><td>段差ごとに体が上下に揺れる</td><td>低い足がしばらく浮く</td></tr>
+<tr><td>足の追い付き</td><td>25</td><td>段の角で足が跳ねる</td><td>足が段にめり込んでから上がる</td></tr>
+<tr><td>先を見る時間</td><td>0.08秒</td><td>段の手前で足が高く上がりすぎる</td><td>段の角につま先が刺さる</td></tr>
+<tr><td>腰を下げる上限</td><td>脚の40%</td><td>大きな段で、しゃがみ込む</td><td>段の上の足だけが付く</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>坂では、足だけでなく姿勢ごと変えます。</strong> 足を地面に合わせても、体がまっすぐなままだと、坂に置いた人形に見えます。『モンスターハンターワイルズ』では、<a href="https://cedec.cesa.or.jp/2025/timetable/detail/s67ad91775bcd8/">地形を調べた結果を、動きと姿勢の補正とIKの全部に渡している</a>と講演の概要に書かれています。この資料では、足のために調べた2点を捨てずに、次の3つにも使います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">地面</th><th scope="col">背骨と腰</th><th scope="col">歩幅</th><th scope="col">腕</th></tr></thead>
+<tbody>
+<tr><td>上り</td><td>前へ傾ける。坂の角度の3割ほど</td><td>短くする</td><td>大きく振る</td></tr>
+<tr><td>下り</td><td>後ろへ少し引く</td><td>短くし、かかとから着く</td><td>体から少し離す</td></tr>
+<tr><td>横に傾いた坂</td><td>低い側の腰を落とす</td><td>変えない</td><td>低い側へ広げる</td></tr>
+</tbody>
+</table>
+</div>
+<p>傾ける量は<a href="motion-locomotion.html#lean">曲がるときの傾きと坂</a>で決めた値に足します。IKで曲げるのではなく、動きの側を選び直すのが先です。IKは、残った数cmを埋める役に留めます。</p>
+<p>段差のある床に骨だけの人形を立たせ、本物のAnimatorとPlayableGraphで動かしました。左足は20.0cmの台にぴったり乗りました。10cm低い床では、腰が10.0cm下がり、右足は9.3cmまで下がりました。残りの7mmは、上で説明したゆるみの分です。</p>
+<figure class="code">
+<figcaption><span>本物の骨に書き込むところまでを確かめる（<code>MotionViewTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 本物の骨でも_段差の上の足が持ち上がり_低い足まで腰が下がる()
+{
+    <span class="k">var</span> rig = <span class="t">CreateRig</span>(<span class="k">out</span> <span class="k">var</span> left, <span class="k">out</span> <span class="k">var</span> right, <span class="k">out</span> <span class="k">var</span> hips);
+    rig.<span class="t">Build</span>();
+    <span class="k">var</span> ankle = left.position.y;
+    <span class="k">var</span> hipHeight = hips.position.y;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 90; i++)
+    {
+        rig.<span class="t">SetFrame</span>(<span class="k">new</span> <span class="t">HumanoidIkFrame</span>
+        {
+            <span class="t">LeftGround</span> = <span class="t">Ground</span>(left.position, 0.2f), <span class="t">RightGround</span> = <span class="t">Ground</span>(right.position, -0.1f),
+            <span class="t">FootWeight</span> = 1f, <span class="t">BodyHeight</span> = 0f, <span class="t">LegLength</span> = 0.82f, <span class="t">AnkleHeight</span> = ankle,
+        });
+        rig.<span class="t">Evaluate</span>(1f / 60f);
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(
+        <span class="s">$"左足 {(left.position.y - ankle) * 100f:F1}cm、右足 {(right.position.y - ankle) * 100f:F1}cm、"</span>
+        + <span class="s">$"腰 {(hips.position.y - hipHeight) * 100f:F1}cm"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0.2f, left.position.y - ankle, 0.01f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(-0.1f, right.position.y - ankle, 0.01f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(-0.1f, hips.position.y - hipHeight, 0.01f);
+}</code></pre>
+</figure>
+<h2 id="hand">手を合わせる</h2>
+<p>手で大切なのは、付けるときより<strong>離すとき</strong>です。重みを急に0へ戻すと、手が1コマで飛びます。</p>
+<figure class="code">
+<figcaption><span>重みの出し入れと、届かない目標（<code>IkWeight.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;入れる時間と抜く時間は分ける。手は 0.12 秒で付け、0.2 秒で離すと自然に見える。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Step</span>(<span class="k">bool</span> wants, <span class="k">float</span> inSeconds, <span class="k">float</span> outSeconds, <span class="k">float</span> deltaTime)
+{
+    <span class="k">var</span> seconds = math.max(wants ? inSeconds : outSeconds, 1e-4f);
+    <span class="t">Raw</span> = <span class="t">MotionMath</span>.<span class="t">MoveTowards</span>(<span class="t">Raw</span>, wants ? 1f : 0f, deltaTime / seconds);
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 届かない目標への重み。手足の長さを超えたら、突っ張らせずに離す。</span>
+<span class="c">/// 走り抜けながら壁に触るときや、扉が先に開いたときに効く。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">ReachWeight</span>(<span class="k">float</span> distance, <span class="k">float</span> limbLength)
+{
+    <span class="k">return</span> 1f - math.smoothstep(0.97f, 1.15f, distance / math.max(limbLength, 1e-4f));
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>目標が急に消えても、最後の場所から少しずつ離す（<code>HumanoidIkJob.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;重みだけを、0.12 秒で入れ、0.2 秒で抜く。目標が消えたら、最後の場所を覚えたまま抜く。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="t">HandGoal</span> <span class="t">Follow</span>(<span class="k">int</span> hand, <span class="k">in</span> <span class="t">HandGoal</span> goal, <span class="k">float</span> deltaTime)
+{
+    <span class="k">var</span> memory = <span class="t">HandMemory</span>[hand];
+    <span class="k">var</span> next = goal.<span class="t">Weight</span> &gt; 0f ? goal : memory;
+    <span class="k">var</span> seconds = goal.<span class="t">Weight</span> &gt; memory.<span class="t">Weight</span> ? <span class="t">HandInSeconds</span> : <span class="t">HandOutSeconds</span>;
+    next.<span class="t">Weight</span> = <span class="t">MotionMath</span>.<span class="t">MoveTowards</span>(memory.<span class="t">Weight</span>, goal.<span class="t">Weight</span>, deltaTime / seconds);
+    <span class="t">HandMemory</span>[hand] = next;
+    <span class="k">return</span> next;
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">SolveHand</span>(<span class="t">AnimationStream</span> stream, <span class="k">in</span> <span class="t">LimbHandles</span> arm, <span class="k">in</span> <span class="t">HandGoal</span> goal)
+{
+    <span class="k">if</span> (goal.<span class="t">Weight</span> &lt;= 0f || !arm.<span class="t">Root</span>.<span class="t">IsValid</span>(stream)) <span class="k">return</span>;
+    <span class="k">var</span> limb = arm.<span class="t">Read</span>(stream);
+    <span class="k">var</span> length = math.distance(limb.<span class="t">Root</span>, limb.<span class="t">Middle</span>) + math.distance(limb.<span class="t">Middle</span>, limb.<span class="t">End</span>);
+    <span class="k">var</span> weight = <span class="t">MotionMath</span>.<span class="t">SmoothStep01</span>(goal.<span class="t">Weight</span>)
+        * <span class="t">IkWeight</span>.<span class="t">ReachWeight</span>(math.distance(limb.<span class="t">Root</span>, goal.<span class="t">Position</span>), length);
+    <span class="k">var</span> solved = <span class="t">TwoBoneIk</span>.<span class="t">Solve</span>(limb, <span class="k">new</span> <span class="t">TwoBoneGoal</span>
+    {
+        <span class="t">Target</span> = goal.<span class="t">Position</span>, <span class="t">BendHint</span> = goal.<span class="t">ElbowHint</span>, <span class="t">Weight</span> = weight, <span class="t">Softness</span> = <span class="t">ElbowSoftness</span>,
+    });
+    arm.<span class="t">Write</span>(stream, solved, math.slerp(
+        arm.<span class="t">End</span>.<span class="t">GetRotation</span>(stream), math.normalizesafe(goal.<span class="t">Rotation</span>), weight * goal.<span class="t">RotationWeight</span>));
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">触る物</th><th scope="col">目標の決め方</th><th scope="col">重みの入れ方</th></tr></thead>
+<tbody>
+<tr><td>崖や塀の縁</td><td>縁の中心から、肩幅で左右に分ける</td><td>手が付く0.12秒前から</td></tr>
+<tr><td>扉の取っ手</td><td>取っ手に置いた空の子オブジェクト</td><td>扉が開き始めたら、0.2秒で離す</td></tr>
+<tr><td>両手武器の持ち手</td><td>武器の子に置いた目印。左手だけ</td><td>構えている間は1。攻撃の中では、クリップの曲線で切る</td></tr>
+<tr><td>すれ違う壁</td><td>横へ0.7mの光線を1本。当たった点</td><td>秒速2m以下で歩くときだけ、0.6まで</td></tr>
+<tr><td>仲間に渡す、握手する</td><td>2人の手の中間の点</td><td>体ごとの目標合わせを先に行う</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>縁に置く両手。狭い縁では間隔を詰める（<code>IkWeight.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 縁に掛ける両手の位置。縁が肩幅より狭いときは、間隔を詰めて縁の中に収める。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">OnLedge</span>(
+    <span class="k">float3</span> edgeCenter, <span class="k">float3</span> wallNormal, <span class="k">float</span> ledgeWidth, <span class="k">in</span> <span class="t">BodyMeasure</span> body,
+    <span class="k">out</span> <span class="k">float3</span> left, <span class="k">out</span> <span class="k">float3</span> right)
+{
+    <span class="k">var</span> facing = -math.normalizesafe(<span class="k">new</span> <span class="k">float3</span>(wallNormal.x, 0f, wallNormal.z), -math.forward());
+    <span class="k">var</span> side = math.cross(math.up(), facing);
+    <span class="k">var</span> <span class="k">half</span> = math.min(body.<span class="t">ShoulderWidth</span> * 0.55f, math.max(ledgeWidth * 0.5f - <span class="t">GripMargin</span>, 0.05f));
+    <span class="k">var</span> center = edgeCenter - facing * <span class="t">PalmDepth</span> - math.up() * <span class="t">WristBelowEdge</span>;
+    left = center - side * <span class="k">half</span>;
+    right = center + side * <span class="k">half</span>;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>手の間隔は、体の幅から決めます。</strong> <a href="creator-overview.html">キャラクタークリエイト</a>で肩幅を変えても、手首が交差しません。</li>
+<li><strong>手首の向きは、別の重みにします。</strong> 縁や壁では、クリップの手の形をそのまま残す方が自然です。取っ手や武器だけ、向きも合わせます。</li>
+</ul>
+<p>ゲームの中では、手の目標は <code>PoseGather</code> が1か所で決めます。登っている間は縁、はしごでは段、よろけて壁へ向かっていれば壁、<code>PoseReach</code> があれば取っ手や武器の持ち手です。2つが同時に手を欲しがったときは、体を支えている方を優先します。</p>
+<figure class="code">
+<figcaption><span>手足の目標を、優先する順に1つへ決める（<code>PoseGather.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 手足の置き場所を1か所で決める。強い順に、登り → 移動動作の縁 → 触れている物 → 壁。</span>
+<span class="c">/// 手を使いたい仕組みが2つ同時に来ても、ここで1つに決まるので、手が往復しない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">Limbs</span>(
+    <span class="t">Entity</span> entity, <span class="k">in</span> <span class="t">PoseSituation</span> s, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">in</span> <span class="t">RigidTransform</span> place, <span class="k">float</span> dt, <span class="k">ref</span> <span class="t">PoseMemory</span> memory, <span class="k">ref</span> <span class="t">PoseInput</span> input)
+{
+    <span class="k">if</span> (s.<span class="t">Climb</span>.<span class="t">Stage</span> != <span class="t">ClimbStage</span>.<span class="t">None</span>)
+    {
+        <span class="t">ClimbLimbs</span>.<span class="t">Evaluate</span>(s.<span class="t">Climb</span>, measure, place.pos, <span class="k">out</span> input.<span class="t">LeftHand</span>, <span class="k">out</span> input.<span class="t">RightHand</span>, <span class="k">out</span> input.<span class="t">LeftFoot</span>, <span class="k">out</span> input.<span class="t">RightFoot</span>);
+        <span class="k">return</span>;
+    }
+    <span class="k">if</span> (s.<span class="t">Reaction</span>.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Stagger</span>)
+    {
+        <span class="t">StaggerLimbs</span>.<span class="t">Evaluate</span>(s.<span class="t">Reaction</span>, measure, place, <span class="k">out</span> input.<span class="t">LeftFoot</span>, <span class="k">out</span> input.<span class="t">RightFoot</span>);
+        <span class="k">if</span> (<span class="t">StaggerLimbs</span>.<span class="t">Brace</span>(s.<span class="t">Reaction</span>, measure, place, <span class="k">out</span> input.<span class="t">LeftHand</span>, <span class="k">out</span> input.<span class="t">RightHand</span>)) <span class="k">return</span>;
+        <span class="c">// 縁の手前で止まった主人公は、腕を振って持ちこたえる</span>
+        <span class="k">if</span> (s.<span class="t">Reaction</span>.<span class="t">Limit</span> == <span class="t">StaggerLimit</span>.<span class="t">Edge</span>) input.<span class="t">Balance</span> = math.sin(s.<span class="t">Reaction</span>.<span class="t">Elapsed</span> * 11f) * 0.7f * math.saturate(1.4f - s.<span class="t">Reaction</span>.<span class="t">Elapsed</span>);
+    }
+
+    <span class="k">var</span> grip = <span class="t">TraversalHands</span>.<span class="t">Evaluate</span>(s.<span class="t">Traversal</span>, measure);
+    <span class="k">if</span> (grip.<span class="t">Weight</span> &gt; 0f)
+    {
+        input.<span class="t">LeftHand</span> = <span class="k">new</span> <span class="t">LimbGoal</span> { <span class="t">Position</span> = grip.<span class="t">Left</span>, <span class="t">BendHint</span> = grip.<span class="t">ElbowHint</span>, <span class="t">Weight</span> = grip.<span class="t">Weight</span> };
+        input.<span class="t">RightHand</span> = <span class="k">new</span> <span class="t">LimbGoal</span> { <span class="t">Position</span> = grip.<span class="t">Right</span>, <span class="t">BendHint</span> = grip.<span class="t">ElbowHint</span>, <span class="t">Weight</span> = grip.<span class="t">Weight</span> };
+        <span class="k">return</span>;
+    }
+    <span class="k">if</span> (<span class="t">Reaches</span>.<span class="t">TryGetComponent</span>(entity, <span class="k">out</span> <span class="k">var</span> reach))
+    {
+        input.<span class="t">LeftHand</span> = <span class="t">Hold</span>(reach.<span class="t">Left</span>, reach.<span class="t">LeftWeight</span>, place, measure);
+        input.<span class="t">RightHand</span> = <span class="t">Hold</span>(reach.<span class="t">Right</span>, reach.<span class="t">RightWeight</span>, place, measure);
+        input.<span class="t">SecondGrip</span> = reach.<span class="t">SecondGrip</span>;
+        input.<span class="t">SecondGripWeight</span> = reach.<span class="t">SecondGripWeight</span>;
+    }
+    <span class="t">Touch</span>(s, measure, place, dt, <span class="k">ref</span> memory, <span class="k">ref</span> input);
+}
+
+<span class="c">/// &lt;summary&gt;取っ手をつかむ。腕の長さの1.1倍より遠い物には、手を伸ばさない。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="t">LimbGoal</span> <span class="t">Hold</span>(<span class="t">Entity</span> target, <span class="k">float</span> weight, <span class="k">in</span> <span class="t">RigidTransform</span> place, <span class="k">in</span> <span class="t">BodyMeasure</span> measure)
+{
+    <span class="k">if</span> (weight &lt;= 0f || !<span class="t">Handles</span>.<span class="t">TryGetComponent</span>(target, <span class="k">out</span> <span class="k">var</span> handle) || !<span class="t">Places</span>.<span class="t">TryGetComponent</span>(target, <span class="k">out</span> <span class="k">var</span> at)) <span class="k">return</span> <span class="k">default</span>;
+    <span class="k">var</span> position = math.transform(at.<span class="t">Value</span>, handle.<span class="t">Position</span>);
+    <span class="k">var</span> shoulder = place.pos + math.up() * (measure.<span class="t">Height</span> * 0.82f);
+    <span class="k">if</span> (math.distance(position, shoulder) &gt; measure.<span class="t">ArmLength</span> * 1.1f + measure.<span class="t">ShoulderWidth</span> * 0.5f) <span class="k">return</span> <span class="k">default</span>;
+    <span class="k">return</span> <span class="k">new</span> <span class="t">LimbGoal</span>
+    {
+        <span class="t">Position</span> = position, <span class="t">Rotation</span> = math.normalizesafe(math.mul(math.<span class="k">quaternion</span>(math.orthonormalize(<span class="k">new</span> <span class="k">float3x3</span>(at.<span class="t">Value</span>))), handle.<span class="t">Rotation</span>)),
+        <span class="t">BendHint</span> = math.lerp(shoulder, position, 0.5f) - math.up() * 0.5f - math.rotate(place.rot, math.forward()) * 0.2f, <span class="t">Weight</span> = weight, <span class="t">RotationWeight</span> = 1f,
+    };
+}</code></pre>
+</figure>
+<details class="more">
+<summary>手を合わせる。両手持ちの引き寄せも、ここにある（<code>PosePipeline.Ik.cs</code>） <small>86行</small></summary>
+<figure class="code">
+<figcaption><span>手を合わせる。両手持ちの引き寄せも、ここにある（<code>PosePipeline.Ik.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;手を合わせる。腕を伸ばしても届かない手前で、鎖骨を少し回して肩ごと寄せる。つかむ間は指も曲げる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LongestPull</span> = 0.35f;
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Hands</span>(<span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="k">int</span> count)
+{
+    <span class="k">if</span> (<span class="t">Remember</span>(<span class="k">ref</span> state.<span class="t">LeftHand</span>, input.<span class="t">LeftHand</span>, input, context.<span class="t">Tuning</span>))
+        <span class="t">Reach</span>(<span class="k">ref</span> context, <span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">LeftClavicle</span>, <span class="t">BoneId</span>.<span class="t">LeftFingers</span>, state.<span class="t">LeftHand</span>, count);
+    <span class="k">if</span> (<span class="t">Remember</span>(<span class="k">ref</span> state.<span class="t">RightHand</span>, input.<span class="t">RightHand</span>, input, context.<span class="t">Tuning</span>))
+        <span class="t">Reach</span>(<span class="k">ref</span> context, <span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">RightClavicle</span>, <span class="t">BoneId</span>.<span class="t">RightFingers</span>, state.<span class="t">RightHand</span>, count);
+
+    <span class="c">// 両手持ち。右手と武器の場所が決まってから、左手を武器に合わせる。順番が逆だと、左手だけが遅れて離れる</span>
+    <span class="k">var</span> grip = math.mul(<span class="t">Weapon</span>(<span class="k">ref</span> world), input.<span class="t">SecondGrip</span>);
+    <span class="k">var</span> over = math.distance(world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftUpperArm</span>), grip.pos) - context.<span class="t">Skeleton</span>.<span class="t">Value</span>.<span class="t">ArmLength</span> * 0.95f;
+    <span class="k">if</span> (over &gt; 0f &amp;&amp; state.<span class="t">SecondGrip</span>.<span class="t">Weight</span> &gt; 0f)
+    {
+        <span class="t">Pull</span>(<span class="k">ref</span> context, input, state, <span class="k">ref</span> pose, <span class="k">ref</span> world, grip.pos, over, count);
+        grip = math.mul(<span class="t">Weapon</span>(<span class="k">ref</span> world), input.<span class="t">SecondGrip</span>);
+    }
+    <span class="k">if</span> (<span class="t">Remember</span>(<span class="k">ref</span> state.<span class="t">SecondGrip</span>, <span class="k">new</span> <span class="t">LimbGoal</span>
+        {
+            <span class="t">Position</span> = grip.pos, <span class="t">Rotation</span> = grip.rot, <span class="t">Weight</span> = input.<span class="t">SecondGripWeight</span>, <span class="t">RotationWeight</span> = 1f,
+            <span class="t">BendHint</span> = world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftUpperArm</span>) - math.rotate(input.<span class="t">Root</span>.rot, <span class="k">new</span> <span class="k">float3</span>(0.3f, 0.6f, 0.1f)),
+        }, input, context.<span class="t">Tuning</span>))
+        <span class="t">Reach</span>(<span class="k">ref</span> context, <span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">LeftClavicle</span>, <span class="t">BoneId</span>.<span class="t">LeftFingers</span>, state.<span class="t">SecondGrip</span>, count);
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="t">RigidTransform</span> <span class="t">Weapon</span>(<span class="k">ref</span> <span class="t">WorldPose</span> world) =&gt; <span class="k">new</span>(world.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">RightProp</span>), world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightProp</span>));
+
+<span class="c">/// &lt;summary&gt;左手が届かないほど武器が前にあれば、武器ごと体へ引き寄せる。武器の向きは変えないので、狙いはずれない。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Pull</span>(
+    <span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">in</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="k">float3</span> grip, <span class="k">float</span> over, <span class="k">int</span> count)
+{
+    <span class="k">var</span> toBody = math.normalizesafe(world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftUpperArm</span>) - grip);
+    <span class="k">var</span> hand = <span class="k">new</span> <span class="t">LimbMemory</span>
+    {
+        <span class="t">Weight</span> = state.<span class="t">SecondGrip</span>.<span class="t">Weight</span>,
+        <span class="t">Goal</span> = <span class="k">new</span> <span class="t">LimbGoal</span>
+        {
+            <span class="t">Position</span> = world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>) + toBody * math.min(over, <span class="t">LongestPull</span>), <span class="t">Rotation</span> = world.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>),
+            <span class="t">BendHint</span> = world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightUpperArm</span>) + math.rotate(input.<span class="t">Root</span>.rot, <span class="k">new</span> <span class="k">float3</span>(0.35f, -0.5f, -0.2f)), <span class="t">Weight</span> = 1f, <span class="t">RotationWeight</span> = 1f,
+        },
+    };
+    <span class="t">Reach</span>(<span class="k">ref</span> context, <span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">RightClavicle</span>, <span class="t">BoneId</span>.<span class="t">RightFingers</span>, hand, count);
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Reach</span>(
+    <span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="t">BoneId</span> clavicle, <span class="t">BoneId</span> fingers, <span class="k">in</span> <span class="t">LimbMemory</span> hand, <span class="k">int</span> count)
+{
+    <span class="k">ref</span> <span class="k">var</span> skeleton = <span class="k">ref</span> context.<span class="t">Skeleton</span>.<span class="t">Value</span>;
+    <span class="k">var</span> arm = <span class="t">Limb</span>(<span class="k">ref</span> world, clavicle + 1);
+    <span class="k">var</span> length = skeleton.<span class="t">ArmLength</span>;
+    <span class="k">var</span> weight = <span class="t">MotionMath</span>.<span class="t">SmoothStep01</span>(hand.<span class="t">Weight</span>) * <span class="t">IkWeight</span>.<span class="t">ReachWeight</span>(math.distance(arm.<span class="t">Root</span>, hand.<span class="t">Goal</span>.<span class="t">Position</span>), length * 1.06f);
+    <span class="k">if</span> (weight &lt;= 0f) <span class="k">return</span>;
+
+    <span class="k">var</span> stretch = math.smoothstep(0.85f, 1.05f, math.distance(arm.<span class="t">Root</span>, hand.<span class="t">Goal</span>.<span class="t">Position</span>) / length) * weight;
+    <span class="k">if</span> (stretch &gt; 0f)
+    {
+        <span class="k">var</span> center = world.<span class="t">Position</span>(clavicle);
+        <span class="k">var</span> turn = <span class="t">MotionMath</span>.<span class="t">LimitAngle</span>(<span class="t">MotionMath</span>.<span class="t">FromTo</span>(arm.<span class="t">Root</span> - center, hand.<span class="t">Goal</span>.<span class="t">Position</span> - center), math.radians(18f));
+        <span class="k">var</span> rotation = math.mul(<span class="t">MotionMath</span>.<span class="t">Weighted</span>(turn, stretch), world.<span class="t">Rotation</span>(clavicle));
+        pose[clavicle] = <span class="t">PoseMath</span>.<span class="t">ToLocal</span>(<span class="k">ref</span> world, (<span class="k">int</span>)clavicle, rotation);
+        <span class="t">PoseMath</span>.<span class="t">ForwardFrom</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneMask</span>.<span class="t">From</span>(clavicle), count);
+        arm = <span class="t">Limb</span>(<span class="k">ref</span> world, clavicle + 1);
+    }
+
+    <span class="k">var</span> solved = <span class="t">TwoBoneIk</span>.<span class="t">Solve</span>(arm, <span class="k">new</span> <span class="t">TwoBoneGoal</span>
+    {
+        <span class="t">Target</span> = hand.<span class="t">Goal</span>.<span class="t">Position</span>, <span class="t">BendHint</span> = hand.<span class="t">Goal</span>.<span class="t">BendHint</span>, <span class="t">Weight</span> = weight, <span class="t">Softness</span> = <span class="t">ElbowSoftness</span>,
+    });
+    <span class="k">var</span> turned = math.mul(math.mul(solved.<span class="t">MiddleRotation</span>, math.inverse(arm.<span class="t">MiddleRotation</span>)), world.<span class="t">Rotation</span>(clavicle + 3));
+    <span class="k">var</span> wrist = hand.<span class="t">Goal</span>.<span class="t">RotationWeight</span> &lt;= 0f ? turned
+        : math.slerp(turned, math.normalizesafe(hand.<span class="t">Goal</span>.<span class="t">Rotation</span>), weight * hand.<span class="t">Goal</span>.<span class="t">RotationWeight</span>);
+    <span class="k">if</span> (count &gt; <span class="t">Bones</span>.<span class="t">BodyCount</span>) <span class="t">Grip</span>(<span class="k">ref</span> pose, fingers, weight);
+    <span class="t">Write</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> pose, <span class="k">ref</span> world, clavicle + 1, solved, wrist, count);
+}
+
+<span class="c">/// &lt;summary&gt;つかんでいる間、親指以外の指を曲げる。左右で曲がる向きが逆になる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Grip</span>(<span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="t">BoneId</span> fingers, <span class="k">float</span> weight)
+{
+    <span class="k">var</span> side = fingers == <span class="t">BoneId</span>.<span class="t">LeftFingers</span> ? 1f : -1f;
+    <span class="k">for</span> (<span class="k">var</span> i = 3; i &lt; <span class="t">Bones</span>.<span class="t">Fingers</span>; i++)
+    {
+        <span class="k">var</span> bone = (<span class="k">int</span>)fingers + i;
+        pose[bone] = math.slerp(pose[bone], <span class="k">quaternion</span>.<span class="t">RotateZ</span>(side * math.radians(i % 3 == 0 ? 45f : 55f)), weight * 0.8f);
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>歩いている人が、横の壁へ軽く手を添える（<code>PoseGather.cs</code>） <small>32行</small></summary>
+<figure class="code">
+<figcaption><span>歩いている人が、横の壁へ軽く手を添える（<code>PoseGather.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;壁のそばをゆっくり歩くとき、近い側の手を壁に添える。近い人だけ、左右1本ずつの光線で調べる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">Touch</span>(<span class="k">in</span> <span class="t">PoseSituation</span> s, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">in</span> <span class="t">RigidTransform</span> place, <span class="k">float</span> dt, <span class="k">ref</span> <span class="t">PoseMemory</span> memory, <span class="k">ref</span> <span class="t">PoseInput</span> input)
+{
+    <span class="k">var</span> speed = math.length(s.<span class="t">Velocity</span>.xz);
+    <span class="k">var</span> canTouch = (input.<span class="t">Features</span> &amp; <span class="t">PoseFeatures</span>.<span class="t">Gaze</span>) != 0 &amp;&amp; s.<span class="t">Mode</span>.<span class="t">Current</span> == <span class="t">CharacterMode</span>.<span class="t">Ground</span> &amp;&amp; s.<span class="t">Action</span>.<span class="t">Role</span> == <span class="t">MotionRole</span>.<span class="t">None</span>
+        &amp;&amp; s.<span class="t">Reaction</span>.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">None</span> &amp;&amp; speed &gt; 0.2f &amp;&amp; speed &lt; 2.2f &amp;&amp; input.<span class="t">Upper</span>.<span class="t">Role</span> == <span class="t">MotionRole</span>.<span class="t">None</span>;
+    <span class="k">for</span> (<span class="k">var</span> side = 0; side &lt; 2; side++)
+    {
+        <span class="k">ref</span> <span class="k">var</span> hand = <span class="k">ref</span> side == 0 ? <span class="k">ref</span> input.<span class="t">LeftHand</span> : <span class="k">ref</span> input.<span class="t">RightHand</span>;
+        <span class="k">var</span> goal = <span class="k">default</span>(<span class="t">LimbGoal</span>);
+        <span class="k">if</span> (canTouch &amp;&amp; hand.<span class="t">Weight</span> &lt;= 0f)
+        {
+            <span class="k">var</span> right = math.rotate(place.rot, math.right()) * (side == 0 ? -1f : 1f);
+            <span class="k">var</span> forward = math.rotate(place.rot, math.forward());
+            <span class="k">var</span> from = place.pos + math.up() * (measure.<span class="t">Height</span> * 0.68f) + forward * 0.22f;
+            <span class="k">var</span> wall = <span class="t">Ground</span>.<span class="t">Cast</span>(from, from + right * (measure.<span class="t">ShoulderWidth</span> * 0.5f + measure.<span class="t">ArmLength</span> * 0.72f));
+            <span class="k">if</span> (wall.<span class="t">IsFound</span> &amp;&amp; math.abs(wall.<span class="t">Normal</span>.y) &lt; 0.3f)
+            {
+                goal.<span class="t">Position</span> = wall.<span class="t">Point</span> + wall.<span class="t">Normal</span> * 0.03f;
+                goal.<span class="t">BendHint</span> = place.pos + math.up() * (measure.<span class="t">Height</span> * 0.45f) + right * 0.3f - forward * 0.3f;
+                <span class="c">// 手のひらを壁に向け、指を上と前へ。腕の骨は、右が +X、左が -X へ伸びる</span>
+                goal.<span class="t">Rotation</span> = <span class="t">StaggerLimbs</span>.<span class="t">Palm</span>(math.up() + forward * 0.7f, wall.<span class="t">Normal</span>, side == 0);
+                goal.<span class="t">RotationWeight</span> = 0.8f;
+                goal.<span class="t">Weight</span> = 1f;
+            }
+        }
+        memory.<span class="t">WallTouch</span>[side] = <span class="t">MotionMath</span>.<span class="t">MoveTowards</span>(memory.<span class="t">WallTouch</span>[side], goal.<span class="t">Weight</span>, dt / 0.35f);
+        <span class="k">if</span> (goal.<span class="t">Weight</span> &lt;= 0f) <span class="k">continue</span>;
+        goal.<span class="t">Weight</span> = <span class="t">MotionMath</span>.<span class="t">SmoothStep01</span>(memory.<span class="t">WallTouch</span>[side]);
+        hand = goal;
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>扉やレバーは、置き場所だけを持ちます。</strong> 物の側に <code>PoseHandle</code> を付けます。扉が動けば、手も一緒に動きます。</li>
+<li><strong>両手武器は、左手だけを合わせます。</strong> 右手に付けた武器から見た、持ち手の位置と向きを1回渡します。右手がどう動いても、左手が付いていきます。</li>
+<li><strong>左手が届かなければ、武器を引き寄せます。</strong> 腕を伸ばした狙いでは、持ち手が左手の届く所より前に出ます。武器の向きは変えずに、右手ごと最大35cm引きます。</li>
+<li><strong>押されて壁に当たる人は、両手を付きます。</strong> 相手の壁と、近付く速さは<a href="motion-reaction.html#edges">よろけの計画</a>が決めます。</li>
+</ul>
+<figure class="code">
+<figcaption><span>動く扉の取っ手に、手が付いていくことを確かめる（<code>PoseTouchTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 開く扉の取っ手を_手が離さず追い_遠くなったら離す()
+{
+    <span class="k">var</span> hero = <span class="t">Start</span>();
+    <span class="c">// 蝶番が (-0.5, 0, 0.5) にある扉を、手前へ引く。取っ手は幅0.85mの所</span>
+    <span class="k">var</span> door = _rig.<span class="t">Manager</span>.<span class="t">CreateEntity</span>(<span class="k">typeof</span>(<span class="t">LocalTransform</span>), <span class="k">typeof</span>(<span class="t">LocalToWorld</span>), <span class="k">typeof</span>(<span class="t">PoseHandle</span>));
+    _rig.<span class="t">Manager</span>.<span class="t">SetComponentData</span>(door, <span class="k">new</span> <span class="t">PoseHandle</span> { <span class="t">Position</span> = <span class="k">new</span> <span class="k">float3</span>(0.75f, 1.0f, -0.05f), <span class="t">Rotation</span> = <span class="k">quaternion</span>.<span class="t">RotateY</span>(-math.<span class="t">PIHALF</span>) });
+    _rig.<span class="t">Manager</span>.<span class="t">AddComponentData</span>(hero, <span class="k">new</span> <span class="t">PoseReach</span> { <span class="t">Right</span> = door, <span class="t">RightWeight</span> = 1f });
+    <span class="k">void</span> <span class="t">Open</span>(<span class="k">float</span> angle)
+    {
+        <span class="k">var</span> place = <span class="k">new</span> <span class="t">RigidTransform</span>(<span class="k">quaternion</span>.<span class="t">RotateY</span>(angle), <span class="k">new</span> <span class="k">float3</span>(-0.5f, 0f, 0.5f));
+        _rig.<span class="t">Manager</span>.<span class="t">SetComponentData</span>(door, <span class="t">LocalTransform</span>.<span class="t">FromPositionRotation</span>(place.pos, place.rot));
+        _rig.<span class="t">Manager</span>.<span class="t">SetComponentData</span>(door, <span class="k">new</span> <span class="t">LocalToWorld</span> { <span class="t">Value</span> = <span class="k">new</span> <span class="k">float4x4</span>(place) });
+    }
+    <span class="t">Open</span>(0f);
+    _rig.<span class="t">Tick</span>(40);
+    <span class="k">var</span> worst = 0f;
+    <span class="k">var</span> bend = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 60; i++)
+    {
+        <span class="t">Open</span>(i * 0.005f);
+        _rig.<span class="t">Tick</span>();
+        <span class="k">var</span> pose = _rig.<span class="t">PoseOf</span>(hero);
+        <span class="k">var</span> handle = math.transform(_rig.<span class="t">Get</span>&lt;<span class="t">LocalToWorld</span>&gt;(door).<span class="t">Value</span>, <span class="k">new</span> <span class="k">float3</span>(0.75f, 1.0f, -0.05f));
+        worst = math.max(worst, math.distance(pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>), handle));
+        bend = math.max(bend, math.degrees(<span class="t">PoseMath</span>.<span class="t">Angle</span>(<span class="k">quaternion</span>.identity, pose.<span class="t">Local</span>[<span class="t">BoneId</span>.<span class="t">RightHand</span>])));
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"扉を17度引く間の、手首と取っ手のずれ 最大 {worst * 1000f:F1}mm、手首の曲がり 最大 {bend:F0}度"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(worst, 0.012f);
+
+    _rig.<span class="t">Manager</span>.<span class="t">SetComponentData</span>(door, <span class="k">new</span> <span class="t">LocalToWorld</span> { <span class="t">Value</span> = <span class="k">float4x4</span>.<span class="t">Translate</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 0f, 6f)) });
+    <span class="k">var</span> before = _rig.<span class="t">PoseOf</span>(hero);
+    <span class="k">var</span> fastest = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 40; i++)
+    {
+        _rig.<span class="t">Tick</span>();
+        <span class="k">var</span> now = _rig.<span class="t">PoseOf</span>(hero);
+        fastest = math.max(fastest, math.distance(now.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>), before.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>)));
+        before = now;
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"離すときの手の動き 最大 {fastest * 100f:F1}cm/コマ、離した後の高さ {before.World.Position(BoneId.RightHand).y:F2}m"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(fastest, 0.08f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(before.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>).z, 0.45f);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 壁のそばを歩くと_近い側の手だけが壁に添い_めり込まない()
+{
+    <span class="k">var</span> hero = <span class="t">Start</span>();
+    _rig.<span class="t">Box</span>(<span class="k">new</span> <span class="k">float3</span>(0.75f, 1.5f, 8f), <span class="k">new</span> <span class="k">float3</span>(0.4f, 3f, 14f)); <span class="c">// 面は x = 0.55</span>
+    <span class="k">float</span> deepest = 0f, left = 0f;
+    <span class="k">var</span> touched = 0;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 300; i++)
+    {
+        _rig.<span class="t">Press</span>(hero, math.forward() * 0.45f); <span class="c">// 歩く速さ。走っている間は壁に触らない</span>
+        _rig.<span class="t">Tick</span>();
+        <span class="k">var</span> pose = _rig.<span class="t">PoseOf</span>(hero);
+        <span class="k">var</span> fingers = pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightFingers</span>.<span class="t">Offset</span>(5));
+        deepest = math.max(deepest, math.max(fingers.x, pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>).x) - 0.55f);
+        left = math.max(left, pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftHand</span>).x);
+        <span class="k">if</span> (math.abs(pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>).x - 0.52f) &lt; 0.02f) touched++;
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"手が壁に添ったコマ {touched}/300、手のめり込み 最大 {deepest * 100f:F1}cm"</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(touched, 90);
+    <span class="t">Assert</span>.<span class="t">Less</span>(deepest, 0.02f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(left, 0.2f, <span class="s">"遠い側の手まで壁へ伸びた"</span>);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 狙うと武器の先が目標を向き_左手が武器から離れない()
+{
+    <span class="k">var</span> hero = <span class="t">Start</span>();
+    <span class="k">var</span> grip = <span class="k">new</span> <span class="t">RigidTransform</span>(<span class="k">quaternion</span>.identity, <span class="k">new</span> <span class="k">float3</span>(0.28f, -0.03f, 0.02f));
+    _rig.<span class="t">Manager</span>.<span class="t">AddComponentData</span>(hero, <span class="k">new</span> <span class="t">PoseReach</span> { <span class="t">SecondGrip</span> = grip, <span class="t">SecondGripWeight</span> = 1f });
+    _rig.<span class="t">Manager</span>.<span class="t">AddComponentData</span>(hero, <span class="k">default</span>(<span class="t">PoseUpper</span>));
+    _rig.<span class="t">Manager</span>.<span class="t">SetComponentData</span>(hero, <span class="k">new</span> <span class="t">PoseUpper</span> { <span class="t">Value</span> = <span class="k">new</span> <span class="t">UpperMotion</span> { <span class="t">Role</span> = <span class="t">MotionRole</span>.<span class="t">UpperReady</span>, <span class="t">Serial</span> = 1, <span class="t">Range</span> = <span class="t">UpperRange</span>.<span class="t">FromSpine</span>, <span class="t">Weight</span> = 1f } });
+    _rig.<span class="t">Manager</span>.<span class="t">AddComponentData</span>(hero, <span class="k">default</span>(<span class="t">PoseLook</span>));
+    <span class="k">var</span> miss = 0f;
+    <span class="k">var</span> apart = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 400; i++)
+    {
+        <span class="k">var</span> target = <span class="k">new</span> <span class="k">float3</span>(math.sin(i * 0.02f) * 3f, 1.4f + math.sin(i * 0.013f), 9f);
+        _rig.<span class="t">Manager</span>.<span class="t">SetComponentData</span>(hero, <span class="k">new</span> <span class="t">PoseLook</span> { <span class="t">Aim</span> = target, <span class="t">AimWeight</span> = 1f, <span class="t">Gaze</span> = target, <span class="t">GazeWeight</span> = 1f });
+        _rig.<span class="t">Press</span>(hero, i &gt; 200 ? math.forward() * 0.6f : <span class="k">float3</span>.zero);
+        _rig.<span class="t">Tick</span>();
+        <span class="k">if</span> (i &lt; 60) <span class="k">continue</span>;
+        <span class="k">var</span> pose = _rig.<span class="t">PoseOf</span>(hero);
+        <span class="k">var</span> weapon = <span class="k">new</span> <span class="t">RigidTransform</span>(pose.<span class="t">World</span>.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">RightProp</span>), pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightProp</span>));
+        <span class="k">var</span> at = math.normalize(target - weapon.pos);
+        miss = math.max(miss, math.degrees(math.acos(math.clamp(math.dot(math.rotate(weapon.rot, math.right()), at), -1f, 1f))));
+        apart = math.max(apart, math.distance(math.transform(weapon, grip.pos), pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftHand</span>)));
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"狙いのずれ 最大 {miss:F1}度、左手と武器のずれ 最大 {apart * 1000f:F0}mm"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(miss, 3f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(apart, 0.03f);
+}</code></pre>
+</figure>
+<h2 id="gaze">視線を配る</h2>
+<p>視線は、少ない計算で最も効果が出ます。首だけを回すと人形に見えるので、背骨、首、頭、目の4つに分けます。</p>
+<figure class="code">
+<figcaption><span>4つの部位の割合と上限（<code>GazeIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;視線を受け持つ4つの部位。背骨、首、頭、目の順に並べる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">GazeLimits</span>
+{
+    <span class="c">/// &lt;summary&gt;角度のうち、それぞれが受け持つ割合。合計を 1 にする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Share</span>;
+
+    <span class="c">/// &lt;summary&gt;それぞれが回ってよい角度（ラジアン）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">MaxYaw</span>;
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">MaxPitch</span>;
+
+    <span class="c">/// &lt;summary&gt;それぞれの追い付く鋭さ。目が最も速く、背骨が最も遅い。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Sharpness</span>;
+
+    <span class="c">/// &lt;summary&gt;この角度までなら、目だけで見る。小さな動きのたびに頭が振れるのを防ぐ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">EyesOnly</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">GazeLimits</span> <span class="t">Standard</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Share</span> = <span class="k">new</span> <span class="k">float4</span>(0.15f, 0.25f, 0.45f, 0.15f),
+        <span class="t">MaxYaw</span> = math.radians(<span class="k">new</span> <span class="k">float4</span>(20f, 30f, 45f, 30f)),
+        <span class="t">MaxPitch</span> = math.radians(<span class="k">new</span> <span class="k">float4</span>(10f, 20f, 25f, 20f)),
+        <span class="t">Sharpness</span> = <span class="k">new</span> <span class="k">float4</span>(3f, 5f, 8f, 30f),
+        <span class="t">EyesOnly</span> = math.radians(12f),
+    };
+}
+
+<span class="c">/// &lt;summary&gt;今の角度。x が左右、y が上下。部位ごとに持ち越す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">GazeState</span>
+{
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Yaw</span>;
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Pitch</span>;
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部位</th><th scope="col">受け持つ割合</th><th scope="col">左右の上限</th><th scope="col">追い付く速さ</th></tr></thead>
+<tbody>
+<tr><td>背骨</td><td>15%</td><td>20度</td><td>3（最も遅い）</td></tr>
+<tr><td>首</td><td>25%</td><td>30度</td><td>5</td></tr>
+<tr><td>頭</td><td>45%</td><td>45度</td><td>8</td></tr>
+<tr><td>目</td><td>15%</td><td>30度</td><td>30（最も速い）</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>上限に達した分を、次の部位へ回す（<code>GazeIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 角度を4つの部位に配る。上限に達した部位の残りは、次の部位が引き受ける。</span>
+<span class="c">/// 目から先に使うと、横目のまま頭が動かない人になる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float4</span> <span class="t">Distribute</span>(<span class="k">float</span> angle, <span class="k">float4</span> share, <span class="k">float4</span> max, <span class="k">float</span> eyesOnly)
+{
+    <span class="k">var</span> amount = math.abs(angle);
+    <span class="k">if</span> (amount &lt;= eyesOnly) <span class="k">return</span> <span class="k">new</span> <span class="k">float4</span>(0f, 0f, 0f, angle);
+
+    <span class="c">// 境目で頭が急に動き出さないよう、目だけで見る範囲を超えた分だけを体に配る</span>
+    <span class="k">var</span> result = <span class="k">float4</span>.zero;
+    <span class="k">var</span> rest = amount - eyesOnly;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 4; i++)
+    {
+        result[i] = math.min(rest * share[i], max[i]);
+    }
+    result[<span class="t">Eyes</span>] = math.min(result[<span class="t">Eyes</span>] + eyesOnly, max[<span class="t">Eyes</span>]);
+
+    <span class="k">var</span> left = amount - math.csum(result);
+    <span class="k">for</span> (<span class="k">var</span> i = <span class="t">Eyes</span> - 1; i &gt;= 0 &amp;&amp; left &gt; 0f; i--)
+    {
+        <span class="k">var</span> added = math.min(left, max[i] - result[i]);
+        result[i] += added;
+        left -= added;
+    }
+    <span class="k">return</span> result * math.sign(angle);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>目が先に着き、頭が追い付くと目は正面へ戻る（<code>GazeIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 1フレーム進める。目は「目標 − 体がもう向いた分」を埋めるので、</span>
+<span class="c">/// 先に目が相手を捉え、頭が追い付くにつれて目が正面へ戻る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Step</span>(<span class="k">ref</span> <span class="t">GazeState</span> state, <span class="k">float2</span> target, <span class="k">in</span> <span class="t">GazeLimits</span> limits, <span class="k">float</span> deltaTime)
+{
+    state.<span class="t">Yaw</span> = <span class="t">StepAxis</span>(state.<span class="t">Yaw</span>, target.x, limits.<span class="t">MaxYaw</span>, limits, deltaTime);
+    state.<span class="t">Pitch</span> = <span class="t">StepAxis</span>(state.<span class="t">Pitch</span>, target.y, limits.<span class="t">MaxPitch</span>, limits, deltaTime);
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">float4</span> <span class="t">StepAxis</span>(
+    <span class="k">float4</span> current, <span class="k">float</span> target, <span class="k">float4</span> max, <span class="k">in</span> <span class="t">GazeLimits</span> limits, <span class="k">float</span> deltaTime)
+{
+    <span class="k">var</span> goal = <span class="t">Distribute</span>(target, limits.<span class="t">Share</span>, max, limits.<span class="t">EyesOnly</span>);
+    <span class="k">var</span> next = math.lerp(goal, current, math.exp(-limits.<span class="t">Sharpness</span> * deltaTime));
+
+    <span class="k">var</span> body = math.csum(next.xyz);
+    <span class="k">var</span> eyeGoal = math.clamp(target - body, -max.w, max.w);
+    next.w = math.lerp(eyeGoal, current.w, math.exp(-limits.<span class="t">Sharpness</span>.w * deltaTime));
+    <span class="k">return</span> next;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>体から見た角度と、見る重み（<code>GazeIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;体から見た目標の角度。前が 0、右と上が正。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">AnglesTo</span>(<span class="k">float3</span> eye, <span class="k">quaternion</span> body, <span class="k">float3</span> target)
+{
+    <span class="k">var</span> local = math.rotate(math.inverse(body), target - eye);
+    <span class="k">var</span> flat = math.length(local.xz);
+    <span class="k">return</span> <span class="k">new</span> <span class="k">float2</span>(math.atan2(local.x, local.z), math.atan2(local.y, flat));
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 見る重み。真後ろに近い相手は追わない。追うと、首が右の限界から左の限界へ一気に飛ぶ。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Interest</span>(<span class="k">float</span> yaw, <span class="k">float</span> distance, <span class="k">float</span> maxDistance)
+{
+    <span class="k">var</span> side = 1f - math.smoothstep(math.radians(100f), math.radians(130f), math.abs(yaw));
+    <span class="k">var</span> near = 1f - math.smoothstep(maxDistance * 0.8f, maxDistance, distance);
+    <span class="k">return</span> side * near;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>12度までは目だけで見ます。</strong> 相手が少し動くたびに頭が振れると、落ち着きのない人に見えます。</li>
+<li><strong>真後ろは追いません。</strong> 130度を超えたら、重みを0にします。追うと、首が右の限界から左の限界へ一気に回ります。</li>
+<li><strong>見る相手は、AIが決めます。</strong> 近い敵、話している人、落ちている物の順です。1つの相手を最低0.8秒は見続けます。目標を毎フレーム選び直すと、目が泳ぎます。</li>
+</ul>
+<h2 id="aim">狙いを付ける</h2>
+<p>弓や銃では、武器の先が目標を向く必要があります。腕だけを回すと、肩が外れて見えます。背骨の2〜3本で分け合います。</p>
+<figure class="code">
+<figcaption><span>背骨を根元から少しずつ回す（<code>AimIk.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 背骨を根元から順に少しずつ回す。回すと武器の位置も動くため、2〜3回繰り返す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="joints"&gt;背骨の位置。根元から順に並べる。&lt;/param&gt;</span>
+<span class="c">/// &lt;param name="deltas"&gt;各関節に足す回転。呼び出し側が、元の回転に左から掛ける。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Solve</span>(
+    <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; joints, <span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt; deltas,
+    <span class="k">float3</span> muzzle, <span class="k">float3</span> muzzleForward, <span class="k">float3</span> target, <span class="k">float</span> maxAnglePerJoint, <span class="k">int</span> iterations)
+{
+    <span class="k">var</span> count = joints.<span class="t">Length</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++) deltas[i] = <span class="k">quaternion</span>.identity;
+
+    <span class="k">for</span> (<span class="k">var</span> iteration = 0; iteration &lt; iterations; iteration++)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++)
+        {
+            <span class="k">var</span> needed = <span class="t">MotionMath</span>.<span class="t">FromTo</span>(muzzleForward, target - muzzle);
+            <span class="k">var</span> share = <span class="t">MotionMath</span>.<span class="t">Weighted</span>(needed, 1f / (count - i));
+            <span class="k">var</span> total = <span class="t">MotionMath</span>.<span class="t">LimitAngle</span>(math.mul(share, deltas[i]), maxAnglePerJoint);
+            <span class="k">var</span> step = math.mul(total, math.inverse(deltas[i]));
+            deltas[i] = total;
+
+            <span class="c">// この関節より先を、同じ回転でまとめて動かす</span>
+            <span class="k">for</span> (<span class="k">var</span> j = i + 1; j &lt; count; j++) joints[j] = <span class="t">RotateAround</span>(joints[j], joints[i], step);
+            muzzle = <span class="t">RotateAround</span>(muzzle, joints[i], step);
+            muzzleForward = math.rotate(step, muzzleForward);
+        }
+    }
+}</code></pre>
+</figure>
+<p>背骨を回すと武器の位置も動くので、1回では合いません。テストでは、3回の繰り返しで0.5度以内に収まりました。</p>
+<p>弾の向きは、武器の先ではなく<strong>カメラの中心</strong>から決めます。絵の狙いが0.5度ずれていても、当たる場所は変わりません。</p>
+<p>姿勢の組み立てでは、視線の後、手の前に置きます。背骨を回すと肩も一緒に動くので、武器を支える左手は、狙いが決まってから合わせます。</p>
+<figure class="code">
+<figcaption><span>視線の後、手の前に狙いを合わせる（<code>PosePipeline.Ik.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 武器の先を目標へ向ける。背骨の3本で分け合い、視線の後、手の前に解く。</span>
+<span class="c">/// 銃身の向きは、右手の武器の骨の +X（手首から指の先へ向かう向き）と決めておく。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Aim</span>(<span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="k">int</span> count)
+{
+    state.<span class="t">AimWeight</span> = <span class="t">MotionMath</span>.<span class="t">MoveTowards</span>(state.<span class="t">AimWeight</span>, input.<span class="t">AimWeight</span>, input.<span class="t">DeltaTime</span> / 0.15f);
+    <span class="k">if</span> (state.<span class="t">AimWeight</span> &lt;= 0f) <span class="k">return</span>;
+    <span class="k">var</span> joints = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt;(3, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="k">var</span> deltas = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt;(3, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 3; i++) joints[i] = world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Spine</span>.<span class="t">Offset</span>(i));
+    <span class="k">var</span> barrel = math.rotate(world.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">RightProp</span>), math.right());
+    <span class="t">AimIk</span>.<span class="t">Solve</span>(joints, deltas, world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightProp</span>), barrel, input.<span class="t">AimTarget</span>, context.<span class="t">Tuning</span>.<span class="t">AimPerJoint</span>, 3);
+
+    <span class="k">var</span> weight = <span class="t">MotionMath</span>.<span class="t">SmoothStep01</span>(state.<span class="t">AimWeight</span>);
+    <span class="k">var</span> carried = <span class="k">quaternion</span>.identity;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 3; i++)
+    {
+        <span class="k">var</span> bone = <span class="t">BoneId</span>.<span class="t">Spine</span>.<span class="t">Offset</span>(i);
+        <span class="k">var</span> total = math.mul(<span class="t">MotionMath</span>.<span class="t">Weighted</span>(deltas[i], weight), carried);
+        <span class="k">var</span> parent = math.mul(carried, world.<span class="t">Rotation</span>(<span class="t">Bones</span>.<span class="t">Parent</span>((<span class="k">int</span>)bone)));
+        pose[bone] = math.mul(math.inverse(parent), math.mul(total, world.<span class="t">Rotation</span>(bone)));
+        carried = total;
+    }
+    <span class="t">PoseMath</span>.<span class="t">ForwardFrom</span>(<span class="k">ref</span> context.<span class="t">Skeleton</span>.<span class="t">Value</span>, <span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneMask</span>.<span class="t">From</span>(<span class="t">BoneId</span>.<span class="t">Spine</span>), count);
+}</code></pre>
+</figure>
+<h2 id="chain">尻尾、触手、長い鎖</h2>
+<p>骨が3本以上あると、三角形では解けません。FABRIKという方法を使います。先端を目標に置き、長さを保ちながら根元まで引き寄せ、今度は根元から戻します（<a href="https://www.andreasaristidou.com/FABRIK">著者による解説</a>）。</p>
+<figure class="code">
+<figcaption><span>先端から根元へ、根元から先端へ（<code>FabrikChain.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;param name="joints"&gt;関節の位置。書き換える。先頭が根元で、動かない。&lt;/param&gt;</span>
+<span class="c">/// &lt;param name="lengths"&gt;関節 i と i+1 の間の長さ。&lt;/param&gt;</span>
+<span class="c">/// &lt;returns&gt;繰り返した回数。上限に達したら、まだ届いていない。&lt;/returns&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Solve</span>(
+    <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; joints, <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; lengths, <span class="k">float3</span> target, <span class="k">float</span> tolerance, <span class="k">int</span> maxIterations)
+{
+    <span class="k">var</span> last = joints.<span class="t">Length</span> - 1;
+    <span class="k">var</span> root = joints[0];
+    <span class="k">var</span> full = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; last; i++) full += lengths[i];
+
+    <span class="c">// 届かない距離なら、まっすぐ伸ばして終わる。繰り返しても近づかない</span>
+    <span class="k">if</span> (math.distance(root, target) &gt;= full)
+    {
+        <span class="k">var</span> direction = math.normalizesafe(target - root, math.up());
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; last; i++) joints[i + 1] = joints[i] + direction * lengths[i];
+        <span class="k">return</span> 0;
+    }
+
+    <span class="k">for</span> (<span class="k">var</span> iteration = 1; iteration &lt;= maxIterations; iteration++)
+    {
+        joints[last] = target;
+        <span class="k">for</span> (<span class="k">var</span> i = last - 1; i &gt;= 0; i--) joints[i] = <span class="t">Pull</span>(joints[i], joints[i + 1], lengths[i]);
+
+        joints[0] = root;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; last; i++) joints[i + 1] = <span class="t">Pull</span>(joints[i + 1], joints[i], lengths[i]);
+
+        <span class="k">if</span> (math.distancesq(joints[last], target) &lt;= tolerance * tolerance) <span class="k">return</span> iteration;
+    }
+    <span class="k">return</span> maxIterations;
+}
+
+<span class="c">/// &lt;summary&gt;anchor から length だけ離れた所へ、向きを変えずに引き寄せる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">Pull</span>(<span class="k">float3</span> joint, <span class="k">float3</span> anchor, <span class="k">float</span> length)
+{
+    <span class="k">return</span> anchor + math.normalizesafe(joint - anchor, math.up()) * length;
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">得意なこと</th><th scope="col">苦手なこと</th></tr></thead>
+<tbody>
+<tr><td>二本骨</td><td>腕、脚。1回で正確に解ける</td><td>3本以上</td></tr>
+<tr><td>FABRIK</td><td>尻尾、触手、縄。曲がりが全体に散る</td><td>関節ごとの曲がる角度の制限</td></tr>
+<tr><td>CCD（先端から1本ずつ目標へ向ける）</td><td>機械の腕。角度の制限を付けやすい</td><td>先端だけが巻き込むように曲がりやすい</td></tr>
+</tbody>
+</table>
+</div>
+<p>尻尾をただ揺らすだけなら、IKは要りません。<a href="secondary-solver.html">揺れもの</a>に任せます。IKを使うのは、尻尾で物をつかむような、<strong>目標がある</strong>ときだけです。</p>
+<h2 id="write">骨に書き込む場所</h2>
+<p>骨に書く道は2つあります。計算（この章の純粋関数）は同じ物で、書き込む場所だけが違います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">誰の骨か</th><th scope="col">書き込む場所</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>ゲーム中の人、全員</td><td><code>PosePipeline</code> の中。姿勢の1つの手順として解き、最後に全員分をまとめて <code>Transform</code> へ写す</td><td>順番がコードで決まり、記録と巻き戻しができ、場面なしで試験できる</td></tr>
+<tr><td>カットシーンの役者、外部の部品で動く人</td><td>Animatorの後ろにつなぐ <code>IAnimationJob</code></td><td>Timelineと、買った部品をそのまま使える</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>ゲーム中の人の足。1人の姿勢を作る手順の1つ（<code>PosePipeline.Ik.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 足を世界に合わせる。順番は、歩幅 → 足の固定 → 決められた置き場所 → 地面 → 腰と脚。</span>
+<span class="c">/// 今のフレームの足の真下を調べるので、走っていても、調べた場所と足の場所がずれない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Feet</span>&lt;<span class="t">TGround</span>&gt;(
+    <span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">WorldPose</span> world,
+    <span class="k">ref</span> <span class="t">GaitView</span> gait, <span class="k">ref</span> <span class="t">TGround</span> ground, <span class="t">PoseTrace</span>* trace, <span class="k">int</span> count)
+    <span class="k">where</span> <span class="t">TGround</span> : <span class="k">struct</span>, <span class="t">IGroundCaster</span>
+{
+    <span class="k">ref</span> <span class="k">var</span> skeleton = <span class="k">ref</span> context.<span class="t">Skeleton</span>.<span class="t">Value</span>;
+    state.<span class="t">FootWeight</span> = <span class="t">MotionMath</span>.<span class="t">MoveTowards</span>(state.<span class="t">FootWeight</span>, input.<span class="t">FootWeight</span>, input.<span class="t">DeltaTime</span> / <span class="t">FootFadeSeconds</span>);
+    <span class="k">var</span> left = <span class="t">Limb</span>(<span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">LeftUpperLeg</span>);
+    <span class="k">var</span> right = <span class="t">Limb</span>(<span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">RightUpperLeg</span>);
+    <span class="k">var</span> usesGoals = <span class="t">Remember</span>(<span class="k">ref</span> state.<span class="t">LeftFoot</span>, input.<span class="t">LeftFoot</span>, input, context.<span class="t">Tuning</span>)
+        | <span class="t">Remember</span>(<span class="k">ref</span> state.<span class="t">RightFoot</span>, input.<span class="t">RightFoot</span>, input, context.<span class="t">Tuning</span>);
+    <span class="k">if</span> (state.<span class="t">FootWeight</span> &lt;= 0f &amp;&amp; !usesGoals)
+    {
+        <span class="t">ReleaseFeet</span>(<span class="k">ref</span> state);
+        <span class="k">return</span>;
+    }
+
+    <span class="k">var</span> stand = state.<span class="t">FootWeight</span>;
+    state.<span class="t">Stride</span> = state.<span class="t">Stride</span> &lt;= 0f ? gait.<span class="t">Stride</span> : <span class="t">MotionMath</span>.<span class="t">Approach</span>(state.<span class="t">Stride</span>, gait.<span class="t">Stride</span>, 12f, input.<span class="t">DeltaTime</span>);
+    <span class="k">var</span> height = input.<span class="t">Root</span>.pos.y;
+    <span class="k">var</span> isLeftDown = (gait.<span class="t">Contacts</span> &amp; <span class="t">LimbContacts</span>.<span class="t">LeftFoot</span>) != 0 &amp;&amp; <span class="t">Settled</span>(left.<span class="t">End</span>.xz, state.<span class="t">FootGoals</span>.xy, state.<span class="t">LeftLock</span>.<span class="t">IsLocked</span>, input);
+    <span class="k">var</span> isRightDown = (gait.<span class="t">Contacts</span> &amp; <span class="t">LimbContacts</span>.<span class="t">RightFoot</span>) != 0 &amp;&amp; <span class="t">Settled</span>(right.<span class="t">End</span>.xz, state.<span class="t">FootGoals</span>.zw, state.<span class="t">RightLock</span>.<span class="t">IsLocked</span>, input);
+    <span class="k">var</span> floor = height + skeleton.<span class="t">AnkleHeight</span>;
+    <span class="k">var</span> leftSpeed = <span class="t">SpeedOf</span>(left.<span class="t">End</span>.xz, state.<span class="t">FootGoals</span>.xy, input);
+    <span class="k">var</span> rightSpeed = <span class="t">SpeedOf</span>(right.<span class="t">End</span>.xz, state.<span class="t">FootGoals</span>.zw, input);
+    state.<span class="t">FootGoals</span> = <span class="k">new</span> <span class="k">float4</span>(left.<span class="t">End</span>.xz, right.<span class="t">End</span>.xz);
+    <span class="k">var</span> leftGoal = <span class="t">Step</span>(<span class="k">ref</span> state.<span class="t">LeftLock</span>, <span class="k">ref</span> state.<span class="t">FootLift</span>.x, left, input, state.<span class="t">Stride</span>, context.<span class="t">Tuning</span>, isLeftDown &amp;&amp; stand &gt; 0.5f, stand, floor, leftSpeed);
+    <span class="k">var</span> rightGoal = <span class="t">Step</span>(<span class="k">ref</span> state.<span class="t">RightLock</span>, <span class="k">ref</span> state.<span class="t">FootLift</span>.y, right, input, state.<span class="t">Stride</span>, context.<span class="t">Tuning</span>, isRightDown &amp;&amp; stand &gt; 0.5f, stand, floor, rightSpeed);
+
+    <span class="c">// 足音と足跡は「印」ではなく、本当に床まで下りた足で鳴らす</span>
+    gait.<span class="t">Contacts</span> = (isLeftDown &amp;&amp; leftGoal.y - floor &lt; <span class="t">LandedLift</span> ? <span class="t">LimbContacts</span>.<span class="t">LeftFoot</span> : 0) | (isRightDown &amp;&amp; rightGoal.y - floor &lt; <span class="t">LandedLift</span> ? <span class="t">LimbContacts</span>.<span class="t">RightFoot</span> : 0)
+        | gait.<span class="t">Contacts</span> &amp; ~(<span class="t">LimbContacts</span>.<span class="t">LeftFoot</span> | <span class="t">LimbContacts</span>.<span class="t">RightFoot</span>);
+
+    <span class="t">FootGround</span> leftGround = <span class="k">default</span>, rightGround = <span class="k">default</span>;
+    <span class="k">if</span> (stand &gt; 0f)
+    {
+        leftGround = <span class="t">Look</span>(<span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">LeftFoot</span>, leftGoal, input, isLeftDown, <span class="k">ref</span> ground, trace, <span class="k">true</span>, context.<span class="t">Tuning</span>.<span class="t">Feet</span>);
+        rightGround = <span class="t">Look</span>(<span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">RightFoot</span>, rightGoal, input, isRightDown, <span class="k">ref</span> ground, trace, <span class="k">false</span>, context.<span class="t">Tuning</span>.<span class="t">Feet</span>);
+    }
+    <span class="c">// 決められた置き場所（はしごの段、よろけの1歩）は、床に合わせる計算より強い</span>
+    leftGoal = math.lerp(leftGoal, state.<span class="t">LeftFoot</span>.<span class="t">Goal</span>.<span class="t">Position</span>, state.<span class="t">LeftFoot</span>.<span class="t">Weight</span>);
+    rightGoal = math.lerp(rightGoal, state.<span class="t">RightFoot</span>.<span class="t">Goal</span>.<span class="t">Position</span>, state.<span class="t">RightFoot</span>.<span class="t">Weight</span>);
+
+    <span class="k">var</span> places = <span class="k">new</span> <span class="k">float4</span>(leftGoal.xz, rightGoal.xz);
+    <span class="k">var</span> moved = math.any(state.<span class="t">FootPlaces</span> != 0f) ? (places - state.<span class="t">FootPlaces</span>) / math.max(input.<span class="t">DeltaTime</span>, 1e-4f) - input.<span class="t">Velocity</span>.xzxz : 0f;
+    moved = math.clamp(moved, -8f, 8f);
+    state.<span class="t">FootPlaces</span> = places;
+
+    <span class="k">var</span> solved = <span class="t">LegIk</span>.<span class="t">Solve</span>(<span class="k">new</span> <span class="t">LegIkInput</span>
+    {
+        <span class="t">Pose</span> = <span class="k">new</span> <span class="t">LegPose</span>
+        {
+            <span class="t">Left</span> = left, <span class="t">Right</span> = right,
+            <span class="t">LeftAnkle</span> = world.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">LeftFoot</span>), <span class="t">RightAnkle</span> = world.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">RightFoot</span>),
+            <span class="t">BodyHeight</span> = height, <span class="t">AnkleHeight</span> = skeleton.<span class="t">AnkleHeight</span>,
+            <span class="t">KneeForward</span> = math.rotate(world.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>), math.forward()),
+        },
+        <span class="t">LeftGround</span> = leftGround, <span class="t">RightGround</span> = rightGround, <span class="t">LegLength</span> = skeleton.<span class="t">LegLength</span>,
+        <span class="t">Weight</span> = math.max(stand, math.max(state.<span class="t">LeftFoot</span>.<span class="t">Weight</span>, state.<span class="t">RightFoot</span>.<span class="t">Weight</span>)),
+        <span class="t">LeftGoal</span> = leftGoal, <span class="t">RightGoal</span> = rightGoal, <span class="t">HasGoals</span> = <span class="k">true</span>, <span class="t">IsLeftDown</span> = isLeftDown, <span class="t">IsRightDown</span> = isRightDown,
+        <span class="t">LeftVelocity</span> = <span class="k">new</span> <span class="k">float3</span>(moved.x, 0f, moved.y), <span class="t">RightVelocity</span> = <span class="k">new</span> <span class="k">float3</span>(moved.z, 0f, moved.w),
+    }, <span class="k">ref</span> state.<span class="t">Feet</span>, context.<span class="t">Tuning</span>.<span class="t">Feet</span>, input.<span class="t">DeltaTime</span>);
+
+    <span class="c">// 腰を先に下げる。脚は腰の子なので、一緒に下がってから、解いた角度を書く</span>
+    pose.<span class="t">Hips</span>.y += solved.<span class="t">Pelvis</span>;
+    <span class="k">for</span> (<span class="k">var</span> bone = 1; bone &lt; count; bone++) world.<span class="t">Position</span>(bone).y += solved.<span class="t">Pelvis</span>;
+    <span class="t">Write</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">LeftUpperLeg</span>, solved.<span class="t">Left</span>, <span class="t">Ankle</span>(solved.<span class="t">LeftAnkle</span>, state.<span class="t">LeftFoot</span>), count);
+    <span class="t">Write</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">RightUpperLeg</span>, solved.<span class="t">Right</span>, <span class="t">Ankle</span>(solved.<span class="t">RightAnkle</span>, state.<span class="t">RightFoot</span>), count);
+    <span class="k">if</span> (isLeftDown) <span class="t">FlattenToe</span>(<span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">LeftToe</span>, state.<span class="t">Feet</span>.<span class="t">LeftNormal</span>, stand);
+    <span class="k">if</span> (isRightDown) <span class="t">FlattenToe</span>(<span class="k">ref</span> pose, <span class="k">ref</span> world, <span class="t">BoneId</span>.<span class="t">RightToe</span>, state.<span class="t">Feet</span>.<span class="t">RightNormal</span>, stand);
+    <span class="k">if</span> (trace != <span class="k">null</span>) trace-&gt;<span class="t">IsLocked</span> = <span class="k">new</span> <span class="k">bool2</span>(state.<span class="t">LeftLock</span>.<span class="t">IsLocked</span>, state.<span class="t">RightLock</span>.<span class="t">IsLocked</span>);
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 印が「付いている」でも、別の動きから移っている途中の足は、まだ宙を進んでいる。そこで床に止めると、足が引っ張られる。</span>
+<span class="c">/// 世界の中で十分に遅くなってから、付いたとみなす。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">Settled</span>(<span class="k">float2</span> foot, <span class="k">float2</span> before, <span class="k">bool</span> isLocked, <span class="k">in</span> <span class="t">PoseInput</span> input) =&gt;
+    isLocked || <span class="t">SpeedOf</span>(foot, before, input) &lt; math.max(0.7f, math.length(input.<span class="t">Velocity</span>.xz) * 0.35f);
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">SpeedOf</span>(<span class="k">float2</span> foot, <span class="k">float2</span> before, <span class="k">in</span> <span class="t">PoseInput</span> input) =&gt; math.distance(foot, before) / math.max(input.<span class="t">DeltaTime</span>, 1e-4f);
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">quaternion</span> <span class="t">Ankle</span>(<span class="k">quaternion</span> solved, <span class="k">in</span> <span class="t">LimbMemory</span> goal) =&gt;
+    goal.<span class="t">Weight</span> * goal.<span class="t">Goal</span>.<span class="t">RotationWeight</span> &lt;= 0f ? solved
+        : math.slerp(solved, math.normalizesafe(goal.<span class="t">Goal</span>.<span class="t">Rotation</span>), goal.<span class="t">Weight</span> * goal.<span class="t">Goal</span>.<span class="t">RotationWeight</span>);
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 歩幅を合わせ、付いている足を世界の1点に止める。高さは「床からの持ち上がり」だけを持ち、床の高さは後で足す。</span>
+<span class="c">/// 動きが替わった直後は、前の動きの足の高さが少し残る。付いた足は、素早く床まで下ろす。</span>
+<span class="c">/// 付いていない足が床すれすれを横へ進むときは、少し浮かせる。擦って滑るより、踏み直した方が自然に見える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">Step</span>(
+    <span class="k">ref</span> <span class="t">FootLock</span> foot, <span class="k">ref</span> <span class="k">float</span> correction, <span class="k">in</span> <span class="t">TwoBoneLimb</span> leg, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">float</span> stride, <span class="k">in</span> <span class="t">PoseTuning</span> tuning,
+    <span class="k">bool</span> isDown, <span class="k">float</span> stand, <span class="k">float</span> floor, <span class="k">float</span> speed)
+{
+    <span class="k">var</span> goal = leg.<span class="t">End</span>;
+    <span class="k">var</span> flat = <span class="k">new</span> <span class="k">float3</span>(input.<span class="t">Velocity</span>.x, 0f, input.<span class="t">Velocity</span>.z);
+    <span class="k">if</span> (math.lengthsq(flat) &gt; 0.04f)
+        goal = <span class="t">StrideMatching</span>.<span class="t">WarpFoot</span>(goal, leg.<span class="t">Root</span>, math.normalize(flat), math.lerp(1f, stride, stand));
+    foot.<span class="t">Place</span> += input.<span class="t">PlatformDelta</span>;
+    foot.<span class="t">Place</span>.y = 0f;
+    <span class="k">var</span> place = foot.<span class="t">Update</span>(<span class="k">new</span> <span class="k">float3</span>(goal.x, 0f, goal.z), isDown, tuning.<span class="t">LockReach</span>, tuning.<span class="t">LockHalfLife</span>, input.<span class="t">DeltaTime</span>);
+    <span class="k">var</span> lift = goal.y - floor;
+    <span class="k">var</span> clearance = <span class="t">SwingClearance</span> * math.smoothstep(0.4f, 1.6f, speed);
+    <span class="k">var</span> wanted = isDown ? math.clamp(lift, 0f, <span class="t">MaxDownLift</span>) - lift : math.max(clearance - lift, 0f);
+    correction = <span class="t">MotionMath</span>.<span class="t">Approach</span>(correction, wanted, 28f, input.<span class="t">DeltaTime</span>);
+    <span class="k">return</span> <span class="k">new</span> <span class="k">float3</span>(place.x, math.lerp(goal.y, math.max(goal.y + correction, floor), stand), place.z);
+}
+
+<span class="c">/// &lt;summary&gt;足の下の地面。かかととつま先の2点を調べ、上げた足は進む先を調べる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="t">FootGround</span> <span class="t">Look</span>&lt;<span class="t">TGround</span>&gt;(
+    <span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="t">BoneId</span> foot, <span class="k">float3</span> goal, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">bool</span> isDown,
+    <span class="k">ref</span> <span class="t">TGround</span> ground, <span class="t">PoseTrace</span>* trace, <span class="k">bool</span> isLeft, <span class="k">in</span> <span class="t">FootIkTuning</span> tuning)
+    <span class="k">where</span> <span class="t">TGround</span> : <span class="k">struct</span>, <span class="t">IGroundCaster</span>
+{
+    <span class="k">var</span> forward = math.rotate(world.<span class="t">Rotation</span>(foot), math.forward());
+    forward = math.normalizesafe(<span class="k">new</span> <span class="k">float3</span>(forward.x, 0f, forward.z), math.forward());
+    <span class="k">var</span> place = <span class="t">FootPlacement</span>.<span class="t">ProbePoint</span>(goal, input.<span class="t">Velocity</span>, isDown ? 1f : 0f, tuning);
+    <span class="k">var</span> up = <span class="k">new</span> <span class="k">float3</span>(0f, input.<span class="t">Root</span>.pos.y + <span class="t">RayUp</span> - place.y, 0f);
+    <span class="k">var</span> down = <span class="k">new</span> <span class="k">float3</span>(0f, input.<span class="t">Root</span>.pos.y - <span class="t">RayDown</span> - place.y, 0f);
+    <span class="k">var</span> toePoint = place + forward * <span class="t">ToeAhead</span>;
+    <span class="k">var</span> toe = ground.<span class="t">Cast</span>(toePoint + up, toePoint + down);
+    <span class="k">var</span> heel = toe;
+    <span class="k">if</span> (<span class="t">Has</span>(input, <span class="t">PoseFeatures</span>.<span class="t">HeelAndToe</span>))
+    {
+        <span class="k">var</span> heelPoint = place - forward * <span class="t">HeelBack</span>;
+        heel = ground.<span class="t">Cast</span>(heelPoint + up, heelPoint + down);
+    }
+    <span class="k">if</span> (trace != <span class="k">null</span>)
+    {
+        <span class="k">if</span> (isLeft) (trace-&gt;<span class="t">LeftHeel</span>, trace-&gt;<span class="t">LeftToe</span>) = (heel, toe);
+        <span class="k">else</span> (trace-&gt;<span class="t">RightHeel</span>, trace-&gt;<span class="t">RightToe</span>) = (heel, toe);
+    }
+    <span class="k">return</span> <span class="t">Has</span>(input, <span class="t">PoseFeatures</span>.<span class="t">HeelAndToe</span>) ? <span class="t">FootPlacement</span>.<span class="t">FromHeelAndToe</span>(heel, toe) : toe;
+}
+
+<span class="c">/// &lt;summary&gt;かかとが上がっても、つま先は床に残す。付いた足が、棒のように回って見えるのを防ぐ。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">FlattenToe</span>(<span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="t">BoneId</span> toe, <span class="k">float3</span> normal, <span class="k">float</span> weight)
+{
+    <span class="k">var</span> forward = math.rotate(world.<span class="t">Rotation</span>(toe), math.forward());
+    <span class="k">var</span> flat = math.normalizesafe(<span class="t">MotionMath</span>.<span class="t">ProjectOnPlane</span>(forward, normal), forward);
+    <span class="k">var</span> turn = <span class="t">MotionMath</span>.<span class="t">LimitAngle</span>(<span class="t">MotionMath</span>.<span class="t">FromTo</span>(forward, flat), math.radians(55f));
+    world.<span class="t">Rotation</span>(toe) = math.mul(<span class="t">MotionMath</span>.<span class="t">Weighted</span>(turn, weight), world.<span class="t">Rotation</span>(toe));
+    pose[toe] = <span class="t">PoseMath</span>.<span class="t">ToLocal</span>(<span class="k">ref</span> world, (<span class="k">int</span>)toe, world.<span class="t">Rotation</span>(toe));
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">ReleaseFeet</span>(<span class="k">ref</span> <span class="t">PoseState</span> state)
+{
+    state.<span class="t">LeftLock</span> = <span class="k">default</span>;
+    state.<span class="t">RightLock</span> = <span class="k">default</span>;
+    state.<span class="t">Feet</span> = <span class="t">FootIkMemory</span>.<span class="t">Flat</span>;
+    state.<span class="t">FootLift</span> = 0f;
+    state.<span class="t">FootPlaces</span> = 0f;
+    state.<span class="t">Stride</span> = 0f;
+}</code></pre>
+</figure>
+<p>どちらの道でも、LateUpdateで <code>Transform</code> を1本ずつ書き換えることはしません。人数が増えたときに、メインスレッドだけが重くなるためです。</p>
+<h3 id="write-animator">Animatorで動く人の場合</h3>
+<figure class="code">
+<figcaption><span>ECSから渡す材料（<code>HumanoidIkJob.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;手を合わせる目標。扉の取っ手、武器の持ち手、崖の縁に使う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">HandGoal</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Position</span>;
+    <span class="k">public</span> <span class="k">quaternion</span> <span class="t">Rotation</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">ElbowHint</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Weight</span>;
+
+    <span class="c">/// &lt;summary&gt;手首の向きも合わせる割合。0 なら、元の動きの手の形をそのまま使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">RotationWeight</span>;
+}
+
+<span class="c">/// &lt;summary&gt;1フレーム分の IK の材料。ECS から見た目へ、値だけを渡す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">HumanoidIkFrame</span>
+{
+    <span class="k">public</span> <span class="t">FootGround</span> <span class="t">LeftGround</span>;
+    <span class="k">public</span> <span class="t">FootGround</span> <span class="t">RightGround</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FootWeight</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">BodyHeight</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LegLength</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">AnkleHeight</span>;
+
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">LookTarget</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LookWeight</span>;
+
+    <span class="k">public</span> <span class="t">HandGoal</span> <span class="t">LeftHand</span>;
+    <span class="k">public</span> <span class="t">HandGoal</span> <span class="t">RightHand</span>;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>足、視線、手の順に解く（<code>HumanoidIkJob.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;順番は、足 → 視線 → 手。背骨を回すと肩も動くので、手は必ず最後に解く。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">ProcessAnimation</span>(<span class="t">AnimationStream</span> stream)
+{
+    <span class="t">SolveFeet</span>(stream);
+    <span class="t">SolveGaze</span>(stream);
+    <span class="t">SolveHand</span>(stream, <span class="t">LeftArm</span>, <span class="t">Follow</span>(0, <span class="t">Frame</span>.<span class="t">LeftHand</span>, stream.deltaTime));
+    <span class="t">SolveHand</span>(stream, <span class="t">RightArm</span>, <span class="t">Follow</span>(1, <span class="t">Frame</span>.<span class="t">RightHand</span>, stream.deltaTime));
+}
+
+<span class="k">private</span> <span class="k">void</span> <span class="t">SolveFeet</span>(<span class="t">AnimationStream</span> stream)
+{
+    <span class="k">var</span> left = <span class="t">LeftLeg</span>.<span class="t">Read</span>(stream);
+    <span class="k">var</span> right = <span class="t">RightLeg</span>.<span class="t">Read</span>(stream);
+    <span class="t">AnimatedFeet</span>[0] = left.<span class="t">End</span>;
+    <span class="t">AnimatedFeet</span>[1] = right.<span class="t">End</span>;
+
+    <span class="k">var</span> forward = math.rotate(stream.rootMotionRotation, math.forward());
+    <span class="k">var</span> memory = <span class="t">FootMemory</span>[0];
+    <span class="k">var</span> result = <span class="t">LegIk</span>.<span class="t">Solve</span>(<span class="k">new</span> <span class="t">LegIkInput</span>
+    {
+        <span class="t">Pose</span> = <span class="k">new</span> <span class="t">LegPose</span>
+        {
+            <span class="t">Left</span> = left, <span class="t">Right</span> = right,
+            <span class="t">LeftAnkle</span> = <span class="t">LeftLeg</span>.<span class="t">End</span>.<span class="t">GetRotation</span>(stream), <span class="t">RightAnkle</span> = <span class="t">RightLeg</span>.<span class="t">End</span>.<span class="t">GetRotation</span>(stream),
+            <span class="t">BodyHeight</span> = <span class="t">Frame</span>.<span class="t">BodyHeight</span>, <span class="t">AnkleHeight</span> = <span class="t">Frame</span>.<span class="t">AnkleHeight</span>, <span class="t">KneeForward</span> = forward,
+        },
+        <span class="t">LeftGround</span> = <span class="t">Frame</span>.<span class="t">LeftGround</span>, <span class="t">RightGround</span> = <span class="t">Frame</span>.<span class="t">RightGround</span>,
+        <span class="t">LegLength</span> = <span class="t">Frame</span>.<span class="t">LegLength</span>, <span class="t">Weight</span> = <span class="t">Frame</span>.<span class="t">FootWeight</span>,
+    }, <span class="k">ref</span> memory, <span class="t">Feet</span>, stream.deltaTime);
+    <span class="t">FootMemory</span>[0] = memory;
+
+    <span class="c">// 腰を先に下げる。脚の骨は腰の子なので、一緒に下がってから解いた角度が入る</span>
+    <span class="t">Hips</span>.<span class="t">SetPosition</span>(stream, <span class="t">Hips</span>.<span class="t">GetPosition</span>(stream) + <span class="k">new</span> <span class="t">Vector3</span>(0f, result.<span class="t">Pelvis</span>, 0f));
+    <span class="t">LeftLeg</span>.<span class="t">Write</span>(stream, result.<span class="t">Left</span>, result.<span class="t">LeftAnkle</span>);
+    <span class="t">RightLeg</span>.<span class="t">Write</span>(stream, result.<span class="t">Right</span>, result.<span class="t">RightAnkle</span>);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>Animatorの結果の後ろに、計算をつなぐ（<code>HumanoidIkRig.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 「前の出力をそのまま受け取る」設定で、Animator の結果の後ろに自分の計算を足す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Build</span>()
+{
+    <span class="k">if</span> (<span class="t">IsReady</span> || _hips == <span class="k">null</span>) <span class="k">return</span>;
+    <span class="k">var</span> animator = <span class="t">GetComponent</span>&lt;<span class="t">Animator</span>&gt;();
+    _footMemory = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">FootIkMemory</span>&gt;(1, <span class="t">Allocator</span>.<span class="t">Persistent</span>) { [0] = <span class="t">FootIkMemory</span>.<span class="t">Flat</span> };
+    _gazeMemory = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">GazeState</span>&gt;(1, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
+    _handMemory = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">HandGoal</span>&gt;(2, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
+    _animatedFeet = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt;(2, <span class="t">Allocator</span>.<span class="t">Persistent</span>)
+    {
+        [0] = _leftFoot.position, [1] = _rightFoot.position,
+    };
+
+    _graph = <span class="t">PlayableGraph</span>.<span class="t">Create</span>(<span class="s">$"{name}_Ik"</span>);
+    _graph.<span class="t">SetTimeUpdateMode</span>(<span class="t">DirectorUpdateMode</span>.<span class="t">GameTime</span>);
+    _playable = <span class="t">AnimationScriptPlayable</span>.<span class="t">Create</span>(_graph, <span class="k">new</span> <span class="t">HumanoidIkJob</span>
+    {
+        <span class="t">Hips</span> = animator.<span class="t">BindStreamTransform</span>(_hips),
+        <span class="t">Spine</span> = <span class="t">Bind</span>(animator, _spine),
+        <span class="t">Neck</span> = <span class="t">Bind</span>(animator, _neck),
+        <span class="t">Head</span> = <span class="t">Bind</span>(animator, _head),
+        <span class="t">LeftLeg</span> = <span class="t">BindLimb</span>(animator, _leftFoot),
+        <span class="t">RightLeg</span> = <span class="t">BindLimb</span>(animator, _rightFoot),
+        <span class="t">LeftArm</span> = <span class="t">BindLimb</span>(animator, _leftHand),
+        <span class="t">RightArm</span> = <span class="t">BindLimb</span>(animator, _rightHand),
+        <span class="t">Feet</span> = _feet,
+        <span class="t">Gaze</span> = _gaze,
+        <span class="t">FootMemory</span> = _footMemory,
+        <span class="t">GazeMemory</span> = _gazeMemory,
+        <span class="t">HandMemory</span> = _handMemory,
+        <span class="t">AnimatedFeet</span> = _animatedFeet,
+    });
+
+    <span class="k">var</span> output = <span class="t">AnimationPlayableOutput</span>.<span class="t">Create</span>(_graph, <span class="s">"Ik"</span>, animator);
+    output.<span class="t">SetAnimationStreamSource</span>(<span class="t">AnimationStreamSource</span>.<span class="t">PreviousInputs</span>);
+    output.<span class="t">SetSortingOrder</span>(<span class="t">OutputOrder</span>);
+    output.<span class="t">SetSourcePlayable</span>(_playable);
+    _graph.<span class="t">Play</span>();
+}</code></pre>
+</figure>
+<ul>
+<li><strong>Animatorの中身には触りません。</strong> 「前の出力をそのまま受け取る」設定にするので、状態やクリップを変えても、IKは動き続けます。</li>
+<li><strong>順番は番号で決めます。</strong> Animation Riggingは1000番を使います。この部品は1100番にして、必ず後で動くようにします。</li>
+<li><strong>骨の名前は左右で変えます。</strong> Animatorは、骨を名前の道筋で結び付けます。左右の脚に同じ名前を付けると、両方が片方の骨につながります。テストを書いている間に、実際に起きました。</li>
+</ul>
+<h3>Animation Riggingとの使い分け</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">比べる点</th><th scope="col">Animation Rigging</th><th scope="col">この章のジョブ</th></tr></thead>
+<tbody>
+<tr><td>始めやすさ</td><td>部品を付ければすぐ動く</td><td>コードが要る</td></tr>
+<tr><td>値の渡し方</td><td>目標ごとに <code>Transform</code> を置いて動かす</td><td>構造体を1つ渡す</td></tr>
+<tr><td>1人あたりの部品</td><td>制約の数だけ増える</td><td>1つ</td></tr>
+<tr><td>向く場面</td><td>カットシーン、試作、主役だけの特別な制約</td><td>近くの人物全員</td></tr>
+</tbody>
+</table>
+</div>
+<p>試作はAnimation Riggingで始めて構いません。目標の決め方（この章の純粋関数）は、どちらでも同じものを使えます。</p>
+<h2 id="limits">体形、距離、限界</h2>
+<ul>
+<li><strong>体形が変わったら、測り直します。</strong> 脚の長さや肩幅は <code>BodyMeasure</code> に1か所で持ちます。体を作り終えた時に1回だけ書き、IK、歩幅、泳ぎ、パルクールが読みます。</li>
+<li><strong>遠い人物は、計算ごと止めます。</strong> 重みを0にするだけでは、計算の時間は減りません。<a href="motion-overview.html#lod">席の段</a>が、人ごとに動かす手順を決めます。Animatorの人は、<code>HumanoidIkRig.SetActive</code> でグラフを止めます。</li>
+<li><strong>曲がる角度には上限を付けます。</strong> 足首は35度、頭は左右45度です。上限を超える地形では、IKは途中であきらめ、残りは浮かせます。骨が折れて見えるよりよいためです。</li>
+</ul>
+<p>足、手、視線、狙いは、別々の旗（<code>PoseFeatures</code>）です。何番目に近い人まで、どの旗を立てるかは、端末の段ごとに1つの表が持ちます。</p>
+<figure class="code">
+<figcaption><span>段ごとの、席の数と、席ごとの手順（<code>PoseQuality.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;端末の段ごとの上限。人数は、どれも「大事な順に数えて、何番目まで」。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">PoseQuality</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="t">PoseTier</span> <span class="t">Tier</span>;
+
+    <span class="c">/// &lt;summary&gt;全身を計算する人数。あふれた人は、群衆の見せ方（頂点アニメーション）へ回す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Actors</span>;
+
+    <span class="c">/// &lt;summary&gt;毎フレーム、全部の手順を通す人数。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Full</span>;
+
+    <span class="c">/// &lt;summary&gt;毎フレーム、手順を絞って計算する人数。これより後ろの人は、2〜4フレームに1回。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">EveryFrame</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Fingers</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Search</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Learned</span>;
+
+    <span class="c">/// &lt;summary&gt;同時に物理で倒れてよい人数。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Bodies</span>;
+
+    <span class="c">/// &lt;summary&gt;検索を、1フレームに何人まで許すか。重い計算が同じフレームに集まるのを防ぐ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">SearchesPerFrame</span>;
+
+    <span class="c">/// &lt;summary&gt;1フレームに使ってよい、全部のスレッドを足した時間（マイクロ秒）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Budget</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">PoseQuality</span> <span class="t">Of</span>(<span class="t">PoseTier</span> tier) =&gt; tier <span class="k">switch</span>
+    {
+        <span class="t">PoseTier</span>.<span class="t">PhoneLow</span> =&gt; <span class="k">new</span>() { <span class="t">Tier</span> = tier, <span class="t">Actors</span> = 8, <span class="t">Full</span> = 1, <span class="t">EveryFrame</span> = 3, <span class="t">Fingers</span> = 1, <span class="t">Search</span> = 1, <span class="t">Learned</span> = 0, <span class="t">Bodies</span> = 2, <span class="t">SearchesPerFrame</span> = 1, <span class="t">Budget</span> = 500f },
+        <span class="t">PoseTier</span>.<span class="t">PhoneMiddle</span> =&gt; <span class="k">new</span>() { <span class="t">Tier</span> = tier, <span class="t">Actors</span> = 12, <span class="t">Full</span> = 3, <span class="t">EveryFrame</span> = 6, <span class="t">Fingers</span> = 1, <span class="t">Search</span> = 2, <span class="t">Learned</span> = 1, <span class="t">Bodies</span> = 3, <span class="t">SearchesPerFrame</span> = 1, <span class="t">Budget</span> = 900f },
+        <span class="t">PoseTier</span>.<span class="t">PhoneHigh</span> =&gt; <span class="k">new</span>() { <span class="t">Tier</span> = tier, <span class="t">Actors</span> = 15, <span class="t">Full</span> = 5, <span class="t">EveryFrame</span> = 10, <span class="t">Fingers</span> = 3, <span class="t">Search</span> = 4, <span class="t">Learned</span> = 2, <span class="t">Bodies</span> = 3, <span class="t">SearchesPerFrame</span> = 2, <span class="t">Budget</span> = 1200f },
+        _ =&gt; <span class="k">new</span>() { <span class="t">Tier</span> = tier, <span class="t">Actors</span> = 70, <span class="t">Full</span> = 15, <span class="t">EveryFrame</span> = 40, <span class="t">Fingers</span> = 15, <span class="t">Search</span> = 20, <span class="t">Learned</span> = 8, <span class="t">Bodies</span> = 8, <span class="t">SearchesPerFrame</span> = 6, <span class="t">Budget</span> = 4000f },
+    };
+}</code></pre>
+</figure>
+<p>地面は、かかととつま先の2点を調べます。段の角に足が半分だけ乗ったときに、2点の高さから足首の角度が決まります。2点の傾きと、面そのものの傾きが大きく食い違うときは、坂ではなく段の角とみなし、高い方に足を置きます。人数は、スマートフォンの実機ではまだ測っていません。</p>
+<h2 id="failures">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>走ると足を引きずる</td><td>上げている足にもかけている</td><td>付いている割合を掛ける</td></tr>
+<tr><td>階段で体が細かく揺れる</td><td>腰の追い付きが速すぎる</td><td>腰は12、足は25に分ける</td></tr>
+<tr><td>低い足が浮く</td><td>腰を下げていない</td><td>腰 → 脚の順に解く</td></tr>
+<tr><td>膝がはじける</td><td>伸び切る手前のゆるみがない</td><td>最後の3%をゆるめる</td></tr>
+<tr><td>手が胸を突き抜ける</td><td>肘の目印がない</td><td>目印を体の外側の下へ置く</td></tr>
+<tr><td>ジャンプの着地で、足が床に吸い付く</td><td>空中でもかけている</td><td>状態が地上のときだけ重みを入れる</td></tr>
+<tr><td>1フレームだけ足がずれる</td><td>体の位置を、IKの後で動かしている</td><td>体を先に置いてから、地面を調べる</td></tr>
+<tr><td>走りが固く見える</td><td>重みがいつも1</td><td>秒速5m以上では0.5まで下げる</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>15cmと30cmの段に片足で立ち、両足のずれが1cm以内になっている</span></label></li>
+<li><label><input type="checkbox"><span>平らな床で、IKを切っても入れても見た目が変わらない</span></label></li>
+<li><label><input type="checkbox"><span>歩いている途中で、上げた足が地面に引っ張られない</span></label></li>
+<li><label><input type="checkbox"><span>縁から手を離すとき、手が1コマで飛ばない</span></label></li>
+<li><label><input type="checkbox"><span>相手が後ろへ回り込んでも、首が反対へ跳ねない</span></label></li>
+<li><label><input type="checkbox"><span>身長1.4mと1.9mの両方で、手足が目標に届く</span></label></li>
+<li><label><input type="checkbox"><span>PCで13人目、スマートフォンで4人目からIKが止まり、計算の時間も減っている</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="motion-parkour.html" rel="prev">前: パルクール</a>
+<a href="motion-reaction.html" rel="next">次: 物理と混ぜる動き</a>
+</nav>
+</main>
+</div>
+<script src="demo/motion-ik.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

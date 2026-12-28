@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>肌・化粧・髪の色を1枚に焼く</title>
+<meta name="claude:search" content="肌の色、質感、しわ、血色、化粧3枠を順に重ね、GPUで1枚の画像に焼きます。合成シェーダーの実装と実際に描いた結果、左右対称の折り返し、髪の2色、影色の自動計算、ETCとASTCの圧縮、容量の計算表、ToonCharacterとFaceLitへのつなぎ方まで。層の順番が見える図つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="creator-texture">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html" aria-current="page">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html" aria-current="page">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>肌・化粧・髪の色を1枚に焼く</h1>
+<p class="lead">肌に化粧を3枚重ねるだけなら、顔を描くたびに画像を何枚も読めば実現できます。しかし、15人が集まる町でそれをすると、スマートフォンの画像を読む力を顔だけで使い切ります。そこで、値が変わったときに1回だけ重ね、結果の1枚を使い回します。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#layers">層の順番</a>
+<a href="#mirror">左右対称は、読む位置を折り返す</a>
+<a href="#compose">1枚に焼くシェーダー</a>
+<a href="#finish">化粧の質感を、アニメ調で見せる</a>
+<a href="#hair">髪の2色</a>
+<a href="#palette">色の選ばせ方</a>
+<a href="#compress">圧縮して容量を減らす</a>
+<a href="#connect">ToonCharacterにつなぐ</a>
+<a href="#s9">よくある失敗</a>
+<a href="#s10">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>重ねるのは編集中だけ。</strong>ゲーム中は、ほかのキャラクターと同じく色の画像と制御の画像を1枚ずつ読みます。</li>
+<li><strong>柄は白黒、色は数字。</strong>化粧の柄を1枚描けば、何色にでも使えます。</li>
+<li><strong>影の色は選ばせない。</strong>選んだ色から計算し、どの色でも影が濁らないようにします。</li>
+<li><strong>決定した後に圧縮する。</strong>顔2枚が8MBから2.7MBになります。</li>
+</ul>
+<script src="assets/demo-face.js"></script>
+<figure class="demo" id="demo-creator-texture">
+<figcaption>右の顔を指で押すと、枠1の化粧が動きます。「枠1をいちばん上にする」で、頬の線がチークの上に出てきます。</figcaption>
+</figure>
+<h2 id="layers">層の順番</h2>
+<p>下から上へ、決まった順番で塗ります。順番を変えられるのは化粧の3枠だけです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">順番</th><th scope="col">層</th><th scope="col">選べること</th><th scope="col">使う画像</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>肌の色</td><td>色相、鮮やかさ、明るさ</td><td>なし。数字だけ</td></tr>
+<tr><td>2</td><td>描き込みの影</td><td>なし</td><td>マスクの青</td></tr>
+<tr><td>3</td><td>質感</td><td>6種、強さ10段</td><td>質感の柄6枚</td></tr>
+<tr><td>4</td><td>しわ</td><td>4種、深さ10段</td><td>しわの柄4枚</td></tr>
+<tr><td>5</td><td>血色と唇</td><td>なし。肌の色から決まる</td><td>マスクの赤と緑</td></tr>
+<tr><td>6</td><td>化粧とペイント 枠1から枠3</td><td>柄、色、位置、大きさ、角度、反転、対称、質感</td><td>柄48枚</td></tr>
+<tr><td>別の区画</td><td>瞳</td><td>色、大きさ、白目の色。左右別</td><td>なし。式で描く</td></tr>
+<tr><td>別の区画</td><td>眉とまつげ</td><td>色、眉の濃さ</td><td>マスク1枚</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>ほくろや傷も、化粧の枠を使う</strong>：専用の枠を作ると、画面も保存もシェーダーも増えます。ワイルズの資料でも、ほくろ、そばかす、傷は、ペイントと同じ枠の柄に入っていました</li>
+<li><strong>血色は選ばせない</strong>：肌を1色で塗ると紙のように見えます。頬と唇に、肌より赤い色を必ず少し足します</li>
+<li><strong>瞳は画像を使わない</strong>：円と明暗の式で描けば、大きさを変えてもぼやけません。左右の色が違っても、同じ計算を2回するだけです</li>
+</ul>
+<h3>1枚の画像の割り付け</h3>
+<p>顔の色の画像は1024画素四方です。その中に、顔の面、瞳、眉とまつげを並べます。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 330" role="img" aria-label="顔の画像の中の割り付けと、2枚の画像の役割"><defs><marker id="ctx-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="20" width="280" height="280" class="box"/>
+<rect x="20" y="90" width="210" height="210" class="warm"/><text x="125" y="190" text-anchor="middle" class="strong">顔の面</text><text x="125" y="214" text-anchor="middle" class="sub">768画素四方</text>
+<rect x="230" y="230" width="70" height="70" class="soft"/><text x="265" y="262" text-anchor="middle" class="sub">左の瞳</text><text x="265" y="282" text-anchor="middle" class="sub">256</text>
+<rect x="230" y="160" width="70" height="70" class="soft"/><text x="265" y="200" text-anchor="middle" class="sub">右の瞳</text>
+<rect x="230" y="90" width="70" height="70" class="soft"/><text x="265" y="120" text-anchor="middle" class="sub">眉と</text><text x="265" y="140" text-anchor="middle" class="sub">まつげ</text>
+<text x="160" y="60" text-anchor="middle" class="sub">空き。耳や首の色に使える</text>
+<path d="M300 160 L392 90" class="rule" marker-end="url(#ctx-a)"/><path d="M300 180 L392 240" class="rule" marker-end="url(#ctx-a)"/>
+<text x="406" y="52" class="strong">色の画像</text><text x="406" y="78">見える色。sRGBとして保存する</text><text x="406" y="102" class="sub">肌、化粧、瞳、眉が、すべて塗られた状態</text>
+<text x="406" y="196" class="strong">制御の画像</text><text x="406" y="222">光らせ方を決める数字。色ではないので線形で保存する</text>
+<text x="406" y="250" class="sub">赤: 影の付きやすさ　緑: ハイライト</text><text x="406" y="272" class="sub">青: ランプの材質の行　アルファ: 発光の強さ</text>
+</svg>
+</div>
+<figcaption>2枚とも同じ割り付け。1回の描画で両方に書くので、化粧の形と質感がずれない。</figcaption>
+</figure>
+<p>顔の面は、22cm四方を768画素で写します。1画素はおよそ0.29mmです。顔に最も寄る会話の画面でも、細い線の化粧がにじまない細かさです。</p>
+<h2 id="mirror">左右対称は、読む位置を折り返す</h2>
+<p>左右対称の化粧を、2回描く必要はありません。顔の左半分を塗るとき、読む位置を中心線で折り返します。</p>
+<details class="more">
+<summary>化粧1枠の設定と、位置の計算（MakeupLayer.cs） <small>61行</small></summary>
+<figure class="code">
+<figcaption><span>化粧1枠の設定と、位置の計算（MakeupLayer.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;化粧1枠分の設定。シェーダーの MakeupLayer と同じ並び（float 20個）。&lt;/summary&gt;</span>
+[<span class="t">StructLayout</span>(<span class="t">LayoutKind</span>.<span class="t">Sequential</span>)]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">MakeupLayer</span>
+{
+    <span class="c">/// &lt;summary&gt;rgb: 線形の色、a: 濃さ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Color</span>;
+
+    <span class="c">/// &lt;summary&gt;顔の画像の上での中心と、大きさ（1辺の半分）。w は柄の番号。0 より小さければ使わない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Placement</span>;
+
+    <span class="c">/// &lt;summary&gt;x: cos、y: sin、z: 左右の反転（1 か -1）、w: 上下の反転。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Rotation</span>;
+
+    <span class="c">/// &lt;summary&gt;つや、金属、立体、発光。それぞれ 0〜1。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Finish</span>;
+
+    <span class="c">/// &lt;summary&gt;x: 左右対称なら1。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float4</span> <span class="t">Options</span>;
+
+    <span class="c">/// &lt;summary&gt;顔の画像1枚が写す範囲。22センチ四方。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FaceImageMeters</span> = 0.22f;
+
+    <span class="c">/// &lt;summary&gt;画像の中心の高さ。目の線より少し下。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ImageCenterY</span> = -0.009f;
+
+    <span class="c">/// &lt;param name="stamp"&gt;柄の画像の番号。選んでいなければ -1。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">MakeupLayer</span> <span class="t">FromRecipe</span>(<span class="t">AppearanceRecipe</span> recipe, <span class="k">int</span> slot, <span class="k">int</span> stamp)
+    {
+        <span class="k">const</span> <span class="k">float</span> amount = <span class="t">AppearanceSchema</span>.<span class="t">AmountSteps</span> - 1f;
+        <span class="k">var</span> color = <span class="t">ToonPalette</span>.<span class="t">Pick</span>(<span class="t">ColorRange</span>.<span class="t">Free</span>, recipe, <span class="t">AppearanceSchema</span>.<span class="t">Makeup</span>(slot, <span class="t">MakeupField</span>.<span class="t">Hue</span>));
+        <span class="k">var</span> x = (recipe[slot, <span class="t">MakeupField</span>.<span class="t">X</span>] - 50) * 0.0018f;
+        <span class="k">var</span> y = 0.078f - recipe[slot, <span class="t">MakeupField</span>.<span class="t">Y</span>] * 0.0019f;
+        <span class="k">var</span> size = 0.003f + recipe[slot, <span class="t">MakeupField</span>.<span class="t">Size</span>] * 0.00062f;
+        math.sincos(recipe[slot, <span class="t">MakeupField</span>.<span class="t">Angle</span>] * math.<span class="t">PI2</span> / <span class="t">AppearanceSchema</span>.<span class="t">HueSteps</span>, <span class="k">out</span> <span class="k">var</span> sin, <span class="k">out</span> <span class="k">var</span> cos);
+        <span class="k">var</span> flip = recipe[slot, <span class="t">MakeupField</span>.<span class="t">Flip</span>];
+        <span class="k">return</span> <span class="k">new</span> <span class="t">MakeupLayer</span>
+        {
+            <span class="t">Color</span> = <span class="k">new</span> <span class="k">float4</span>(<span class="t">ToonPalette</span>.<span class="t">ToLinear</span>(color), recipe[slot, <span class="t">MakeupField</span>.<span class="t">Opacity</span>] / 100f),
+            <span class="t">Placement</span> = <span class="k">new</span> <span class="k">float4</span>(0.5f + x / <span class="t">FaceImageMeters</span>, 0.5f + (y - <span class="t">ImageCenterY</span>) / <span class="t">FaceImageMeters</span>,
+                size / <span class="t">FaceImageMeters</span>, stamp),
+            <span class="t">Rotation</span> = <span class="k">new</span> <span class="k">float4</span>(cos, sin, (flip &amp; 1) != 0 ? -1f : 1f, (flip &amp; 2) != 0 ? -1f : 1f),
+            <span class="t">Finish</span> = <span class="k">new</span> <span class="k">float4</span>(recipe[slot, <span class="t">MakeupField</span>.<span class="t">Gloss</span>], recipe[slot, <span class="t">MakeupField</span>.<span class="t">Metal</span>],
+                recipe[slot, <span class="t">MakeupField</span>.<span class="t">Relief</span>], recipe[slot, <span class="t">MakeupField</span>.<span class="t">Emission</span>]) / amount,
+            <span class="t">Options</span> = <span class="k">new</span> <span class="k">float4</span>(recipe[slot, <span class="t">MakeupField</span>.<span class="t">IsSymmetric</span>], 0f, 0f, 0f),
+        };
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 顔の画像の位置から、柄の画像の位置を求める。シェーダーの StampUv と同じ計算。</span>
+    <span class="c">/// 左右対称のときは、顔の中心線で折り返してから同じ計算をする。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">ToStampUv</span>(<span class="k">float2</span> faceUv)
+    {
+        <span class="k">var</span> isMirrored = <span class="t">Options</span>.x &gt; 0.5f &amp;&amp; faceUv.x &lt; 0.5f != <span class="t">Placement</span>.x &lt; 0.5f;
+        <span class="k">if</span> (isMirrored) faceUv.x = 1f - faceUv.x;
+
+        <span class="k">var</span> local = (faceUv - <span class="t">Placement</span>.xy) / <span class="t">Placement</span>.z;
+        local = <span class="k">new</span> <span class="k">float2</span>(local.x * <span class="t">Rotation</span>.x - local.y * <span class="t">Rotation</span>.y, local.x * <span class="t">Rotation</span>.y + local.y * <span class="t">Rotation</span>.x);
+        <span class="k">return</span> local * <span class="t">Rotation</span>.zw * 0.5f + 0.5f;
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>位置をメートルで考える</strong>：段の番号をいったんメートルに直すので、画像の解像度を変えても化粧の場所は動きません</li>
+<li><strong>同じ計算をC#にも書く</strong>：シェーダーの結果を人の目だけで確かめるのは大変です。C#の側で「折り返した2点が同じ場所を読む」ことをテストし、シェーダーは同じ式を写します</li>
+<li><strong>顔の形を変えても、化粧は付いてくる</strong>：UVは頂点と一緒に動くからです。目を大きくすれば、アイラインも一緒に大きくなります</li>
+</ul>
+<h2 id="compose">1枚に焼くシェーダー</h2>
+<p>肌の層は、次の1つの関数で全部塗ります。</p>
+<figure class="code">
+<figcaption><span>肌から化粧までを順に重ねる（AppearanceCompose.shader）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="t">TEXTURE2D</span>(_SkinMask);           <span class="c">// R:血色 G:唇 B:描き込みの影 A:影の付きやすさ</span>
+<span class="t">SAMPLER</span>(sampler_SkinMask);
+<span class="t">TEXTURE2D_ARRAY</span>(_SkinDetail);   <span class="c">// 質感 6種。0.5 が変化なし</span>
+<span class="t">TEXTURE2D_ARRAY</span>(_Wrinkles);     <span class="c">// しわ 4種。濃さ</span>
+<span class="t">SAMPLER</span>(sampler_SkinDetail);
+<span class="k">half4</span> _SkinColor;
+<span class="k">half4</span> _SkinShade;
+<span class="k">half4</span> _BloodColor;
+<span class="k">float4</span> _SkinChoice;             <span class="c">// x:質感の種類 y:質感の強さ z:しわの種類 w:しわの深さ</span>
+
+<span class="t">ComposeOutput</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input)
+{
+    <span class="k">half4</span> mask = <span class="t">SAMPLE_TEXTURE2D_LOD</span>(_SkinMask, sampler_SkinMask, input.uv, 0);
+    <span class="k">half</span> detail = <span class="t">SAMPLE_TEXTURE2D_ARRAY_LOD</span>(_SkinDetail, sampler_SkinDetail, input.uv, _SkinChoice.x, 0).r;
+    <span class="k">half</span> wrinkle = <span class="t">SAMPLE_TEXTURE2D_ARRAY_LOD</span>(_Wrinkles, sampler_SkinDetail, input.uv, _SkinChoice.z, 0).r;
+
+    <span class="c">// 下から順に: 肌の色 → 描き込みの影 → 質感 → しわ → 血色と唇</span>
+    <span class="k">half3</span> color = lerp(_SkinColor.rgb, _SkinShade.rgb, mask.b);
+    color *= 1.0 + (detail - 0.5) * _SkinChoice.y * 0.5;
+    color = lerp(color, _SkinShade.rgb * 0.7, wrinkle * _SkinChoice.w);
+    color = lerp(color, _BloodColor.rgb, saturate(mask.r * 0.4 + mask.g * 0.6));
+
+    <span class="t">ComposeOutput</span> output;
+    <span class="k">half4</span> control = <span class="k">half4</span>(mask.a, 0.0, <span class="t">RAMP_ROW_SKIN</span>, 0.0);
+    <span class="k">for</span> (<span class="k">uint</span> slot = 0; slot &lt; <span class="t">MAKEUP_SLOTS</span>; slot++) <span class="t">BlendMakeup</span>(slot, input.uv, color, control);
+    output.baseColor = <span class="k">half4</span>(color, 1.0);
+    output.control = control;
+    <span class="k">return</span> output;
+}</code></pre>
+</figure>
+<p>化粧1枠分は、位置を求め、柄を読み、色と質感を混ぜます。</p>
+<details class="more">
+<summary>化粧1枠を重ねる（AppearanceCompose.hlsl） <small>56行</small></summary>
+<figure class="code">
+<figcaption><span>化粧1枠を重ねる（AppearanceCompose.hlsl）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">// C# の MakeupLayer と同じ並び。1枠が float4 の5つ分。</span>
+<span class="k">#define</span> <span class="t">MAKEUP_SLOTS</span> 3
+<span class="k">#define</span> <span class="t">MAKEUP_VECTORS</span> 5
+<span class="k">float4</span> _Makeup[<span class="t">MAKEUP_SLOTS</span> * <span class="t">MAKEUP_VECTORS</span>];
+
+<span class="t">TEXTURE2D_ARRAY</span>(_Stamps);   <span class="c">// R:濃さ G:高さ</span>
+<span class="t">SAMPLER</span>(sampler_Stamps);
+<span class="k">float</span> _StampTexels;         <span class="c">// 柄の画像の1辺の画素数</span>
+<span class="k">float</span> _FaceTexels;          <span class="c">// 顔の面の1辺の画素数</span>
+
+<span class="c">// 顔の画像の位置から、柄の画像の位置を求める。C# の MakeupLayer.ToStampUv と同じ計算。</span>
+<span class="k">float2</span> <span class="t">StampUv</span>(<span class="k">float4</span> placement, <span class="k">float4</span> rotation, <span class="k">float</span> isSymmetric, <span class="k">float2</span> uv)
+{
+    <span class="k">bool</span> isMirrored = isSymmetric &gt; 0.5 &amp;&amp; (uv.x &lt; 0.5) != (placement.x &lt; 0.5);
+    uv.x = isMirrored ? 1.0 - uv.x : uv.x;
+    <span class="k">float2</span> local = (uv - placement.xy) / placement.z;
+    local = <span class="k">float2</span>(local.x * rotation.x - local.y * rotation.y, local.x * rotation.y + local.y * rotation.x);
+    <span class="k">return</span> local * rotation.zw * 0.5 + 0.5;
+}
+
+<span class="k">half2</span> <span class="t">SampleStamp</span>(<span class="k">float2</span> stampUv, <span class="k">float</span> slice, <span class="k">float</span> lod)
+{
+    <span class="k">bool</span> isInside = all(stampUv == saturate(stampUv));
+    <span class="k">return</span> isInside ? <span class="t">SAMPLE_TEXTURE2D_ARRAY_LOD</span>(_Stamps, sampler_Stamps, stampUv, slice, lod).rg : 0.0;
+}
+
+<span class="k">void</span> <span class="t">BlendMakeup</span>(<span class="k">uint</span> slot, <span class="k">float2</span> uv, <span class="k">inout</span> <span class="k">half3</span> color, <span class="k">inout</span> <span class="k">half4</span> control)
+{
+    <span class="k">float4</span> paint = _Makeup[slot * <span class="t">MAKEUP_VECTORS</span>];
+    <span class="k">float4</span> placement = _Makeup[slot * <span class="t">MAKEUP_VECTORS</span> + 1];
+    <span class="k">float4</span> rotation = _Makeup[slot * <span class="t">MAKEUP_VECTORS</span> + 2];
+    <span class="k">half4</span> finish = _Makeup[slot * <span class="t">MAKEUP_VECTORS</span> + 3]; <span class="c">// x:つや y:金属 z:立体 w:発光</span>
+    <span class="k">float</span> isSymmetric = _Makeup[slot * <span class="t">MAKEUP_VECTORS</span> + 4].x;
+    <span class="k">if</span> (placement.w &lt; 0.0) <span class="k">return</span>;
+
+    <span class="c">// 折り返しの線で画像の微分が乱れるため、縮小画像の段は大きさから自分で決める</span>
+    <span class="k">float</span> lod = max(log2(_StampTexels / (placement.z * 2.0 * _FaceTexels)), 0.0);
+    <span class="k">float2</span> stampUv = <span class="t">StampUv</span>(placement, rotation, isSymmetric, uv);
+    <span class="k">half2</span> stamp = <span class="t">SampleStamp</span>(stampUv, placement.w, lod);
+    <span class="k">half</span> coverage = stamp.r * paint.a;
+
+    <span class="c">// 顔には法線の画像がない。左上から光が当たったときの明暗を、色として描き込む</span>
+    <span class="k">half</span> slope = <span class="t">SampleStamp</span>(stampUv + <span class="k">float2</span>(-0.03, 0.03), placement.w, lod).g - stamp.g;
+    <span class="k">half3</span> shaded = paint.rgb * (1.0 - slope * finish.z * 3.0);
+
+    <span class="c">// つやと金属は、斜めに走る光の帯で表す。金属は暗い帯も足して、明暗の差を大きくする</span>
+    <span class="k">half</span> band = stampUv.x * 0.6 - stampUv.y;
+    <span class="k">half</span> shine = smoothstep(0.16, 0.0, abs(band + 0.1)) * max(finish.x, finish.y);
+    <span class="k">half</span> darkBand = smoothstep(0.3, 0.0, abs(band + 0.45)) * finish.y;
+    shaded = lerp(shaded, 1.0, shine * 0.55) * (1.0 - darkBand * 0.5);
+
+    color = lerp(color, max(shaded, 0.0), coverage);
+    control.g = lerp(control.g, max(finish.x, finish.y), coverage);
+    control.b = coverage &gt; 0.5 &amp;&amp; finish.y &gt; 0.5 ? <span class="t">RAMP_ROW_METAL</span> : control.b;
+    control.a = lerp(control.a, finish.w, coverage);
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>瞳を式で描く（AppearanceCompose.shader） <small>26行</small></summary>
+<figure class="code">
+<figcaption><span>瞳を式で描く（AppearanceCompose.shader）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">half4</span> _IrisColor;
+<span class="k">half4</span> _IrisShade;
+<span class="k">half4</span> _ScleraColor;
+<span class="k">float</span> _IrisSize;    <span class="c">// 1 が標準</span>
+
+<span class="c">// 瞳は画像を使わず、式で描く。色と大きさを変えても、ぼやけない</span>
+<span class="t">ComposeOutput</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input)
+{
+    <span class="k">float2</span> position = (input.uv * 2.0 - 1.0) / (_IrisSize * <span class="k">float2</span>(0.62, 0.78));
+    <span class="k">half</span> radius = length(position);
+    <span class="k">half</span> edge = max(fwidth(radius), 1e-4);
+
+    <span class="k">half3</span> iris = lerp(_IrisShade.rgb, _IrisColor.rgb, smoothstep(0.35, -0.6, position.y));
+    <span class="k">half</span> glow = smoothstep(0.62, 0.2, length((position - <span class="k">float2</span>(0.0, -0.55)) / <span class="k">float2</span>(1.0, 0.6)));
+    iris += _IrisColor.rgb * glow * 0.6;
+    <span class="k">half</span> ring = smoothstep(0.86 - edge, 0.9 + edge, radius);
+    <span class="k">half</span> pupil = smoothstep(0.42 + edge, 0.38 - edge, radius);
+    iris = lerp(iris, _IrisShade.rgb * 0.35, saturate(ring + pupil));
+
+    <span class="t">ComposeOutput</span> output;
+    <span class="k">half</span> inside = smoothstep(1.0 + edge, 1.0 - edge, radius);
+    output.baseColor = <span class="k">half4</span>(lerp(_ScleraColor.rgb, iris, inside), 1.0);
+    <span class="c">// 目は暗い場所でも沈まないよう、影を付きにくくし、わずかに光らせる</span>
+    output.control = <span class="k">half4</span>(0.8, 0.0, <span class="t">RAMP_ROW_SKIN</span>, inside * 0.06);
+    <span class="k">return</span> output;
+}</code></pre>
+</figure>
+</details>
+<p>C#の側は、描く区画を切り替えながら4回描きます。</p>
+<details class="more">
+<summary>合成の命令を作る（AppearanceComposer.cs） <small>78行</small></summary>
+<figure class="code">
+<figcaption><span>合成の命令を作る（AppearanceComposer.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// レシピの色と化粧を、顔と髪の画像に焼く。値が変わったときだけ動かし、毎フレームは動かさない。</span>
+<span class="c">/// 編集中はこの描画先をそのままマテリアルに付け、決定したら圧縮した画像へ置き換える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">AppearanceComposer</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">SkinPass</span> = 0;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">IrisPass</span> = 1;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">TintPass</span> = 2;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">HairPass</span> = 3;
+
+    <span class="c">/// &lt;summary&gt;顔の画像の割り付け。左下の4分の3四方が顔の面、右の列が瞳と眉。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FacePlaneRatio</span> = 0.75f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SmallPlaneRatio</span> = 0.25f;
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">CommandBuffer</span> _commands = <span class="k">new</span>() { name = <span class="s">"Appearance Compose"</span> };
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">RenderTargetIdentifier</span>[] _targets = <span class="k">new</span> <span class="t">RenderTargetIdentifier</span>[2];
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Vector4</span>[] _makeup = <span class="k">new</span> <span class="t">Vector4</span>[<span class="t">AppearanceSchema</span>.<span class="t">MakeupSlots</span> * 5];
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Material</span> _material;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Func</span>&lt;<span class="k">int</span>, <span class="t">AppearanceRecipe</span>, <span class="k">int</span>&gt; _findStamp;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">bool</span> _ownsMaterial;
+    <span class="k">private</span> <span class="t">MaterialPropertyBlock</span> _properties;
+
+    <span class="c">/// &lt;param name="findStamp"&gt;化粧の枠とレシピから、柄の画像の番号を返す。選んでいなければ -1。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="ownsMaterial"&gt;true なら、片付けるときに材質も消す。大きさの違う合成を並べて使うときは、材質も1つずつ要る。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="t">AppearanceComposer</span>(<span class="t">Material</span> material, <span class="k">in</span> <span class="t">ComposeSources</span> sources,
+        <span class="t">Func</span>&lt;<span class="k">int</span>, <span class="t">AppearanceRecipe</span>, <span class="k">int</span>&gt; findStamp, <span class="k">int</span> faceSize, <span class="k">int</span> hairSize, <span class="k">bool</span> ownsMaterial = <span class="k">false</span>)
+    {
+        _ownsMaterial = ownsMaterial;
+        _material = material;
+        _findStamp = findStamp;
+        <span class="t">Face</span> = <span class="k">new</span> <span class="t">ComposedMaps</span>(<span class="s">"Face"</span>, faceSize);
+        <span class="t">Hair</span> = <span class="k">new</span> <span class="t">ComposedMaps</span>(<span class="s">"Hair"</span>, hairSize);
+
+        material.<span class="t">SetTexture</span>(<span class="t">Ids</span>.<span class="t">SkinMask</span>, sources.<span class="t">SkinMask</span>);
+        material.<span class="t">SetTexture</span>(<span class="t">Ids</span>.<span class="t">SkinDetail</span>, sources.<span class="t">SkinDetail</span>);
+        material.<span class="t">SetTexture</span>(<span class="t">Ids</span>.<span class="t">Wrinkles</span>, sources.<span class="t">Wrinkles</span>);
+        material.<span class="t">SetTexture</span>(<span class="t">Ids</span>.<span class="t">Stamps</span>, sources.<span class="t">Stamps</span>);
+        material.<span class="t">SetTexture</span>(<span class="t">Ids</span>.<span class="t">TintMask</span>, sources.<span class="t">TintMask</span>);
+        material.<span class="t">SetTexture</span>(<span class="t">Ids</span>.<span class="t">HairDetail</span>, sources.<span class="t">HairDetail</span>);
+        material.<span class="t">SetFloat</span>(<span class="t">Ids</span>.<span class="t">StampTexels</span>, sources.<span class="t">Stamps</span>.width);
+        material.<span class="t">SetFloat</span>(<span class="t">Ids</span>.<span class="t">FaceTexels</span>, faceSize * <span class="t">FacePlaneRatio</span>);
+    }
+
+    <span class="k">public</span> <span class="t">ComposedMaps</span> <span class="t">Face</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">ComposedMaps</span> <span class="t">Hair</span> { <span class="k">get</span>; }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ComposeFace</span>(<span class="t">AppearanceRecipe</span> recipe)
+    {
+        <span class="t">Begin</span>(<span class="t">Face</span>);
+        <span class="t">NextDraw</span>();
+        <span class="t">SetSkin</span>(recipe);
+        <span class="t">Draw</span>(<span class="t">SkinPass</span>, <span class="k">new</span> <span class="t">Rect</span>(0f, 0f, <span class="t">FacePlaneRatio</span>, <span class="t">FacePlaneRatio</span>), <span class="t">Face</span>.<span class="t">Size</span>);
+
+        <span class="c">// 瞳は左右で1区画ずつ。別々にしない設定なら、右も左の色で描く</span>
+        <span class="k">var</span> isSeparate = recipe[<span class="t">Feature</span>.<span class="t">IsRightEyeSeparate</span>] == 1;
+        <span class="t">DrawIris</span>(recipe, <span class="t">Feature</span>.<span class="t">IrisLeftHue</span>, 0);
+        <span class="t">DrawIris</span>(recipe, isSeparate ? <span class="t">Feature</span>.<span class="t">IrisRightHue</span> : <span class="t">Feature</span>.<span class="t">IrisLeftHue</span>, 1);
+
+        <span class="t">NextDraw</span>();
+        <span class="t">SetColor</span>(<span class="t">Ids</span>.<span class="t">SkinColor</span>, <span class="t">ToonPalette</span>.<span class="t">Pick</span>(<span class="t">ColorRange</span>.<span class="t">Skin</span>, recipe, <span class="t">Feature</span>.<span class="t">SkinHue</span>));
+        <span class="t">SetColor</span>(<span class="t">Ids</span>.<span class="t">BrowColor</span>, <span class="t">ToonPalette</span>.<span class="t">Pick</span>(<span class="t">ColorRange</span>.<span class="t">Free</span>, recipe, <span class="t">Feature</span>.<span class="t">BrowHue</span>), recipe[<span class="t">Feature</span>.<span class="t">BrowOpacity</span>] / 100f);
+        <span class="t">SetColor</span>(<span class="t">Ids</span>.<span class="t">LashColor</span>, <span class="t">ToonPalette</span>.<span class="t">Pick</span>(<span class="t">ColorRange</span>.<span class="t">Free</span>, recipe, <span class="t">Feature</span>.<span class="t">LashHue</span>));
+        <span class="t">Draw</span>(<span class="t">TintPass</span>, <span class="k">new</span> <span class="t">Rect</span>(<span class="t">FacePlaneRatio</span>, <span class="t">SmallPlaneRatio</span> * 2f, <span class="t">SmallPlaneRatio</span>, <span class="t">SmallPlaneRatio</span>), <span class="t">Face</span>.<span class="t">Size</span>);
+        <span class="t">Graphics</span>.<span class="t">ExecuteCommandBuffer</span>(_commands);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ComposeHair</span>(<span class="t">AppearanceRecipe</span> recipe)
+    {
+        <span class="t">Begin</span>(<span class="t">Hair</span>);
+        <span class="t">NextDraw</span>();
+        <span class="t">SetColor</span>(<span class="t">Ids</span>.<span class="t">HairColor</span>, <span class="t">ToonPalette</span>.<span class="t">Pick</span>(<span class="t">ColorRange</span>.<span class="t">Free</span>, recipe, <span class="t">Feature</span>.<span class="t">HairHue</span>));
+        <span class="t">SetColor</span>(<span class="t">Ids</span>.<span class="t">HairAccent</span>, <span class="t">ToonPalette</span>.<span class="t">Pick</span>(<span class="t">ColorRange</span>.<span class="t">Free</span>, recipe, <span class="t">Feature</span>.<span class="t">HairAccentHue</span>));
+        _properties.<span class="t">SetVector</span>(<span class="t">Ids</span>.<span class="t">HairBlend</span>, <span class="k">new</span> <span class="t">Vector4</span>(
+            recipe[<span class="t">Feature</span>.<span class="t">HairAccentRatio</span>] / 100f, recipe[<span class="t">Feature</span>.<span class="t">HairAccentSmooth</span>] / 100f, 0f, 0f));
+        <span class="t">Draw</span>(<span class="t">HairPass</span>, <span class="k">new</span> <span class="t">Rect</span>(0f, 0f, 1f, 1f), <span class="t">Hair</span>.<span class="t">Size</span>);
+        <span class="t">Graphics</span>.<span class="t">ExecuteCommandBuffer</span>(_commands);
+    }</code></pre>
+</figure>
+</details>
+<p>次の画像は、このシェーダーをUnityで動かした結果です。金属の三日月、左右対称の頬の線、ほくろの3枠を使い、左右の瞳を別の色にしています。</p>
+<figure class="fig">
+<img src="assets/img/creator-compose.png" width="2400" height="744" alt="焼いた4枚の画像。顔の色には金色の三日月、頬の線、ほくろ、左右で色の違う瞳が塗られ、顔の制御では三日月だけが金属の値になっている">
+<figcaption>制御の画像では、金属の三日月だけ値が違う。赤一色に見えるのは「影の付きやすさは標準、材質は肌」という数字を、色として表示したため。柄と肌の材料は、確認のために式で作った仮の画像。</figcaption>
+</figure>
+<ul>
+<li><strong>1つの描画で2枚に書く</strong>：色と制御を別々に描くと、化粧の位置の計算が2回になり、片方だけ直す間違いも起きます</li>
+<li><strong><code>MaterialPropertyBlock</code> をここでは使ってよい</strong>：キャラクターの Renderer に使うと、<a href="rendering-pipeline.html">GPU Resident Drawer</a> のまとめ描きから外れます。焼くための描画は Renderer を通らないので、影響がありません</li>
+<li><strong>毎フレーム焼かない</strong>：つまみが動いた間だけ焼きます。止まれば、画像はもう変わりません</li>
+</ul>
+<aside class="note">
+<strong>確かめて見つけた落とし穴</strong>
+<p>描画先を設定するとき、奥行きに <code>BuiltinRenderTextureType.None</code> を渡すと、左下の64×64画素しか塗られませんでした。エラーは出ません。Unity 6000.7.0b2、M2のMacのMetalで起きたことです。奥行きにも色の描画先を渡すと直ります。塗った範囲の四隅を調べるテストを残してあります。</p>
+</aside>
+<h2 id="finish">化粧の質感を、アニメ調で見せる</h2>
+<p>つや、金属、立体、発光は、それぞれ10段です。写実的なゲームなら、光の反射の強さを画像に書けば済みます。アニメ調の顔は<a href="anime-character.html">FaceLit</a>で塗るため、同じ方法では何も起きません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">質感</th><th scope="col">色の画像への書き込み</th><th scope="col">制御の画像への書き込み</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>つや</td><td>斜めの明るい帯</td><td>緑（ハイライト）</td><td>顔は法線の細かい向きを使わないので、光の帯を絵として入れる</td></tr>
+<tr><td>金属</td><td>明るい帯と暗い帯の両方</td><td>青を金属の行に替える</td><td>金属らしさは、明暗の差の大きさで決まる</td></tr>
+<tr><td>立体</td><td>縁の左上を明るく、右下を暗く</td><td>なし</td><td>光の向きを固定した絵にする。盛り上がった線や傷に使う</td></tr>
+<tr><td>発光</td><td>なし</td><td>アルファ（発光）</td><td>夜に光る化粧。色は化粧の色のまま</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>光の帯が動かない</strong>：描き込んだ帯は、光の向きが変わっても動きません。気になるのは額や頬の大きな金属だけなので、最初の版はこのままにします</li>
+<li><strong>発光を強くしすぎない</strong>：明るい昼は見えず、夜に目立つ強さにします。<a href="vfx-post.html">ポストプロセス</a>を掛けた後の絵で決めます</li>
+<li><strong>FaceLitの影は、化粧の上にもかかる</strong>：影は画像を塗った後の計算なので、化粧だけ明るく浮くことはありません</li>
+</ul>
+<h2 id="hair">髪の2色</h2>
+<p>髪の色は、根元の色と毛先の色の2つです。どこで切り替わるかと、境目のなめらかさを選べます。</p>
+<figure class="code">
+<figcaption><span>根元から毛先へ2色を混ぜる（AppearanceCompose.shader）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="t">TEXTURE2D</span>(_HairDetail); <span class="c">// R:明暗。0.5 が変化なし G:ハイライト B:影の付きやすさ</span>
+<span class="t">SAMPLER</span>(sampler_HairDetail);
+<span class="k">half4</span> _HairColor;
+<span class="k">half4</span> _HairAccent;
+<span class="k">float4</span> _HairBlend;      <span class="c">// x:2色目が占める割合 y:境目のなめらかさ</span>
+
+<span class="t">ComposeOutput</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input)
+{
+    <span class="c">// 髪の UV は、縦の 0 を根元、1 を毛先にそろえてある</span>
+    <span class="k">half4</span> mask = <span class="t">SAMPLE_TEXTURE2D_LOD</span>(_HairDetail, sampler_HairDetail, input.uv, 0);
+    <span class="k">float</span> start = 1.0 - _HairBlend.x;
+    <span class="k">float</span> halfWidth = (0.02 + 0.5 * _HairBlend.y) * 0.5;
+
+    <span class="c">// 割合が0のときに毛先だけ色が残らないよう、全体に掛ける</span>
+    <span class="k">half</span> accent = smoothstep(start - halfWidth, start + halfWidth, input.uv.y) * step(0.001, _HairBlend.x);
+    <span class="k">half3</span> color = lerp(_HairColor.rgb, _HairAccent.rgb, accent) * (mask.r * 2.0);
+
+    <span class="t">ComposeOutput</span> output;
+    output.baseColor = <span class="k">half4</span>(color, 1.0);
+    output.control = <span class="k">half4</span>(mask.b, mask.g, <span class="t">RAMP_ROW_HAIR</span>, 0.0);
+    <span class="k">return</span> output;
+}</code></pre>
+</figure>
+<p>必要なのは、髪の各点が「根元からどれだけ先か」という値です。持たせ方は2つあります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">良い点</th><th scope="col">悪い点</th></tr></thead>
+<tbody>
+<tr><td>UVの縦を、根元0、毛先1にそろえる</td><td>追加のデータが要らない。髪の筋もまっすぐ描ける</td><td>髪型を作る人が、必ず守る必要がある</td></tr>
+<tr><td>頂点の色に入れる</td><td>UVの置き方が自由</td><td>頂点の粗い所で境目が折れ線になる</td></tr>
+</tbody>
+</table>
+</div>
+<p>この設計ではUVを使います。髪の束を縦に並べる置き方は、筋を描き込む作業とも相性が良いからです。毛先の長さがばらばらな髪型では、束ごとに0から1を割り当てます。前髪と後ろ髪で、色の境目の高さがそろわなくなるのが気になるときは、短い束を0から0.6までに縮めます。</p>
+<h2 id="palette">色の選ばせ方</h2>
+<h3>部位ごとに範囲を絞る</h3>
+<figure class="code">
+<figcaption><span>部位ごとの選べる範囲（ToonPalette.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;選べる色の範囲。段の番号を、この範囲の中の色に読み替える。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">ColorRange</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">HueStart</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">HueSpan</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">ChromaMax</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">LightMin</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">LightMax</span>;
+
+    <span class="k">public</span> <span class="t">ColorRange</span>(<span class="k">float</span> hueStart, <span class="k">float</span> hueSpan, <span class="k">float</span> chromaMax, <span class="k">float</span> lightMin, <span class="k">float</span> lightMax)
+    {
+        <span class="t">HueStart</span> = hueStart;
+        <span class="t">HueSpan</span> = hueSpan;
+        <span class="t">ChromaMax</span> = chromaMax;
+        <span class="t">LightMin</span> = lightMin;
+        <span class="t">LightMax</span> = lightMax;
+    }
+
+    <span class="c">/// &lt;summary&gt;肌。色相を90度に絞り、どの段を選んでも肌に見える範囲にする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ColorRange</span> <span class="t">Skin</span> =&gt; <span class="k">new</span>(10f, 90f, 0.15f, 0.32f, 0.97f);
+
+    <span class="c">/// &lt;summary&gt;白目。鮮やかさを抑え、瞳より目立たせない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ColorRange</span> <span class="t">Sclera</span> =&gt; <span class="k">new</span>(0f, 360f, 0.08f, 0.7f, 1f);
+
+    <span class="c">/// &lt;summary&gt;髪、瞳、眉、化粧。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ColorRange</span> <span class="t">Free</span> =&gt; <span class="k">new</span>(0f, 360f, 0.26f, 0.12f, 0.98f);
+}</code></pre>
+</figure>
+<p>色は、明るさ、鮮やかさ、色相の3つで持ちます。OKLCHという、人の目の感じ方に合わせた表し方です。RGBの3本のつまみと違い、色相だけを変えても、見た目の明るさがほとんど変わりません。</p>
+<ul>
+<li><strong>肌は色相を90度に絞る</strong>：どこを選んでも肌に見える範囲です。緑や青の肌を許すかは、世界の設定で決めます。許すなら、別の範囲を用意します</li>
+<li><strong>見本の色を先に並べる</strong>：最初に見せるのは12色ほどの見本です。細かい3本のつまみは、「もっと細かく」を押した人だけに出します</li>
+<li><strong>画面で出せない色を作らない</strong>：鮮やかさを上げすぎると、画面で表せない色になります。明るさと色相を守り、鮮やかさだけを下げます</li>
+</ul>
+<h3>影の色を自動で作る</h3>
+<p>アニメ調では、影の色が絵の印象を決めます。<a href="anime-character.html">ランプの画像</a>は影の色を持ちますが、肌の色だけで1万8千通りあると、全部は描けません。そこで、選んだ色から影の色を計算します。</p>
+<figure class="code">
+<figcaption><span>選んだ色から影の色を作る（ToonPalette.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 影の色。暗くするだけだと濁るので、肌は赤、そのほかは青紫へ色相を寄せる。</span>
+<span class="c">/// 選んだ色から毎回作るため、影の色を選ぶ画面はいらない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">ToonColor</span> <span class="t">ShadeOf</span>(<span class="k">in</span> <span class="t">ToonColor</span> color, <span class="k">bool</span> isSkin)
+{
+    <span class="k">const</span> <span class="k">float</span> minimumStep = 0.05f;
+    <span class="k">const</span> <span class="k">float</span> darkest = 0.03f;
+    <span class="k">var</span> light = math.max(darkest, color.<span class="t">Light</span> - math.max(minimumStep, color.<span class="t">Light</span> * 0.115f));
+    <span class="k">return</span> isSkin
+        ? <span class="t">Fit</span>(<span class="k">new</span> <span class="t">ToonColor</span>(light, math.min(0.125f, color.<span class="t">Chroma</span> * 1.1f + 0.012f), <span class="t">TurnHue</span>(color.<span class="t">Hue</span>, 24f, 12f)))
+        : <span class="t">Fit</span>(<span class="k">new</span> <span class="t">ToonColor</span>(light, math.min(0.26f, color.<span class="t">Chroma</span> * 1.04f + 0.003f), <span class="t">TurnHue</span>(color.<span class="t">Hue</span>, 285f, 9f)));
+}
+
+<span class="c">/// &lt;summary&gt;色相を目標へ、最大 limit 度だけ近い方の回り方で寄せる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">TurnHue</span>(<span class="k">float</span> hue, <span class="k">float</span> target, <span class="k">float</span> limit)
+{
+    <span class="k">var</span> difference = math.fmod(target - hue + 540f, 360f) - 180f;
+    <span class="k">return</span> math.fmod(hue + math.clamp(difference, -limit, limit) + 360f, 360f);
+}
+
+<span class="c">/// &lt;summary&gt;画面で出せない鮮やかさなら、明るさと色相を保ったまま鮮やかさだけを下げる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">ToonColor</span> <span class="t">Fit</span>(<span class="t">ToonColor</span> color)
+{
+    <span class="k">if</span> (<span class="t">IsDisplayable</span>(<span class="t">ToLinear</span>(color))) <span class="k">return</span> color;
+
+    <span class="k">var</span> low = 0f;
+    <span class="k">var</span> high = color.<span class="t">Chroma</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">FitIterations</span>; i++)
+    {
+        color.<span class="t">Chroma</span> = (low + high) * 0.5f;
+        <span class="k">if</span> (<span class="t">IsDisplayable</span>(<span class="t">ToLinear</span>(color))) low = color.<span class="t">Chroma</span>;
+        <span class="k">else</span> high = color.<span class="t">Chroma</span>;
+    }
+
+    color.<span class="t">Chroma</span> = low;
+    <span class="k">return</span> color;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>肌の影は赤へ寄せる</strong>：血の色が透ける感じが出ます。黒を混ぜるだけだと、灰色にくすみます</li>
+<li><strong>ほかの影は青紫へ寄せる</strong>：空の色が映ったように見え、背景となじみます</li>
+<li><strong>寄せる角度に上限を付ける</strong>：黄色の髪の影が紫になるのを防ぎます。肌は12度、ほかは9度までです</li>
+</ul>
+<p>明るさの範囲の端から端まで、選べるすべての色で影が元の色より暗いことをテストしています。</p>
+<figure class="code">
+<figcaption><span>全部の色を調べるテスト（ColorTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 選べるすべての色で影が元の色より暗い()
+{
+    <span class="k">var</span> ranges = <span class="k">new</span>[] { (<span class="t">ColorRange</span>.<span class="t">Skin</span>, <span class="k">true</span>), (<span class="t">ColorRange</span>.<span class="t">Sclera</span>, <span class="k">false</span>), (<span class="t">ColorRange</span>.<span class="t">Free</span>, <span class="k">false</span>) };
+    <span class="k">foreach</span> (<span class="k">var</span> (range, isSkin) <span class="k">in</span> ranges)
+    <span class="k">for</span> (<span class="k">var</span> hue = 0; hue &lt; <span class="t">AppearanceSchema</span>.<span class="t">HueSteps</span>; hue++)
+    <span class="k">for</span> (<span class="k">var</span> chroma = 0; chroma &lt; <span class="t">AppearanceSchema</span>.<span class="t">ToneSteps</span>; chroma++)
+    <span class="k">for</span> (<span class="k">var</span> light = 0; light &lt; <span class="t">AppearanceSchema</span>.<span class="t">ToneSteps</span>; light++)
+    {
+        <span class="k">var</span> color = <span class="t">ToonPalette</span>.<span class="t">Pick</span>(range, hue, chroma, light);
+        <span class="k">var</span> shade = <span class="t">ToonPalette</span>.<span class="t">ShadeOf</span>(color, isSkin);
+        <span class="t">Assert</span>.<span class="t">Less</span>(<span class="t">ToonPalette</span>.<span class="t">Luminance</span>(shade), <span class="t">ToonPalette</span>.<span class="t">Luminance</span>(color), <span class="s">$"色相{hue} 鮮やかさ{chroma} 明るさ{light}"</span>);
+    }
+}</code></pre>
+</figure>
+<p>影の色は、キャラクターごとの4色として渡します。ランプの画像は明るさの段だけを持ち、色は <code>SetShaderUserValue</code> で渡した値を掛ける作りにします。渡し方は<a href="anime-character.html">アニメ調のキャラクター</a>の章にそろえます。</p>
+<h2 id="compress">圧縮して容量を減らす</h2>
+<p>焼いたばかりの画像は、1画素が32ビットあります。決定したら圧縮します。</p>
+<figure class="code">
+<figcaption><span>圧縮した画像へ置き換える（TextureBaker.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;描画先の画像を、圧縮した普通の画像に置き換える。決定を押したときに1回だけ通る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">TextureBaker</span>
+{
+    <span class="c">/// &lt;param name="isLinear"&gt;制御の画像なら true。色として扱うと、しきい値がずれる。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">async</span> <span class="t">Awaitable</span>&lt;<span class="t">Texture2D</span>&gt; <span class="t">BakeAsync</span>(
+        <span class="t">RenderTexture</span> source, <span class="k">bool</span> isLinear, <span class="t">CancellationToken</span> cancellation)
+    {
+        <span class="c">// GPU からの読み戻しを待つ間も、画面は止まらない</span>
+        <span class="k">var</span> request = <span class="k">await</span> <span class="t">AsyncGPUReadback</span>.<span class="t">RequestAsync</span>(source, 0, <span class="t">TextureFormat</span>.<span class="t">RGBA32</span>);
+        cancellation.<span class="t">ThrowIfCancellationRequested</span>();
+        <span class="k">if</span> (request.hasError) <span class="k">throw</span> <span class="k">new</span> <span class="t">UnityException</span>(<span class="s">$"画像「{source.name}」を読み戻せませんでした。"</span>);
+
+        <span class="k">var</span> texture = <span class="k">new</span> <span class="t">Texture2D</span>(source.width, source.height, <span class="t">TextureFormat</span>.<span class="t">RGBA32</span>, <span class="k">true</span>, isLinear)
+        {
+            name = source.name,
+        };
+        texture.<span class="t">SetPixelData</span>(request.<span class="t">GetData</span>&lt;<span class="k">byte</span>&gt;(), mipLevel: 0);
+        texture.<span class="t">Apply</span>(updateMipmaps: <span class="k">true</span>);
+
+        <span class="c">// ここは主スレッドを使う。色と制御、顔と髪を、別々のフレームに分けて呼ぶ</span>
+        texture.<span class="t">Compress</span>(highQuality: <span class="k">false</span>);
+        texture.<span class="t">Apply</span>(updateMipmaps: <span class="k">false</span>, makeNoLongerReadable: <span class="k">true</span>);
+        <span class="k">return</span> texture;
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">形式</th><th scope="col">良い点</th><th scope="col">注意</th></tr></thead>
+<tbody>
+<tr><td><code>Texture2D.Compress</code></td><td>iOSとAndroidではETCかEAC</td><td>Unityの標準機能。すぐ使える</td><td>主スレッドで動く。細い線の化粧の縁がにじみやすい</td></tr>
+<tr><td>ASTCへ自分で圧縮する</td><td>ASTC 4×4や6×6</td><td>線がきれい。6×6なら容量は半分以下</td><td>圧縮のプログラムを用意する必要がある。スマートフォンでの時間は未確認</td></tr>
+<tr><td>圧縮しない</td><td>RGBA32</td><td>劣化なし</td><td>4倍の容量。自分1人だけなら許せる</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>Texture2D.Compress</code> がスマートフォンでETCかEACになることは、<a href="https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/texture2d/compress">Unityの公式の説明</a>に書かれています。ASTCは、iPhoneでは<a href="https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf">A8（Apple2世代のGPU）以降</a>で使えます。</p>
+<p>最初の版は <code>Texture2D.Compress</code> で作ります。実機で線のにじみを見て、気になればASTCへ移ります。画像の形式を替えるだけなので、ほかの部分は変わりません。</p>
+<p>参考に、M2のMacで <code>Compress</code> にかかった時間は、1024画素の顔の色で7.1ミリ秒、制御で3.5ミリ秒、512画素の髪で2.8ミリ秒と1.2ミリ秒でした。Macで使われる形式はDXT5なので、スマートフォンのETCとは別の計算です。スマートフォンでは1枚で1フレームを超えると見込み、必ず1枚ずつ別のフレームに分けます。</p>
+<h3>容量の計算</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">画像</th><th scope="col">1辺</th><th scope="col">枚数</th><th scope="col">編集中</th><th scope="col">決定した後</th></tr></thead>
+<tbody>
+<tr><td>顔（色と制御）</td><td>1024</td><td>2</td><td>8.0MB</td><td>2.7MB</td></tr>
+<tr><td>髪（色と制御）</td><td>512</td><td>2</td><td>2.0MB</td><td>0.7MB</td></tr>
+<tr><td>体と服（色と制御）</td><td>1024</td><td>2</td><td>2.7MB</td><td>2.7MB</td></tr>
+<tr><td>合計</td><td></td><td>6</td><td>12.7MB</td><td>6.0MB</td></tr>
+<tr><td>他人とNPC</td><td>顔512、髪256、体と服1024</td><td>6</td><td>なし</td><td>3.5MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>編集中の顔と髪は、圧縮していない描画先です。縮小画像はありません。決定した後は、1画素8ビットに縮小画像を足した値です。主人公は8MB以下、他人とNPCは4MB以下という予算に、どちらも収まります。</p>
+<figure class="code">
+<figcaption><span>容量の計算（AppearanceBudget.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画像の容量の計算。表の数字を手で書かず、ここから出す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">AppearanceBudget</span>
+{
+    <span class="c">/// &lt;summary&gt;1画素あたりのビット数。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Uncompressed</span> = 32;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Astc4X4</span> = 8;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Etc2Rgba</span> = 8;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Etc2Rgb</span> = 4;
+
+    <span class="c">/// &lt;param name="hasMipmaps"&gt;縮小画像を持つか。持つと、おおよそ3分の1増える。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">long</span> <span class="t">TextureBytes</span>(<span class="k">int</span> size, <span class="k">int</span> bitsPerPixel, <span class="k">bool</span> hasMipmaps)
+    {
+        <span class="k">var</span> total = 0<span class="t">L</span>;
+        <span class="k">for</span> (<span class="k">var</span> side = size; side &gt;= 1; side /= 2)
+        {
+            <span class="c">// 圧縮形式は 4×4 画素のかたまり単位なので、4画素より小さくはならない</span>
+            <span class="k">var</span> stored = bitsPerPixel == <span class="t">Uncompressed</span> ? side : <span class="t">Math</span>.<span class="t">Max</span>(side, 4);
+            total += (<span class="k">long</span>)stored * stored * bitsPerPixel / 8;
+            <span class="k">if</span> (!hasMipmaps) <span class="k">break</span>;
+        }
+
+        <span class="k">return</span> total;
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>他人の顔は半分の大きさで焼く</strong>：近くで話す機会が少ないからです。会話を始めるときだけ、1024で焼き直します</li>
+<li><strong>柄の画像は編集画面だけで読む</strong>：48枚の柄や質感は、焼いた後はいりません。画面を閉じたら手放します</li>
+</ul>
+<h2 id="connect">ToonCharacterにつなぐ</h2>
+<p>焼いた2枚は、<a href="anime-character.html">ToonCharacter</a>の <code>_BaseMap</code> と <code>_ControlMap</code> にそのまま付けます。シェーダーの側は1行も変えません。</p>
+<details class="more">
+<summary>編集中と決定後で画像を付け替える（CharacterLook.cs） <small>71行</small></summary>
+<figure class="code">
+<figcaption><span>編集中と決定後で画像を付け替える（CharacterLook.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 作っているキャラクターを映す。編集中は描画先をそのまま使い、決定後は圧縮した画像へ替える。</span>
+<span class="c">/// 順番の判断は LookStateMachine に任せ、ここは画像の付け替えだけを行う。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">CharacterLook</span> : <span class="t">ICharacterPreview</span>, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">BaseMap</span> = <span class="t">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_BaseMap"</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">ControlMap</span> = <span class="t">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_ControlMap"</span>);
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">LookStateMachine</span> _state = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">AppearanceComposer</span> _composer;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Material</span> _face;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Material</span> _hair;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Action</span>&lt;<span class="t">CreatorTab</span>&gt; _moveCamera;
+    <span class="k">private</span> <span class="t">BakedLook</span> _baked;
+
+    <span class="c">/// &lt;param name="face"&gt;このキャラクター専用に複製したマテリアル。髪も同じ。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="t">CharacterLook</span>(<span class="t">AppearanceComposer</span> composer, <span class="t">Material</span> face, <span class="t">Material</span> hair, <span class="t">Action</span>&lt;<span class="t">CreatorTab</span>&gt; moveCamera)
+    {
+        _composer = composer;
+        _face = face;
+        _hair = hair;
+        _moveCamera = moveCamera;
+        _state.<span class="t">CompleteLoading</span>();
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Show</span>(<span class="t">AppearanceRecipe</span> recipe)
+    {
+        _state.<span class="t">Edit</span>();
+        _composer.<span class="t">ComposeFace</span>(recipe);
+        _composer.<span class="t">ComposeHair</span>(recipe);
+        <span class="t">Apply</span>(_face, _composer.<span class="t">Face</span>.<span class="t">BaseMap</span>, _composer.<span class="t">Face</span>.<span class="t">ControlMap</span>);
+        <span class="t">Apply</span>(_hair, _composer.<span class="t">Hair</span>.<span class="t">BaseMap</span>, _composer.<span class="t">Hair</span>.<span class="t">ControlMap</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Focus</span>(<span class="t">CreatorTab</span> tab) =&gt; _moveCamera(tab);
+
+    <span class="c">/// &lt;summary&gt;決定。圧縮が1フレームに集まらないよう、1枚ずつ待ちながら進める。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">async</span> <span class="t">Awaitable</span> <span class="t">BakeAsync</span>(<span class="t">CancellationToken</span> cancellation)
+    {
+        <span class="k">if</span> (_state.<span class="t">TryBeginBake</span>() <span class="k">is</span> <span class="k">not</span> { } revision) <span class="k">return</span>;
+
+        <span class="k">var</span> look = <span class="k">new</span> <span class="t">BakedLook</span>();
+        <span class="k">try</span>
+        {
+            look.<span class="t">FaceBase</span> = <span class="k">await</span> <span class="t">TextureBaker</span>.<span class="t">BakeAsync</span>(_composer.<span class="t">Face</span>.<span class="t">BaseMap</span>, <span class="k">false</span>, cancellation);
+            look.<span class="t">FaceControl</span> = <span class="k">await</span> <span class="t">TextureBaker</span>.<span class="t">BakeAsync</span>(_composer.<span class="t">Face</span>.<span class="t">ControlMap</span>, <span class="k">true</span>, cancellation);
+            look.<span class="t">HairBase</span> = <span class="k">await</span> <span class="t">TextureBaker</span>.<span class="t">BakeAsync</span>(_composer.<span class="t">Hair</span>.<span class="t">BaseMap</span>, <span class="k">false</span>, cancellation);
+            look.<span class="t">HairControl</span> = <span class="k">await</span> <span class="t">TextureBaker</span>.<span class="t">BakeAsync</span>(_composer.<span class="t">Hair</span>.<span class="t">ControlMap</span>, <span class="k">true</span>, cancellation);
+            <span class="k">if</span> (!_state.<span class="t">TryCompleteBake</span>(revision)) <span class="k">return</span>;
+
+            <span class="t">Apply</span>(_face, look.<span class="t">FaceBase</span>, look.<span class="t">FaceControl</span>);
+            <span class="t">Apply</span>(_hair, look.<span class="t">HairBase</span>, look.<span class="t">HairControl</span>);
+            (look, _baked) = (_baked, look);
+        }
+        <span class="k">finally</span>
+        {
+            <span class="c">// 途中でやめた分も、入れ替えた古い分も、ここで必ず消す</span>
+            look?.<span class="t">Dispose</span>();
+            _state.<span class="t">CancelBake</span>(revision);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _baked?.<span class="t">Dispose</span>();
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Apply</span>(<span class="t">Material</span> material, <span class="t">Texture</span> baseMap, <span class="t">Texture</span> controlMap)
+    {
+        material.<span class="t">SetTexture</span>(<span class="t">BaseMap</span>, baseMap);
+        material.<span class="t">SetTexture</span>(<span class="t">ControlMap</span>, controlMap);
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>焼いている間に値が変わったら、結果を捨てる</strong>：圧縮を待つ間に、もう一度つまみが動くことがあります。始めたときの番号と違えば、古い顔を付けません</li>
+<li><strong>古い画像は必ず消す</strong>：<code>Texture2D</code> は、参照が消えてもメモリに残ります。入れ替えたとき、途中でやめたとき、画面を閉じたときの3か所で消します</li>
+</ul>
+<h2 id="s9">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>焼いた顔だけ、色が濃い、または白っぽい</td><td>色の画像と数字の画像で、sRGBの扱いを取り違えている</td><td>色はsRGB、制御は線形。プロジェクトの色の計算もリニアにする</td></tr>
+<tr><td>化粧の縁に、四角い枠が見える</td><td>柄の画像の外側を読んでいる</td><td>0から1の外は濃さを0にし、柄の縁に透明な余白を残す</td></tr>
+<tr><td>顔の中心線に、細い縦の線が出る</td><td>折り返しで、縮小画像の段の計算が乱れている</td><td>縮小画像の段を、化粧の大きさから自分で決める</td></tr>
+<tr><td>決定を押すと画面が一瞬止まる</td><td>4枚の圧縮を同じフレームで行っている</td><td>1枚ずつ、別のフレームに分ける</td></tr>
+<tr><td>黒い髪の影が見えない</td><td>元の色が暗すぎて、影との差がない</td><td>髪の明るさの下限を0.12にし、影は最低でも0.05だけ下げる</td></tr>
+<tr><td>夜に化粧だけが真っ白に光る</td><td>発光の値を、色として強く掛けている</td><td>発光は化粧の色に掛け、上限を決める</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s10">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>左右対称の化粧が、顔をどう変形しても両側の同じ場所にある</span></label></li>
+<li><label><input type="checkbox"><span>化粧のない場所の色が、選んだ肌の色とぴったり同じ</span></label></li>
+<li><label><input type="checkbox"><span>髪の割合を0にすると毛先まで1色目、100にすると根元まで2色目になる</span></label></li>
+<li><label><input type="checkbox"><span>肌のいちばん暗い色と明るい色で、昼と夜の両方に影が見える</span></label></li>
+<li><label><input type="checkbox"><span>決定した後、柄の画像と描画先がメモリから消えている</span></label></li>
+<li><label><input type="checkbox"><span>実機で、決定から圧縮が終わるまで、1フレームも33ミリ秒を超えない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="creator-face.html" rel="prev">前: 顔と体の変形</a>
+<a href="creator-outfit.html" rel="next">次: 服と髪の組み合わせ</a>
+</nav>
+</main>
+</div>
+<script src="demo/creator-texture.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

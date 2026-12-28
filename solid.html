@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>SOLIDと読めるコード</title>
+<meta name="claude:search" content="SOLID原則をUnityのゲーム開発に適用する方法。単一責任、開放閉鎖、リスコフ置換、インターフェース分離、依存性逆転を実際のコードで解説。ECSやBurstとの両立、命名とコメントの方針。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="solid">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html" aria-current="page">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html" aria-current="page">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>SOLIDと読めるコード</h1>
+<p class="lead">SOLIDは暗記する規則ではなく、「この変更をしたとき、どのファイルを開くことになるか」を考えるための道具です。この資料の実際のコードを例に、5つの原則とECSとの折り合いの付け方を説明します。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">原則と、対応するコード</a>
+<a href="#s2">単一責任：変わる理由で分ける</a>
+<a href="#s3">開放閉鎖：追加で済む形にする</a>
+<a href="#s4">リスコフの置換：約束を守る</a>
+<a href="#s5">インターフェース分離：必要な分だけ見せる</a>
+<a href="#s6">依存性逆転：大事な側が形を決める</a>
+<a href="#s7">ECSとオブジェクト指向の使い分け</a>
+<a href="#s8">読めるコードにするための決まり</a>
+<a href="#s9">できたかを確かめる</a>
+</nav>
+<h2 id="s1">原則と、対応するコード</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">原則</th><th scope="col">問いかけ</th><th scope="col">この資料での例</th></tr></thead>
+<tbody>
+<tr><td>単一責任（S）</td><td>変更する理由は1つか</td><td>読み込みの「判断」と「実行」を別のシステムにする</td></tr>
+<tr><td>開放閉鎖（O）</td><td>追加のたびに既存のコードを直していないか</td><td>検証規則、シーケンスの処理</td></tr>
+<tr><td>リスコフの置換（L）</td><td>差し替えても、呼ぶ側の期待が守られるか</td><td>保存の区画</td></tr>
+<tr><td>インターフェース分離（I）</td><td>使わない機能まで知らされていないか</td><td>イベントの発行と購読</td></tr>
+<tr><td>依存性逆転（D）</td><td>大事な処理が、細かい都合に縛られていないか</td><td>言語モデルとの接続</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s2">単一責任：変わる理由で分ける</h2>
+<p>次のコードはよく見かける形ですが、移動の調整でも、UIの変更でも、保存形式の変更でも同じファイルを開くことになります。</p>
+<figure class="code">
+<figcaption><span>避けたい例</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">class</span> <span class="t">Player</span> : <span class="t">MonoBehaviour</span>
+{
+    <span class="k">void</span> <span class="t">Update</span>()
+    {
+        <span class="t">Move</span>(<span class="t">Input</span>.<span class="t">GetAxis</span>(<span class="s">"Horizontal"</span>), <span class="t">Input</span>.<span class="t">GetAxis</span>(<span class="s">"Vertical"</span>));
+        <span class="k">if</span> (hp &lt;= <span class="s">0</span>) { animator.<span class="t">Play</span>(<span class="s">"Dead"</span>); gameOverPanel.<span class="t">SetActive</span>(<span class="k">true</span>); }
+        hpBar.fillAmount = hp / maxHp;
+        <span class="k">if</span> (<span class="t">Input</span>.<span class="t">GetKeyDown</span>(<span class="t">KeyCode</span>.<span class="t">F5</span>)) <span class="t">File</span>.<span class="t">WriteAllText</span>(<span class="s">"save.json"</span>, <span class="t">JsonUtility</span>.<span class="t">ToJson</span>(<span class="k">this</span>));
+    }
+}</code></pre>
+</figure>
+<p>「小さく分ける」だけでは足りません。<strong>一緒に変わるものは近くに置き、別々に変わるものを離します。</strong> この資料では、次のように分けています。</p>
+<ul>
+<li>入力を <code>CharacterIntent</code> に変換する処理（操作方法が変わると直す）</li>
+<li><code>CharacterIntent</code> を速度に変換するシステム（手触りを変えると直す）</li>
+<li>位置を見た目に写すシステム（描画の方式が変わると直す）</li>
+<li>体力の計算（バランスを変えると直す）</li>
+</ul>
+<h2 id="s3">開放閉鎖：追加で済む形にする</h2>
+<p>シーケンスの検証規則は、増え続けることが分かっています。そこで規則を1つずつクラスにしました。</p>
+<figure class="code">
+<figcaption><span>規則の列を順番に適用するだけの検証器（<code>SequenceValidator.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;検証規則1つ分。規則を増やすときは実装を足すだけで、既存の規則には触れない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">ISequenceRule</span>
+{
+    <span class="t">IEnumerable</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">Check</span>(<span class="t">SequenceDocument</span> document, <span class="t">SequenceCatalog</span> catalog);
+}
+
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceValidator</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">ISequenceRule</span>&gt; _rules;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SequenceCatalog</span> _catalog;
+
+    <span class="k">public</span> <span class="t">SequenceValidator</span>(<span class="t">SequenceCatalog</span> catalog, <span class="t">IReadOnlyList</span>&lt;<span class="t">ISequenceRule</span>&gt; rules)
+    {
+        _catalog = catalog;
+        _rules = rules;
+    }
+
+    <span class="c">/// &lt;summary&gt;標準の規則に、呼び出し側の事情に応じた規則を足せる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SequenceValidator</span> <span class="t">CreateDefault</span>(<span class="t">SequenceCatalog</span> catalog, <span class="k">params</span> <span class="t">ISequenceRule</span>[] additional)
+    {
+        <span class="k">var</span> standard = <span class="k">new</span> <span class="t">ISequenceRule</span>[]
+        {
+            <span class="k">new</span> <span class="t">StateNameRule</span>(), <span class="k">new</span> <span class="t">TransitionTargetRule</span>(), <span class="k">new</span> <span class="t">ParameterRule</span>(),
+            <span class="k">new</span> <span class="t">ActionRule</span>(), <span class="k">new</span> <span class="t">ReachabilityRule</span>(), <span class="k">new</span> <span class="t">InstantLoopRule</span>(),
+        };
+        <span class="k">return</span> <span class="k">new</span> <span class="t">SequenceValidator</span>(catalog, standard.<span class="t">Concat</span>(additional).<span class="t">ToList</span>());
+    }
+
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">Validate</span>(<span class="t">SequenceDocument</span> document)
+    {
+        <span class="k">return</span> _rules.<span class="t">SelectMany</span>(rule =&gt; rule.<span class="t">Check</span>(document, _catalog)).<span class="t">ToList</span>();
+    }
+}</code></pre>
+</figure>
+<p>AIによる生成では「シーンに存在しない登場人物を使っていないか」も調べたくなります。このときも既存の検証器は編集せず、<code>KnownNameRule</code> を渡すだけです。</p>
+<aside class="note">
+<strong>note すべてを拡張できるようにはしない</strong>
+<p>拡張点を作ると、読む人がたどる段数が増えます。2つ目の種類が実際に必要になったとき、または必要になることが確実なときに作ります。ダメージ計算の式は1つしかないので、この資料でもただの静的関数にしています。</p>
+</aside>
+<h2 id="s4">リスコフの置換：約束を守る</h2>
+<p>インターフェースの約束には、型に書けない部分があります。<code>ISaveSection</code> の約束は「<code>Write</code> で書いたものは、同じ版の <code>Read</code> で元に戻る」です。</p>
+<figure class="code">
+<figcaption><span>保存する機能が守る約束（<code>SaveService.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;セーブデータの1区画。機能ごとに実装し、SaveService は中身を知らない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">ISaveSection</span>
+{
+    <span class="k">string</span> <span class="t">Key</span> { <span class="k">get</span>; }
+    <span class="k">int</span> <span class="t">Version</span> { <span class="k">get</span>; }
+    <span class="k">void</span> <span class="t">Write</span>(<span class="t">BinaryWriter</span> writer);
+
+    <span class="c">/// &lt;param name="version"&gt;保存時の版。古い版はここで現行の形に読み替える。&lt;/param&gt;</span>
+    <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="k">int</span> version);
+}</code></pre>
+</figure>
+<p>書いた量と違う量を読む実装があると、後ろの区画まで壊れます。<code>SaveService</code> は区画ごとに長さを記録し、別々の <code>BinaryReader</code> を渡すことで、約束を破った実装の影響をその区画だけに閉じ込めています。約束は文書に書くだけでなく、破られても広がらない構造にします。</p>
+<h2 id="s5">インターフェース分離：必要な分だけ見せる</h2>
+<p>クエストのUIは、完了を<strong>聞く</strong>だけです。<code>EventChannel</code> をそのまま渡すと、UIから完了を<strong>発行</strong>できてしまいます。受け取る型を <code>IEventSource&lt;QuestDefinition&gt;</code> にすれば、間違った使い方は書けません。</p>
+<figure class="code">
+<figcaption><span>聞く権利だけを受け取るUI（<code>QuestTracker.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 追跡中のクエストを画面に出す。QuestLog を毎フレーム調べず、出来事が届いたときだけ書き換える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">QuestTracker</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Label</span> _title;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">VisualElement</span> _completedBanner;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IDisposable</span> _subscription;
+
+    <span class="k">public</span> <span class="t">QuestTracker</span>(<span class="t">VisualElement</span> root, <span class="t">IEventSource</span>&lt;<span class="t">QuestDefinition</span>&gt; completed)
+    {
+        _title = root.<span class="t">Q</span>&lt;<span class="t">Label</span>&gt;(<span class="s">"quest-title"</span>) ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentException</span>(<span class="s">"quest-title が見つかりません。"</span>);
+        _completedBanner = root.<span class="t">Q</span>(<span class="s">"quest-completed"</span>) ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentException</span>(<span class="s">"quest-completed が見つかりません。"</span>);
+        _subscription = completed.<span class="t">Subscribe</span>(<span class="t">OnCompleted</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Track</span>(<span class="t">QuestDefinition</span> quest)
+    {
+        _title.text = quest.<span class="k">Name</span>;
+        _completedBanner.<span class="t">RemoveFromClassList</span>(<span class="s">"is-visible"</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnCompleted</span>(<span class="t">QuestDefinition</span> quest)
+    {
+        <span class="c">// 動きは USS の transition に任せ、コードは状態だけを切り替える</span>
+        <span class="k">if</span> (_title.text == quest.<span class="k">Name</span>) _completedBanner.<span class="t">AddToClassList</span>(<span class="s">"is-visible"</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _subscription.<span class="t">Dispose</span>();
+}</code></pre>
+</figure>
+<h2 id="s6">依存性逆転：大事な側が形を決める</h2>
+<p>シーケンスの生成で大事なのは「作って、検証して、直させる」流れです。どの会社のモデルを使うかは、後から変わる細部です。そこで、流れの側が必要とする形を先に決めます。</p>
+<figure class="code">
+<figcaption><span>生成の流れが必要とする、最小限の約束（<code>SequenceGenerationService.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;文章を渡すと、指定した形式の JSON を返すもの。どの会社のモデルかは問わない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">ILanguageModelClient</span>
+{
+    <span class="t">Task</span>&lt;<span class="k">string</span>&gt; <span class="t">CompleteJsonAsync</span>(
+        <span class="k">string</span> instructions, <span class="k">string</span> request, <span class="k">string</span> jsonSchema, <span class="t">CancellationToken</span> cancellationToken);
+}</code></pre>
+</figure>
+<p>この形にした効果はテストで分かります。決まった返事を返す偽物を渡せば、通信も料金もなしで「2回失敗して3回目に成功する」流れを確かめられます。</p>
+<figure class="code">
+<figcaption><span>通信なしで生成の流れを確かめるテスト（<code>SequenceTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 生成に失敗した案は問題点を添えて作り直させる()
+{
+    <span class="k">var</span> broken = <span class="t">LoadSample</span>(<span class="s">"village-talk"</span>);
+    broken.initialState = <span class="s">"ない"</span>;
+    <span class="k">var</span> model = <span class="k">new</span> <span class="t">ScriptedModel</span>(
+        <span class="s">"これは JSON ではありません"</span>, <span class="t">SequenceJson</span>.<span class="t">Write</span>(broken), <span class="t">SequenceJson</span>.<span class="t">Write</span>(<span class="t">LoadSample</span>(<span class="s">"village-talk"</span>)));
+
+    <span class="k">var</span> result = <span class="t">CreateService</span>(model, <span class="s">3</span>).<span class="t">GenerateAsync</span>(<span class="s">"村人と話す"</span>).<span class="t">GetAwaiter</span>().<span class="t">GetResult</span>();
+
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(result.<span class="t">IsUsable</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="s">3</span>, result.<span class="t">Attempts</span>);
+    <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"開始ステート「ない」が存在しません"</span>, model.<span class="t">Requests</span>[<span class="s">2</span>]);
+}
+
+<span class="c">/// &lt;summary&gt;用意した返答を順に返す偽のモデル。通信なしで生成の流れを確かめられる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ScriptedModel</span> : <span class="t">ILanguageModelClient</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Queue</span>&lt;<span class="k">string</span>&gt; _responses;
+
+    <span class="k">public</span> <span class="t">ScriptedModel</span>(<span class="k">params</span> <span class="k">string</span>[] responses) =&gt; _responses = <span class="k">new</span> <span class="t">Queue</span>&lt;<span class="k">string</span>&gt;(responses);
+
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; <span class="t">Requests</span> { <span class="k">get</span>; } = <span class="k">new</span>();
+
+    <span class="k">public</span> <span class="t">Task</span>&lt;<span class="k">string</span>&gt; <span class="t">CompleteJsonAsync</span>(
+        <span class="k">string</span> instructions, <span class="k">string</span> request, <span class="k">string</span> jsonSchema, <span class="t">CancellationToken</span> cancellationToken)
+    {
+        <span class="t">Requests</span>.<span class="t">Add</span>(request);
+        <span class="k">return</span> <span class="t">Task</span>.<span class="t">FromResult</span>(_responses.<span class="t">Dequeue</span>());
+    }
+}</code></pre>
+</figure>
+<h2 id="s7">ECSとオブジェクト指向の使い分け</h2>
+<p>ECSのデータは公開フィールドを持つ構造体で、処理は外側のシステムにあります。これは「データと処理をまとめる」というオブジェクト指向の説明とは逆に見えます。実際には、守る場所が変わるだけです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">考え方</th><th scope="col">クラスで書くとき</th><th scope="col">ECSで書くとき</th></tr></thead>
+<tbody>
+<tr><td>まとまりの単位</td><td>クラス</td><td>システムと、それが扱うコンポーネントの組</td></tr>
+<tr><td>勝手な変更を防ぐ</td><td><code>private</code></td><td>書き込むシステムを1つに決め、他は <code>in</code> や <code>RefRO</code> で読む</td></tr>
+<tr><td>差し替え</td><td>インターフェースの実装</td><td>コンポーネントの付け外し</td></tr>
+<tr><td>種類を増やす</td><td>派生クラスを足す</td><td>コンポーネントとシステムを足す</td></tr>
+</tbody>
+</table>
+</div>
+<p>使い分けの基準は<strong>数と頻度</strong>です。</p>
+<ul>
+<li>毎フレーム、数百以上に同じ処理をする → ECSとBurst</li>
+<li>数が少なく、手順や例外が多い → 普通のクラスとインターフェース</li>
+</ul>
+<p>Burstの中ではインターフェース越しの呼び出しやクラスが使えません。そこで計算の本体を<strong>純粋な静的関数</strong>に出します。ジョブからもテストからも、同じ関数を呼べます。</p>
+<figure class="code">
+<figcaption><span>ECSを知らない純粋関数。テストでは数値を渡すだけで済む（<code>StreamingMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;ストリーミング判定の純粋関数。ECS に依存しないため単体テストできる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">StreamingMath</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">CellCenter</span>(int2 coordinate, <span class="k">float</span> cellSize)
+    {
+        <span class="k">return</span> ((<span class="k">float2</span>)coordinate + <span class="s">0.5f</span>) * cellSize;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> int2 <span class="t">ToCell</span>(<span class="k">float3</span> position, <span class="k">float</span> cellSize)
+    {
+        <span class="k">return</span> (int2)math.floor(position.xz / cellSize);
+    }
+
+    <span class="c">/// &lt;summary&gt;点からセル矩形までの最短距離。セル内なら 0。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">DistanceToCell</span>(<span class="k">float2</span> point, int2 coordinate, <span class="k">float</span> cellSize)
+    {
+        <span class="k">var</span> outside = math.abs(point - <span class="t">CellCenter</span>(coordinate, cellSize)) - cellSize * <span class="s">0.5f</span>;
+        <span class="k">return</span> math.length(math.max(outside, <span class="s">0f</span>));
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 読み込み半径より解放半径を大きく取り、境界の往復で読み込みと解放が繰り返されるのを防ぐ。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsWanted</span>(<span class="k">float</span> distance, <span class="k">bool</span> isResident, <span class="k">in</span> <span class="t">StreamingSettings</span> settings)
+    {
+        <span class="k">return</span> distance &lt;= (isResident ? settings.<span class="t">UnloadRadius</span> : settings.<span class="t">LoadRadius</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;小さいほど先に読む。現在地と予測地点の近い方を使い、急な方向転換にも備える。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Priority</span>(int2 coordinate, <span class="k">in</span> <span class="t">StreamingFocus</span> focus, <span class="k">in</span> <span class="t">StreamingSettings</span> settings)
+    {
+        <span class="k">var</span> current = focus.<span class="t">Position</span>.xz;
+        <span class="k">var</span> predicted = current + focus.<span class="t">Velocity</span>.xz * settings.<span class="t">PredictionSeconds</span>;
+        <span class="k">return</span> math.min(
+            <span class="t">DistanceToCell</span>(current, coordinate, settings.<span class="t">CellSize</span>),
+            <span class="t">DistanceToCell</span>(predicted, coordinate, settings.<span class="t">CellSize</span>));
+    }
+}</code></pre>
+</figure>
+<div class="added">
+<span class="new">追記</span>
+<p>画面については、分け方をもう一段はっきりさせます。遊んでいる最中の計算はECS、タイトルや設定などの画面は普通のクラスで書き、間を通る型を3つに絞ります。<a href="outgame-overview.html">インゲームとアウトゲームの分け方</a>に、迷いやすい画面の置き場所の表があります。</p>
+</div>
+<h2 id="s8">読めるコードにするための決まり</h2>
+<ul>
+<li><strong>名前で意図を伝える。</strong> <code>flag</code> ではなく <code>isResident</code>、<code>Process</code> ではなく <code>ResolveDamage</code> と書きます。真偽値は <code>Is</code>、<code>Has</code>、<code>Wants</code> で始めます。</li>
+<li><strong>コメントには理由を書く。</strong> 「速度を足す」はコードを見れば分かります。「地面の法線を使い、明暗を草原全体でそろえる」は、書かないと伝わりません。</li>
+<li><strong>数値に名前を付ける。</strong> <code>0.3f</code> ではなく <code>ArrivalDistance</code> とします。調整する数値はコンポーネントやアセットに出します。</li>
+<li><strong>1つの関数は1つの高さで書く。</strong> <code>Load()</code> を呼ぶ行とビット演算の行が隣り合っていたら、片方を関数に出します。</li>
+<li><strong>早く返す。</strong> 条件に合わない場合を先に片付けると、本筋の字下げが浅くなります。</li>
+<li><strong>引数が5つを超えたら構造体にする。</strong> 並び順の間違いを防げます。</li>
+</ul>
+<h2 id="s9">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>新しい種類の処理を足す差分に、既存ファイルの変更が登録の1行しかない</span></label></li>
+<li><label><input type="checkbox"><span>ジョブの中の計算を、ECSのワールドなしでテストできる</span></label></li>
+<li><label><input type="checkbox"><span>クラス名と公開メソッドの一覧だけを見て、役割を説明できる</span></label></li>
+<li><label><input type="checkbox"><span>コメントを消すと、失われる「理由」がある</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="architecture.html" rel="prev">前: 全体設計</a>
+<a href="ecs-burst.html" rel="next">次: ECSとBurst</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

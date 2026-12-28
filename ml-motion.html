@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>機械学習の動き</title>
+<meta name="claude:search" content="機械学習 AI アニメーション モーションマッチング motion matching 学習版 Learned Motion Matching LMM ニューラルネット 小さな網 推論 学習 Adam 量子化 16bit 整数 Burst Inference Engine Sentis ONNX 収録 モーションキャプチャ ライセンス 権利 LaFAN1 PFNN AI4Animation GTA グラセフ 60万 足の固定 足滑り 入力遅延 軌道 特徴 データ容量">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="ml-motion">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html" aria-current="page">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html" aria-current="page">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>機械学習の動き</h1>
+<p class="lead">大作の人物が「決められた動きの再生」に見えないのは、大量の収録から、その瞬間に合う続きを選び続けているからです。この章では、その仕組みを動かし、小さな網でメモリーを減らし、<strong>いつ必要になり、いつ要らないか</strong>までを数字で決めます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#depth">深さ</a>
+<a href="#decide">3つの方法と、選ぶ順番</a>
+<a href="#matching">モーションマッチングの考え方</a>
+<a href="#search">探す</a>
+<a href="#latency">入力から見た目までの遅れ</a>
+<a href="#foot-lock">足を滑らせない</a>
+<a href="#learned">学習版。検索とデータを3つの網で置き換える</a>
+<a href="#samples">見本の作り方が、出来を決める</a>
+<a href="#guard">元の方法へ戻す弁</a>
+<a href="#runtime">自作の計算と、Inference Engineの使い分け</a>
+<a href="#capture">目指すなら、何分撮るか</a>
+<a href="#helpers">小さな学習が効く場所</a>
+<a href="#license">使える物と、契約</a>
+<a href="#mobile">スマートフォンでの割り当て</a>
+<a href="#failures">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>最初に作るのは、今ある方法です。</strong>標準の78本なら、ステートと歩幅合わせの方が、きれいで軽く、直しやすくなります。</li>
+<li><strong>動きが数百本を超えたら、選ぶ仕事を検索に任せます。</strong>5分ぶんの収録から1回選ぶのに、約15µsでした（Mac M2）。</li>
+<li><strong>メモリーが足りなくなったら、網に置き換えます。</strong>この章の見本では、4.9MBが0.39MBになりました。</li>
+<li><strong>網には必ず「元の方法へ戻す弁」を付けます。</strong>見たことのない入力に、網はもっともらしい間違いを返します。</li>
+</ul>
+<script src="assets/demo-figure.js"></script>
+<figure class="demo" id="demo-ml-motion">
+<figcaption>広場をなぞると、人がそこへ歩きます。動きのデータを30秒に減らすと、合う候補が見つからず、近さの数字が悪くなります</figcaption>
+</figure>
+<h2 id="depth">深さ</h2>
+<p><strong>深さ 1 / 11</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>検索も網も、姿勢の流れを通って、画面の骨へ入る（<code>PosePipeline.Base.cs</code>、<code>PoseViewSystem.cs</code>）。人の目で画面を見る確認は、まだ</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>候補の地図の計算は試験済み（<code>MotionStudioTests.cs</code>）。「網を学習」のボタンは、学習の途中で例外が出る</td></tr>
+<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>候補の表は動きと一緒に焼ける（<code>MotionBakeTests.cs</code>）。焼いたデータから網を学習する所で例外が出る（<code>LearnedMotionTraining.cs</code>）</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>60分ぶんの候補 110,569 行を、作って、読んで、探した（<code>MotionBakeTests.cs</code>）。動きは式で作った物。スマートフォンの実機は、まだ</td></tr>
+<tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>1フレームに探せる人数を決め、残りは次へ回す（<code>PosePool.cs</code>、<code>PoseSoakTests.cs</code>）</td></tr>
+<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>検索の人数は4段で変わる（<code>PoseWorldTests.cs</code>）。網を使う人数の切り替えは、まだ確かめていない</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>長く待った人から探す（<code>PosePool.cs</code>）。量の試験は、途中の例外で不合格</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>検索と位相の歩きは同じ流れを通る（<code>PosePipeline.Base.cs</code>）。網は書いただけで、試験4件が不合格</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth na">対象外</span></td><td>網と候補の表は、遊んでいる間に変わらない。保存する物が無い</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>候補の近さと理由を10秒ぶん残す（<code>PoseTrace.cs</code>）。画面は、まだ人の目で見ていない</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>網の答えが外れたら位相の歩きへ戻す（<code>LearnedGuard.cs</code>）。姿勢の流れの中での試験は、まだ通っていない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>網だけで10分歩く試験は書いたが、学習の例外で1度も動いていない</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="decide">3つの方法と、選ぶ順番</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">比べる点</th><th scope="col">①ステート＋歩幅合わせ</th><th scope="col">②モーションマッチング</th><th scope="col">③学習版（網）</th></tr></thead>
+<tbody>
+<tr><td>仕組み</td><td>状態ごとに決めた動きを流す</td><td>0.2秒ごとに、収録の中から続きを探す</td><td>②の検索とデータを、3つの網で置き換える</td></tr>
+<tr><td>向く量</td><td>数十〜二百本</td><td>収録で10分〜数時間</td><td>②が完成した後</td></tr>
+<tr><td>つなぎ</td><td>組み合わせごとに人が調整</td><td>自動</td><td>自動</td></tr>
+<tr><td>メモリー</td><td>少ない</td><td>収録に比例して増える</td><td>網の大きさだけ</td></tr>
+<tr><td>決めの形</td><td>思いどおり</td><td>収録に入っていれば出る</td><td>②より少しぼける</td></tr>
+<tr><td>直し方</td><td>動きを直す</td><td>収録を足す、印を付ける</td><td>②を直して、学習し直す</td></tr>
+<tr><td>新しく要る人</td><td>なし</td><td>収録と整理の担当</td><td>＋学習の担当</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>①で完成させ、足りなくなった場面だけ②、メモリーが問題になったら③</strong>、の順に進みます。③だけを先に作ることはできません。網が覚えるのは「②が出した答え」だからです。</p>
+<p>次のどれかが起きたら、②へ進む合図です。</p>
+<ul>
+<li>移動の状態が20を超え、状態のつなぎが100本を超えた</li>
+<li>切り返しや斜め歩きで、直しても直しても足が滑る組み合わせが残る</li>
+<li>同じ歩きの、人物ごとの癖を3種類以上そろえたい</li>
+</ul>
+<aside class="note">
+<strong>『GTA 6』の「60万本」との距離</strong>
+<p>公式の発言として、動きの数は60万本を超えると<a href="https://www.leonidash.com/news/gta-6-world-density-npcs">紹介されています</a>（二次情報です。前作は5.5万本）。1本を3秒と仮定すると、約500時間ぶんです。この資料の標準は78本なので、桁が4つ違います。78本に検索や網を使っても、①より良くはなりません。<strong>量が仕組みを必要にする</strong>のであって、逆ではありません。</p>
+</aside>
+<p>スマートフォンで現実的な組み合わせは、<strong>全員が①、主人公の移動だけ③</strong>です。</p>
+<h2 id="matching">モーションマッチングの考え方</h2>
+<p>「歩き」「走り」「右折」という名前を付けません。収録の全コマに「足がどこにあり、どう動き、この先どこへ行くか」の数字を付け、今の自分と行きたい先にいちばん近いコマから、続きを流します。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 262" role="img" aria-label="今の足と、行きたい道から問い合わせを作り、候補の一覧から近いコマを探し、慣性補間でつないで流す。これを0.2秒ごとに繰り返す">
+<defs><marker id="mm1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="30" width="170" height="54" rx="6" class="soft"/><text x="36" y="53" class="strong">今の足と腰</text><text x="36" y="72" class="sub">15個の数字</text>
+<rect x="20" y="104" width="170" height="54" rx="6" class="soft"/><text x="36" y="127" class="strong">行きたい道</text><text x="36" y="146" class="sub">1秒先まで。12個</text>
+<rect x="250" y="66" width="150" height="56" rx="6" class="box"/><text x="266" y="90" class="strong">問い合わせ</text><text x="266" y="109" class="sub">27個。単位をそろえる</text>
+<rect x="460" y="56" width="190" height="76" rx="6" class="warm"/><text x="476" y="82" class="strong">候補から探す</text><text x="476" y="101" class="sub">5分なら約17,000コマ</text><text x="476" y="119" class="sub">差の2乗の合計が最小</text>
+<rect x="710" y="66" width="170" height="56" rx="6" class="soft"/><text x="726" y="90" class="strong">続きを流す</text><text x="726" y="109" class="sub">慣性補間でつなぐ</text>
+<path d="M190 57 H220 V84 H246" class="rule" marker-end="url(#mm1)"/><path d="M190 131 H220 V104 H246" class="rule" marker-end="url(#mm1)"/>
+<path d="M400 94 H456" class="rule" marker-end="url(#mm1)"/><path d="M650 94 H706" class="rule" marker-end="url(#mm1)"/>
+<path d="M795 122 V206 H10 V57 H16" class="hot" marker-end="url(#mm1)"/><text x="330" y="198" class="strong">0.2秒ごとに繰り返す</text>
+<text x="330" y="230" class="sub">操作が大きく変わったときは、待たずにすぐ探す</text>
+</svg></div><figcaption>「今の続き」も候補の1つです。それより良い続きが無ければ、飛び移りません。</figcaption></figure>
+<figure class="code">
+<figcaption><span>1コマを表す27個の数字（<code>FeatureRow.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 動きの1コマを表す27個の数字。「足がどこにあり、どう動いていて、この先どこへ行くか」だけを持つ。</span>
+<span class="c">/// 値はどれも、キャラクターから見た向きと位置で書く。世界のどこにいても、同じ動きなら同じ数字になる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">unsafe</span> <span class="k">struct</span> <span class="t">FeatureRow</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Count</span> = 27;
+
+    <span class="c">/// &lt;summary&gt;4つずつ7回で比べられるよう、最後に空きを1つ足してある。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Blocks</span> = 7;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">PathPoints</span> = 3;
+
+    <span class="c">/// &lt;summary&gt;この先を見る時刻（秒）。1秒先まであれば、曲がる準備と止まる準備が間に合う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">float3</span> <span class="t">PathSeconds</span> = <span class="k">new</span>(1f / 3f, 2f / 3f, 1f);
+
+    <span class="k">public</span> <span class="k">fixed</span> <span class="k">float</span> <span class="t">Values</span>[<span class="t">Blocks</span> * 4];
+
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">LeftFoot</span> { <span class="k">readonly</span> <span class="k">get</span> =&gt; <span class="t">Get3</span>(0); <span class="k">set</span> =&gt; <span class="t">Set3</span>(0, value); }
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">RightFoot</span> { <span class="k">readonly</span> <span class="k">get</span> =&gt; <span class="t">Get3</span>(3); <span class="k">set</span> =&gt; <span class="t">Set3</span>(3, value); }
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">LeftFootVelocity</span> { <span class="k">readonly</span> <span class="k">get</span> =&gt; <span class="t">Get3</span>(6); <span class="k">set</span> =&gt; <span class="t">Set3</span>(6, value); }
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">RightFootVelocity</span> { <span class="k">readonly</span> <span class="k">get</span> =&gt; <span class="t">Get3</span>(9); <span class="k">set</span> =&gt; <span class="t">Set3</span>(9, value); }
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">HipVelocity</span> { <span class="k">readonly</span> <span class="k">get</span> =&gt; <span class="t">Get3</span>(12); <span class="k">set</span> =&gt; <span class="t">Set3</span>(12, value); }
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">PathPosition</span>(<span class="k">int</span> point) =&gt; <span class="t">Get2</span>(15 + point * 2);
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">PathFacing</span>(<span class="k">int</span> point) =&gt; <span class="t">Get2</span>(21 + point * 2);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">SetPath</span>(<span class="k">int</span> point, <span class="k">float2</span> position, <span class="k">float2</span> facing)
+    {
+        <span class="t">Set2</span>(15 + point * 2, position);
+        <span class="t">Set2</span>(21 + point * 2, facing);
+    }</code></pre>
+</figure>
+<p>27個は次の5つの仲間に分かれます。足と行き先だけを見て、腕や頭は見ません。足が合っていれば、腕の違いは慣性補間で消えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">仲間</th><th scope="col">個数</th><th scope="col">重みの出発点</th><th scope="col">大きくすると</th></tr></thead>
+<tbody>
+<tr><td>足の位置</td><td>6</td><td>0.75</td><td>つなぎが滑らか。曲がり始めが遅れる</td></tr>
+<tr><td>足の速さ</td><td>6</td><td>1.0</td><td>踏み替えの途中で飛ばなくなる</td></tr>
+<tr><td>腰の速さ</td><td>3</td><td>1.0</td><td>急な加減速の途中で飛ばなくなる</td></tr>
+<tr><td>この先の位置（1/3秒、2/3秒、1秒）</td><td>6</td><td>1.0</td><td>操作への反応が速い。足の合わない候補も選ばれる</td></tr>
+<tr><td>この先の向き</td><td>6</td><td>1.5</td><td>向き直りが速い</td></tr>
+</tbody>
+</table>
+</div>
+<p>Epicの講演では、過去0.4秒から未来0.7秒までの4点を使う構成が<a href="https://www.docswell.com/s/EpicGamesJapan/56VGGW-CEDEC2024_MotionMatching">紹介されています</a>。過去を入れると、走りと、走り出しの直後を見分けやすくなります。ここでは腰の速さで代えました。</p>
+<figure class="code">
+<figcaption><span>単位の違う数字を、足し合わせられる形にする（<code>MotionDatabase.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 平均とばらつきを測る。ばらつきは1つずつではなく、足の位置どうし、進む先どうしのように仲間でまとめる。</span>
+<span class="c">/// 1つずつ割ると、ほとんど動かない上下の値まで、大きく動く前後の値と同じ重さになってしまう。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">Measure</span>(<span class="k">out</span> <span class="t">FeatureRow</span> mean, <span class="k">out</span> <span class="t">FeatureRow</span> scale)
+{
+    mean = <span class="k">default</span>;
+    scale = <span class="k">default</span>;
+    <span class="k">foreach</span> (<span class="k">var</span> row <span class="k">in</span> <span class="t">Rows</span>)
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">FeatureRow</span>.<span class="t">Count</span>; i++) mean.<span class="t">Values</span>[i] += row.<span class="t">Values</span>[i] / <span class="t">Rows</span>.<span class="t">Length</span>;
+
+    <span class="k">var</span> spread = <span class="k">stackalloc</span> <span class="k">double</span>[5];
+    <span class="k">var</span> members = <span class="k">stackalloc</span> <span class="k">int</span>[5];
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">FeatureRow</span>.<span class="t">Count</span>; i++)
+    {
+        <span class="k">var</span> sum = 0.0;
+        <span class="k">foreach</span> (<span class="k">var</span> row <span class="k">in</span> <span class="t">Rows</span>) sum += math.square((<span class="k">double</span>)row.<span class="t">Values</span>[i] - mean.<span class="t">Values</span>[i]);
+        spread[<span class="t">FeatureRow</span>.<span class="t">Group</span>(i)] += math.sqrt(sum / <span class="t">Rows</span>.<span class="t">Length</span>);
+        members[<span class="t">FeatureRow</span>.<span class="t">Group</span>(i)]++;
+    }
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">FeatureRow</span>.<span class="t">Count</span>; i++)
+    {
+        <span class="k">var</span> group = <span class="t">FeatureRow</span>.<span class="t">Group</span>(i);
+        scale.<span class="t">Values</span>[i] = <span class="t">Weights</span>[group] / math.max((<span class="k">float</span>)(spread[group] / members[group]), 1e-4f);
+    }
+}</code></pre>
+</figure>
+<h2 id="search">探す</h2>
+<p>いちばん簡単なのは、全部比べることです。それで足りるかを先に測り、足りなければ飛ばす工夫を足します。</p>
+<figure class="code">
+<figcaption><span>箱で飛ばしながら探す（<code>MotionSearch.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 大きい箱 → 小さい箱 → 1コマ、の順に絞る。箱までの距離が今の1位より遠ければ、中を見ずに飛ばす。</span>
+<span class="c">/// &lt;paramref name="best"/&gt; に「今の続きを流したときの近さ」を入れて始めると、最初からよく飛ばせるうえ、</span>
+<span class="c">/// 少しだけ良い候補へ飛び移り続けることも防げる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="wanted"&gt;この印を全部持つコマだけから選ぶ。0 なら、どれでもよい。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">SearchResult</span> <span class="t">Boxes</span>(<span class="k">in</span> <span class="t">MotionDatabase</span> database, <span class="k">in</span> <span class="t">FeatureRow</span> query, <span class="t">SearchResult</span> best, <span class="t">FrameTags</span> wanted = <span class="t">FrameTags</span>.<span class="t">None</span>)
+{
+    <span class="k">var</span> filters = wanted != <span class="t">FrameTags</span>.<span class="t">None</span>;
+    <span class="k">var</span> rows = (<span class="t">FeatureRow</span>*)database.<span class="t">Rows</span>.<span class="t">GetUnsafeReadOnlyPtr</span>();
+    <span class="k">var</span> smallMin = (<span class="t">FeatureRow</span>*)database.<span class="t">SmallMin</span>.<span class="t">GetUnsafeReadOnlyPtr</span>();
+    <span class="k">var</span> smallMax = (<span class="t">FeatureRow</span>*)database.<span class="t">SmallMax</span>.<span class="t">GetUnsafeReadOnlyPtr</span>();
+    <span class="k">const</span> <span class="k">int</span> ratio = <span class="t">MotionDatabase</span>.<span class="t">LargeBox</span> / <span class="t">MotionDatabase</span>.<span class="t">SmallBox</span>;
+    <span class="k">for</span> (<span class="k">var</span> large = 0; large &lt; database.<span class="t">LargeMin</span>.<span class="t">Length</span>; large++)
+    {
+        <span class="k">if</span> (<span class="t">BoxDistance</span>(query, database.<span class="t">LargeMin</span>[large], database.<span class="t">LargeMax</span>[large], best.<span class="t">Cost</span>) &gt;= best.<span class="t">Cost</span>) <span class="k">continue</span>;
+        <span class="k">var</span> smallEnd = math.min((large + 1) * ratio, database.<span class="t">SmallMin</span>.<span class="t">Length</span>);
+        <span class="k">for</span> (<span class="k">var</span> small = large * ratio; small &lt; smallEnd; small++)
+        {
+            <span class="k">if</span> (<span class="t">BoxDistance</span>(query, smallMin[small], smallMax[small], best.<span class="t">Cost</span>) &gt;= best.<span class="t">Cost</span>) <span class="k">continue</span>;
+            <span class="k">var</span> end = math.min((small + 1) * <span class="t">MotionDatabase</span>.<span class="t">SmallBox</span>, database.<span class="t">Rows</span>.<span class="t">Length</span>);
+            <span class="k">for</span> (<span class="k">var</span> row = small * <span class="t">MotionDatabase</span>.<span class="t">SmallBox</span>; row &lt; end; row++)
+            {
+                <span class="k">if</span> (filters &amp;&amp; (database.<span class="t">Tags</span>[row] &amp; wanted) != wanted) <span class="k">continue</span>;
+                best.<span class="t">Compared</span>++;
+                <span class="k">var</span> cost = <span class="t">Distance</span>(query, rows[row], best.<span class="t">Cost</span>);
+                <span class="k">if</span> (cost &gt;= best.<span class="t">Cost</span>) <span class="k">continue</span>;
+                best.<span class="t">Cost</span> = cost;
+                best.<span class="t">Row</span> = row;
+            }
+        }
+    }
+    <span class="k">return</span> best;
+}
+
+<span class="c">/// &lt;summary&gt;差の2乗を足す。途中で1位を超えたら、残りを足さずにやめる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Distance</span>(<span class="k">in</span> <span class="t">FeatureRow</span> query, <span class="k">in</span> <span class="t">FeatureRow</span> row, <span class="k">float</span> limit)
+{
+    <span class="k">fixed</span> (<span class="k">float</span>* q = query.<span class="t">Values</span>, r = row.<span class="t">Values</span>)
+    {
+        <span class="k">var</span> a = (<span class="k">float4</span>*)q;
+        <span class="k">var</span> b = (<span class="k">float4</span>*)r;
+        <span class="k">var</span> sum = 0f;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">FeatureRow</span>.<span class="t">Blocks</span> &amp;&amp; sum &lt; limit; i++) sum += math.lengthsq(a[i] - b[i]);
+        <span class="k">return</span> sum;
+    }
+}</code></pre>
+</figure>
+<p>時間の近いコマは、数字も近くなります。だから、続く16コマと64コマの最小と最大を箱にしておけば、箱ごと「遠い」と判断できます。答えは、総当たりと必ず同じになります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">収録（60fps）</th><th scope="col">検索の表</th><th scope="col">総当たり</th><th scope="col">箱で飛ばす</th><th scope="col">中を見た候補</th></tr></thead>
+<tbody>
+<tr><td>5分。17,380コマ</td><td>1.9MB</td><td>88µs</td><td><strong>15µs</strong>（遅い5%は25µs）</td><td>平均504</td></tr>
+<tr><td>50分。173,800コマ</td><td>18.6MB</td><td>882µs</td><td><strong>89µs</strong>（遅い5%は161µs）</td><td>平均1,650</td></tr>
+</tbody>
+</table>
+</div>
+<p>Mac M2、エディタ、Burst、1スレッド、200回の中央値。式で作った歩きの見本で測りました。別の動きの行き先を無作為に組み合わせた、厳しめの問い合わせです。</p>
+<figure class="code">
+<figcaption><span>300回、総当たりと答えを比べる（<code>MotionSearchTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 箱で飛ばしても_総当たりと同じ答えになる()
+{
+    <span class="k">using</span> <span class="k">var</span> motion = <span class="t">ToyMotion</span>.<span class="t">Create</span>(10, 1800, 7);
+    <span class="k">using</span> <span class="k">var</span> baker = <span class="t">LearnedMotionBaker</span>.<span class="t">Bake</span>(motion, <span class="t">FeatureWeights</span>.<span class="t">Default</span>);
+    <span class="k">var</span> random = <span class="k">new</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>(11);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 300; i++)
+    {
+        <span class="k">var</span> query = <span class="t">Ask</span>(baker.<span class="t">Database</span>, <span class="k">ref</span> random);
+        <span class="k">var</span> slow = <span class="t">MotionSearch</span>.<span class="t">BruteForce</span>(baker.<span class="t">Database</span>, query);
+        <span class="k">var</span> fast = <span class="t">MotionSearch</span>.<span class="t">Boxes</span>(baker.<span class="t">Database</span>, query, <span class="k">new</span> <span class="t">SearchResult</span> { <span class="t">Row</span> = -1, <span class="t">Cost</span> = <span class="k">float</span>.<span class="t">MaxValue</span> });
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(slow.<span class="t">Cost</span>, fast.<span class="t">Cost</span>, 1e-3f);
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>1フレームに探す人数を決め、長く待っている人から許します。</strong> 操作している人だけは、いつも先頭です。番号で順番にずらすと、急に曲がった人が自分の番まで待たされます。</li>
+<li><strong>攻撃や落下のように、続きが決まっている動きは候補から外します。</strong> 印（タグ）で「歩き」「構え」に分け、使う印の範囲だけを探します。探す量も減ります。</li>
+</ul>
+<p>検索は、姿勢の組み立ての1番目の手順です。選んだ後の、慣性補間、足の固定、IKは、①の歩きと同じ物が動きます。だから①と②は、遊んでいる最中でも、途切れずに替えられます。</p>
+<figure class="code">
+<figcaption><span>今の続きより良い候補があるときだけ、飛び移る（<code>PosePipeline.Base.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 収録した動きの上を流れながら、0.2秒ごとに「続きを流すより良い場所」を探して飛び移る。</span>
+<span class="c">/// 走る、曲がる、止まる、歩き出すを、状態として分けない。行き先の道に合う場所が、そのまま答えになる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Follow</span>(
+    <span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">GaitView</span> gait, <span class="k">bool</span> isNew, <span class="t">BoneMask</span> mask, <span class="t">PoseTrace</span>* trace)
+{
+    <span class="k">ref</span> <span class="k">var</span> library = <span class="k">ref</span> context.<span class="t">Library</span>.<span class="t">Value</span>;
+    <span class="k">var</span> wasSearching = state.<span class="t">IsSearching</span> &amp;&amp; !isNew;
+    state.<span class="t">IsSearching</span> = <span class="k">true</span>;
+    <span class="k">if</span> (wasSearching) state.<span class="t">Time</span> += input.<span class="t">DeltaTime</span> * <span class="t">Pace</span>(<span class="k">ref</span> context, input, state);
+    state.<span class="t">UntilSearch</span> -= input.<span class="t">DeltaTime</span>;
+
+    <span class="k">var</span> isEnding = wasSearching &amp;&amp; !library.<span class="t">Clips</span>[state.<span class="t">Clip</span>].<span class="t">IsLooping</span> &amp;&amp; state.<span class="t">Time</span> &gt; library.<span class="t">Clips</span>[state.<span class="t">Clip</span>].<span class="t">Duration</span> - 0.1f;
+    <span class="k">if</span> (!wasSearching || isEnding || input.<span class="t">MaySearch</span> &amp;&amp; (input.<span class="t">IsUrgent</span> || state.<span class="t">UntilSearch</span> &lt;= 0f))
+    {
+        <span class="k">var</span> query = <span class="t">Ask</span>(<span class="k">ref</span> context, input, <span class="k">ref</span> state, wasSearching, <span class="k">out</span> <span class="k">var</span> current);
+        <span class="k">var</span> stay = current &gt;= 0 &amp;&amp; !isEnding ? <span class="t">MotionSearch</span>.<span class="t">Distance</span>(query, context.<span class="t">Database</span>.<span class="t">Rows</span>[current], <span class="k">float</span>.<span class="t">MaxValue</span>) : <span class="k">float</span>.<span class="t">MaxValue</span>;
+        <span class="k">var</span> limit = stay == <span class="k">float</span>.<span class="t">MaxValue</span> ? stay : stay * context.<span class="t">Tuning</span>.<span class="t">JumpRatio</span>;
+        <span class="k">var</span> found = <span class="t">MotionSearch</span>.<span class="t">Boxes</span>(context.<span class="t">Database</span>, query, <span class="k">new</span> <span class="t">SearchResult</span> { <span class="t">Row</span> = -1, <span class="t">Cost</span> = limit }, input.<span class="t">WantedTags</span>);
+        <span class="c">// 頼んだ印のコマが1つも無い。印を外して、いちばん近い物で代わりをする</span>
+        <span class="k">if</span> (found.<span class="t">Row</span> &lt; 0 &amp;&amp; limit == <span class="k">float</span>.<span class="t">MaxValue</span>)
+            found = <span class="t">MotionSearch</span>.<span class="t">Boxes</span>(context.<span class="t">Database</span>, query, <span class="k">new</span> <span class="t">SearchResult</span> { <span class="t">Row</span> = -1, <span class="t">Cost</span> = limit });
+
+        <span class="k">if</span> (trace != <span class="k">null</span> &amp;&amp; current &gt;= 0) <span class="t">MotionSearch</span>.<span class="t">Parts</span>(query, context.<span class="t">Database</span>.<span class="t">Rows</span>[current], trace-&gt;<span class="t">ContinueParts</span>);
+        <span class="k">if</span> (trace != <span class="k">null</span> &amp;&amp; found.<span class="t">Row</span> &gt;= 0) <span class="t">MotionSearch</span>.<span class="t">Parts</span>(query, context.<span class="t">Database</span>.<span class="t">Rows</span>[found.<span class="t">Row</span>], trace-&gt;<span class="t">ChosenParts</span>);
+        state.<span class="t">UntilSearch</span> = context.<span class="t">Tuning</span>.<span class="t">SearchSeconds</span>;
+        state.<span class="t">ContinueCost</span> = stay == <span class="k">float</span>.<span class="t">MaxValue</span> ? -1f : stay;
+        <span class="k">if</span> (found.<span class="t">Row</span> &gt;= 0) <span class="t">Jump</span>(<span class="k">ref</span> library, context.<span class="t">Database</span>.<span class="t">Frames</span>[found.<span class="t">Row</span>], found.<span class="t">Cost</span>, input, <span class="k">ref</span> state, <span class="k">ref</span> gait, wasSearching, isEnding);
+    }
+
+    <span class="k">ref</span> <span class="k">var</span> clip = <span class="k">ref</span> library.<span class="t">Clips</span>[state.<span class="t">Clip</span>];
+    <span class="t">ClipSampler</span>.<span class="t">Sample</span>(<span class="k">ref</span> library, state.<span class="t">Clip</span>, state.<span class="t">Time</span>, mask, <span class="k">ref</span> pose, <span class="k">out</span> _);
+    gait.<span class="t">Contacts</span> = <span class="t">ClipSampler</span>.<span class="t">Frame</span>(<span class="k">ref</span> library, state.<span class="t">Clip</span>, state.<span class="t">Time</span>).<span class="t">Contacts</span>;
+    gait.<span class="t">ClipVelocity</span> = <span class="t">VelocityAt</span>(<span class="k">ref</span> library, state.<span class="t">Clip</span>, state.<span class="t">Time</span>) * context.<span class="t">Scale</span>;
+    <span class="t">Match</span>(<span class="k">ref</span> context, input, <span class="k">ref</span> gait);
+    state.<span class="t">Time</span> = clip.<span class="t">IsLooping</span> ? <span class="t">ClipSampler</span>.<span class="t">Wrap</span>(clip, state.<span class="t">Time</span>) : state.<span class="t">Time</span>;
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Jump</span>(
+    <span class="k">ref</span> <span class="t">MotionLibrary</span> library, <span class="k">int</span> frame, <span class="k">float</span> cost, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">GaitView</span> gait,
+    <span class="k">bool</span> wasSearching, <span class="k">bool</span> isEnding)
+{
+    <span class="k">var</span> clip = library.<span class="t">ClipOfFrame</span>(frame);
+    <span class="k">var</span> time = (frame - library.<span class="t">Clips</span>[clip].<span class="t">FirstFrame</span>) / library.<span class="t">Rate</span>;
+    state.<span class="t">SearchCost</span> = cost;
+    <span class="c">// ほとんど同じ場所へ飛んでも、良くならずに、つなぎ目だけが増える</span>
+    <span class="k">if</span> (wasSearching &amp;&amp; !isEnding &amp;&amp; clip == state.<span class="t">Clip</span> &amp;&amp; math.abs(time - state.<span class="t">Time</span>) &lt; 0.12f) <span class="k">return</span>;
+    state.<span class="t">Clip</span> = clip;
+    state.<span class="t">Time</span> = time;
+    state.<span class="t">Jumps</span>++;
+    state.<span class="t">Reason</span> = !wasSearching ? <span class="t">PoseReason</span>.<span class="t">Requested</span> : isEnding ? <span class="t">PoseReason</span>.<span class="t">EndOfClip</span>
+        : input.<span class="t">IsUrgent</span> ? <span class="t">PoseReason</span>.<span class="t">Urgent</span> : <span class="t">PoseReason</span>.<span class="t">BetterMatch</span>;
+    gait.<span class="t">BlendSeconds</span> = math.max(input.<span class="t">Base</span>.<span class="t">BlendSeconds</span>, 0.05f);
+}
+
+<span class="c">/// &lt;summary&gt;問い合わせを作る。続きを流しているなら今のコマの数字を、ほかの動きから来たなら今の姿勢を測った数字を使う。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="t">FeatureRow</span> <span class="t">Ask</span>(
+    <span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">bool</span> wasSearching, <span class="k">out</span> <span class="k">int</span> current)
+{
+    <span class="k">ref</span> <span class="k">var</span> library = <span class="k">ref</span> context.<span class="t">Library</span>.<span class="t">Value</span>;
+    <span class="t">FeatureRow</span> row;
+    current = -1;
+    <span class="k">if</span> (wasSearching)
+    {
+        <span class="k">ref</span> <span class="k">var</span> clip = <span class="k">ref</span> library.<span class="t">Clips</span>[state.<span class="t">Clip</span>];
+        current = <span class="t">RowOf</span>(<span class="k">ref</span> library, clip.<span class="t">FirstFrame</span> + math.min((<span class="k">int</span>)(state.<span class="t">Time</span> * library.<span class="t">Rate</span>), clip.<span class="t">FrameCount</span> - 1));
+    }
+    <span class="k">if</span> (current &gt;= 0) row = context.<span class="t">Database</span>.<span class="t">Restore</span>(context.<span class="t">Database</span>.<span class="t">Rows</span>[current]);
+    <span class="k">else</span> row = <span class="t">PoseFeaturesOf</span>(<span class="k">ref</span> context, <span class="k">ref</span> state);
+
+    <span class="c">// 道の長さは、動きを作った骨格での長さに直して比べる。背の低い人は、同じ速さでも大きく走る動きになる</span>
+    <span class="k">var</span> path = input.<span class="t">Path</span>;
+    <span class="k">var</span> toLibrary = 1f / context.<span class="t">Scale</span>;
+    path.<span class="t">Velocity</span> *= toLibrary;
+    path.<span class="t">Acceleration</span> *= toLibrary;
+    path.<span class="t">WantedVelocity</span> *= toLibrary;
+    <span class="k">return</span> context.<span class="t">Database</span>.<span class="t">Normalize</span>(path.<span class="t">Query</span>(row));
+}
+
+<span class="c">/// &lt;summary&gt;通しのコマ番号に、いちばん近い候補の行。候補から外したコマなら -1。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">int</span> <span class="t">RowOf</span>(<span class="k">ref</span> <span class="t">MotionLibrary</span> library, <span class="k">int</span> frame)
+{
+    <span class="k">int</span> low = 0, high = library.<span class="t">RowFrames</span>.<span class="t">Length</span> - 1;
+    <span class="k">if</span> (high &lt; 0) <span class="k">return</span> -1;
+    <span class="k">while</span> (low &lt; high)
+    {
+        <span class="k">var</span> middle = (low + high) &gt;&gt; 1;
+        <span class="k">if</span> (library.<span class="t">RowFrames</span>[middle] &lt; frame) low = middle + 1;
+        <span class="k">else</span> high = middle;
+    }
+    <span class="k">if</span> (low &gt; 0 &amp;&amp; frame - library.<span class="t">RowFrames</span>[low - 1] &lt; math.abs(library.<span class="t">RowFrames</span>[low] - frame)) low--;
+    <span class="k">return</span> math.abs(library.<span class="t">RowFrames</span>[low] - frame) &lt;= 3 ? low : -1;
+}
+
+<span class="c">/// &lt;summary&gt;今の姿勢から、足と腰の数字を測る。着地や起き上がりの直後に、最初の1回だけ使う。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="t">FeatureRow</span> <span class="t">PoseFeaturesOf</span>(<span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">ref</span> <span class="t">PoseState</span> state)
+{
+    <span class="k">var</span> row = <span class="k">default</span>(<span class="t">FeatureRow</span>);
+    <span class="k">if</span> (!state.<span class="t">IsReady</span>) <span class="k">return</span> context.<span class="t">Database</span>.<span class="t">Mean</span>;
+    <span class="k">ref</span> <span class="k">var</span> skeleton = <span class="k">ref</span> context.<span class="t">Skeleton</span>.<span class="t">Value</span>;
+    <span class="t">WorldPose</span> now = <span class="k">default</span>, before = <span class="k">default</span>;
+    <span class="t">PoseMath</span>.<span class="t">Forward</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> state.<span class="t">Last</span>, <span class="t">RigidTransform</span>.identity, <span class="k">ref</span> now, <span class="t">Bones</span>.<span class="t">BodyCount</span>);
+    <span class="t">PoseMath</span>.<span class="t">Forward</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> state.<span class="t">Earlier</span>, <span class="t">RigidTransform</span>.identity, <span class="k">ref</span> before, <span class="t">Bones</span>.<span class="t">BodyCount</span>);
+    <span class="k">var</span> toLibrary = 1f / context.<span class="t">Scale</span>;
+    <span class="k">var</span> perSecond = toLibrary / math.max(state.<span class="t">LastDelta</span>, 1e-3f);
+    row.<span class="t">LeftFoot</span> = now.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftFoot</span>) * toLibrary;
+    row.<span class="t">RightFoot</span> = now.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightFoot</span>) * toLibrary;
+    row.<span class="t">LeftFootVelocity</span> = (now.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftFoot</span>) - before.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftFoot</span>)) * perSecond;
+    row.<span class="t">RightFootVelocity</span> = (now.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightFoot</span>) - before.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightFoot</span>)) * perSecond;
+    row.<span class="t">HipVelocity</span> = (now.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>) - before.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>)) * perSecond;
+    <span class="k">return</span> row;
+}</code></pre>
+</figure>
+<p>候補の表は、動きを焼くときに一緒に作ります。<a href="motion-overview.html#studio">動きの道具</a>の地図で、どの速さと曲がり方に収録が足りないかを、撮る前に見られます。<a href="motion-overview.html#replay">10秒の記録</a>には、選んだ動きの差の内訳（足の位置、足の速さ、腰の速さ、この先の道、体の向き）が残ります。</p>
+<h2 id="latency">入力から見た目までの遅れ</h2>
+<p>検索は、放っておくと操作を遅らせます。遅れは3か所で生まれます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">遅れ</th><th scope="col">減らし方</th></tr></thead>
+<tbody>
+<tr><td>次の検索を待つ</td><td>平均0.1秒、最大0.2秒</td><td><strong>行きたい向きが60度以上、または速さが秒速1m以上変わったら、すぐ探す</strong>（操作の側が <code>IsUrgent</code> を立てる）</td></tr>
+<tr><td>この先の道の予想</td><td>予想の半減期0.2秒</td><td>短くするほど、急な曲がりの候補が選ばれる。0.15〜0.25秒</td></tr>
+<tr><td>収録そのもの</td><td>演者が曲がり始めるまで</td><td>収録のときに「合図で即座に曲がる」動きも撮る。使わない予備動作は切る</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>スティックから、この先の道を予想する（<code>PathForecast.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;スティックの向きから、この先の通り道を予想する。検索は、この道に合う動きを探す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">PathForecast</span>
+{
+    <span class="c">/// &lt;summary&gt;今の速さ（キャラクターから見た向き、m/秒）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Velocity</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Acceleration</span>;
+
+    <span class="c">/// &lt;summary&gt;なりたい速さと、なりたい向き。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">WantedVelocity</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">WantedFacing</span>;
+
+    <span class="c">/// &lt;summary&gt;差が半分になるまでの秒数。短いほど、きびきび動く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">HalfLife</span>;
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// seconds 秒後の位置。行き過ぎないばねの式を、そのまま時間について解いた答えなので、</span>
+    <span class="c">/// 1コマずつ進めなくても、1秒先を直接計算できる。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">Position</span>(<span class="k">float</span> seconds)
+    {
+        <span class="k">var</span> y = <span class="t">Softness</span>;
+        <span class="k">var</span> j0 = <span class="t">Velocity</span> - <span class="t">WantedVelocity</span>;
+        <span class="k">var</span> j1 = <span class="t">Acceleration</span> + j0 * y;
+        <span class="k">var</span> fade = math.exp(-y * seconds);
+        <span class="k">return</span> -fade * (j1 / (y * y) + (j0 + j1 * seconds) / y) + j1 / (y * y) + j0 / y + <span class="t">WantedVelocity</span> * seconds;
+    }
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">Facing</span>(<span class="k">float</span> seconds)
+    {
+        <span class="k">var</span> y = <span class="t">Softness</span>;
+        <span class="k">var</span> angle = math.atan2(<span class="t">WantedFacing</span>.x, <span class="t">WantedFacing</span>.y);
+        angle *= 1f - math.exp(-y * seconds) * (1f + y * seconds);
+        <span class="k">return</span> <span class="k">new</span> <span class="k">float2</span>(math.sin(angle), math.cos(angle));
+    }
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Softness</span> =&gt; 2f * 0.6931472f / math.max(<span class="t">HalfLife</span>, 0.01f);
+
+    <span class="c">/// &lt;summary&gt;問い合わせを作る。足と腰は今のコマから、行き先はこの予想から取る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">FeatureRow</span> <span class="t">Query</span>(<span class="t">FeatureRow</span> current)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">FeatureRow</span>.<span class="t">PathPoints</span>; i++)
+            current.<span class="t">SetPath</span>(i, <span class="t">Position</span>(<span class="t">FeatureRow</span>.<span class="t">PathSeconds</span>[i]), <span class="t">Facing</span>(<span class="t">FeatureRow</span>.<span class="t">PathSeconds</span>[i]));
+        <span class="k">return</span> current;
+    }
+}</code></pre>
+</figure>
+<p>位置を動かすのは、これまでどおり<a href="character.html">移動のシステム</a>です。動きのデータに体を引っ張らせると、操作が鈍くなります。反対に、体だけを操作どおりに動かすと、足が滑ります。<a href="https://theorangeduck.com/page/code-vs-data-driven-displacement">Daniel Holdenの記事</a>は、この2つの間の取り方を並べて比べています。この資料では次のようにします。</p>
+<ol>
+<li>体の位置は、操作で決める。</li>
+<li>動きのデータの速さとの差を、毎秒の移動量の半分までの範囲で、少しずつ埋める。</li>
+<li>差が25cmを超えたら、見た目の側を体へ引き戻す。</li>
+</ol>
+<h2 id="foot-lock">足を滑らせない</h2>
+<p>①の歩幅合わせは、②と③では使えません。動きが次々に入れ替わり、「自然な速さ」が1つに決まらないからです。代わりに、付いている足を世界の1点に止めます。</p>
+<figure class="code">
+<figcaption><span>付いている足を止め、放したら滑らかに戻す（<code>FootLock.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 付いている足を、世界の1点に止める。網の答えには必ず小さなずれがあり、そのまま使うと足が床を滑る。</span>
+<span class="c">/// 止めた位置へ足首を運ぶのは、既にある足のIKの仕事。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FootLock</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Place</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Offset</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsLocked</span>;
+
+    <span class="c">/// &lt;param name="foot"&gt;動きのデータが示す足首の位置（世界）。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="reach"&gt;止めた点から、これ以上離れたら放す。足が伸び切る前に諦めるため。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="halfLife"&gt;放した後、元の動きに戻る速さ。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Update</span>(<span class="k">float3</span> foot, <span class="k">bool</span> isDown, <span class="k">float</span> reach, <span class="k">float</span> halfLife, <span class="k">float</span> dt)
+    {
+        <span class="k">if</span> (<span class="t">IsLocked</span> &amp;&amp; (!isDown || math.distance(foot, <span class="t">Place</span>) &gt; reach)) <span class="t">Release</span>(foot);
+        <span class="k">else</span> <span class="k">if</span> (!<span class="t">IsLocked</span> &amp;&amp; isDown &amp;&amp; math.length(<span class="t">Offset</span>) &lt; reach * 0.5f) <span class="t">Hold</span>(foot);
+
+        <span class="k">if</span> (<span class="t">IsLocked</span>) <span class="k">return</span> <span class="t">Place</span>;
+        <span class="t">Offset</span> *= math.exp2(-dt / math.max(halfLife, 1e-4f));
+        <span class="k">return</span> foot + <span class="t">Offset</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Hold</span>(<span class="k">float3</span> foot)
+    {
+        <span class="t">Place</span> = foot + <span class="t">Offset</span>; <span class="c">// 見えている位置で止める。データの位置に飛ばさない</span>
+        <span class="t">Offset</span> = 0f;
+        <span class="t">IsLocked</span> = <span class="k">true</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Release</span>(<span class="k">float3</span> foot)
+    {
+        <span class="t">Offset</span> = <span class="t">Place</span> - foot;
+        <span class="t">IsLocked</span> = <span class="k">false</span>;
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>止めるのは、いま見えている位置です。</strong> データの位置に止めると、止めた瞬間に足が飛びます。</li>
+<li><strong>離れすぎたら放します。</strong> 出発点は15cmです。止め続けると、脚が伸び切って膝がはじけます。</li>
+<li><strong>止めた点へ足首を運ぶのは、<a href="motion-ik.html#foot">足のIK</a>です。</strong> 足先の角度と腰の下げ方は、そのまま使えます。</li>
+</ul>
+<details class="more">
+<summary>30・60・120fpsで、滑らないことと、放した瞬間に飛ばないことを確かめる（<code>MotionSearchTests.cs</code>） <small>21行</small></summary>
+<figure class="code">
+<figcaption><span>30・60・120fpsで、滑らないことと、放した瞬間に飛ばないことを確かめる（<code>MotionSearchTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCase</span>(30)]
+[<span class="t">TestCase</span>(60)]
+[<span class="t">TestCase</span>(120)]
+<span class="k">public</span> <span class="k">void</span> 止めた足は滑らず_放すとなめらかに戻る(<span class="k">int</span> fps)
+{
+    <span class="k">var</span> foot = <span class="k">new</span> <span class="t">FootLock</span>();
+    <span class="k">var</span> dt = 1f / fps;
+    <span class="k">var</span> last = <span class="k">float3</span>.zero;
+    <span class="k">float</span> slid = 0f, jump = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; fps * 2; i++)
+    {
+        <span class="k">var</span> t = i * dt;
+        <span class="k">var</span> data = <span class="k">new</span> <span class="k">float3</span>(0.03f * math.sin(t * 9f), 0f, 0.05f * t + 1.5f * math.max(t - 1f, 0f)); <span class="c">// 0〜1秒は付いている。小さく滑るデータ</span>
+        <span class="k">var</span> shown = foot.<span class="t">Update</span>(data, t &lt; 1f, 0.15f, 0.05f, dt);
+        <span class="k">if</span> (i &gt; 0 &amp;&amp; t &lt; 1f) slid += math.distance(shown, last);
+        <span class="k">if</span> (i &gt; 0) jump = math.max(jump, math.distance(shown, last) / dt);
+        last = shown;
+    }
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0f, slid, 1e-5f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(jump, 3f, <span class="s">"放した瞬間に飛ばない"</span>);
+}</code></pre>
+</figure>
+</details>
+<p>足の滑りは、この工夫でも完全には消えません。Epicの講演でも、同じ注意があります。残りは、収録を足して減らします。</p>
+<h2 id="learned">学習版。検索とデータを3つの網で置き換える</h2>
+<p>②の困る点は、収録を全部メモリーに置くことです。Ubisoftの<a href="https://www.ubisoft.com/en-us/studio/laforge/news/6xXL85Q3bF2vEj76xmnmIu/introducing-learned-motion-matching">Learned Motion Matching</a>は、データの代わりに3つの小さな網を置きます。発表された例では、<strong>590MBが8.5MB</strong>になりました。関節47本、約30種の歩き方を入れた構成で、重みは16bitの整数です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">網</th><th scope="col">受け取る</th><th scope="col">出す</th><th scope="col">動く頻度</th><th scope="col">②で当たる物</th></tr></thead>
+<tbody>
+<tr><td>Projector</td><td>問い合わせ27個</td><td>動きの「今」35個</td><td>0.2秒に1回</td><td>検索</td></tr>
+<tr><td>Stepper</td><td>「今」35個</td><td>1秒あたりの変化35個</td><td>毎フレーム</td><td>次のコマへ進む</td></tr>
+<tr><td>Decompressor</td><td>「今」35個</td><td>全身の姿勢134個</td><td>毎フレーム</td><td>姿勢のデータ</td></tr>
+</tbody>
+</table>
+</div>
+<p>「今」の35個は、検索の数字27個と、それだけでは決まらない姿勢の癖8個です。腕の振り方や頭の向きが、この8個に入ります。元の論文は8個に当たる部分も網に見つけさせますが、この章の見本では、簡単な主成分分析で作りました。</p>
+<figure class="code">
+<figcaption><span>1人ぶん、1フレームの流れ（<code>LearnedMotion.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 1フレームの流れ。0.2秒ごとに行き先に合う動きへ飛び、残りのフレームは「次の瞬間」を当てて進み、</span>
+<span class="c">/// 最後に35個の数字を全身の姿勢へ広げる。検索が無いので、元の動きのデータはメモリに要らない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Step</span>(
+    <span class="k">ref</span> <span class="t">LearnedMotionSet</span> <span class="k">set</span>, <span class="k">ref</span> <span class="t">LearnedMotionState</span> state, <span class="k">ref</span> <span class="t">LearnedPose</span> pose, <span class="k">ref</span> <span class="t">LearnedGuard</span> guard,
+    <span class="k">in</span> <span class="t">PathForecast</span> path, <span class="k">bool</span> isUrgent, <span class="k">float</span> dt)
+{
+    <span class="k">fixed</span> (<span class="k">float</span>* values = state.<span class="t">Values</span>, output = pose.<span class="t">Values</span>)
+    {
+        state.<span class="t">UntilSearch</span> -= dt;
+        <span class="k">if</span> (state.<span class="t">UntilSearch</span> &lt;= 0f || isUrgent) <span class="t">Jump</span>(<span class="k">ref</span> <span class="k">set</span>, <span class="k">ref</span> state, values, path);
+        <span class="k">else</span> <span class="t">Advance</span>(<span class="k">ref</span> <span class="k">set</span>.<span class="t">Stepper</span>.<span class="t">Value</span>, values, dt);
+
+        <span class="k">var</span> outside = <span class="t">SmallNetwork</span>.<span class="t">Evaluate</span>(<span class="k">ref</span> <span class="k">set</span>.<span class="t">Decompressor</span>.<span class="t">Value</span>, values, output);
+        guard.<span class="t">Update</span>(<span class="t">LearnedGuard</span>.<span class="t">IsSound</span>(output, <span class="t">LearnedPose</span>.<span class="t">Bones</span>, outside, <span class="k">set</span>.<span class="t">HipHeight</span>), dt);
+    }
+}</code></pre>
+</figure>
+<p>選び直した瞬間は、姿勢が少し飛びます。②と同じく、<a href="motion-locomotion.html#inertia">慣性補間</a>で0.2秒かけて消します。</p>
+<p>網の中身は、掛け算と足し算の表です。特別なライブラリは要りません。</p>
+<figure class="code">
+<figcaption><span>網を1回通す（<code>SmallNetwork.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 網を1回通す。やることは「掛けて足す」と「負の側を曲げる」の繰り返しだけ。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;returns&gt;学習で見た範囲から、入力がどれだけはみ出したか。0 なら範囲の中。&lt;/returns&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Evaluate</span>(<span class="k">ref</span> <span class="t">NetworkBlob</span> network, <span class="k">float</span>* input, <span class="k">float</span>* output)
+{
+    <span class="k">var</span> current = <span class="k">stackalloc</span> <span class="k">float</span>[<span class="t">MaxWidth</span>];
+    <span class="k">var</span> next = <span class="k">stackalloc</span> <span class="k">float</span>[<span class="t">MaxWidth</span>];
+    <span class="k">var</span> outside = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; network.<span class="t">Inputs</span>; i++)
+    {
+        <span class="k">var</span> value = (input[i] - network.<span class="t">InputMean</span>[i]) * network.<span class="t">InputScale</span>[i];
+        <span class="k">var</span> safe = math.clamp(value, network.<span class="t">InputRange</span>[i].x, network.<span class="t">InputRange</span>[i].y);
+        outside = math.max(outside, math.abs(value - safe));
+        current[i] = safe;
+    }
+
+    <span class="k">int</span> weightAt = 0, biasAt = 0;
+    <span class="k">var</span> layers = network.<span class="t">Sizes</span>.<span class="t">Length</span> - 1;
+    <span class="k">for</span> (<span class="k">var</span> layer = 0; layer &lt; layers; layer++)
+    {
+        <span class="k">int</span> from = network.<span class="t">Sizes</span>[layer], to = network.<span class="t">Sizes</span>[layer + 1];
+        <span class="t">UnsafeUtility</span>.<span class="t">MemCpy</span>(next, (<span class="k">float</span>*)network.<span class="t">Biases</span>.<span class="t">GetUnsafePtr</span>() + biasAt, to * <span class="k">sizeof</span>(<span class="k">float</span>));
+        <span class="k">if</span> (network.<span class="t">Weights16</span>.<span class="t">Length</span> &gt; 0)
+            <span class="t">Multiply16</span>(current, (<span class="k">short</span>*)network.<span class="t">Weights16</span>.<span class="t">GetUnsafePtr</span>() + weightAt, network.<span class="t">WeightStep</span>[layer], next, from, to);
+        <span class="k">else</span>
+            <span class="t">Multiply</span>(current, (<span class="k">float</span>*)network.<span class="t">Weights</span>.<span class="t">GetUnsafePtr</span>() + weightAt, next, from, to);
+        <span class="k">if</span> (layer &lt; layers - 1) <span class="t">Bend</span>(next, to);
+        weightAt += from * to;
+        biasAt += to;
+        <span class="k">var</span> swap = current;
+        current = next;
+        next = swap;
+    }
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; network.<span class="t">Outputs</span>; i++) output[i] = current[i] * network.<span class="t">OutputScale</span>[i] + network.<span class="t">OutputMean</span>[i];
+    <span class="k">return</span> outside;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>計算の中心（<code>SmallNetwork.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;入力1個ごとに、出力の全部へ足し込む。この向きに並べると、Burst が4つずつまとめて計算する。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Multiply</span>([<span class="t">NoAlias</span>] <span class="k">float</span>* input, [<span class="t">NoAlias</span>] <span class="k">float</span>* weights, [<span class="t">NoAlias</span>] <span class="k">float</span>* output, <span class="k">int</span> from, <span class="k">int</span> to)
+{
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; from; i++, weights += to)
+    {
+        <span class="k">var</span> x = input[i];
+        <span class="k">for</span> (<span class="k">var</span> j = 0; j &lt; to; j++) output[j] += x * weights[j];
+    }
+}
+
+<span class="c">/// &lt;summary&gt;重みを16bit の整数で持つ版。使う瞬間に小数へ戻すので、メモリは半分、計算は少し増える。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Multiply16</span>([<span class="t">NoAlias</span>] <span class="k">float</span>* input, [<span class="t">NoAlias</span>] <span class="k">short</span>* weights, <span class="k">float</span> step, [<span class="t">NoAlias</span>] <span class="k">float</span>* output, <span class="k">int</span> from, <span class="k">int</span> to)
+{
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; from; i++, weights += to)
+    {
+        <span class="k">var</span> x = input[i] * step;
+        <span class="k">for</span> (<span class="k">var</span> j = 0; j &lt; to; j++) output[j] += x * weights[j];
+    }
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 負の値だけを、だんだん寝かせる。これが無いと、何層重ねても1枚の掛け算と同じになり、曲がった関係を表せない。</span>
+<span class="c">/// 角の無い曲線なので、出てくる姿勢もかくつかない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Bend</span>(<span class="k">float</span>* values, <span class="k">int</span> count)
+{
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++) values[i] /= 1f + math.max(-values[i], 0f);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>姿勢を、網が出しやすい並びにする（<code>PoseVector.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 全身の姿勢を、網が出しやすい数字の並びにしたもの。</span>
+<span class="c">/// 骨の回転は「右」と「上」の2本の矢印で持つ。四元数のままだと、同じ姿勢に2通りの書き方があり、</span>
+<span class="c">/// 網が間の値を出したときに、姿勢が裏返る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">unsafe</span> <span class="k">class</span> <span class="t">PoseVector</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">PerBone</span> = 6;
+
+    <span class="c">/// &lt;summary&gt;骨の後ろに付ける値。腰の位置3、進む速さ2、向きの変わる速さ1、左右の足が付いているか2。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Extra</span> = 8;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Size</span>(<span class="k">int</span> bones) =&gt; bones * <span class="t">PerBone</span> + <span class="t">Extra</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Write</span>(<span class="k">float</span>* pose, <span class="k">int</span> bone, <span class="k">quaternion</span> rotation)
+    {
+        <span class="k">var</span> at = pose + bone * <span class="t">PerBone</span>;
+        <span class="k">var</span> right = math.rotate(rotation, math.right());
+        <span class="k">var</span> up = math.rotate(rotation, math.up());
+        at[0] = right.x; at[1] = right.y; at[2] = right.z;
+        at[3] = up.x; at[4] = up.y; at[5] = up.z;
+    }
+
+    <span class="c">/// &lt;summary&gt;2本の矢印を、長さ1で直角にそろえてから回転に戻す。少しずれた答えでも、必ず正しい回転になる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">quaternion</span> <span class="t">Read</span>(<span class="k">float</span>* pose, <span class="k">int</span> bone)
+    {
+        <span class="k">var</span> at = pose + bone * <span class="t">PerBone</span>;
+        <span class="k">var</span> right = math.normalizesafe(<span class="k">new</span> <span class="k">float3</span>(at[0], at[1], at[2]), math.right());
+        <span class="k">var</span> up = <span class="k">new</span> <span class="k">float3</span>(at[3], at[4], at[5]);
+        up = math.normalizesafe(up - right * math.dot(up, right), math.up());
+        <span class="k">return</span> <span class="k">new</span> <span class="k">quaternion</span>(<span class="k">new</span> <span class="k">float3x3</span>(right, up, math.cross(right, up)));
+    }</code></pre>
+</figure>
+<h3 id="result">実際に学習させた結果</h3>
+<p>式で作った歩きと走り5分ぶん（関節21本、60fps）で、3つの網を学習させました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">測った物</th><th scope="col">結果</th></tr></thead>
+<tbody>
+<tr><td>メモリー</td><td>姿勢2.98MB＋検索の表1.92MB → 網3つ <strong>0.39MB</strong>（16bit）</td></tr>
+<tr><td>全身の姿勢の戻り</td><td>関節の位置のずれ 平均4.9mm、悪い方の1%で9.0mm</td></tr>
+<tr><td>検索なしで進めたずれ</td><td>0.1秒後 8.5mm、0.2秒後 11.9mm、0.5秒後 18.4mm</td></tr>
+<tr><td>問い合わせとの近さ</td><td>検索2.84、網2.65、でたらめに選ぶと9.58（小さいほど近い）</td></tr>
+<tr><td>頼んだ速さ → 歩いた速さ</td><td>秒速1.0m → 0.90m、2.0m → 2.13m、2.8m → 2.89m</td></tr>
+<tr><td>1人ぶんの計算</td><td>約12µs（15人で0.19ms）</td></tr>
+<tr><td>学習の時間</td><td>3つで約1分（Mac M2のCPU）</td></tr>
+</tbody>
+</table>
+</div>
+<p>この値を、製品の品質とみなさないでください。見本は式で作った動きなので、人の動きより単純です。網にとって易しい問題です。収録したデータでは、ずれは大きく、網も大きくなります。確かめられたのは「仕組みが最後まで動くこと」と「計算の重さ」です。</p>
+<p>頼んだ速さとの差が、最大で1割ありました。位置は移動のシステムが決めるので、この差は体の速さには出ず、足の固定が引き受けます。</p>
+<h2 id="samples">見本の作り方が、出来を決める</h2>
+<p>網の形より、何を見せて学習させるかの方が効きます。</p>
+<h3>次の瞬間を当てる網には、わざとずらした入力も見せる</h3>
+<p>この網は、自分の答えを次の入力に使います。小さなずれが積もり、見たことのない所へ流れていきます。「ずれていたら、元の道へ戻る」答えも一緒に教えると止まります。</p>
+<figure class="code">
+<figcaption><span>ずらした入力と、戻る答えを混ぜる（<code>LearnedMotionBaker.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 今の35個 → 1秒あたりの変化。</span>
+<span class="c">/// 自分の答えを次の入力に使うので、小さなずれが積もっていく。そこで、わざと少しずらした入力も混ぜ、</span>
+<span class="c">/// 「ずれていたら、0.1秒ほどで元の道へ戻る」変化を正解として教える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="t">SampleTable</span> <span class="t">StepperSamples</span>(<span class="k">int</span> copies, <span class="k">float</span> noise, <span class="k">uint</span> seed)
+{
+    <span class="k">const</span> <span class="k">float</span> pullBack = 10f;
+    <span class="k">var</span> count = 0;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i + 1 &lt; <span class="t">Database</span>.<span class="t">Frames</span>.<span class="t">Length</span>; i++) <span class="k">if</span> (<span class="t">HasNext</span>[i]) count += copies;
+    <span class="k">var</span> random = <span class="k">new</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>(seed);
+    <span class="k">var</span> table = <span class="k">new</span> <span class="t">SampleTable</span>(count, <span class="t">StateSize</span>, <span class="t">StateSize</span>);
+    <span class="k">var</span> at = 0;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i + 1 &lt; <span class="t">Database</span>.<span class="t">Frames</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">for</span> (<span class="k">var</span> copy = 0; copy &lt; copies &amp;&amp; <span class="t">HasNext</span>[i]; copy++)
+        {
+            <span class="k">for</span> (<span class="k">var</span> k = 0; k &lt; <span class="t">StateSize</span>; k++, at++)
+            {
+                <span class="k">float</span> now = <span class="t">States</span>[i * <span class="t">StateSize</span> + k], next = <span class="t">States</span>[(i + 1) * <span class="t">StateSize</span> + k];
+                <span class="k">var</span> shift = copy == 0 ? 0f : random.<span class="t">NextFloat</span>(-noise, noise);
+                table.<span class="t">Input</span>[at] = now + shift;
+                table.<span class="t">Output</span>[at] = (next - now) * <span class="t">Rate</span> - shift * pullBack;
+            }
+        }
+    }
+    <span class="k">return</span> table;
+}</code></pre>
+</figure>
+<p>同じ大きさの網で、混ぜた場合と混ぜない場合を比べました。関節の位置のずれの平均です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">検索なしで進めた時間</th><th scope="col">ずらした入力を混ぜない</th><th scope="col">混ぜる</th></tr></thead>
+<tbody>
+<tr><td>1コマ（0.017秒）</td><td>4.9mm</td><td>5.2mm</td></tr>
+<tr><td>0.1秒</td><td>6.7mm</td><td>8.5mm</td></tr>
+<tr><td>0.2秒</td><td>14.2mm</td><td><strong>11.9mm</strong></td></tr>
+<tr><td>0.5秒</td><td>57.3mm</td><td><strong>18.4mm</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>混ぜない方が、最初の0.1秒は正確です。けれど、その後で一気に崩れます。0.2秒ごとに選び直すので差は小さく見えますが、選び直しが遅れた瞬間に効いてきます。<strong>1コマ先のずれだけで網の良し悪しを決めると、逆の結論になります。</strong></p>
+<h3>検索の代わりの網には、似ているが同じでない問い合わせを見せる</h3>
+<figure class="code">
+<figcaption><span>本物の検索に答えさせ、それを正解にする（<code>LearnedMotionBaker.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 問い合わせ → 検索で見つかるはずの35個。元のデータに揺らぎを足して「似ているが、同じではない問い合わせ」を作り、</span>
+<span class="c">/// 本物の検索に答えさせて、それを正解にする。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="t">SampleTable</span> <span class="t">ProjectorSamples</span>(<span class="k">int</span> count, <span class="k">float</span> noise, <span class="k">uint</span> seed)
+{
+    <span class="k">var</span> table = <span class="k">new</span> <span class="t">SampleTable</span>(count, <span class="t">FeatureRow</span>.<span class="t">Count</span>, <span class="t">StateSize</span>);
+    <span class="k">new</span> <span class="t">AskJob</span>
+    {
+        <span class="t">Database</span> = <span class="t">Database</span>, <span class="t">States</span> = <span class="t">States</span>, <span class="t">Input</span> = table.<span class="t">Input</span>, <span class="t">Output</span> = table.<span class="t">Output</span>, <span class="t">Noise</span> = noise, <span class="t">Seed</span> = seed,
+    }.<span class="t">Schedule</span>(count, 64).<span class="t">Complete</span>();
+    <span class="k">return</span> table;
+}</code></pre>
+</figure>
+<h3>学習器の中身</h3>
+<figure class="code">
+<figcaption><span>無作為に選び、少し直す、をくり返す（<code>NetworkTrainer.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 見本から無作為に batch 個を選び、答えとのずれが減る向きへ、重みを少し動かす。これを steps 回くり返す。</span>
+<span class="c">/// 歩幅は最後に向けて小さくする。大きいままだと、いちばん良い所のまわりを跳ね続ける。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;returns&gt;最後の1割の間の、ずれの2乗の平均。&lt;/returns&gt;</span>
+<span class="c">/// &lt;param name="keepsGoing"&gt;every 回ごとに呼ぶ。false を返すと、そこでやめる。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">float</span> <span class="t">Train</span>(<span class="k">in</span> <span class="t">SampleTable</span> samples, <span class="k">int</span> batch, <span class="k">int</span> steps, <span class="k">float</span> rate, <span class="k">int</span> every = 0, <span class="t">Func</span>&lt;<span class="k">int</span>, <span class="k">bool</span>&gt; keepsGoing = <span class="k">null</span>)
+{
+    <span class="k">float</span> sum = 0f;
+    <span class="k">var</span> tail = math.max(steps / 10, 1);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; steps; i++)
+    {
+        <span class="k">if</span> (every &gt; 0 &amp;&amp; i % every == 0 &amp;&amp; keepsGoing != <span class="k">null</span> &amp;&amp; !keepsGoing(i)) <span class="k">return</span> <span class="k">float</span>.<span class="t">NaN</span>;
+        <span class="k">var</span> gradient = <span class="k">new</span> <span class="t">GradientJob</span>
+        {
+            <span class="t">Network</span> = _network, <span class="t">Samples</span> = samples, <span class="t">Gradients</span> = _gradients, <span class="t">Losses</span> = _losses,
+            <span class="t">PerWorker</span> = batch / <span class="t">Workers</span>, <span class="t">Seed</span> = _seed + (<span class="k">uint</span>)_step * 7919u,
+        }.<span class="t">Schedule</span>(<span class="t">Workers</span>, 1);
+        <span class="k">new</span> <span class="t">AdamJob</span>
+        {
+            <span class="t">Network</span> = _network, <span class="t">Gradients</span> = _gradients, <span class="t">Slope</span> = _slope, <span class="t">Spread</span> = _spread, <span class="t">Step</span> = ++_step,
+            <span class="t">Rate</span> = rate * (0.02f + 0.98f * 0.5f * (1f + math.cos(math.<span class="t">PI</span> * i / steps))),
+            <span class="t">PerSample</span> = 1f / (batch / <span class="t">Workers</span> * <span class="t">Workers</span>),
+        }.<span class="t">Schedule</span>(gradient).<span class="t">Complete</span>();
+        <span class="k">if</span> (i &lt; steps - tail) <span class="k">continue</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> loss <span class="k">in</span> _losses) sum += loss / (batch / <span class="t">Workers</span> * <span class="t">Workers</span>) / tail;
+    }
+    <span class="k">return</span> sum;
+}</code></pre>
+</figure>
+<details class="more">
+<summary>どの重みが、どれだけずれに効いたかを求める（<code>NetworkTrainer.cs</code>） <small>48行</small></summary>
+<figure class="code">
+<figcaption><span>どの重みが、どれだけずれに効いたかを求める（<code>NetworkTrainer.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;1つの見本で、前へ通して答えを出し、後ろへ戻りながら「どの重みが、どれだけずれに効いたか」を足す。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">float</span> <span class="t">Learn</span>(<span class="k">int</span> row, <span class="k">float</span>* gradient)
+{
+    <span class="k">var</span> layers = <span class="t">Network</span>.<span class="t">Sizes</span>.<span class="t">Length</span> - 1;
+    <span class="k">var</span> weights = (<span class="k">float</span>*)<span class="t">Network</span>.<span class="t">Weights</span>.<span class="t">GetUnsafeReadOnlyPtr</span>();
+    <span class="k">var</span> biases = (<span class="k">float</span>*)<span class="t">Network</span>.<span class="t">Biases</span>.<span class="t">GetUnsafeReadOnlyPtr</span>();
+    <span class="k">var</span> values = <span class="k">stackalloc</span> <span class="k">float</span>[(layers + 1) * <span class="t">SmallNetwork</span>.<span class="t">MaxWidth</span>];
+    <span class="k">var</span> blame = <span class="k">stackalloc</span> <span class="k">float</span>[<span class="t">SmallNetwork</span>.<span class="t">MaxWidth</span>];
+    <span class="k">var</span> below = <span class="k">stackalloc</span> <span class="k">float</span>[<span class="t">SmallNetwork</span>.<span class="t">MaxWidth</span>];
+
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Samples</span>.<span class="t">Inputs</span>; i++)
+        values[i] = (<span class="t">Samples</span>.<span class="t">Input</span>[row * <span class="t">Samples</span>.<span class="t">Inputs</span> + i] - <span class="t">Network</span>.<span class="t">InputMean</span>[i]) * <span class="t">Network</span>.<span class="t">InputScale</span>[i];
+    <span class="k">int</span> weightAt = 0, biasAt = 0;
+    <span class="k">for</span> (<span class="k">var</span> layer = 0; layer &lt; layers; layer++)
+    {
+        <span class="k">int</span> from = <span class="t">Network</span>.<span class="t">Sizes</span>[layer], to = <span class="t">Network</span>.<span class="t">Sizes</span>[layer + 1];
+        <span class="k">var</span> next = values + (layer + 1) * <span class="t">SmallNetwork</span>.<span class="t">MaxWidth</span>;
+        <span class="t">UnsafeUtility</span>.<span class="t">MemCpy</span>(next, biases + biasAt, to * <span class="k">sizeof</span>(<span class="k">float</span>));
+        <span class="t">SmallNetwork</span>.<span class="t">Multiply</span>(values + layer * <span class="t">SmallNetwork</span>.<span class="t">MaxWidth</span>, weights + weightAt, next, from, to);
+        <span class="k">if</span> (layer &lt; layers - 1) <span class="t">SmallNetwork</span>.<span class="t">Bend</span>(next, to);
+        weightAt += from * to;
+        biasAt += to;
+    }
+
+    <span class="k">var</span> loss = 0f;
+    <span class="k">var</span> answer = values + layers * <span class="t">SmallNetwork</span>.<span class="t">MaxWidth</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Samples</span>.<span class="t">Outputs</span>; i++)
+    {
+        <span class="k">var</span> target = (<span class="t">Samples</span>.<span class="t">Output</span>[row * <span class="t">Samples</span>.<span class="t">Outputs</span> + i] - <span class="t">Network</span>.<span class="t">OutputMean</span>[i]) / <span class="t">Network</span>.<span class="t">OutputScale</span>[i];
+        blame[i] = answer[i] - target;
+        loss += blame[i] * blame[i] / <span class="t">Samples</span>.<span class="t">Outputs</span>;
+    }
+
+    <span class="k">for</span> (<span class="k">var</span> layer = layers - 1; layer &gt;= 0; layer--)
+    {
+        <span class="k">int</span> from = <span class="t">Network</span>.<span class="t">Sizes</span>[layer], to = <span class="t">Network</span>.<span class="t">Sizes</span>[layer + 1];
+        weightAt -= from * to;
+        biasAt -= to;
+        <span class="k">if</span> (layer &lt; layers - 1) <span class="t">Unbend</span>(values + (layer + 1) * <span class="t">SmallNetwork</span>.<span class="t">MaxWidth</span>, blame, to);
+        <span class="t">Spread</span>(values + layer * <span class="t">SmallNetwork</span>.<span class="t">MaxWidth</span>, weights + weightAt, gradient + weightAt, blame, below, from, to);
+        <span class="k">var</span> biasGradient = gradient + <span class="t">Network</span>.<span class="t">Weights</span>.<span class="t">Length</span> + biasAt;
+        <span class="k">for</span> (<span class="k">var</span> j = 0; j &lt; to; j++) biasGradient[j] += blame[j];
+        <span class="k">var</span> swap = blame;
+        blame = below;
+        below = swap;
+    }
+    <span class="k">return</span> loss;
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>重みごとに、歩幅をそろえる（<code>NetworkTrainer.cs</code>） <small>35行</small></summary>
+<figure class="code">
+<figcaption><span>重みごとに、歩幅をそろえる（<code>NetworkTrainer.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// Adam という決まった手順。傾きの平均と、傾きの大きさの平均を重みごとに覚え、割り算で歩幅をそろえる。</span>
+<span class="c">/// よく動く重みは控えめに、めったに動かない重みは大きめに動く。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>(<span class="t">FloatMode</span> = <span class="t">FloatMode</span>.<span class="t">Fast</span>)]
+<span class="k">private</span> <span class="k">unsafe</span> <span class="k">struct</span> <span class="t">AdamJob</span> : <span class="t">IJob</span>
+{
+    <span class="k">public</span> <span class="t">NetworkWeights</span> <span class="t">Network</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Gradients</span>;
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Slope</span>;
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Spread</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Step</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Rate</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">PerSample</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Execute</span>()
+    {
+        <span class="k">var</span> rate = <span class="t">Rate</span> * math.sqrt(1f - math.pow(0.999f, <span class="t">Step</span>)) / (1f - math.pow(0.9f, <span class="t">Step</span>));
+        <span class="t">Move</span>((<span class="k">float</span>*)<span class="t">Network</span>.<span class="t">Weights</span>.<span class="t">GetUnsafePtr</span>(), 0, <span class="t">Network</span>.<span class="t">Weights</span>.<span class="t">Length</span>, rate);
+        <span class="t">Move</span>((<span class="k">float</span>*)<span class="t">Network</span>.<span class="t">Biases</span>.<span class="t">GetUnsafePtr</span>(), <span class="t">Network</span>.<span class="t">Weights</span>.<span class="t">Length</span>, <span class="t">Network</span>.<span class="t">Biases</span>.<span class="t">Length</span>, rate);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Move</span>(<span class="k">float</span>* values, <span class="k">int</span> start, <span class="k">int</span> count, <span class="k">float</span> rate)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++)
+        {
+            <span class="k">var</span> sum = 0f;
+            <span class="k">for</span> (<span class="k">var</span> worker = 0; worker &lt; <span class="t">Workers</span>; worker++) sum += <span class="t">Gradients</span>[worker * <span class="t">Slope</span>.<span class="t">Length</span> + start + i];
+            <span class="k">var</span> gradient = sum * <span class="t">PerSample</span>;
+            <span class="k">var</span> slope = <span class="t">Slope</span>[start + i] = math.lerp(gradient, <span class="t">Slope</span>[start + i], 0.9f);
+            <span class="k">var</span> spread = <span class="t">Spread</span>[start + i] = math.lerp(gradient * gradient, <span class="t">Spread</span>[start + i], 0.999f);
+            values[i] -= rate * slope / (math.sqrt(spread) + 1e-8f);
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<p>この学習器は、仕組みを確かめるための物です。エディタの中だけにあり、製品には入りません。関節が60本を超え、収録が30分を超えたら、PyTorchのような専用の道具とGPUに移します。出来上がるのは同じ「数字の表」なので、実行中のコードは変わりません。</p>
+<figure class="code">
+<figcaption><span>テストの中で、3つの網を本当に学習させる（<code>LearnedMotionTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">OneTimeSetUp</span>]
+<span class="k">public</span> <span class="k">void</span> 学習する()
+{
+    _motion = <span class="t">ToyMotion</span>.<span class="t">Create</span>(10, 1800, 7);
+    _baker = <span class="t">LearnedMotionBaker</span>.<span class="t">Bake</span>(_motion, <span class="t">FeatureWeights</span>.<span class="t">Default</span>);
+    _baker.<span class="t">AddExtra</span>(stride: 4);
+
+    <span class="k">using</span> <span class="k">var</span> poses = _baker.<span class="t">DecompressorSamples</span>();
+    <span class="k">using</span> <span class="k">var</span> steps = _baker.<span class="t">StepperSamples</span>(copies: 3, noise: 0.25f, seed: 17);
+    <span class="k">using</span> <span class="k">var</span> asks = _baker.<span class="t">ProjectorSamples</span>(60000, 1.5f, 21);
+    _set = <span class="k">new</span> <span class="t">LearnedMotionSet</span>
+    {
+        <span class="t">Mean</span> = _baker.<span class="t">Database</span>.<span class="t">Mean</span>, <span class="t">Scale</span> = _baker.<span class="t">Database</span>.<span class="t">Scale</span>, <span class="t">HipHeight</span> = 0.72f,
+        <span class="t">Decompressor</span> = <span class="t">Learn</span>(<span class="s">"姿勢に広げる網"</span>, poses, <span class="t">LearnedMotionBaker</span>.<span class="t">PoseScale</span>(), 128, 12000),
+        <span class="t">Stepper</span> = <span class="t">Learn</span>(<span class="s">"次の瞬間を当てる網"</span>, steps, <span class="t">LearnedMotionBaker</span>.<span class="t">SpreadOf</span>(steps), 256, 24000),
+        <span class="t">Projector</span> = <span class="t">Learn</span>(<span class="s">"検索の代わりの網"</span>, asks, <span class="t">LearnedMotionBaker</span>.<span class="t">SpreadOf</span>(asks), 256, 10000),
+    };
+}</code></pre>
+</figure>
+<h3 id="integers">16bitの整数にする</h3>
+<figure class="code">
+<figcaption><span>層ごとに目盛りを決めて、整数に丸める（<code>SmallNetwork.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;層ごとに、いちばん大きい重みが 32767 になるように目盛りを決める。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">PackIntegers</span>(<span class="t">BlobBuilder</span> builder, <span class="k">ref</span> <span class="t">NetworkBlob</span> root, <span class="k">in</span> <span class="t">NetworkWeights</span> source)
+{
+    <span class="k">var</span> layers = source.<span class="t">Sizes</span>.<span class="t">Length</span> - 1;
+    <span class="k">var</span> weights = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">Weights16</span>, source.<span class="t">Weights</span>.<span class="t">Length</span>);
+    <span class="k">var</span> steps = builder.<span class="t">Allocate</span>(<span class="k">ref</span> root.<span class="t">WeightStep</span>, layers);
+    <span class="k">var</span> at = 0;
+    <span class="k">for</span> (<span class="k">var</span> layer = 0; layer &lt; layers; layer++)
+    {
+        <span class="k">var</span> end = at + source.<span class="t">Sizes</span>[layer] * source.<span class="t">Sizes</span>[layer + 1];
+        <span class="k">var</span> largest = 1e-6f;
+        <span class="k">for</span> (<span class="k">var</span> i = at; i &lt; end; i++) largest = math.max(largest, math.abs(source.<span class="t">Weights</span>[i]));
+        steps[layer] = largest / <span class="k">short</span>.<span class="t">MaxValue</span>;
+        <span class="k">for</span> (; at &lt; end; at++) weights[at] = (<span class="k">short</span>)math.round(source.<span class="t">Weights</span>[at] / steps[layer]);
+    }
+}</code></pre>
+</figure>
+<p>重みを32bitの小数から16bitの整数にすると、大きさが半分になります。Ubisoftの例でも、見た目への影響は無かったとされています。この章の計測では、時間も変わりませんでした（少し速い場合もありました）。最初から整数で持ちます。</p>
+<h2 id="guard">元の方法へ戻す弁</h2>
+<p>網は、分からないときに「分かりません」と言いません。学習していない入力にも、もっともらしい姿勢を返します。止める仕組みは、外に付けます。</p>
+<figure class="code">
+<figcaption><span>網の答えを、どれだけ信じるか（<code>LearnedGuard.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 網の答えを、どれだけ信じるか。学習で見ていない入力には、もっともらしいでたらめが返る。</span>
+<span class="c">/// おかしいと分かったら、すぐに元の方法の姿勢へ替え、落ち着いてから、ゆっくり戻す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">LearnedGuard</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LeaveSeconds</span> = 0.1f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ReturnSeconds</span> = 0.6f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CalmSeconds</span> = 0.5f;
+
+    <span class="c">/// &lt;summary&gt;網の姿勢を使う割合。0 なら、元の方法だけ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Trust</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">CalmFor</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Update</span>(<span class="k">bool</span> isSound, <span class="k">float</span> dt)
+    {
+        <span class="t">CalmFor</span> = isSound ? <span class="t">CalmFor</span> + dt : 0f;
+        <span class="k">if</span> (!isSound) <span class="t">Trust</span> = math.max(<span class="t">Trust</span> - dt / <span class="t">LeaveSeconds</span>, 0f);
+        <span class="k">else</span> <span class="k">if</span> (<span class="t">CalmFor</span> &gt; <span class="t">CalmSeconds</span>) <span class="t">Trust</span> = math.min(<span class="t">Trust</span> + dt / <span class="t">ReturnSeconds</span>, 1f);
+    }
+
+    <span class="c">/// &lt;param name="outside"&gt;入力が、学習で見た範囲からはみ出した量。ばらつきの何倍か。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">unsafe</span> <span class="k">bool</span> <span class="t">IsSound</span>(<span class="k">float</span>* pose, <span class="k">int</span> bones, <span class="k">float</span> outside, <span class="k">float</span> hipHeight)
+    {
+        <span class="k">if</span> (outside &gt; 0.5f) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">var</span> hips = <span class="t">PoseVector</span>.<span class="t">Hips</span>(pose, bones);
+        <span class="k">if</span> (!math.all(math.isfinite(hips)) || math.abs(hips.y - hipHeight) &gt; hipHeight * 0.45f) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">for</span> (<span class="k">var</span> bone = 0; bone &lt; bones; bone++)
+        {
+            <span class="c">// 矢印の長さが 1 から大きく外れたら、網が迷っている</span>
+            <span class="k">var</span> length = math.lengthsq(*(<span class="k">float3</span>*)(pose + bone * <span class="t">PoseVector</span>.<span class="t">PerBone</span>));
+            <span class="k">if</span> (!(length &gt; 0.36f &amp;&amp; length &lt; 1.96f)) <span class="k">return</span> <span class="k">false</span>;
+        }
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">守り</th><th scope="col">見る物</th><th scope="col">起きること</th></tr></thead>
+<tbody>
+<tr><td>入力を端で止める</td><td>学習で見た最小と最大</td><td>はみ出した分は切る。答えが爆発しない</td></tr>
+<tr><td>はみ出しを数える</td><td>端からの距離</td><td>ばらつきの0.5倍を超えたら信用しない</td></tr>
+<tr><td>答えを調べる</td><td>腰の高さ、骨の矢印の長さ</td><td>長さが1から大きく外れたら、網が迷っている</td></tr>
+<tr><td>元の方法へ替える</td><td>上のどれか</td><td>0.1秒で①の姿勢へ。0.5秒続けて正常なら、0.6秒かけて戻す</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>歩き続けることと、壊れた値から立ち直ることを確かめる（<code>LearnedMotionTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 操作に合わせて歩き続け_変な入力では元の方法に戻る()
+{
+    <span class="k">var</span> state = <span class="k">new</span> <span class="t">LearnedMotionState</span>();
+    <span class="k">var</span> pose = <span class="k">new</span> <span class="t">LearnedPose</span>();
+    <span class="k">var</span> guard = <span class="k">new</span> <span class="t">LearnedGuard</span>();
+    <span class="t">UnsafeUtility</span>.<span class="t">MemCpy</span>(state.<span class="t">Values</span>, (<span class="k">float</span>*)_baker.<span class="t">States</span>.<span class="t">GetUnsafeReadOnlyPtr</span>(), <span class="t">StateSize</span> * <span class="k">sizeof</span>(<span class="k">float</span>));
+
+    <span class="k">var</span> line = <span class="s">"頼んだ速さ → 網が歩いた速さ:"</span>;
+    <span class="k">foreach</span> (<span class="k">var</span> speed <span class="k">in</span> <span class="k">new</span>[] { 1f, 2f, 2.8f })
+    {
+        <span class="k">var</span> sum = 0f;
+        <span class="k">var</span> trust = 1f;
+        <span class="k">var</span> outside = 0f;
+        <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 600; frame++)
+        {
+            <span class="t">LearnedMotion</span>.<span class="t">Step</span>(<span class="k">ref</span> _set, <span class="k">ref</span> state, <span class="k">ref</span> pose, <span class="k">ref</span> guard, <span class="t">Straight</span>(speed), <span class="k">false</span>, 1f / 60f);
+            <span class="k">if</span> (frame &lt; 180) <span class="k">continue</span>;
+            sum += <span class="t">PoseVector</span>.<span class="t">Movement</span>(pose.<span class="t">Values</span>, <span class="t">LearnedPose</span>.<span class="t">Bones</span>).y / 420f;
+            trust = math.min(trust, guard.<span class="t">Trust</span>);
+            outside = math.max(outside, <span class="t">Outside</span>(state));
+        }
+        line += <span class="s">$" {speed:F1} → {sum:F2} m/秒（信頼 最小 {trust:F2}、はみ出し 最大 {outside:F2}）;"</span>;
+        <span class="t">TestContext</span>.<span class="t">WriteLine</span>(line);
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(speed, sum, 0.45f);
+        <span class="t">Assert</span>.<span class="t">Greater</span>(trust, 0.99f);
+        line = <span class="s">""</span>;
+    }
+
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">StateSize</span>; i++) state.<span class="t">Values</span>[i] = 40f; <span class="c">// 壊れた値を入れる</span>
+    state.<span class="t">UntilSearch</span> = 1f;
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 8; frame++) <span class="t">LearnedMotion</span>.<span class="t">Step</span>(<span class="k">ref</span> _set, <span class="k">ref</span> state, <span class="k">ref</span> pose, <span class="k">ref</span> guard, <span class="t">Straight</span>(2.8f), <span class="k">false</span>, 1f / 60f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(guard.<span class="t">Trust</span>, 0.05f, <span class="s">"0.13秒で元の方法に替わる"</span>);
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 240; frame++) <span class="t">LearnedMotion</span>.<span class="t">Step</span>(<span class="k">ref</span> _set, <span class="k">ref</span> state, <span class="k">ref</span> pose, <span class="k">ref</span> guard, <span class="t">Straight</span>(2.8f), <span class="k">false</span>, 1f / 60f);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"壊れた値から4秒後の信頼: {guard.Trust:F2}"</span>);
+}</code></pre>
+</figure>
+<p><strong>①の動きは、網を入れた後も必ず残します。</strong> 立つ、歩く、走る、の6本で足ります。弁の行き先が無ければ、弁は付けられません。</p>
+<p>出荷前の検査は、次の5つです。1つでも外れたら、その網は使わず、①で出荷します。</p>
+<ol>
+<li>収録に無い操作（1フレームごとの逆入力、壁際、坂）を30分流し、信頼が0になる時間が1%未満</li>
+<li>関節の位置のずれの、悪い方の1%が2cm未満</li>
+<li>足の滑りが、1歩あたり1cm未満</li>
+<li>手足が胴に刺さるコマが、0.5%未満</li>
+<li>同じ入力から、同じ端末で、同じ姿勢が出る</li>
+</ol>
+<h2 id="runtime">自作の計算と、Inference Engineの使い分け</h2>
+<p>Unityには、学習済みの網を動かす<a href="https://docs.unity3d.com/Packages/com.unity.ai.inference@2.2/manual/index.html">Inference Engine</a>があります。ONNXという共通の形（opset 7〜15）を読み込めます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">選ぶ物</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>1人ずつ、毎フレーム、小さな網（幅512まで、3層）</td><td><strong>自作の計算（Burst）</strong></td><td>ジョブの途中で呼べる。結果を同じフレームで使える</td></tr>
+<tr><td>同じ網を、数百人ぶんまとめて</td><td>Inference Engine（GPUCompute）</td><td>まとめるほど得。ただし結果をCPUへ戻すと、数フレーム遅れる</td></tr>
+<tr><td>画像や音声を扱う、層が多い</td><td>Inference Engine</td><td>畳み込みなどの種類がそろっている</td></tr>
+<tr><td>変形のように、結果をGPUのまま使う</td><td>どちらでも</td><td>読み戻しが無い。<a href="ml-deform.html">次の章</a>の方法なら、CPUの自作で足りる</td></tr>
+</tbody>
+</table>
+</div>
+<p>公式の<a href="https://docs.unity3d.com/Packages/com.unity.ai.inference@2.2/manual/create-an-engine.html">説明</a>では、小さな網や、入出力がCPUにある場合はCPUの方が速いことがある、とされています。GPUPixelは、計算シェーダが使えない端末のための物です。スマートフォンでの速さは書かれていないので、使うなら実機で測ります。</p>
+<p>自作の計算の速さです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">網の形</th><th scope="col">重み</th><th scope="col">大きさ（16bit）</th><th scope="col">1回の時間</th></tr></thead>
+<tbody>
+<tr><td>3 → 32 → 32 → 8</td><td>1,448</td><td>3KB</td><td>0.5µs</td></tr>
+<tr><td>35 → 128 → 128 → 134</td><td>38,406</td><td>75KB</td><td>約3µs</td></tr>
+<tr><td>35 → 256 → 256 → 134</td><td>109,446</td><td>214KB</td><td>8〜11µs</td></tr>
+<tr><td>35 → 512 → 512 → 134</td><td>349,830</td><td>683KB</td><td>24〜28µs</td></tr>
+</tbody>
+</table>
+</div>
+<p>Mac M2、エディタ、Burst、1スレッド。幅のある値は、くり返し動かしたときの差です。スマートフォンでは、この数倍かかる前提で予算を組みます（未計測）。</p>
+<details class="more">
+<summary>実行中に使う網の形（<code>SmallNetwork.cs</code>） <small>25行</small></summary>
+<figure class="code">
+<figcaption><span>実行中に使う網の形（<code>SmallNetwork.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 学習が終わった小さな網。中身は「掛ける数」の表だけで、実行中に変わることはない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">NetworkBlob</span>
+{
+    <span class="c">/// &lt;summary&gt;層の幅。{ 35, 128, 128, 134 } なら、35個を受け取り、128個を2回通して、134個を出す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">int</span>&gt; <span class="t">Sizes</span>;
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Weights</span>;
+
+    <span class="c">/// &lt;summary&gt;16bit の整数にした重み。こちらを使うときは Weights を空にする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">short</span>&gt; <span class="t">Weights16</span>;
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">WeightStep</span>;
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Biases</span>;
+
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">InputMean</span>;
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">InputScale</span>;
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">OutputMean</span>;
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">OutputScale</span>;
+
+    <span class="c">/// &lt;summary&gt;学習で見た入力の端。ここから出た入力は、端まで戻してから使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float2</span>&gt; <span class="t">InputRange</span>;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Inputs</span> =&gt; <span class="t">InputMean</span>.<span class="t">Length</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Outputs</span> =&gt; <span class="t">OutputMean</span>.<span class="t">Length</span>;
+}</code></pre>
+</figure>
+</details>
+<h3 id="connect">ゲームの体につなぐ</h3>
+<aside class="note">
+<strong>まだ動いていません</strong>
+<p>焼いたデータから学習する所で例外が出ます。下の試験は、まだ1度も通っていません。</p>
+</aside>
+<p>網は、<a href="motion-overview.html#pipeline">姿勢の組み立て</a>の2番目の手順で動きます。下では①の歩きをいつも作り続け、網の姿勢を、信じてよい割合だけ重ねます。信じる割合が0なら、①がそのまま次へ流れます。</p>
+<figure class="code">
+<figcaption><span>網の姿勢を、信じてよい割合だけ重ねる（<code>PosePipeline.Base.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 網の姿勢を、信じてよい割合だけ混ぜる。検索や歩きの姿勢は、いつも下で作り続けているので、</span>
+<span class="c">/// 網がおかしくなった瞬間に、同じ拍子の普通の姿勢へ戻れる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Learned</span>(<span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">GaitView</span> gait)
+{
+    <span class="k">if</span> (input.<span class="t">Base</span>.<span class="t">Kind</span> != <span class="t">BaseKind</span>.<span class="t">Locomotion</span>)
+    {
+        state.<span class="t">Network</span> = <span class="k">default</span>; <span class="c">// 歩きに戻ったら、そのときの足の位置から始め直す</span>
+        state.<span class="t">Guard</span> = <span class="k">default</span>;
+        <span class="k">return</span>;
+    }
+    <span class="k">if</span> (!state.<span class="t">Network</span>.<span class="t">IsStarted</span>) <span class="t">Start</span>(<span class="k">ref</span> context, <span class="k">ref</span> state);
+    <span class="k">var</span> path = input.<span class="t">Path</span>;
+    <span class="k">var</span> toLibrary = 1f / context.<span class="t">Scale</span>;
+    path.<span class="t">Velocity</span> *= toLibrary;
+    path.<span class="t">Acceleration</span> *= toLibrary;
+    path.<span class="t">WantedVelocity</span> *= toLibrary;
+    <span class="t">LearnedPose</span> answer = <span class="k">default</span>;
+    <span class="k">var</span> jumps = state.<span class="t">Network</span>.<span class="t">Jumps</span>;
+    <span class="t">LearnedMotion</span>.<span class="t">Step</span>(<span class="k">ref</span> context.<span class="t">Networks</span>, <span class="k">ref</span> state.<span class="t">Network</span>, <span class="k">ref</span> answer, <span class="k">ref</span> state.<span class="t">Guard</span>, path, input.<span class="t">IsUrgent</span>, input.<span class="t">DeltaTime</span>);
+    <span class="k">var</span> trust = state.<span class="t">Guard</span>.<span class="t">Trust</span>;
+    <span class="k">if</span> (trust &lt;= 0f) <span class="k">return</span>;
+
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">LearnedPose</span>.<span class="t">Bones</span>; i++)
+        pose[<span class="t">LearnedBones</span>[i]] = math.slerp(pose[<span class="t">LearnedBones</span>[i]], <span class="t">PoseVector</span>.<span class="t">Read</span>(answer.<span class="t">Values</span>, i), trust);
+    pose.<span class="t">Hips</span> = math.lerp(pose.<span class="t">Hips</span>, <span class="t">PoseVector</span>.<span class="t">Hips</span>(answer.<span class="t">Values</span>, <span class="t">LearnedPose</span>.<span class="t">Bones</span>) * context.<span class="t">Scale</span>, trust);
+    <span class="k">if</span> (state.<span class="t">Network</span>.<span class="t">Jumps</span> != jumps) gait.<span class="t">BlendSeconds</span> = math.max(gait.<span class="t">BlendSeconds</span>, 0.2f); <span class="c">// 選び直した瞬間の段差は、慣性補間が消す</span>
+    <span class="k">if</span> (trust &lt; 0.5f) <span class="k">return</span>;
+    <span class="k">var</span> down = <span class="t">PoseVector</span>.<span class="t">IsDown</span>(answer.<span class="t">Values</span>, <span class="t">LearnedPose</span>.<span class="t">Bones</span>);
+    gait.<span class="t">Contacts</span> = (down.x ? <span class="t">LimbContacts</span>.<span class="t">LeftFoot</span> : 0) | (down.y ? <span class="t">LimbContacts</span>.<span class="t">RightFoot</span> : 0);
+    gait.<span class="t">ClipVelocity</span> = <span class="t">PoseVector</span>.<span class="t">Movement</span>(answer.<span class="t">Values</span>, <span class="t">LearnedPose</span>.<span class="t">Bones</span>).xy * context.<span class="t">Scale</span>;
+    <span class="t">Match</span>(<span class="k">ref</span> context, input, <span class="k">ref</span> gait);
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Start</span>(<span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">ref</span> <span class="t">PoseState</span> state)
+{
+    <span class="k">var</span> row = <span class="t">PoseFeaturesOf</span>(<span class="k">ref</span> context, <span class="k">ref</span> state);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">FeatureRow</span>.<span class="t">Count</span>; i++)
+        state.<span class="t">Network</span>.<span class="t">Values</span>[i] = (row.<span class="t">Values</span>[i] - context.<span class="t">Networks</span>.<span class="t">Mean</span>.<span class="t">Values</span>[i]) * context.<span class="t">Networks</span>.<span class="t">Scale</span>.<span class="t">Values</span>[i];
+    state.<span class="t">Network</span>.<span class="t">IsStarted</span> = <span class="k">true</span>;
+}
+
+<span class="c">/// &lt;summary&gt;網の i 番目の骨。学習の側も、この並びで見本を作る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">BoneId</span> <span class="t">LearnedBone</span>(<span class="k">int</span> i) =&gt; (<span class="t">BoneId</span>)<span class="t">LearnedBones</span>[i];
+
+<span class="c">/// &lt;summary&gt;土台が替わっていたら、直前の2つの姿勢からずれを測り、以後のフレームで消していく。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Inertia</span>(<span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">in</span> <span class="t">GaitView</span> gait, <span class="k">int</span> count)
+{
+    <span class="k">if</span> (gait.<span class="t">BlendSeconds</span> &gt; 0f &amp;&amp; state.<span class="t">IsReady</span>)
+        state.<span class="t">Inertia</span>.<span class="t">Begin</span>(<span class="k">ref</span> state.<span class="t">Earlier</span>, <span class="k">ref</span> state.<span class="t">Last</span>, <span class="k">ref</span> pose, state.<span class="t">LastDelta</span>, gait.<span class="t">BlendSeconds</span>);
+    <span class="k">else</span> state.<span class="t">Inertia</span>.<span class="t">Elapsed</span> += input.<span class="t">DeltaTime</span>;
+    <span class="k">if</span> (state.<span class="t">Inertia</span>.<span class="t">IsActive</span>) state.<span class="t">Inertia</span>.<span class="t">Apply</span>(<span class="k">ref</span> pose, count);
+
+    state.<span class="t">Earlier</span> = state.<span class="t">IsReady</span> ? state.<span class="t">Last</span> : pose;
+    state.<span class="t">Last</span> = pose;
+    state.<span class="t">LastDelta</span> = input.<span class="t">DeltaTime</span>;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>網を使う人は、検索しません。</strong> 弁の行き先は、いちばん単純で壊れにくい①です。</li>
+<li><strong>足の付いた瞬間を、①の位相にも書き戻します。</strong> 網をやめたとき、①の歩きが同じ足で待っています。</li>
+<li><strong>網の「今」は、1人の記憶の中に置きます。</strong> <a href="motion-overview.html#replay">10秒の記録</a>を巻き戻しても、同じ姿勢が出ます。</li>
+<li><strong>使う人数は、端末の段が決めます。</strong> PCは8人、スマートフォン（高）は2人までが出発点です。</li>
+</ul>
+<p>学習は、<a href="motion-overview.html#bake">焼いた動きのデータ</a>から始めます。検索の表をそのまま写すので、網が真似る相手は、ゲームで動いている検索と同じ答えを返します。</p>
+<figure class="code">
+<figcaption><span>3つの網を続けて学習する。道具も、夜の自動の焼き込みも、ここを呼ぶ（<code>LearnedMotionTraining.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 焼いた動きのデータから、3つの網を続けて学習する。道具の画面も、夜の自動の焼き込みも、試験も、ここを呼ぶ。</span>
+<span class="c">/// 結果は、元のデータと同じ骨の並びの印を持つ。別の骨で学習した網を、間違えて使うことはない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">LearnedMotionTraining</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Batch</span> = 64;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FirstRate</span> = 0.002f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Reports</span> = 50;
+
+    <span class="k">public</span> <span class="t">NetworkTrainer</span> <span class="t">Decompressor</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="t">NetworkTrainer</span> <span class="t">Stepper</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="t">NetworkTrainer</span> <span class="t">Projector</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="t">LearnedMotionSet</span> <span class="t">Numbers</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Summary</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; } = <span class="s">""</span>;
+
+    <span class="c">/// &lt;param name="report"&gt;名前と、全体の進み具合（0〜1）。false を返すと、そこでやめる。&lt;/param&gt;</span>
+    <span class="c">/// &lt;returns&gt;やめたときと、検索の候補が無いときは null。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">LearnedMotionTraining</span> <span class="t">Run</span>(<span class="t">BlobAssetReference</span>&lt;<span class="t">MotionLibrary</span>&gt; library, <span class="k">in</span> <span class="t">TrainingPlan</span> plan, <span class="t">Func</span>&lt;<span class="k">string</span>, <span class="k">float</span>, <span class="k">bool</span>&gt; report)
+    {
+        <span class="k">if</span> (library.<span class="t">Value</span>.<span class="t">Rows</span>.<span class="t">Length</span> == 0) <span class="k">return</span> <span class="k">null</span>;
+        <span class="k">using</span> <span class="k">var</span> baker = <span class="t">LearnedMotionBaker</span>.<span class="t">Bake</span>(library);
+        <span class="k">var</span> shared = baker;
+        shared.<span class="t">AddExtra</span>(math.max(baker.<span class="t">Database</span>.<span class="t">Rows</span>.<span class="t">Length</span> / 5000, 1));
+        <span class="k">var</span> training = <span class="k">new</span> <span class="t">LearnedMotionTraining</span>
+        {
+            <span class="t">Numbers</span> = <span class="k">new</span> <span class="t">LearnedMotionSet</span> { <span class="t">Mean</span> = baker.<span class="t">Database</span>.<span class="t">Mean</span>, <span class="t">Scale</span> = baker.<span class="t">Database</span>.<span class="t">Scale</span>, <span class="t">HipHeight</span> = library.<span class="t">Value</span>.<span class="t">HipHeight</span>, <span class="t">SkeletonHash</span> = library.<span class="t">Value</span>.<span class="t">SkeletonHash</span> },
+        };
+        <span class="k">try</span>
+        {
+            <span class="k">using</span> <span class="k">var</span> poses = shared.<span class="t">DecompressorSamples</span>();
+            <span class="k">using</span> <span class="k">var</span> steps = shared.<span class="t">StepperSamples</span>(copies: 3, noise: 0.25f, seed: plan.<span class="t">Seed</span> + 12);
+            <span class="k">using</span> <span class="k">var</span> asks = shared.<span class="t">ProjectorSamples</span>(plan.<span class="t">Questions</span>, 1.5f, plan.<span class="t">Seed</span> + 16);
+            <span class="k">var</span> total = (<span class="k">float</span>)(plan.<span class="t">PoseSteps</span> + plan.<span class="t">StepSteps</span> + plan.<span class="t">SearchSteps</span>);
+            training.<span class="t">Decompressor</span> = <span class="k">new</span> <span class="t">NetworkTrainer</span>(poses, <span class="k">new</span>[] { plan.<span class="t">PoseWidth</span>, plan.<span class="t">PoseWidth</span> }, <span class="t">LearnedMotionBaker</span>.<span class="t">PoseScale</span>(), plan.<span class="t">Seed</span>);
+            training.<span class="t">Stepper</span> = <span class="k">new</span> <span class="t">NetworkTrainer</span>(steps, <span class="k">new</span>[] { plan.<span class="t">StepWidth</span>, plan.<span class="t">StepWidth</span> }, <span class="t">LearnedMotionBaker</span>.<span class="t">SpreadOf</span>(steps), plan.<span class="t">Seed</span>);
+            training.<span class="t">Projector</span> = <span class="k">new</span> <span class="t">NetworkTrainer</span>(asks, <span class="k">new</span>[] { plan.<span class="t">SearchWidth</span>, plan.<span class="t">SearchWidth</span> }, <span class="t">LearnedMotionBaker</span>.<span class="t">SpreadOf</span>(asks), plan.<span class="t">Seed</span>);
+            <span class="k">if</span> (training.<span class="t">Learn</span>(<span class="s">"姿勢に広げる網"</span>, training.<span class="t">Decompressor</span>, poses, plan.<span class="t">PoseSteps</span>, 0f, total, report)
+                &amp;&amp; training.<span class="t">Learn</span>(<span class="s">"次の瞬間を当てる網"</span>, training.<span class="t">Stepper</span>, steps, plan.<span class="t">StepSteps</span>, plan.<span class="t">PoseSteps</span>, total, report)
+                &amp;&amp; training.<span class="t">Learn</span>(<span class="s">"検索の代わりの網"</span>, training.<span class="t">Projector</span>, asks, plan.<span class="t">SearchSteps</span>, plan.<span class="t">PoseSteps</span> + plan.<span class="t">StepSteps</span>, total, report)) <span class="k">return</span> training;
+            training.<span class="t">Dispose</span>();
+            <span class="k">return</span> <span class="k">null</span>;
+        }
+        <span class="k">finally</span>
+        {
+            <span class="k">if</span> (shared.<span class="t">States</span>.<span class="t">IsCreated</span>) shared.<span class="t">States</span>.<span class="t">Dispose</span>();
+        }
+    }
+
+    <span class="k">private</span> <span class="k">bool</span> <span class="t">Learn</span>(<span class="k">string</span> name, <span class="t">NetworkTrainer</span> trainer, <span class="k">in</span> <span class="t">SampleTable</span> samples, <span class="k">int</span> steps, <span class="k">float</span> before, <span class="k">float</span> total, <span class="t">Func</span>&lt;<span class="k">string</span>, <span class="k">float</span>, <span class="k">bool</span>&gt; report)
+    {
+        <span class="k">var</span> watch = <span class="t">System</span>.<span class="t">Diagnostics</span>.<span class="t">Stopwatch</span>.<span class="t">StartNew</span>();
+        <span class="k">var</span> isStopped = <span class="k">false</span>;
+        <span class="k">var</span> loss = trainer.<span class="t">Train</span>(samples, <span class="t">Batch</span>, steps, <span class="t">FirstRate</span>, steps / <span class="t">Reports</span>, at =&gt; !(isStopped = report != <span class="k">null</span> &amp;&amp; !report(name, (before + at) / total)));
+        <span class="t">Summary</span> += <span class="s">$"{name}: 見本 {samples.Count:N0}、重み {trainer.WeightCount:N0}、{steps:N0}回、{watch.Elapsed.TotalSeconds:F0}秒、残ったずれ {loss:F4}\n"</span>;
+        <span class="k">return</span> !isStopped;
+    }
+
+    <span class="c">/// &lt;summary&gt;ゲームに渡す形へ詰める。受け取った側（MotionLibrarySystem.Use）が持ち主になる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">LearnedMotionSet</span> <span class="t">Pack</span>(<span class="k">bool</span> useIntegers = <span class="k">true</span>)
+    {
+        <span class="k">var</span> <span class="k">set</span> = <span class="t">Numbers</span>;
+        <span class="k">set</span>.<span class="t">Decompressor</span> = <span class="t">SmallNetwork</span>.<span class="t">Pack</span>(<span class="t">Decompressor</span>.<span class="t">Network</span>, useIntegers);
+        <span class="k">set</span>.<span class="t">Stepper</span> = <span class="t">SmallNetwork</span>.<span class="t">Pack</span>(<span class="t">Stepper</span>.<span class="t">Network</span>, useIntegers);
+        <span class="k">set</span>.<span class="t">Projector</span> = <span class="t">SmallNetwork</span>.<span class="t">Pack</span>(<span class="t">Projector</span>.<span class="t">Network</span>, useIntegers);
+        <span class="k">return</span> <span class="k">set</span>;
+    }
+
+    <span class="k">public</span> <span class="k">int</span> <span class="t">WeightCount</span> =&gt; <span class="t">Decompressor</span>.<span class="t">WeightCount</span> + <span class="t">Stepper</span>.<span class="t">WeightCount</span> + <span class="t">Projector</span>.<span class="t">WeightCount</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        <span class="t">Decompressor</span>.<span class="t">Dispose</span>();
+        <span class="t">Stepper</span>.<span class="t">Dispose</span>();
+        <span class="t">Projector</span>.<span class="t">Dispose</span>();
+    }
+}</code></pre>
+</figure>
+<p><a href="motion-overview.html#studio">動きの道具</a>の「網を学習」を押すと、3つの網が1つの資産になります。資産は骨の並びの印を持ちます。動きのデータと印が違う網は、読み込みません。</p>
+<details class="more">
+<summary>3つの網と、数字の単位（<code>LearnedMotionAsset.cs</code>） <small>23行</small></summary>
+<figure class="code">
+<figcaption><span>3つの網と、数字の単位（<code>LearnedMotionAsset.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;歩きの検索の代わりをする、3つの網と、その数字の単位。動きの道具の「網を学習」が作る。&lt;/summary&gt;</span>
+[<span class="t">CreateAssetMenu</span>(menuName = <span class="s">"OpenWorld/学習した歩き"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">LearnedMotionAsset</span> : <span class="t">ScriptableObject</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">NetworkAsset</span> _projector;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">NetworkAsset</span> _stepper;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">NetworkAsset</span> _decompressor;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span>[] _mean = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span>[] _scale = { };
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _hipHeight;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">uint</span> _skeletonHash;
+    [<span class="t">SerializeField</span>, <span class="t">TextArea</span>(3, 8)] <span class="k">private</span> <span class="k">string</span> _summary;
+
+    <span class="c">/// &lt;summary&gt;そろっていなければ、空を返す。空を渡された仕組みは、検索と位相の歩きだけで動く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">LearnedMotionSet</span> <span class="t">Load</span>()
+    {
+        <span class="k">if</span> (_projector == <span class="k">null</span> || _stepper == <span class="k">null</span> || _decompressor == <span class="k">null</span> || _mean.<span class="t">Length</span> != <span class="t">FeatureRow</span>.<span class="t">Count</span> || _scale.<span class="t">Length</span> != <span class="t">FeatureRow</span>.<span class="t">Count</span>) <span class="k">return</span> <span class="k">default</span>;
+        <span class="k">return</span> <span class="k">new</span> <span class="t">LearnedMotionSet</span>
+        {
+            <span class="t">Projector</span> = _projector.<span class="t">Load</span>(), <span class="t">Stepper</span> = _stepper.<span class="t">Load</span>(), <span class="t">Decompressor</span> = _decompressor.<span class="t">Load</span>(),
+            <span class="t">Mean</span> = <span class="t">RowOf</span>(_mean), <span class="t">Scale</span> = <span class="t">RowOf</span>(_scale), <span class="t">HipHeight</span> = _hipHeight, <span class="t">SkeletonHash</span> = _skeletonHash,
+        };
+    }</code></pre>
+</figure>
+</details>
+<figure class="code">
+<figcaption><span>網だけで歩き、走り、曲がり、止まる。壊したら普通の歩きに替わる（<code>PoseLearnedTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 網だけで_歩き_走り_曲がり_止まる_壊れたらすぐ普通の歩きに戻る()
+{
+    <span class="k">foreach</span> (<span class="k">var</span> line <span class="k">in</span> _training.<span class="t">Summary</span>.<span class="t">Split</span>(<span class="s">'\n'</span>)) <span class="k">if</span> (line.<span class="t">Length</span> &gt; 0) <span class="t">TestContext</span>.<span class="t">WriteLine</span>(line);
+    <span class="k">var</span> hero = <span class="t">Start</span>(<span class="k">true</span>);
+    _rig.<span class="t">Tick</span>(90);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(<span class="t">StateOf</span>(hero).<span class="t">Guard</span>.<span class="t">Trust</span>, 0.99f, <span class="s">"立っているだけで、網が信じられていない"</span>);
+
+    <span class="k">var</span> before = _rig.<span class="t">PoseOf</span>(hero).<span class="t">Local</span>;
+    <span class="k">float</span> slide = 0f, turn = 0f, doubt = 1f, seconds = 0f;
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 1200; frame++)
+    {
+        <span class="k">var</span> angle = frame &lt; 300 ? 0f : (frame - 300) * 0.006f; <span class="c">// まっすぐ → 大きな円 → 止まる</span>
+        _rig.<span class="t">Press</span>(hero, frame &lt; 1050 ? <span class="k">new</span> <span class="k">float3</span>(math.sin(angle), 0f, math.cos(angle)) : <span class="k">float3</span>.zero, sprint: frame <span class="k">is</span> &gt; 500 <span class="k">and</span> &lt; 800);
+        _rig.<span class="t">Tick</span>();
+        <span class="k">var</span> result = _rig.<span class="t">PoseOf</span>(hero);
+        doubt = math.min(doubt, <span class="t">StateOf</span>(hero).<span class="t">Guard</span>.<span class="t">Trust</span>);
+        <span class="k">for</span> (<span class="k">var</span> bone = 0; bone &lt; <span class="t">Bones</span>.<span class="t">BodyCount</span>; bone++) turn = math.max(turn, math.degrees(<span class="t">PoseMath</span>.<span class="t">Angle</span>(before[bone], result.<span class="t">Local</span>[bone])));
+        before = result.<span class="t">Local</span>;
+        slide += math.cmax(result.<span class="t">Slide</span>);
+        seconds += _rig.<span class="t">Step</span>;
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"網だけで歩いた20秒: 足の滑り {slide / seconds * 100f:F1}cm/秒、骨の回り 最大{turn:F1}度/コマ、信じた割合の最小 {doubt:F2}、選び直し {StateOf(hero).Network.Jumps}回"</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(doubt, 0.5f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(turn, 50f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(slide / seconds, 0.12f);
+
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">LearnedMotionState</span>.<span class="t">Size</span>; i++) <span class="t">StateOf</span>(hero).<span class="t">Network</span>.<span class="t">Values</span>[i] = <span class="k">float</span>.<span class="t">NaN</span>;
+    <span class="t">StateOf</span>(hero).<span class="t">Network</span>.<span class="t">UntilSearch</span> = 1f;
+    _rig.<span class="t">Press</span>(hero, math.forward());
+    <span class="k">var</span> worst = 0f;
+    before = _rig.<span class="t">PoseOf</span>(hero).<span class="t">Local</span>;
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 12; frame++)
+    {
+        _rig.<span class="t">Press</span>(hero, math.forward());
+        _rig.<span class="t">Tick</span>();
+        <span class="k">var</span> result = _rig.<span class="t">PoseOf</span>(hero);
+        <span class="k">for</span> (<span class="k">var</span> bone = 0; bone &lt; <span class="t">Bones</span>.<span class="t">BodyCount</span>; bone++) worst = math.max(worst, math.degrees(<span class="t">PoseMath</span>.<span class="t">Angle</span>(before[bone], result.<span class="t">Local</span>[bone])));
+        before = result.<span class="t">Local</span>;
+    }
+    <span class="t">Assert</span>.<span class="t">Less</span>(<span class="t">StateOf</span>(hero).<span class="t">Guard</span>.<span class="t">Trust</span>, 0.05f, <span class="s">"0.2秒で普通の歩きに替わる"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, <span class="t">StateOf</span>(hero).<span class="t">Broken</span>, <span class="s">"壊れた数が、姿勢まで届いた"</span>);
+    <span class="k">var</span> back = _rig.<span class="t">RunUntil</span>(hero, math.forward(), () =&gt; <span class="t">StateOf</span>(hero).<span class="t">Guard</span>.<span class="t">Trust</span> &gt; 0.95f, 4f);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"網の中身を壊した直後: 骨の回り 最大{worst:F1}度/コマ、{(back ? "</span>4秒以内に網へ戻った<span class="s">" : "</span>普通の歩きを続けた<span class="s">")}"</span>);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(back);
+}</code></pre>
+</figure>
+<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<h2 id="capture">目指すなら、何分撮るか</h2>
+<p>②へ進むと決めたら、撮る前に分数を数えます。Epicの講演では、最小の構成が「発進4方向、ループ8方向、切り返しと停止が4方向×左右の足」と紹介されています。これを元に、1つの歩き方を見積もります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">撮る物</th><th scope="col">数え方</th><th scope="col">1つの速さで</th></tr></thead>
+<tbody>
+<tr><td>続けて歩く、走る</td><td>8方向 × 10秒</td><td>80秒</td></tr>
+<tr><td>発進</td><td>4方向 × 左右の足 × 3秒</td><td>24秒</td></tr>
+<tr><td>停止</td><td>4方向 × 左右の足 × 3秒</td><td>24秒</td></tr>
+<tr><td>切り返し</td><td>4方向 × 左右の足 × 3秒</td><td>24秒</td></tr>
+<tr><td>円、8の字、なぐり書きの道</td><td>左右 × 大小 × 15秒</td><td>60秒</td></tr>
+<tr><td><strong>合計</strong></td><td></td><td><strong>約3分半</strong></td></tr>
+</tbody>
+</table>
+</div>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">目指す形</th><th scope="col">計算</th><th scope="col">使える尺</th><th scope="col">メモリー（②のまま）</th></tr></thead>
+<tbody>
+<tr><td>主人公の移動だけ</td><td>歩き・小走り・走り × 1種</td><td>約11分</td><td>約23MB</td></tr>
+<tr><td>主人公の全部</td><td>上に、構え・しゃがみ・疲れを足す</td><td>約42分</td><td>約88MB</td></tr>
+<tr><td>＋街の人の癖</td><td>上に、体格と年齢で8種の歩きを足す</td><td>約70分</td><td>約150MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>骨60本（指を含む）の回転を16bitの数字4つ、検索の表を1コマ27個の小数で持ち、60fpsで1分あたり約2.1MBとした計算です。使える尺を得るには、その3〜4倍を撮る前提で日程を組みます。どちらも見積もりで、実績ではありません。</p>
+<ul>
+<li><strong>スマートフォンのアニメーションの枠は150MBです。</strong> 主人公の移動だけなら、②のままでも入ります。③が要るのは、その次の段からです。</li>
+<li><strong>印（タグ）は、撮る前に決めます。</strong> 「歩き」「構え」「使わない」の3つから始めます。後から付けると、撮った時間の何倍もかかります。</li>
+<li><strong>道は、床に印を付けて歩いてもらいます。</strong> 自由に歩くと、同じような曲がり方ばかり集まります。撮った直後に、<a href="#matching">候補の地図</a>で隙間を見ます。</li>
+<li><strong>1日目の終わりに、撮った分だけで動かします。</strong> 足りない動きは、遊んで初めて分かります。2日目の撮影表は、その夜に直します。</li>
+</ul>
+<h3>学習の設備と流れ</h3>
+<ol>
+<li>収録を整える（足の付いているコマに印、指の修正、骨の名前）。</li>
+<li>②で遊べるようにする。動きの担当は、ここで作業を終えます。</li>
+<li>夜に、3つの網を学習させる。GPUのあるPC1台で始めます。</li>
+<li>朝に、<a href="#guard">5つの検査</a>を自動で流す。合格した網だけが、次の版に入ります。</li>
+</ol>
+<p>動きの担当は、網に触りません。Ubisoftの発表でも、制作中は②で作業し、最後に③へ差し替える使い方が示されています。</p>
+<h2 id="helpers">小さな学習が効く場所</h2>
+<p>全身の動きより先に、制作の手間を減らす使い方があります。どれも、実行中の重さは増えません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">仕事</th><th scope="col">学習を使うか</th><th scope="col">この資料の判断</th></tr></thead>
+<tbody>
+<tr><td>足が付いているかの判定</td><td>要らない</td><td>高さ3cm未満で、速さが秒速15cm未満。この規則で足りる</td></tr>
+<tr><td>声から口の形を作る</td><td><strong>使う</strong></td><td>開発中に曲線へ変換して保存する。CRIも、網を使う口の動きを<a href="https://cedec.cesa.or.jp/2026/timetable/detail/s697c1f9136996/">CEDEC 2026で発表</a>している。<a href="creator-face.html">顔</a>の口の形へ割り当てる</td></tr>
+<tr><td>会話の身振りを選ぶ</td><td>使える</td><td>用意した身振りから選ぶだけにする。作り出させない</td></tr>
+<tr><td>視線</td><td>要らない</td><td><a href="motion-ik.html#gaze">視線の規則</a>の方が、演出の意図どおりになる</td></tr>
+<tr><td>映像から動きを起こす</td><td>使える</td><td>遠くの通行人と、試作に使う。<a href="https://cedec.cesa.or.jp/2026/uploads/2025_roadmap_ENG.pdf">CEDECの技術の地図</a>でも、目印なしの収録の普及が挙げられている</td></tr>
+<tr><td>会話の場面を丸ごと作る</td><td>まだ使わない</td><td>同じ資料で、数年後の技術とされている</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="license">使える物と、契約</h2>
+<p>動く見本が公開されていても、製品に入れられるとは限りません。<strong>コードと、付いてくる動きのデータは、別の契約です。</strong></p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">名前</th><th scope="col">中身</th><th scope="col">コード</th><th scope="col">データ・学習済みの網</th><th scope="col">製品に使えるか</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/orangeduck/Motion-Matching">Motion-Matching</a>（Daniel Holden）</td><td>②と③の見本。C++</td><td>MIT</td><td>LaFAN1は CC BY-NC-ND 4.0</td><td>コードは可。<strong>データと、それで学習した網は不可</strong>と考える</td></tr>
+<tr><td><a href="https://github.com/JLPM22/MotionMatching">MotionMatching</a>（JLPM22）</td><td>Unity用の②。箱の検索、足の固定</td><td>MIT</td><td>見本データの条件は記載なし</td><td>コードは可。データは自分の物に替える。作業中の版</td></tr>
+<tr><td><a href="https://github.com/sebastianstarke/AI4Animation">AI4Animation</a></td><td>網で動きを作る研究の集まり</td><td>研究・教育のみ</td><td>CC BY-NC 4.0</td><td><strong>不可</strong>。考え方の参考だけ</td></tr>
+<tr><td><a href="https://github.com/facebookresearch/ai4animationpy">AI4AnimationPy</a></td><td>上のPython版</td><td>CC BY-NC 4.0</td><td>同じ</td><td><strong>不可</strong></td></tr>
+<tr><td><a href="https://github.com/NVlabs/ProtoMotions">ProtoMotions</a></td><td>物理で動く人の学習</td><td>Apache-2.0</td><td>NVIDIA Open Model License</td><td>コードは可。網は、その契約を読んで決める</td></tr>
+<tr><td>Unity Inference Engine</td><td>網を動かす部品</td><td>Unityの利用条件</td><td>—</td><td>使う版の条件を読んで決める</td></tr>
+<tr><td>Unreal EngineのMotion Matching</td><td>完成した②の仕組み</td><td>Unreal Engineの利用条件</td><td>—</td><td>Unityでは動かない。考え方の参考だけ</td></tr>
+</tbody>
+</table>
+</div>
+<p>上の5つは、2026年12月に公開ページで確かめた内容です。UnityとUnreal Engineの利用条件の本文は、まだ読んでいません。契約は変わります。使う日に読み直し、日付と版を記録してください。特許は、この表とは別に調べます。</p>
+<h3 id="rights">収録と生成の権利</h3>
+<ul>
+<li><strong>演者の契約に「学習に使う」と書きます。</strong> 収録の利用と、網の学習への利用は、別の項目にします。続編や別作品で使うか、演者が降りたときにどうするかも決めます。</li>
+<li><strong>網の中に、演者の動きは残ります。</strong> データを消しても、網から似た動きが出ます。撤回の依頼が来たら、学習し直す必要があります。だから、どの網をどの収録で学習させたかを、必ず記録します。</li>
+<li><strong>生成AIで作った動きは、何から学んだかが分からない物を製品に入れません。</strong> 試作と、遠くの人の下書きまでにします。使うなら、道具の契約で、商用利用と、学習元の扱いを確かめます。</li>
+<li>これは制作の手引きで、法律の助言ではありません。契約の前に、専門家に確認してください。</li>
+</ul>
+<h2 id="mobile">スマートフォンでの割り当て</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">対象</th><th scope="col">方法</th><th scope="col">計算</th><th scope="col">メモリー</th></tr></thead>
+<tbody>
+<tr><td>主人公の移動</td><td>③。0.2秒に1回選び直す</td><td>1人 約12µs（M2での値。実機は未計測）</td><td>網3つで1〜9MBを見込む</td></tr>
+<tr><td>近くの14人</td><td>①</td><td>今の予算のまま</td><td>今の枠のまま</td></tr>
+<tr><td>遠くの人</td><td>頂点アニメーション</td><td>変わらない</td><td>変わらない</td></tr>
+<tr><td>撮影、会話の場面</td><td>用意した動き</td><td>変わらない</td><td>変わらない</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="motion-overview.html#budget">動き全体の枠</a>は、ワーカーで1.5msです。機械学習に使うのは、そのうち0.3msまでとします。超えたら、選び直しの間隔を0.2秒から0.3秒へ延ばし、それでも超えたら①へ戻します。</p>
+<h2 id="failures">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>操作してから動くまでが遅い</td><td>次の検索を待っている</td><td>操作が大きく変わったら、すぐ探す</td></tr>
+<tr><td>歩きながら小刻みに震える</td><td>少し良い候補へ、飛び移り続けている</td><td>「今の続き」の近さから始める。飛び移る差に下限を付ける</td></tr>
+<tr><td>まっすぐ歩くだけなのに、癖が毎回違う</td><td>似た直線の歩きが何十本もある</td><td>直線は1〜2本だけに印を付け、残りを外す</td></tr>
+<tr><td>曲がるときだけ足が滑る</td><td>その曲がり方の収録が無い</td><td>候補の地図で隙間を見つけ、撮り足す</td></tr>
+<tr><td>網にしたら、手が物からずれる</td><td>手の位置が、数字に入っていない</td><td>物を持つ間は、手だけIKで合わせる</td></tr>
+<tr><td>数秒後に、姿勢が溶ける</td><td>ずれが積もっている</td><td>ずらした入力を混ぜて学習する。選び直しの間隔を短くする</td></tr>
+<tr><td>開発機では動くのに、実機で形が崩れる</td><td>骨の並びか、初期の姿勢が違う</td><td>骨の並びの印（ハッシュ）を網の資産に入れ、違えば読み込まない</td></tr>
+<tr><td>動きの担当が、直せなくなった</td><td>③だけで作業している</td><td>制作中は②。③は夜に作る</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>①だけの版と、いつでも切り替えて比べられる</span></label></li>
+<li><label><input type="checkbox"><span>総当たりと、箱で飛ばす検索の答えが一致する</span></label></li>
+<li><label><input type="checkbox"><span>スティックを逆に倒してから、0.1秒以内に体の動きが変わる</span></label></li>
+<li><label><input type="checkbox"><span>付いている足が、世界の中で動かない</span></label></li>
+<li><label><input type="checkbox"><span>壊れた値を入れても、0.1秒ほどで①の姿勢に替わり、数秒で戻る</span></label></li>
+<li><label><input type="checkbox"><span>網の大きさと、置き換えたデータの大きさを、版ごとに記録している</span></label></li>
+<li><label><input type="checkbox"><span>使っているコード、データ、網の契約が、1つの表にまとまっている</span></label></li>
+<li><label><input type="checkbox"><span>主人公1人の計算を、対象のスマートフォンで測った</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="motion-reaction.html" rel="prev">前: 物理と混ぜる動き</a>
+<a href="ml-deform.html" rel="next">次: 機械学習の変形</a>
+</nav>
+</main>
+</div>
+<script src="demo/ml-motion.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

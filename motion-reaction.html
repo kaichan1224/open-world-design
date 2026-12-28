@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>物理と混ぜる動き</title>
+<meta name="claude:search" content="よろけ やられ のけぞり 被弾 ノックバック 重心 支持基底面 バランス 倒れる 転倒 ラグドール ragdoll アクティブラグドール 能動的な人形 起き上がり 受け身 押される ぶつかる 意識 気絶 もうろう 力積 姿勢 ばね PD制御 物理 部位 反応 踏みとどまる 一歩 capture point 倒立振子 階段 落下 Euphoria">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="motion-reaction">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html" aria-current="page">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html" aria-current="page">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>物理と混ぜる動き</h1>
+<p class="lead">用意した「やられ」を1本流すだけだと、どこを、どの強さで、どちらから当てても、同じ反応になります。この章では、押された強さと向きから、<strong>こらえる・足を出す・倒れる</strong>を計算で決めます。倒れた後の体も、物理エンジンの人形を使わずに解きます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#levels">どこまで作るか</a>
+<a href="#balance">立っていられるかを決める式</a>
+<a href="#steps">何歩で止まるかを、先に全部決める</a>
+<a href="#wave">当たった場所が先、腰が後</a>
+<a href="#awareness">意識の3段階</a>
+<a href="#handover">物理に体を預ける</a>
+<a href="#fall">倒れる体を、15個の点で解く</a>
+<a href="#get-up">起き上がる</a>
+<a href="#edges">縁、壁、人ごみ</a>
+<a href="#system">ECSへのつなぎ方</a>
+<a href="#mobile">端末ごとの人数</a>
+<a href="#active">もっと高い所を目指すとき</a>
+<a href="#failures">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>「足を置けば止まれる点」を1つ計算します。</strong>その点が足の内側ならこらえ、外なら1歩、届かなければ倒れます。</li>
+<li><strong>当たった場所が先に動き、腰と足は遅れて付いてきます。</strong>この順番が逆だと、自分から倒れたように見えます。</li>
+<li><strong>同じ力でも、意識が薄いほど早く倒れます。</strong>反応の種類を増やさなくても、弱らせた手ごたえが出ます。</li>
+<li><strong>倒れる体は、15個の点で足ります。</strong>1人あたり約3µs（Mac M2）なので、スマートフォンでも使える見込みです。</li>
+</ul>
+<script src="assets/demo-figure.js"></script>
+<figure class="demo" id="demo-motion-reaction">
+<figcaption>体に触れると、そこを押します。強さと意識を変えて、歩数がどう変わるかを見てください</figcaption>
+</figure>
+<h2 id="levels">どこまで作るか</h2>
+<p>下の段から順に作ります。上の段は、下の段が動いていることが前提です。どの段で止めても、遊べる物になります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">足すもの</th><th scope="col">見える変化</th><th scope="col">手間</th></tr></thead>
+<tbody>
+<tr><td>1. 用意した「のけぞり」の動き。前・後ろ・横の3本（横は左右反転）</td><td>当たったと分かる</td><td>小</td></tr>
+<tr><td>2. <strong>部位ごとの揺れ</strong>を、今の動きに足す</td><td>頭と腹で反応が違う。歩きながらでも反応する</td><td>小</td></tr>
+<tr><td>3. <strong>よろけの1歩</strong>を計算する</td><td>押された分だけ下がる。壁や坂でも足が合う</td><td>中</td></tr>
+<tr><td>4. <strong>倒れる体</strong>を計算する</td><td>毎回違う倒れ方になる。階段も転がる</td><td>中</td></tr>
+<tr><td>5. 学習した制御で、ずっと物理の中で立たせる</td><td>群衆に押されても、自分で立て直す</td><td>大。<a href="#active">最後の節</a>で扱う</td></tr>
+</tbody>
+</table>
+</div>
+<p>この資料の標準は4段目です。<a href="motion-overview.html#clips">標準の78本</a>にある「のけぞり3本」「倒れる」「起きる」をそのまま使い、計算はその上に重ねます。増やす動きは、うつ伏せからの起き上がり1本だけです。</p>
+<aside class="note">
+<strong>物理に全部任せない理由</strong>
+<p>物理エンジンに体を渡すと、人は「意識のない人形」になります。人が倒れるときは、足を出し、手をつき、頭を守ります。その「抵抗」が見えないと、人に見えません。計算で決めるのは力の行き先だけにして、抵抗の形は動きのデータに任せます。</p>
+</aside>
+<h2 id="balance">立っていられるかを決める式</h2>
+<p>人の体を、足を支点にした1本の棒だと考えます。棒は、傾くほど速く倒れます。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 340" role="img" aria-label="左は止まれる点が足の内側にあり、こらえられる。中央は外に出て1歩要る。右は歩幅で届かず倒れる">
+<defs><marker id="mr1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="28" class="strong">こらえる</text><text x="320" y="28" class="strong">1歩出す</text><text x="620" y="28" class="strong">倒れる</text>
+<path d="M20 280 H270" class="rule"/><path d="M320 280 H570" class="rule"/><path d="M620 280 H880" class="rule"/>
+<rect x="80" y="282" width="110" height="14" rx="4" class="soft"/><rect x="350" y="282" width="80" height="14" rx="4" class="soft"/><rect x="640" y="282" width="80" height="14" rx="4" class="soft"/>
+<path d="M130 280 V110" class="faint"/><circle cx="130" cy="100" r="11" class="warm"/>
+<path d="M390 280 V110" class="faint"/><circle cx="390" cy="100" r="11" class="warm"/>
+<path d="M680 280 V110" class="faint"/><circle cx="680" cy="100" r="11" class="warm"/>
+<path d="M141 100 H170" class="rule" marker-end="url(#mr1)"/><path d="M401 100 H462" class="rule" marker-end="url(#mr1)"/><path d="M691 100 H800" class="rule" marker-end="url(#mr1)"/>
+<text x="178" y="105" class="sub">押された速さ</text>
+<path d="M130 112 L162 276" class="hot" marker-end="url(#mr1)"/><path d="M390 112 L480 276" class="hot" marker-end="url(#mr1)"/><path d="M680 112 L864 276" class="hot" marker-end="url(#mr1)"/>
+<rect x="446" y="282" width="80" height="14" rx="4" class="box"/><path d="M400 262 Q440 232 474 262" class="rule" marker-end="url(#mr1)"/>
+<rect x="736" y="282" width="80" height="14" rx="4" class="box"/><path d="M690 262 Q730 232 764 262" class="rule" marker-end="url(#mr1)"/>
+<text x="80" y="322" class="sub">支えられる範囲の内側</text><text x="446" y="322" class="sub">ここに置けば止まる</text><text x="722" y="322" class="sub">歩幅が足りない</text>
+<text x="100" y="80" class="sub">重心</text>
+</svg></div><figcaption>赤い矢印の先が「足を置けば止まれる点」です。押された速さが大きいほど、遠くへ伸びます。</figcaption></figure>
+<p>必要な寸法は、<a href="creator-overview.html">体の寸法</a>から1回だけ作ります。背を高くしたキャラクターは、何もしなくても、ゆっくり大きく倒れるようになります。</p>
+<figure class="code">
+<figcaption><span>踏ん張る力に関わる寸法（<code>Balance.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;踏ん張る力に関わる寸法。体形から1回だけ作る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">BalanceBody</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Mass</span>;
+
+    <span class="c">/// &lt;summary&gt;重心の高さ。立った姿では、身長の約 56% にある。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">CenterHeight</span>;
+
+    <span class="c">/// &lt;summary&gt;足の裏だけで踏ん張れる幅。足首の力で支えられる範囲。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FootRadius</span>;
+
+    <span class="c">/// &lt;summary&gt;とっさの1歩で届く長さと、かかる時間。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StepLength</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StepSeconds</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BalanceBody</span> <span class="t">From</span>(<span class="k">in</span> <span class="t">BodyMeasure</span> body, <span class="k">float</span> mass) =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Mass</span> = mass,
+        <span class="t">CenterHeight</span> = body.<span class="t">Height</span> * 0.56f,
+        <span class="t">FootRadius</span> = 0.11f * body.<span class="t">Height</span> / 1.6f,
+        <span class="t">StepLength</span> = body.<span class="t">LegLength</span> * 0.85f,
+        <span class="t">StepSeconds</span> = 0.28f,
+    };
+
+    <span class="c">/// &lt;summary&gt;倒れる速さの目安（1/秒）。重心が高いほど小さく、ゆっくり倒れる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">FallRate</span> =&gt; math.sqrt(<span class="t">Balance</span>.<span class="t">Gravity</span> / <span class="t">CenterHeight</span>);
+}</code></pre>
+</figure>
+<p>重心の高さの56%は、格闘ゲームの「やられ」を扱った <a href="https://gamemakers.jp/article/2026_10_26_146064/">CEDEC 2026の講演の記事</a> にある、男性の目安の値です。よろけを「重心を、足で支えられる範囲へ戻す動き」と捉える考え方も、この講演に沿っています。</p>
+<figure class="code">
+<figcaption><span>止まれる点。この1行が、章の中心（<code>Balance.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// ここに足を置けば止まれる、という点。重心の位置に「今の速さのままなら、どこまで倒れるか」を足す。</span>
+<span class="c">/// この点が足の内側にあれば、1歩も動かずに持ちこたえる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">CapturePoint</span>(<span class="k">float2</span> center, <span class="k">float2</span> velocity, <span class="k">float</span> fallRate) =&gt; center + velocity / fallRate;</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>重心を進める。倒れる棒の、正確な答え（<code>Balance.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 支える点を1つに決めたときの、重心の動き。棒が倒れる式の正確な答えなので、</span>
+<span class="c">/// 刻みが粗くても細かくても同じ場所に着く。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Advance</span>(<span class="k">ref</span> <span class="k">float2</span> center, <span class="k">ref</span> <span class="k">float2</span> velocity, <span class="k">float2</span> pivot, <span class="k">float</span> fallRate, <span class="k">float</span> dt)
+{
+    <span class="k">var</span> away = center - pivot;
+    <span class="k">var</span> grow = math.exp(fallRate * dt);
+    <span class="k">var</span> cosh = 0.5f * (grow + 1f / grow);
+    <span class="k">var</span> sinh = 0.5f * (grow - 1f / grow);
+    center = pivot + away * cosh + velocity / fallRate * sinh;
+    velocity = away * fallRate * sinh + velocity * cosh;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>足し算で少しずつ進めません。</strong> 倒れる動きは、時間とともに倍々で速くなります。粗く足すと、30fpsと120fpsで倒れる場所が変わります。答えの式を直接使えば、どちらも同じ所に着きます（15分割と120分割で、差は1mm未満）。</li>
+<li><strong>速さは、力積 ÷ 体重で決めます。</strong> 力積は「力 × 当たっていた時間」です。50kgの人に50 N・sを与えると、秒速1mになります。攻撃の側は、この数字を1つ持つだけで済みます。</li>
+</ul>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">押すもの</th><th scope="col">力積の出発点</th><th scope="col">50kgの人の速さ</th></tr></thead>
+<tbody>
+<tr><td>肩がぶつかる</td><td>15 N・s</td><td>秒速0.3m</td></tr>
+<tr><td>軽い攻撃</td><td>25 N・s</td><td>秒速0.5m</td></tr>
+<tr><td>強い攻撃</td><td>60 N・s</td><td>秒速1.2m</td></tr>
+<tr><td>体当たり、扉で突き飛ばす</td><td>95 N・s</td><td>秒速1.9m</td></tr>
+<tr><td>低い速さの車</td><td>200 N・s 以上</td><td>秒速4m 以上</td></tr>
+</tbody>
+</table>
+</div>
+<p>この表は設計で決めた値です。現実の測定値ではありません。遊んで決めるのは、この5つの数字だけです。</p>
+<h2 id="steps">何歩で止まるかを、先に全部決める</h2>
+<p>押された瞬間に、歩数と、足を置く場所と、時刻を決めます。後から変えません。「2歩目が付くのは0.68秒後」と分かっていれば、追い打ちの受付や、カメラの動きを合わせられます。</p>
+<figure class="code">
+<figcaption><span>よろけの計画（<code>StaggerPlanner.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">StaggerOutcome</span> : <span class="k">byte</span> { <span class="t">Hold</span>, <span class="t">Step</span>, <span class="t">Fall</span> }
+
+<span class="c">/// &lt;summary&gt;よろけて踏み出す1歩。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">StaggerStep</span>
+{
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Place</span>;
+
+    <span class="c">/// &lt;summary&gt;押されてから、足が付くまでの秒数。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LandAt</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsLeft</span>;
+}
+
+<span class="c">/// &lt;summary&gt;押された瞬間に決める、よろけ方の全部。後から変えないので、敵の攻撃と拍子を合わせられる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">StaggerPlan</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxSteps</span> = 4;
+
+    <span class="k">public</span> <span class="t">StaggerOutcome</span> <span class="t">Outcome</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Direction</span>;
+    <span class="k">public</span> <span class="t">FixedList128Bytes</span>&lt;<span class="t">StaggerStep</span>&gt; <span class="t">Steps</span>;
+
+    <span class="c">/// &lt;summary&gt;重心が、最後の支えからどれだけ外れたか。倒れる勢いの強さに使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Overshoot</span>;
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">StaggerInput</span>
+{
+    <span class="k">public</span> <span class="t">BalanceBody</span> <span class="t">Body</span>;
+    <span class="k">public</span> <span class="t">SupportArea</span> <span class="t">Support</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Center</span>;
+
+    <span class="c">/// &lt;summary&gt;押された後の重心の速さ。押す前の速さ ＋ 力積 ÷ 体重。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Velocity</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Right</span>;
+
+    <span class="c">/// &lt;summary&gt;1 で正気、0.5 でもうろう、0 で気絶。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Awareness</span>;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>こらえるか、何歩か、倒れるか（<code>StaggerPlanner.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 踏みとどまるか、何歩で止まるか、倒れるかを決める。</span>
+<span class="c">/// 支えの外にはみ出した長さは、1歩の間に e^(倒れる速さ×時間) 倍に広がり、1歩で歩幅の分だけ縮む。</span>
+<span class="c">/// 広がる方が大きければ、何歩踏み出しても追い付かず、倒れる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">StaggerPlan</span> <span class="t">Plan</span>(<span class="k">in</span> <span class="t">StaggerInput</span> input)
+{
+    <span class="k">var</span> body = input.<span class="t">Body</span>;
+    <span class="k">var</span> rate = body.<span class="t">FallRate</span>;
+    <span class="k">var</span> target = <span class="t">Balance</span>.<span class="t">CapturePoint</span>(input.<span class="t">Center</span>, input.<span class="t">Velocity</span>, rate);
+    <span class="k">var</span> support = input.<span class="t">Support</span>;
+    support.<span class="t">Radius</span> *= input.<span class="t">Awareness</span>; <span class="c">// もうろうとすると、足首で踏ん張れない</span>
+
+    <span class="k">var</span> pivot = support.<span class="t">Nearest</span>(target);
+    <span class="k">var</span> outside = math.distance(target, pivot);
+    <span class="k">var</span> plan = <span class="k">new</span> <span class="t">StaggerPlan</span> { <span class="t">Direction</span> = math.normalizesafe(target - pivot) };
+    <span class="k">if</span> (input.<span class="t">Awareness</span> &lt; <span class="t">FaintLimit</span>) <span class="k">return</span> <span class="t">Fallen</span>(plan, outside);
+    <span class="k">if</span> (outside &lt; 1e-4f) <span class="k">return</span> plan;
+
+    <span class="k">var</span> reach = body.<span class="t">StepLength</span> * math.lerp(0.4f, 1f, input.<span class="t">Awareness</span>);
+    <span class="k">var</span> isLeft = <span class="t">IsLeftFirst</span>(input, plan.<span class="t">Direction</span>);
+    <span class="k">var</span> time = math.lerp(<span class="t">SlowReaction</span>, <span class="t">QuickReaction</span>, input.<span class="t">Awareness</span>);
+    <span class="k">var</span> foot = pivot;
+    <span class="k">var</span> edge = 0f; <span class="c">// 付いた足の中心から、踏ん張れる端までの長さ。最初は端から測る</span>
+    outside *= math.exp(rate * time);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">StaggerPlan</span>.<span class="t">MaxSteps</span>; i++)
+    {
+        time += body.<span class="t">StepSeconds</span>;
+        outside *= math.exp(rate * body.<span class="t">StepSeconds</span>);
+        <span class="k">var</span> length = math.min(edge + outside, reach);
+        foot += plan.<span class="t">Direction</span> * length;
+        outside += edge - length - support.<span class="t">Radius</span>;
+        edge = support.<span class="t">Radius</span>;
+        plan.<span class="t">Steps</span>.<span class="t">Add</span>(<span class="k">new</span> <span class="t">StaggerStep</span> { <span class="t">Place</span> = foot, <span class="t">LandAt</span> = time, <span class="t">IsLeft</span> = isLeft });
+        isLeft = !isLeft;
+        <span class="k">if</span> (outside &gt; 0f) <span class="k">continue</span>;
+        plan.<span class="t">Outcome</span> = <span class="t">StaggerOutcome</span>.<span class="t">Step</span>;
+        <span class="k">return</span> plan;
+    }
+    <span class="k">return</span> <span class="t">Fallen</span>(plan, outside);
+}</code></pre>
+</figure>
+<p>歩数の決まり方は、追いかけっこです。足が付くまでの0.28秒の間に、はみ出しは約2.5倍に広がります。足が付くと、歩幅の分だけ縮みます。広がる方が大きければ、何歩出しても追い付きません。</p>
+<p>体重50kg、身長1.6m、足をそろえて立つ人を、前へ押したときの結果です。実装と同じ式で計算しました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">意識</th><th scope="col">こらえる</th><th scope="col">1歩</th><th scope="col">2歩</th><th scope="col">3〜4歩</th><th scope="col">倒れる</th></tr></thead>
+<tbody>
+<tr><td>はっきり</td><td>18 N・s 未満</td><td>18〜53</td><td>54〜65</td><td>66〜72</td><td><strong>73 N・s 以上</strong></td></tr>
+<tr><td>もうろう</td><td>9 未満</td><td>9〜26</td><td>27〜33</td><td>34〜36</td><td><strong>37 以上</strong></td></tr>
+<tr><td>気絶</td><td>—</td><td>—</td><td>—</td><td>—</td><td>どの強さでも</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>足を前後に開いていると、前後の力に強くなります。</strong> 上の図は18cm開いて立つので、2歩になる境目が54ではなく、69 N・s付近にあります。</li>
+<li><strong>1歩で済む幅が広く、3歩以上の幅は狭くなります。</strong> 作る「よろけ」は、1歩と2歩に力を入れます。</li>
+<li><strong>2歩と転倒の境目が近いので、攻撃の力積は境目を避けて決めます。</strong> 70 N・sの攻撃は、相手の体重が少し違うだけで結果が変わります。「必ず倒す攻撃」は、境目の1.3倍以上にします。</li>
+</ul>
+<figure class="code">
+<figcaption><span>必ず倒れる、はみ出しの長さ（<code>StaggerPlanner.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;何歩踏み出しても止まれなくなる、はみ出しの長さ。これを超える力は「必ず倒れる攻撃」になる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">HopelessDistance</span>(<span class="k">in</span> <span class="t">BalanceBody</span> body, <span class="k">float</span> awareness)
+{
+    <span class="k">var</span> reach = body.<span class="t">StepLength</span> * math.lerp(0.4f, 1f, awareness);
+    <span class="k">return</span> reach / (math.exp(body.<span class="t">FallRate</span> * body.<span class="t">StepSeconds</span>) - 1f);
+}</code></pre>
+</figure>
+<details class="more">
+<summary>今、体を支えている点（<code>StaggerPlanner.cs</code>） <small>15行</small></summary>
+<figure class="code">
+<figcaption><span>今、体を支えている点（<code>StaggerPlanner.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 今、体を支えている点。いちばん新しい足と、その前の足の間のどこかで支える。</span>
+<span class="c">/// 最後の1歩の後は、必ず止める。壁や人にぶつかって計画からずれても、よろけが終わらなくなることはない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">Pivot</span>(<span class="k">in</span> <span class="t">StaggerPlan</span> plan, <span class="t">SupportArea</span> support, <span class="k">float2</span> capture, <span class="k">float</span> elapsed)
+{
+    <span class="k">var</span> landed = 0;
+    <span class="k">while</span> (landed &lt; plan.<span class="t">Steps</span>.<span class="t">Length</span> &amp;&amp; elapsed &gt;= plan.<span class="t">Steps</span>[landed].<span class="t">LandAt</span>) landed++;
+    <span class="k">if</span> (plan.<span class="t">Outcome</span> == <span class="t">StaggerOutcome</span>.<span class="t">Step</span> &amp;&amp; landed == plan.<span class="t">Steps</span>.<span class="t">Length</span>) <span class="k">return</span> capture; <span class="c">// 壁に手を付いて、1歩も出さずに止まるときも、ここ</span>
+    <span class="k">if</span> (landed == 0) <span class="k">return</span> support.<span class="t">Nearest</span>(capture);
+
+    support.<span class="t">Right</span> = plan.<span class="t">Steps</span>[landed - 1].<span class="t">Place</span>;
+    support.<span class="t">Left</span> = landed &gt; 1 ? plan.<span class="t">Steps</span>[landed - 2].<span class="t">Place</span> : support.<span class="t">Nearest</span>(support.<span class="t">Right</span>);
+    <span class="k">return</span> support.<span class="t">Nearest</span>(capture);
+}</code></pre>
+</figure>
+</details>
+<figure class="code">
+<figcaption><span>足が付く時刻で、フレームを区切る（<code>StaggerPlanner.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 重心を dt だけ進める。フレームの途中で足が付くなら、その時刻で区切る。</span>
+<span class="c">/// 区切らないと着地が最大1フレーム遅れ、その間にはみ出しが広がって、計画どおりに止まれなくなる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Advance</span>(
+    <span class="k">in</span> <span class="t">StaggerPlan</span> plan, <span class="k">in</span> <span class="t">SupportArea</span> support, <span class="k">float</span> fallRate,
+    <span class="k">ref</span> <span class="k">float2</span> center, <span class="k">ref</span> <span class="k">float2</span> velocity, <span class="k">float</span> elapsed, <span class="k">float</span> dt)
+{
+    <span class="k">var</span> end = elapsed + dt;
+    <span class="k">while</span> (elapsed &lt; end)
+    {
+        <span class="k">var</span> next = end;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; plan.<span class="t">Steps</span>.<span class="t">Length</span>; i++)
+            <span class="k">if</span> (plan.<span class="t">Steps</span>[i].<span class="t">LandAt</span> &gt; elapsed) next = math.min(next, plan.<span class="t">Steps</span>[i].<span class="t">LandAt</span>);
+        <span class="k">var</span> pivot = <span class="t">Pivot</span>(plan, support, <span class="t">Balance</span>.<span class="t">CapturePoint</span>(center, velocity, fallRate), elapsed);
+        <span class="t">Balance</span>.<span class="t">Advance</span>(<span class="k">ref</span> center, <span class="k">ref</span> velocity, pivot, fallRate, next - elapsed);
+        elapsed = next;
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>計画どおりに足を置けば、本当に止まるかを300通りの押し方で確かめる（<code>ReactionTests.cs</code>） <small>31行</small></summary>
+<figure class="code">
+<figcaption><span>計画どおりに足を置けば、本当に止まるかを300通りの押し方で確かめる（<code>ReactionTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 計画どおりに足を置けば_最後の足の上で止まる_30fpsでも120fpsでも()
+{
+    <span class="k">var</span> random = <span class="k">new</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>(5);
+    <span class="k">var</span> steps = 0;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 300; i++)
+    {
+        <span class="k">var</span> push = random.<span class="t">NextFloat2Direction</span>() * random.<span class="t">NextFloat</span>(0.1f, 1.5f);
+        <span class="k">var</span> plan = <span class="t">Push</span>(push, awareness: 1f);
+        <span class="k">if</span> (plan.<span class="t">Outcome</span> != <span class="t">StaggerOutcome</span>.<span class="t">Step</span>) <span class="k">continue</span>;
+        steps++;
+
+        <span class="k">var</span> slow = <span class="t">Settle</span>(plan, push, 30, <span class="k">out</span> <span class="k">var</span> outside);
+        <span class="t">Assert</span>.<span class="t">Less</span>(outside, 1e-3f, <span class="s">$"{i} 回目: 最後の足が付いた瞬間に、止まれる点が足の外にある"</span>);
+        <span class="t">Assert</span>.<span class="t">Less</span>(math.distance(slow, <span class="t">Settle</span>(plan, push, 120, <span class="k">out</span> _)), 1e-3f, <span class="s">$"{i} 回目: フレームの長さで、止まる場所が変わる"</span>);
+    }
+    <span class="t">Assert</span>.<span class="t">Greater</span>(steps, 100);
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">Settle</span>(<span class="k">in</span> <span class="t">StaggerPlan</span> plan, <span class="k">float2</span> velocity, <span class="k">int</span> fps, <span class="k">out</span> <span class="k">float</span> outside)
+{
+    <span class="k">float2</span> center = 0f;
+    <span class="k">var</span> last = plan.<span class="t">Steps</span>.<span class="t">Length</span> - 1;
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; fps * 4; frame++)
+        <span class="t">StaggerPlanner</span>.<span class="t">Advance</span>(plan, <span class="t">Feet</span>, <span class="t">Body</span>.<span class="t">FallRate</span>, <span class="k">ref</span> center, <span class="k">ref</span> velocity, frame / (<span class="k">float</span>)fps, 1f / fps);
+    <span class="k">var</span> feet = <span class="t">Feet</span>;
+    feet.<span class="t">Right</span> = plan.<span class="t">Steps</span>[last].<span class="t">Place</span>;
+    feet.<span class="t">Left</span> = last &gt; 0 ? plan.<span class="t">Steps</span>[last - 1].<span class="t">Place</span> : <span class="t">Feet</span>.<span class="t">Nearest</span>(feet.<span class="t">Right</span>);
+    outside = math.distance(center, feet.<span class="t">Nearest</span>(center)); <span class="c">// 最後の足が付いた後、重心は止まれる点へ寄っていくだけ</span>
+    <span class="k">return</span> center;
+}</code></pre>
+</figure>
+</details>
+<aside class="note">
+<strong>この確認で見つけた失敗</strong>
+<p>最初の版は、着地がフレームの境目まで最大0.033秒遅れるだけで、止まらない押し方がありました。はみ出しが倍々で広がるので、小さな遅れでも効きます。遅れを見込んで1歩多く計画すると、今度はもう止まれている体から、支えの足が離れて倒れました。余裕を足すのをやめ、着地の時刻でフレームを2つに区切ると、30fpsでも120fpsでも同じ場所で止まりました。</p>
+</aside>
+<h3>足をその場所へ運ぶ</h3>
+<p>計画が出すのは、足を置く点と時刻だけです。足の軌道は、横へ滑らかに動かし、途中で13cmほど持ち上げます。膝の曲がりと、地面の傾きへの合わせは、<a href="motion-ik.html#foot">足のIK</a>がそのまま行います。用意したやられの動きは上半身に残し、足だけをこの計画で上書きします。</p>
+<h2 id="wave">当たった場所が先、腰が後</h2>
+<p>同じ講演では、動きの順番が2つに分けて説明されています。<strong>自分から動くときは下半身から始まり、当てられたときは当たった場所から始まって、下半身が遅れます。</strong> 収録の演者は、倒れる前に無意識に受け身を取ります。この予備の動きが残っていると、やられに見えません。</p>
+<figure class="code">
+<figcaption><span>当たってからの時間 → 部位ごとの傾き（<code>HitWave.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 当たった場所から体の中を伝わる揺れ。当たった部位が最初に弾かれ、腰と足は遅れて付いてくる。</span>
+<span class="c">/// 自分で動くときは足から始まるので、順番が逆になる。逆にしないと「自分で倒れた」ように見える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">HitWave</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">PartCount</span> = 7;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SecondsPerJoint</span> = 0.045f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">KeepPerJoint</span> = 0.62f;
+
+    <span class="c">/// &lt;summary&gt;当たってから elapsed 秒後の、部位の傾き（ラジアン）。押された向きへ倒れる側が正。&lt;/summary&gt;</span>
+    <span class="c">/// &lt;param name="strength"&gt;当たった部位の、いちばん大きい傾き。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Angle</span>(<span class="t">BodyPart</span> hit, <span class="t">BodyPart</span> part, <span class="k">float</span> strength, <span class="k">float</span> awareness, <span class="k">float</span> elapsed)
+    {
+        <span class="k">var</span> joints = <span class="t">Joints</span>(hit, part);
+        <span class="c">// 力が抜けているほど、遅れが大きく、戻りも遅い</span>
+        <span class="k">var</span> loose = math.lerp(1.8f, 1f, awareness);
+        <span class="k">var</span> t = elapsed - joints * <span class="t">SecondsPerJoint</span> * loose;
+        <span class="k">if</span> (t &lt;= 0f) <span class="k">return</span> 0f;
+
+        <span class="k">var</span> peak = strength * math.pow(<span class="t">KeepPerJoint</span>, joints);
+        <span class="k">var</span> x = t / (<span class="t">PeakSeconds</span>(part) * loose);
+        <span class="k">return</span> peak * x * math.exp(1f - x); <span class="c">// 立ち上がって戻る1山の曲線。x = 1 で最大になる</span>
+    }
+
+    <span class="c">/// &lt;summary&gt;軽い部位ほど、早く弾かれて早く戻る。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">PeakSeconds</span>(<span class="t">BodyPart</span> part) =&gt; part <span class="k">switch</span>
+    {
+        <span class="t">BodyPart</span>.<span class="t">Head</span> =&gt; 0.07f,
+        <span class="t">BodyPart</span>.<span class="t">LeftArm</span> <span class="k">or</span> <span class="t">BodyPart</span>.<span class="t">RightArm</span> =&gt; 0.13f,
+        <span class="t">BodyPart</span>.<span class="t">Chest</span> =&gt; 0.11f,
+        _ =&gt; 0.16f,
+    };
+
+    <span class="c">/// &lt;summary&gt;関節をいくつ通るか。胸と腰を通る木の形なので、表にせず数えられる。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Joints</span>(<span class="t">BodyPart</span> a, <span class="t">BodyPart</span> b)
+    {
+        <span class="k">if</span> (a == b) <span class="k">return</span> 0;
+        <span class="k">var</span> fromA = <span class="t">Depth</span>(a, <span class="k">out</span> <span class="k">var</span> aIsUpper);
+        <span class="k">var</span> fromB = <span class="t">Depth</span>(b, <span class="k">out</span> <span class="k">var</span> bIsUpper);
+        <span class="k">return</span> aIsUpper == bIsUpper ? fromA + fromB : fromA + fromB + 1;
+    }
+
+    <span class="c">/// &lt;summary&gt;胸または腰までの関節の数。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Depth</span>(<span class="t">BodyPart</span> part, <span class="k">out</span> <span class="k">bool</span> isUpper)
+    {
+        isUpper = part <span class="k">is</span> <span class="t">BodyPart</span>.<span class="t">Head</span> <span class="k">or</span> <span class="t">BodyPart</span>.<span class="t">Chest</span> <span class="k">or</span> <span class="t">BodyPart</span>.<span class="t">LeftArm</span> <span class="k">or</span> <span class="t">BodyPart</span>.<span class="t">RightArm</span>;
+        <span class="k">return</span> part <span class="k">is</span> <span class="t">BodyPart</span>.<span class="t">Chest</span> <span class="k">or</span> <span class="t">BodyPart</span>.<span class="t">Hips</span> ? 0 : 1;
+    }
+}</code></pre>
+</figure>
+<p>頭に当てたときの、いちばん傾く時刻です（最大34度の設定）。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部位</th><th scope="col">時刻</th><th scope="col">傾き</th></tr></thead>
+<tbody>
+<tr><td>頭</td><td>0.070秒</td><td>34度</td></tr>
+<tr><td>胸</td><td>0.155秒</td><td>21度</td></tr>
+<tr><td>腰</td><td>0.250秒</td><td>13度</td></tr>
+<tr><td>脚</td><td>0.295秒</td><td>8度</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>今の動きに足します。</strong> 置き換えないので、走っている敵の肩に矢が当たっても、走りながら肩だけが弾かれます。足す順番は、<a href="motion-overview.html#layers">7つの層</a>の3番目です。</li>
+<li><strong>回す軸は、押された向きと直角の水平な線です。</strong> 部位ごとの動きを、向きの数だけ用意する必要がなくなります。</li>
+<li><strong>止めの演出と重ねます。</strong> <a href="combat.html">ヒットストップ</a>で時間を止めている間は、この揺れも止めます。止まった瞬間の姿が、いちばん長く見えます。当たった部位だけが先に傾いた、痛そうな形で止まります。</li>
+</ul>
+<h2 id="awareness">意識の3段階</h2>
+<p>体力とは別に、意識を0〜1で持ちます。強い攻撃や頭への攻撃で減り、数秒で戻ります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">意識</th><th scope="col">踏ん張り</th><th scope="col">1歩の長さ</th><th scope="col">反応の速さ</th><th scope="col">揺れの戻り</th><th scope="col">見え方</th></tr></thead>
+<tbody>
+<tr><td>1.0 はっきり</td><td>足の裏の全部</td><td>70cm</td><td>0.12秒</td><td>速い</td><td>すぐ足を出して、構え直す</td></tr>
+<tr><td>0.5 もうろう</td><td>半分</td><td>49cm</td><td>0.21秒</td><td>1.4倍かかる</td><td>足がもつれる。同じ攻撃で倒れる</td></tr>
+<tr><td>0 気絶</td><td>なし</td><td>出せない</td><td>—</td><td>1.8倍かかる</td><td>腰から真下に崩れる</td></tr>
+</tbody>
+</table>
+</div>
+<p>作る動きは増えません。同じ式の入力が1つ増えるだけです。敵を弱らせていく過程が、体力の棒を見なくても伝わります。</p>
+<h2 id="handover">物理に体を預ける</h2>
+<p>「動きのデータ」と「計算した体」を、割合で混ぜます。切り替えではなく、割合を時間で動かします。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 250" role="img" aria-label="当たる、よろける、倒れる、止まる、起き上がるの順に、物理へ預ける割合が0から1、1から0へ変わる">
+<text x="20" y="28" class="strong">物理に預ける割合</text>
+<path d="M60 50 V190 H880" class="rule"/><text x="30" y="66" class="sub">1</text><text x="30" y="192" class="sub">0</text>
+<rect x="60" y="196" width="60" height="24" rx="4" class="soft"/><text x="72" y="213" class="sub">歩く</text>
+<rect x="124" y="196" width="176" height="24" rx="4" class="warm"/><text x="136" y="213" class="sub">よろける（部位の揺れ）</text>
+<rect x="304" y="196" width="260" height="24" rx="4" class="box"/><text x="316" y="213" class="sub">倒れる（15個の点）</text>
+<rect x="568" y="196" width="130" height="24" rx="4" class="soft"/><text x="580" y="213" class="sub">起き上がる</text>
+<rect x="702" y="196" width="178" height="24" rx="4" class="soft"/><text x="714" y="213" class="sub">元の動き</text>
+<path d="M60 188 H300 L312 56 H560 C590 56 600 188 640 188 H880" class="hot"/>
+<path d="M312 90 C350 100 380 188 420 188" class="faint"/><text x="352" y="96" class="sub">筋肉の力（0.35秒で抜ける）</text>
+<text x="640" y="160" class="sub">慣性補間で戻す</text>
+</svg></div><figcaption>預けるのは一瞬、返すのはゆっくり。倒れ始めの0.35秒は筋肉の力を残し、人形に見えるのを防ぎます。</figcaption></figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">預ける割合</th><th scope="col">使う場面</th><th scope="col">体の決まり方</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>歩く、攻撃する</td><td>動きのデータだけ</td></tr>
+<tr><td>0〜0.4</td><td>肩が当たる、軽く撃たれる</td><td>データを手本に、ばねで追いかける。少し遅れて揺れる</td></tr>
+<tr><td>1（筋肉あり）</td><td>倒れ始めの0.35秒</td><td>点の体。ただし手本の形を保とうとする</td></tr>
+<tr><td>1（筋肉なし）</td><td>転がる、気絶</td><td>点の体だけ</td></tr>
+</tbody>
+</table>
+</div>
+<p>途中の割合では、骨ごとに「手本の姿勢へ引くばね」を使います。これが<strong>能動的な人形</strong>（アクティブラグドール）と呼ばれる仕組みの中身です。</p>
+<figure class="code">
+<figcaption><span>手本の姿勢へ引くばね。硬くしても暴れない（<code>PoseSpring.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 骨1本を、手本の姿勢へ引くばね。筋肉の代わりをする。</span>
+<span class="c">/// 「次のフレームのずれ」を使って力を決めるので、硬くしても、フレームが長くても、暴れない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">PoseSpring</span>
+{
+    <span class="c">/// &lt;param name="frequency"&gt;硬さ。1秒に何回揺れるか。立っている間は 6、力が抜けたら 1 以下。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="damping"&gt;1 で行き過ぎずに戻る。0.4 なら少し揺れ戻す。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Follow</span>(
+        <span class="k">ref</span> <span class="k">quaternion</span> rotation, <span class="k">ref</span> <span class="k">float3</span> spin, <span class="k">quaternion</span> target, <span class="k">float</span> frequency, <span class="k">float</span> damping, <span class="k">float</span> dt)
+    {
+        <span class="k">var</span> omega = math.<span class="t">PI2</span> * frequency;
+        <span class="k">var</span> stiffness = omega * omega;
+        <span class="k">var</span> drag = 2f * damping * omega;
+        <span class="k">var</span> offset = <span class="t">ToVector</span>(math.mul(target, math.inverse(rotation)));
+
+        spin = (spin + offset * (stiffness * dt)) / (1f + drag * dt + stiffness * dt * dt);
+        rotation = math.normalize(math.mul(<span class="t">FromVector</span>(spin * dt), rotation));
+    }
+
+    <span class="c">/// &lt;summary&gt;意識が薄いほど、また物理に預けるほど、手本へ引く力を弱める。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Muscle</span>(<span class="k">float</span> frequency, <span class="k">float</span> awareness, <span class="k">float</span> handover)
+    {
+        <span class="k">return</span> frequency * math.sqrt(math.saturate(awareness)) * (1f - math.saturate(handover));
+    }</code></pre>
+</figure>
+<ul>
+<li><strong>今のずれではなく、次のフレームのずれで力を決めます。</strong> 今のずれで決めると、硬いばねは1フレームで行き過ぎ、次のフレームでさらに大きく戻り、爆発します。割り算の分母が、その行き過ぎを止めます。</li>
+<li><strong>確かめた範囲は、硬さ12Hzで15fpsから120fpsまでです。</strong> どれも行き過ぎは3度未満で、1秒後のずれは約1度以内でした。</li>
+</ul>
+<figure class="code">
+<figcaption><span>フレームの長さを変えて、暴れないことを確かめる（<code>ReactionTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> ばねは_硬くても長いフレームでも暴れない()
+{
+    <span class="k">foreach</span> (<span class="k">var</span> frames <span class="k">in</span> <span class="k">new</span>[] { 15, 30, 60, 120 })
+    {
+        <span class="k">var</span> rotation = <span class="k">quaternion</span>.identity;
+        <span class="k">float3</span> spin = 0f;
+        <span class="k">var</span> target = <span class="k">quaternion</span>.<span class="t">RotateX</span>(1.2f);
+        <span class="k">var</span> worst = 0f;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; frames; i++)
+        {
+            <span class="t">PoseSpring</span>.<span class="t">Follow</span>(<span class="k">ref</span> rotation, <span class="k">ref</span> spin, target, 12f, 1f, 1f / frames);
+            worst = math.max(worst, math.length(<span class="t">PoseSpring</span>.<span class="t">ToVector</span>(rotation)));
+        }
+        <span class="t">Assert</span>.<span class="t">Less</span>(worst, 1.25f, <span class="s">$"{frames} fps で行き過ぎた"</span>);
+        <span class="t">Assert</span>.<span class="t">Less</span>(math.length(<span class="t">PoseSpring</span>.<span class="t">ToVector</span>(math.mul(target, math.inverse(rotation)))), 0.02f);
+    }
+}</code></pre>
+</figure>
+<h2 id="fall">倒れる体を、15個の点で解く</h2>
+<p>骨ごとに箱と関節を付けた「ラグドール」が、よく使われる方法です。この資料では、点と棒の体を使います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">比べる点</th><th scope="col">物理エンジンの人形</th><th scope="col">15個の点と棒</th></tr></thead>
+<tbody>
+<tr><td>用意するもの</td><td>骨ごとの箱、関節の角度の限界、質量</td><td>立ち姿1つ</td></tr>
+<tr><td>体形が変わったとき</td><td>箱を作り直す</td><td>測り直すだけ</td></tr>
+<tr><td>重さ</td><td>関節の数と、周りの物の数で変わる</td><td>1人 約3µs（下に実測）</td></tr>
+<tr><td>細かい形への引っ掛かり</td><td>できる</td><td>床、壁、段、台の面まで。椅子の脚のような細い物は抜ける</td></tr>
+<tr><td>ほかの物を押す</td><td>できる</td><td>できない</td></tr>
+<tr><td>向く場面</td><td>主人公が掴んで投げる、物に挟まる</td><td>敵や通行人が倒れる</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>体の点（<code>PointBody.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;倒れている間だけ使う、15個の点でできた体。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">BodyPoint</span> : <span class="k">byte</span>
+{
+    <span class="t">Head</span>, <span class="t">Chest</span>, <span class="t">Hips</span>,
+    <span class="t">LeftShoulder</span>, <span class="t">RightShoulder</span>, <span class="t">LeftHip</span>, <span class="t">RightHip</span>,
+    <span class="t">LeftElbow</span>, <span class="t">RightElbow</span>, <span class="t">LeftHand</span>, <span class="t">RightHand</span>,
+    <span class="t">LeftKnee</span>, <span class="t">RightKnee</span>, <span class="t">LeftFoot</span>, <span class="t">RightFoot</span>,
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">PointState</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Position</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Velocity</span>;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>1フレーム進める（<code>PointBody.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 1フレーム進める。4つに刻み、刻みごとに「落とす → 棒の長さを守る → 折れ過ぎを戻す → 床から出す」を行う。</span>
+<span class="c">/// 速さは最後に位置の差から求めるので、押し戻しで勢いが増えることはない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="stiffness"&gt;1 なら手本の形を保って倒れ、0 なら力が抜ける。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Step</span>&lt;<span class="t">TFloor</span>&gt;(
+    <span class="k">ref</span> <span class="t">PointBody</span> body, <span class="k">in</span> <span class="t">PointBodyShape</span> shape, <span class="k">in</span> <span class="t">PointBody</span> pose, <span class="k">in</span> <span class="t">TFloor</span> floor, <span class="k">float</span> stiffness, <span class="k">float</span> dt)
+    <span class="k">where</span> <span class="t">TFloor</span> : <span class="k">struct</span>, <span class="t">IFloor</span>
+{
+    <span class="k">var</span> h = dt / <span class="t">Substeps</span>;
+    <span class="k">for</span> (<span class="k">var</span> step = 0; step &lt; <span class="t">Substeps</span>; step++)
+    {
+        <span class="k">var</span> before = body;
+        <span class="t">Fall</span>(<span class="k">ref</span> body, h);
+        <span class="k">if</span> (stiffness &gt; 0f) <span class="t">HoldPose</span>(<span class="k">ref</span> body, pose, 1f - math.exp(-stiffness * 40f * h));
+        <span class="k">for</span> (<span class="k">var</span> pass = 0; pass &lt; <span class="t">Passes</span>; pass++)
+        {
+            <span class="t">KeepSticks</span>(<span class="k">ref</span> body, shape);
+            <span class="t">KeepFolds</span>(<span class="k">ref</span> body, shape);
+            <span class="t">KeepKnees</span>(<span class="k">ref</span> body);
+        }
+        <span class="k">var</span> touching = <span class="t">KeepAbove</span>(<span class="k">ref</span> body, before, shape.<span class="t">Radius</span>, floor);
+        <span class="t">UpdateVelocity</span>(<span class="k">ref</span> body, before, touching, h);
+    }
+}</code></pre>
+</figure>
+<p>点をつなぐ棒は22本です。肩と腰の4点は斜めにもつなぎ、ねじれる箱のように形を保ちます。首・背中・肘・膝には「これより近付かない」長さを付け、人の限界を超えて折れるのを防ぎます。膝は、前にだけ曲がります。</p>
+<details class="more">
+<summary>床から出す。段の側面に当たったら、手前へ戻す（<code>PointBody.cs</code>） <small>23行</small></summary>
+<figure class="code">
+<figcaption><span>床から出す。段の側面に当たったら、手前へ戻す（<code>PointBody.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;床から出す。戻り値は、床に触れている点の印。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">uint</span> <span class="t">KeepAbove</span>&lt;<span class="t">TFloor</span>&gt;(<span class="k">ref</span> <span class="t">PointBody</span> body, <span class="k">in</span> <span class="t">PointBody</span> before, <span class="k">float</span> radius, <span class="k">in</span> <span class="t">TFloor</span> floor)
+    <span class="k">where</span> <span class="t">TFloor</span> : <span class="k">struct</span>, <span class="t">IFloor</span>
+{
+    <span class="k">var</span> touching = 0u;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointCount</span>; i++)
+    {
+        <span class="k">ref</span> <span class="k">var</span> p = <span class="k">ref</span> body.<span class="t">Points</span>.<span class="t">ElementAt</span>(i);
+        <span class="k">var</span> depth = floor.<span class="t">Height</span>(p.<span class="t">Position</span>.xz) + radius - p.<span class="t">Position</span>.y;
+        <span class="k">if</span> (depth &lt;= 0f) <span class="k">continue</span>;
+        touching |= 1u &lt;&lt; i;
+        <span class="k">if</span> (depth &gt; radius)
+        {
+            <span class="c">// 一度にこれだけ沈むのは、段の横から入ったとき。上へ押し出さず、手前へ戻す</span>
+            p.<span class="t">Position</span>.xz = before.<span class="t">Points</span>[i].<span class="t">Position</span>.xz;
+            depth = math.max(floor.<span class="t">Height</span>(p.<span class="t">Position</span>.xz) + radius - p.<span class="t">Position</span>.y, 0f);
+        }
+        p.<span class="t">Position</span>.y += depth;
+        <span class="c">// 床に触れている間は、横の動きを削って滑りを止める</span>
+        p.<span class="t">Position</span>.xz = math.lerp(p.<span class="t">Position</span>.xz, before.<span class="t">Points</span>[i].<span class="t">Position</span>.xz, <span class="t">Friction</span>);
+    }
+    <span class="k">return</span> touching;
+}</code></pre>
+</figure>
+</details>
+<p>秒速1.8mで押し倒し、10秒進めた結果です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">条件</th><th scope="col">棒の伸びの最大</th><th scope="col">床への沈み</th><th scope="col">止まるまで</th><th scope="col">最後の姿勢</th></tr></thead>
+<tbody>
+<tr><td>平らな床、後ろから押す</td><td>3.9%</td><td>0.0mm</td><td>1.3秒</td><td>うつ伏せ</td></tr>
+<tr><td>平らな床、前から押す</td><td>5.2%</td><td>0.0mm</td><td>1.3秒</td><td>仰向け</td></tr>
+<tr><td>19度の坂</td><td>4.5%</td><td>1.5mm</td><td>1.7秒</td><td>うつ伏せ</td></tr>
+<tr><td>平らな床、筋肉の力を残す</td><td>2.7%</td><td>0.0mm</td><td>1.5秒</td><td>うつ伏せ</td></tr>
+<tr><td>階段（高さ17cm、奥行き28cm）</td><td>—</td><td>0.0mm</td><td>8秒以内に静止</td><td>腰が0.29m下、0.84m先</td></tr>
+</tbody>
+</table>
+</div>
+<p>重さは、3人で0.008ms、100人で0.26msでした（Mac M2、エディタ、Burst、1スレッド）。スマートフォンの実機では測っていません。</p>
+<aside class="note">
+<strong>階段で見つけた失敗</strong>
+<p>最初の版は、階段の上で、体がいつまでも秒速4mで震えていました。段の横から入った点を、上へ17cm押し上げ、それが「跳ね上がる速さ」に化けていたためです。段の側面なら手前へ戻す、床に押し戻された分は速さにしない、の2つで止まりました。</p>
+</aside>
+<h3 id="contact">本物の壁と段に当てる</h3>
+<p>点の体の計算は、床の面を1つしか知りません。壁ぎわで倒すと、そのままでは壁の中へ倒れ込みます。計算の後で、世界の当たりに合わせて直します。</p>
+<figure class="code">
+<figcaption><span>つながった順に光線を引き、面の手前へ押し戻す（<code>BodyDrive.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 倒れていく体を、本物の壁、段、台に当てる。物理の筒の中心から腰へ、腰から胸へと、つながった順に光線を引き、</span>
+<span class="c">/// 途中に面があれば、その面の手前へ押し戻す。始まりの筒は必ず空いた場所にあるので、体が壁の向こうへ抜けない。</span>
+<span class="c">/// 筒だけが遠くへ動いたとき（谷から戻る、場面の切り替え）は、体も一緒に連れていく。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>))]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">ReactionSystem</span>))]
+[<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">PoseSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">BodyContactSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; state.<span class="t">RequireForUpdate</span>&lt;<span class="t">PhysicsWorldSingleton</span>&gt;();
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; <span class="k">new</span> <span class="t">ContactJob</span>
+    {
+        <span class="t">World</span> = <span class="k">new</span> <span class="t">WorldGround</span>
+        {
+            <span class="t">World</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">PhysicsWorldSingleton</span>&gt;().<span class="t">CollisionWorld</span>,
+            <span class="t">Filter</span> = <span class="k">new</span> <span class="t">CollisionFilter</span> { <span class="t">BelongsTo</span> = <span class="t">WorldLayers</span>.<span class="t">People</span>, <span class="t">CollidesWith</span> = <span class="t">WorldLayers</span>.<span class="t">Standable</span> },
+        },
+    }.<span class="t">ScheduleParallel</span>();
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ContactJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="c">/// &lt;summary&gt;腰と筒の中心が、これより離れない。大きい人が横へ倒れても届く長さ。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Leash</span> = 1.3f;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Teleport</span> = 2f;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Rub</span> = 0.7f;
+
+        <span class="c">/// &lt;summary&gt;倒れている間の筒は低い（LyingBodySystem）。その中心の高さ。身長に掛ける。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LowCenter</span> = 0.2f;
+
+        <span class="c">// 点ごとの、光線を引き始める点。腰だけは、筒の中心から引く</span>
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">byte</span>[] <span class="t">From</span> = { 0, 0, 1, 1, 1, 0, 0, 3, 4, 7, 8, 5, 6, 11, 12 };
+
+        <span class="k">public</span> <span class="t">WorldGround</span> <span class="t">World</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">ref</span> <span class="t">PointBody</span> body, <span class="k">in</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">PointBodyShape</span> shape, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">in</span> <span class="t">LocalTransform</span> transform)
+        {
+            <span class="k">if</span> (reaction.<span class="t">Stage</span> != <span class="t">ReactionStage</span>.<span class="t">Falling</span> || body.<span class="t">Points</span>.<span class="t">Length</span> != <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>) <span class="k">return</span>;
+            <span class="k">var</span> center = transform.<span class="t">Position</span> + math.up() * (measure.<span class="t">Height</span> * <span class="t">LowCenter</span>);
+            <span class="t">Follow</span>(<span class="k">ref</span> body, reaction, center);
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>; i++)
+            {
+                <span class="k">ref</span> <span class="k">var</span> point = <span class="k">ref</span> body.<span class="t">Points</span>.<span class="t">ElementAt</span>(i);
+                <span class="k">var</span> from = i == 0 ? center : body.<span class="t">Points</span>[<span class="t">From</span>[i]].<span class="t">Position</span>;
+                <span class="k">var</span> way = math.normalizesafe(point.<span class="t">Position</span> - from);
+                <span class="k">var</span> hit = <span class="t">World</span>.<span class="t">Cast</span>(from, point.<span class="t">Position</span> + way * shape.<span class="t">Radius</span>);
+                <span class="k">if</span> (!hit.<span class="t">IsFound</span>) <span class="k">continue</span>;
+                <span class="k">var</span> depth = math.dot(hit.<span class="t">Point</span> - point.<span class="t">Position</span>, hit.<span class="t">Normal</span>) + shape.<span class="t">Radius</span>;
+                <span class="k">if</span> (depth &lt;= 0f) <span class="k">continue</span>;
+                point.<span class="t">Position</span> += hit.<span class="t">Normal</span> * depth;
+                point.<span class="t">Velocity</span> -= hit.<span class="t">Normal</span> * math.min(math.dot(point.<span class="t">Velocity</span>, hit.<span class="t">Normal</span>), 0f);
+                point.<span class="t">Velocity</span> *= <span class="t">Rub</span>; <span class="c">// 面をこする分だけ、勢いを失う</span>
+            }
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Follow</span>(<span class="k">ref</span> <span class="t">PointBody</span> body, <span class="k">in</span> <span class="t">Reaction</span> reaction, <span class="k">float3</span> center)
+        {
+            <span class="k">var</span> away = body[<span class="t">BodyPoint</span>.<span class="t">Hips</span>] - center;
+            <span class="k">var</span> over = math.length(away) - <span class="t">Leash</span>;
+            <span class="k">var</span> back = over &gt; 0f ? math.normalize(away) * -over : <span class="k">float3</span>.zero;
+            <span class="k">if</span> (reaction.<span class="t">Limit</span> == <span class="t">StaggerLimit</span>.<span class="t">Edge</span>)
+            {
+                <span class="c">// 縁の手前で倒れた主人公は、転がっても縁を越えない</span>
+                <span class="k">var</span> inside = math.dot((body[<span class="t">BodyPoint</span>.<span class="t">Hips</span>] + back).xz - reaction.<span class="t">LimitPoint</span>, reaction.<span class="t">LimitNormal</span>);
+                <span class="k">if</span> (inside &lt; 0f) back.xz -= reaction.<span class="t">LimitNormal</span> * inside;
+            }
+            <span class="k">if</span> (math.all(back == 0f)) <span class="k">return</span>;
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>; i++)
+            {
+                <span class="k">ref</span> <span class="k">var</span> point = <span class="k">ref</span> body.<span class="t">Points</span>.<span class="t">ElementAt</span>(i);
+                point.<span class="t">Position</span> += back;
+                <span class="k">if</span> (over &gt; <span class="t">Teleport</span>) point.<span class="t">Velocity</span> = <span class="k">float3</span>.zero;
+            }
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>光線の始まりは、物理の筒の中心です。</strong> 筒は必ず空いた場所にあります。そこから腰、胸、手足へたどるので、体が壁の向こうへ抜けません。</li>
+<li><strong>筒と体は、1.3mより離れません。</strong> 倒れている間に筒だけが移ると（谷から戻る、場面の切り替え）、体も一緒に連れていきます。</li>
+<li><strong>倒れている間は、筒を低くします。</strong> 立った高さのままだと、寝ている人の上の、何も無い所に通行人がぶつかります。</li>
+</ul>
+<details class="more">
+<summary>倒れたら低い筒に、起きたら元の筒に替える（<code>StaggerSurround.cs</code>） <small>27行</small></summary>
+<figure class="code">
+<figcaption><span>倒れたら低い筒に、起きたら元の筒に替える（<code>StaggerSurround.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;立っているときと、倒れているときの、体の当たりの形。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">LyingBody</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">Collider</span>&gt; <span class="t">Standing</span>;
+    <span class="k">public</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">Collider</span>&gt; <span class="t">Lying</span>;
+}
+
+<span class="c">/// &lt;summary&gt;倒れている間は、当たりの筒を低くする。立った高さのままだと、寝ている人の上の、何も無い所にぶつかる。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>))]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">ReactionSystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">LyingBodySystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; <span class="k">new</span> <span class="t">ShapeJob</span>().<span class="t">ScheduleParallel</span>();
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ShapeJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">ref</span> <span class="t">PhysicsCollider</span> collider, <span class="k">in</span> <span class="t">LyingBody</span> shapes, <span class="k">in</span> <span class="t">Reaction</span> reaction)
+        {
+            <span class="c">// 立っている間の形は、戦いの側も替える（すり抜ける回避）。ここは、低くした物を戻すだけにして、取り合わない</span>
+            <span class="k">if</span> (reaction.<span class="t">Stage</span> <span class="k">is</span> <span class="t">ReactionStage</span>.<span class="t">Falling</span> <span class="k">or</span> <span class="t">ReactionStage</span>.<span class="t">Knockdown</span>) collider.<span class="t">Value</span> = shapes.<span class="t">Lying</span>;
+            <span class="k">else</span> <span class="k">if</span> (collider.<span class="t">Value</span> == shapes.<span class="t">Lying</span>) collider.<span class="t">Value</span> = shapes.<span class="t">Standing</span>;
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>壁ぎわで倒す試験と、倒れている間に場所を移す試験（<code>PoseWorldTests.cs</code>） <small>35行</small></summary>
+<figure class="code">
+<figcaption><span>壁ぎわで倒す試験と、倒れている間に場所を移す試験（<code>PoseWorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 壁際で押し倒されても_体は壁の手前に残り_場所が移れば体も付いてくる()
+{
+    <span class="k">var</span> hero = <span class="t">Start</span>(<span class="k">float3</span>.zero);
+    _rig.<span class="t">Box</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 1.5f, 1.4f), <span class="k">new</span> <span class="k">float3</span>(6f, 3f, 0.4f)); <span class="c">// 面は z = 1.2</span>
+    _rig.<span class="t">Tick</span>(2);
+    _rig.<span class="t">Hit</span>(hero, <span class="k">new</span> <span class="k">float3</span>(0f, 0f, 330f), <span class="t">BodyPart</span>.<span class="t">Chest</span>);
+    <span class="k">var</span> deepest = -9f;
+    <span class="k">var</span> apart = 0f;
+    <span class="k">var</span> fell = <span class="k">false</span>;
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 300; frame++)
+    {
+        _rig.<span class="t">Tick</span>();
+        <span class="k">if</span> (_rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span> != <span class="t">ReactionStage</span>.<span class="t">Falling</span>) <span class="k">continue</span>;
+        fell = <span class="k">true</span>;
+        <span class="k">var</span> pose = _rig.<span class="t">PoseOf</span>(hero);
+        <span class="k">for</span> (<span class="k">var</span> bone = 1; bone &lt; <span class="t">Bones</span>.<span class="t">BodyCount</span>; bone++) deepest = math.max(deepest, pose.<span class="t">World</span>.<span class="t">Position</span>(bone).z - 1.2f);
+        apart = math.max(apart, math.distance(pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>).xz, _rig.<span class="t">Get</span>&lt;<span class="t">LocalTransform</span>&gt;(hero).<span class="t">Position</span>.xz));
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"壁へ押し倒した: 骨が壁へ入った深さ 最大{deepest * 100f:F1}cm、腰と筒のずれ 最大{apart * 100f:F0}cm"</span>);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(fell, <span class="s">"倒れなかった"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(deepest, 0.03f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(apart, 0.7f);
+
+    <span class="c">// 倒れている途中で、筒だけを遠くへ移す。谷からの復帰と、場面の切り替えで起きる</span>
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(_rig.<span class="t">RunUntil</span>(hero, <span class="k">float3</span>.zero, () =&gt; _rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">None</span>, 6f));
+    _rig.<span class="t">Hit</span>(hero, <span class="k">new</span> <span class="k">float3</span>(330f, 0f, 0f), <span class="t">BodyPart</span>.<span class="t">Chest</span>);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(_rig.<span class="t">RunUntil</span>(hero, <span class="k">float3</span>.zero, () =&gt; _rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Falling</span>, 3f));
+    _rig.<span class="t">Manager</span>.<span class="t">SetComponentData</span>(hero, <span class="t">LocalTransform</span>.<span class="t">FromPosition</span>(<span class="k">new</span> <span class="k">float3</span>(-12f, 0f, -12f)));
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 30; frame++)
+    {
+        _rig.<span class="t">Tick</span>();
+        <span class="t">Assert</span>.<span class="t">Less</span>(math.distance(_rig.<span class="t">PoseOf</span>(hero).<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>), _rig.<span class="t">Get</span>&lt;<span class="t">LocalTransform</span>&gt;(hero).<span class="t">Position</span>), 2f, <span class="s">"体が元の場所に残った"</span>);
+    }
+}</code></pre>
+</figure>
+</details>
+<aside class="note">
+<strong>まだ直っていません</strong>
+<p>壁へ強く押し倒す試験では、骨が最大36.7cm、壁の中へ入りました。弱く押して壁に両手を付く試験でも、体が倒れました。</p>
+<p>縁の手前で止まる試験は通っています。</p>
+</aside>
+<aside class="note">
+<strong>長く遊ばせて見つけた失敗</strong>
+<p>でたらめな操作を2分ぶん回すと、腰と筒が2m以上離れたフレームが546回ありました。1人ずつの短い試験は、全部通っていました。</p>
+<p>原因は2つです。壁の中へ倒れた体を筒が追えなかったことと、谷から戻るときに体だけが谷に残ったことでした。</p>
+</aside>
+<h3>骨へ写す</h3>
+<p>点の体から骨へは、計算で戻します。追加の動きは要りません。</p>
+<ol>
+<li>腰の骨: 位置は腰の点。向きは「左右の腰」と「腰から胸」の2本の矢印から作ります。</li>
+<li>背骨: 腰の向きと胸の向きの間を、骨の本数で等分します。</li>
+<li>頭: 胸から頭への向き。ひねりは胸に合わせます。</li>
+<li>手足: 肩・肘・手の3点があるので、<a href="motion-ik.html">2本の骨のIK</a>と同じ計算で決まります。</li>
+<li>指と足先は、倒れる動きの最後の姿勢を使います。</li>
+</ol>
+<figure class="code">
+<figcaption><span>点の体から、全身の骨を組み立てる（<code>PosePipeline.Body.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 点の体に預けている間は、点の位置から骨の向きを作る。渡す瞬間も、戻す瞬間も、慣性補間でつなぐ。</span>
+<span class="c">/// 腕と脚は「前のフレームの向きから、いちばん小さい回り方」で点を追うので、ひねりが急に裏返らない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Body</span>(
+    <span class="k">ref</span> <span class="t">PoseContext</span> context, <span class="k">in</span> <span class="t">PoseInput</span> input, <span class="k">ref</span> <span class="t">PoseState</span> state, <span class="k">ref</span> <span class="t">PoseResult</span> result,
+    <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="k">int</span> count)
+{
+    <span class="k">ref</span> <span class="k">var</span> skeleton = <span class="k">ref</span> context.<span class="t">Skeleton</span>.<span class="t">Value</span>;
+    <span class="k">var</span> isBody = input.<span class="t">Handover</span> &gt; 0.5f &amp;&amp; input.<span class="t">Points</span>.<span class="t">Points</span>.<span class="t">Length</span> == <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>;
+    <span class="k">if</span> (!isBody)
+    {
+        <span class="k">if</span> (!state.<span class="t">WasBody</span>) <span class="k">return</span>;
+        <span class="c">// 起き上がる。体の置き場所が倒れた所へ移るので、最後の姿勢を、新しい置き場所から見た形に直してからつなぐ</span>
+        state.<span class="t">WasBody</span> = <span class="k">false</span>;
+        <span class="t">Rebase</span>(<span class="k">ref</span> state.<span class="t">Last</span>, state.<span class="t">Root</span>, input.<span class="t">Root</span>);
+        <span class="t">Rebase</span>(<span class="k">ref</span> state.<span class="t">Earlier</span>, state.<span class="t">Root</span>, input.<span class="t">Root</span>);
+        state.<span class="t">Inertia</span>.<span class="t">Begin</span>(<span class="k">ref</span> state.<span class="t">Earlier</span>, <span class="k">ref</span> state.<span class="t">Last</span>, <span class="k">ref</span> pose, 0f, <span class="t">RiseBlendSeconds</span>);
+        state.<span class="t">Inertia</span>.<span class="t">Apply</span>(<span class="k">ref</span> pose, count);
+        state.<span class="t">Last</span> = pose;
+        state.<span class="t">Earlier</span> = pose;
+        <span class="t">PoseMath</span>.<span class="t">Forward</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> pose, input.<span class="t">Root</span>, <span class="k">ref</span> world, count);
+        <span class="k">return</span>;
+    }
+
+    <span class="k">var</span> isFirst = !state.<span class="t">WasBody</span>;
+    <span class="k">var</span> fallen = result.<span class="t">Local</span>; <span class="c">// 手首と指は、倒れる前の形のまま</span>
+    <span class="t">Shape</span>(<span class="k">ref</span> skeleton, input.<span class="t">Points</span>, input.<span class="t">Root</span>, <span class="k">ref</span> result.<span class="t">World</span>, <span class="k">ref</span> fallen, input.<span class="t">DeltaTime</span>);
+    <span class="k">if</span> (isFirst)
+    {
+        <span class="k">var</span> last = result.<span class="t">Local</span>;
+        <span class="t">Rebase</span>(<span class="k">ref</span> last, state.<span class="t">Root</span>, input.<span class="t">Root</span>);
+        state.<span class="t">Inertia</span>.<span class="t">Begin</span>(<span class="k">ref</span> last, <span class="k">ref</span> last, <span class="k">ref</span> fallen, 0f, <span class="t">BodyBlendSeconds</span>);
+    }
+    <span class="k">if</span> (state.<span class="t">Inertia</span>.<span class="t">IsActive</span>) state.<span class="t">Inertia</span>.<span class="t">Apply</span>(<span class="k">ref</span> fallen, count);
+    state.<span class="t">WasBody</span> = <span class="k">true</span>;
+    state.<span class="t">Earlier</span> = state.<span class="t">Last</span> = pose = fallen;
+    state.<span class="t">LeftLock</span> = <span class="k">default</span>;
+    state.<span class="t">RightLock</span> = <span class="k">default</span>;
+    state.<span class="t">Feet</span> = <span class="t">FootIkMemory</span>.<span class="t">Flat</span>;
+    state.<span class="t">FootWeight</span> = 0f;
+    <span class="t">PoseMath</span>.<span class="t">Forward</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> pose, input.<span class="t">Root</span>, <span class="k">ref</span> world, count);
+}
+
+<span class="c">/// &lt;summary&gt;同じ世界の姿勢を、別の置き場所から見た数字に直す。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Rebase</span>(<span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">in</span> <span class="t">RigidTransform</span> from, <span class="k">in</span> <span class="t">RigidTransform</span> to)
+{
+    <span class="k">var</span> back = math.inverse(to);
+    pose.<span class="t">Hips</span> = math.transform(back, math.transform(from, pose.<span class="t">Hips</span>));
+    pose[<span class="t">BoneId</span>.<span class="t">Hips</span>] = math.normalize(math.mul(math.mul(back.rot, from.rot), pose[<span class="t">BoneId</span>.<span class="t">Hips</span>]));
+}
+
+<span class="c">/// &lt;summary&gt;立っている姿勢から、点の体を作る。倒れ始める瞬間の、最初の形になる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">PointBody</span> <span class="t">PointsOf</span>(<span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="k">float3</span> velocity)
+{
+    <span class="k">var</span> body = <span class="k">default</span>(<span class="t">PointBody</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>; i++)
+        body.<span class="t">Points</span>.<span class="t">Add</span>(<span class="k">new</span> <span class="t">PointState</span> { <span class="t">Position</span> = <span class="t">PlaceOf</span>(<span class="k">ref</span> world, (<span class="t">BodyPoint</span>)i), <span class="t">Velocity</span> = velocity });
+    <span class="k">return</span> body;
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">PlaceOf</span>(<span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="t">BodyPoint</span> point) =&gt; point <span class="k">switch</span>
+{
+    <span class="t">BodyPoint</span>.<span class="t">Head</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Head</span>) + math.rotate(world.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">Head</span>), <span class="k">new</span> <span class="k">float3</span>(0f, 0.08f, 0.02f)),
+    <span class="t">BodyPoint</span>.<span class="t">Chest</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">UpperChest</span>),
+    <span class="t">BodyPoint</span>.<span class="t">Hips</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>),
+    <span class="t">BodyPoint</span>.<span class="t">LeftShoulder</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftUpperArm</span>),
+    <span class="t">BodyPoint</span>.<span class="t">RightShoulder</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightUpperArm</span>),
+    <span class="t">BodyPoint</span>.<span class="t">LeftHip</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftUpperLeg</span>),
+    <span class="t">BodyPoint</span>.<span class="t">RightHip</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightUpperLeg</span>),
+    <span class="t">BodyPoint</span>.<span class="t">LeftElbow</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftLowerArm</span>),
+    <span class="t">BodyPoint</span>.<span class="t">RightElbow</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightLowerArm</span>),
+    <span class="t">BodyPoint</span>.<span class="t">LeftHand</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftHand</span>),
+    <span class="t">BodyPoint</span>.<span class="t">RightHand</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>),
+    <span class="t">BodyPoint</span>.<span class="t">LeftKnee</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftLowerLeg</span>),
+    <span class="t">BodyPoint</span>.<span class="t">RightKnee</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightLowerLeg</span>),
+    <span class="t">BodyPoint</span>.<span class="t">LeftFoot</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftFoot</span>),
+    _ =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightFoot</span>),
+};</code></pre>
+</figure>
+<p>立っている間も、毎フレーム、骨から点の体を作って渡しておきます。倒れる瞬間に、いま見えている姿勢からそのまま落ち始められます。よろけて倒れ、起き上がるまでを通した試験では、腰の動きは1コマに最大12.6cmでした（60fps）。</p>
+<figure class="code">
+<figcaption><span>押されて倒れ、止まり、起き上がるまで、骨が飛ばないことを確かめる（<code>PoseWorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 押されると_よろけて_倒れて_起き上がり_体の場所がつながっている()
+{
+    <span class="k">var</span> hero = <span class="t">Start</span>(<span class="k">float3</span>.zero);
+    <span class="k">var</span> seen = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">ReactionStage</span>&gt;();
+    _rig.<span class="t">Hit</span>(hero, <span class="k">new</span> <span class="k">float3</span>(0f, 0f, 320f));
+    <span class="k">var</span> before = _rig.<span class="t">PoseOf</span>(hero);
+    <span class="k">var</span> jump = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 600; i++)
+    {
+        _rig.<span class="t">Tick</span>();
+        <span class="k">var</span> stage = _rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span>;
+        <span class="k">if</span> (seen.<span class="t">Count</span> == 0 || seen[^1] != stage) seen.<span class="t">Add</span>(stage);
+        <span class="k">var</span> now = _rig.<span class="t">PoseOf</span>(hero);
+        jump = math.max(jump, math.distance(now.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>), before.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>)));
+        before = now;
+        <span class="k">if</span> (stage == <span class="t">ReactionStage</span>.<span class="t">None</span> &amp;&amp; seen.<span class="t">Contains</span>(<span class="t">ReactionStage</span>.<span class="t">GetUp</span>)) <span class="k">break</span>;
+    }
+    <span class="k">var</span> end = _rig.<span class="t">PoseOf</span>(hero);
+    <span class="k">var</span> apart = math.distance(end.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>).xz, _rig.<span class="t">Get</span>&lt;<span class="t">LocalTransform</span>&gt;(hero).<span class="t">Position</span>.xz);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"流れ {string.Join("</span>→<span class="s">", seen)}、腰の1フレームの動き最大 {jump * 100f:F1}cm、終わったときの腰とカプセルのずれ {apart * 100f:F1}cm、腰の高さ {HipsAbove(end, 0f):F2}m"</span>);
+    <span class="t">CollectionAssert</span>.<span class="t">Contains</span>(seen, <span class="t">ReactionStage</span>.<span class="t">Falling</span>);
+    <span class="t">CollectionAssert</span>.<span class="t">Contains</span>(seen, <span class="t">ReactionStage</span>.<span class="t">GetUp</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ReactionStage</span>.<span class="t">None</span>, seen[^1]);
+    <span class="t">Assert</span>.<span class="t">Less</span>(jump, 0.2f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(apart, 0.25f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, _rig.<span class="t">Status</span>.<span class="t">Broken</span>);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 壁際で押し倒されても_体は壁の手前に残り_場所が移れば体も付いてくる()
+{
+    <span class="k">var</span> hero = <span class="t">Start</span>(<span class="k">float3</span>.zero);
+    _rig.<span class="t">Box</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 1.5f, 1.4f), <span class="k">new</span> <span class="k">float3</span>(6f, 3f, 0.4f)); <span class="c">// 面は z = 1.2</span>
+    _rig.<span class="t">Tick</span>(2);
+    _rig.<span class="t">Hit</span>(hero, <span class="k">new</span> <span class="k">float3</span>(0f, 0f, 330f), <span class="t">BodyPart</span>.<span class="t">Chest</span>);
+    <span class="k">var</span> deepest = -9f;
+    <span class="k">var</span> apart = 0f;
+    <span class="k">var</span> fell = <span class="k">false</span>;
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 300; frame++)
+    {
+        _rig.<span class="t">Tick</span>();
+        <span class="k">if</span> (_rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span> != <span class="t">ReactionStage</span>.<span class="t">Falling</span>) <span class="k">continue</span>;
+        fell = <span class="k">true</span>;
+        <span class="k">var</span> pose = _rig.<span class="t">PoseOf</span>(hero);
+        <span class="k">for</span> (<span class="k">var</span> bone = 1; bone &lt; <span class="t">Bones</span>.<span class="t">BodyCount</span>; bone++) deepest = math.max(deepest, pose.<span class="t">World</span>.<span class="t">Position</span>(bone).z - 1.2f);
+        apart = math.max(apart, math.distance(pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>).xz, _rig.<span class="t">Get</span>&lt;<span class="t">LocalTransform</span>&gt;(hero).<span class="t">Position</span>.xz));
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"壁へ押し倒した: 骨が壁へ入った深さ 最大{deepest * 100f:F1}cm、腰と筒のずれ 最大{apart * 100f:F0}cm"</span>);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(fell, <span class="s">"倒れなかった"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(deepest, 0.03f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(apart, 0.7f);
+
+    <span class="c">// 倒れている途中で、筒だけを遠くへ移す。谷からの復帰と、場面の切り替えで起きる</span>
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(_rig.<span class="t">RunUntil</span>(hero, <span class="k">float3</span>.zero, () =&gt; _rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">None</span>, 6f));
+    _rig.<span class="t">Hit</span>(hero, <span class="k">new</span> <span class="k">float3</span>(330f, 0f, 0f), <span class="t">BodyPart</span>.<span class="t">Chest</span>);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(_rig.<span class="t">RunUntil</span>(hero, <span class="k">float3</span>.zero, () =&gt; _rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Falling</span>, 3f));
+    _rig.<span class="t">Manager</span>.<span class="t">SetComponentData</span>(hero, <span class="t">LocalTransform</span>.<span class="t">FromPosition</span>(<span class="k">new</span> <span class="k">float3</span>(-12f, 0f, -12f)));
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 30; frame++)
+    {
+        _rig.<span class="t">Tick</span>();
+        <span class="t">Assert</span>.<span class="t">Less</span>(math.distance(_rig.<span class="t">PoseOf</span>(hero).<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>), _rig.<span class="t">Get</span>&lt;<span class="t">LocalTransform</span>&gt;(hero).<span class="t">Position</span>), 2f, <span class="s">"体が元の場所に残った"</span>);
+    }
+}</code></pre>
+</figure>
+<p>服と髪は、骨に付いてきます。<a href="secondary-overview.html">揺れもの</a>は、骨が大きく飛んだときに速さを捨てる仕組みが既にあるので、切り替えの瞬間も暴れません。</p>
+<h2 id="get-up">起き上がる</h2>
+<figure class="code">
+<figcaption><span>倒れた向きから、起き上がりを選ぶ（<code>GetUp.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">LyingPose</span> : <span class="k">byte</span> { <span class="t">FaceUp</span>, <span class="t">FaceDown</span>, <span class="t">LeftSide</span>, <span class="t">RightSide</span> }
+
+<span class="c">/// &lt;summary&gt;倒れた体から、起き上がる動きを選ぶ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">GetUp</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">RestSpeed</span> = 0.25f;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">LyingPose</span> <span class="t">Lying</span>(<span class="k">in</span> <span class="t">PointBody</span> body)
+    {
+        <span class="k">var</span> forward = body.<span class="t">ChestForward</span>.y;
+        <span class="k">if</span> (math.abs(forward) &gt; 0.5f) <span class="k">return</span> forward &gt; 0f ? <span class="t">LyingPose</span>.<span class="t">FaceUp</span> : <span class="t">LyingPose</span>.<span class="t">FaceDown</span>;
+        <span class="c">// 横向き。下になっている肩で見分ける</span>
+        <span class="k">return</span> body[<span class="t">BodyPoint</span>.<span class="t">LeftShoulder</span>].y &lt; body[<span class="t">BodyPoint</span>.<span class="t">RightShoulder</span>].y ? <span class="t">LyingPose</span>.<span class="t">LeftSide</span> : <span class="t">LyingPose</span>.<span class="t">RightSide</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 起き上がった後に向く方向。仰向けからは足の側を、うつ伏せからは頭の側を向いて立つ。</span>
+    <span class="c">/// 倒れた向きに関係なく元の向きで立たせると、体が床の上で回って見える。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">Facing</span>(<span class="k">in</span> <span class="t">PointBody</span> body, <span class="t">LyingPose</span> lying)
+    {
+        <span class="k">var</span> toHead = math.normalizesafe((body[<span class="t">BodyPoint</span>.<span class="t">Head</span>] - body[<span class="t">BodyPoint</span>.<span class="t">Hips</span>]).xz, <span class="k">new</span> <span class="k">float2</span>(0f, 1f));
+        <span class="k">return</span> lying == <span class="t">LyingPose</span>.<span class="t">FaceUp</span> ? -toHead : toHead;
+    }
+
+    <span class="c">/// &lt;summary&gt;止まってから起き上がる。滑っている途中で始めると、足が床をこする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsReady</span>(<span class="k">in</span> <span class="t">PointBody</span> body, <span class="k">float</span> stillSeconds, <span class="k">float</span> needed) =&gt;
+        stillSeconds &gt;= needed &amp;&amp; <span class="t">PointBodySolver</span>.<span class="t">Speed</span>(body) &lt; <span class="t">RestSpeed</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">CountStill</span>(<span class="k">in</span> <span class="t">PointBody</span> body, <span class="k">float</span> stillSeconds, <span class="k">float</span> dt) =&gt;
+        <span class="t">PointBodySolver</span>.<span class="t">Speed</span>(body) &lt; <span class="t">RestSpeed</span> ? stillSeconds + dt : 0f;
+}</code></pre>
+</figure>
+<ol>
+<li>体の速さの平均が、秒速0.25m未満で0.4秒続くまで待ちます。</li>
+<li>胸の向きで、仰向け・うつ伏せ・横向きを見分けます。</li>
+<li>起き上がる動きの<strong>1コマ目の腰の位置と向き</strong>を、今の体に合わせます。高さは床に合わせます。</li>
+<li>点の体の姿勢から、起き上がる動きへ、<a href="motion-locomotion.html#inertia">慣性補間</a>でつなぎます。時間は0.3秒です。長いと、体が溶けて見えます。</li>
+<li>操作は、足が床に付いた所で返します。動きの終わりまで待たせません。</li>
+</ol>
+<p>横向きのときは、仰向けの動きを使い、腰の向きの差を慣性補間に任せます。専用の動きを足すのは、近くで長く見せる敵だけで十分です。</p>
+<h2 id="edges">縁、壁、人ごみ</h2>
+<p>よろけた先に何があるかで、結果を変えます。押された直後に1回だけ、進む向きの壁と、足を置く点の床を調べ、計画を直します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">足を置く先</th><th scope="col">判定</th><th scope="col">動き</th></tr></thead>
+<tbody>
+<tr><td>30cm以内の段差</td><td>足のIKで届く</td><td>そのまま。足の高さだけ合わせる</td></tr>
+<tr><td>30cm〜1.2mの落差</td><td>踏み外す</td><td>その1歩で倒れる。点の体で落とす</td></tr>
+<tr><td>それより深い</td><td>縁</td><td>主人公は縁の30cm手前で止まり、腕を振って持ちこたえる。ほかの人は落ちる</td></tr>
+<tr><td>壁</td><td>止まれる点の前に壁</td><td>壁までの歩数に縮め、両手を付いて止まる。秒速1.5mより速ければ、その場に崩れる</td></tr>
+<tr><td>ほかの人</td><td>進む先12cm以内に人</td><td>相手へ勢いの60%を渡し、残りで計画を立て直す。渡すのは2人目まで</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>壁、縁、人に合わせて、計画を直す（<code>StaggerSurround.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// よろけの計画を、周りの壁、縁、人に合わせて直す。計画そのもの（StaggerPlanner）は、広い平らな床しか知らない。</span>
+<span class="c">/// 調べるのは、押された直後の1回だけ。人とのぶつかりだけは、相手が動くので毎フレーム見る。よろけていない人には何もしない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>))]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">ReactionSystem</span>))]
+[<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">BodyContactSystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">StaggerSurroundSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; state.<span class="t">RequireForUpdate</span>&lt;<span class="t">PhysicsWorldSingleton</span>&gt;();
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">var</span> world = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">PhysicsWorldSingleton</span>&gt;().<span class="t">CollisionWorld</span>;
+        <span class="k">new</span> <span class="t">SurroundJob</span>
+        {
+            <span class="t">Ground</span> = <span class="k">new</span> <span class="t">WorldGround</span> { <span class="t">World</span> = world, <span class="t">Filter</span> = <span class="k">new</span> <span class="t">CollisionFilter</span> { <span class="t">BelongsTo</span> = <span class="t">WorldLayers</span>.<span class="t">People</span>, <span class="t">CollidesWith</span> = <span class="t">WorldLayers</span>.<span class="t">Standable</span> } },
+            <span class="t">PeopleFilter</span> = <span class="k">new</span> <span class="t">CollisionFilter</span> { <span class="t">BelongsTo</span> = <span class="t">WorldLayers</span>.<span class="t">People</span>, <span class="t">CollidesWith</span> = <span class="t">WorldLayers</span>.<span class="t">People</span> },
+            <span class="t">Players</span> = <span class="t">SystemAPI</span>.<span class="t">GetComponentLookup</span>&lt;<span class="t">PlayerTag</span>&gt;(<span class="k">true</span>), <span class="t">People</span> = <span class="t">SystemAPI</span>.<span class="t">GetComponentLookup</span>&lt;<span class="t">Person</span>&gt;(<span class="k">true</span>), <span class="t">Hits</span> = <span class="t">SystemAPI</span>.<span class="t">GetBufferLookup</span>&lt;<span class="t">BodyHit</span>&gt;(),
+        }.<span class="t">Schedule</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">SurroundJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="c">/// &lt;summary&gt;これより速く壁に当たると、手では支えられず、その場に崩れる（m/秒）。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CrumpleSpeed</span> = 1.5f;
+
+        <span class="c">/// &lt;summary&gt;足のIKが届く段差と、主人公が自分からは落ちない深さ（m）。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StepDown</span> = 0.3f;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Deep</span> = 1.2f;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">EdgeMargin</span> = 0.3f;
+
+        <span class="c">/// &lt;summary&gt;ぶつかった相手へ渡す勢いの割合。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Passed</span> = 0.6f;
+
+        <span class="k">public</span> <span class="t">WorldGround</span> <span class="t">Ground</span>;
+        <span class="k">public</span> <span class="t">CollisionFilter</span> <span class="t">PeopleFilter</span>;
+        [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">ComponentLookup</span>&lt;<span class="t">PlayerTag</span>&gt; <span class="t">Players</span>;
+        [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">ComponentLookup</span>&lt;<span class="t">Person</span>&gt; <span class="t">People</span>;
+        <span class="k">public</span> <span class="t">BufferLookup</span>&lt;<span class="t">BodyHit</span>&gt; <span class="t">Hits</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="t">Entity</span> entity, <span class="k">ref</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">BalanceBody</span> balance, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">in</span> <span class="t">LocalTransform</span> transform)
+        {
+            <span class="k">if</span> (reaction.<span class="t">Stage</span> != <span class="t">ReactionStage</span>.<span class="t">Stagger</span>) <span class="k">return</span>;
+            <span class="k">var</span> radius = <span class="t">People</span>.<span class="t">TryGetComponent</span>(entity, <span class="k">out</span> <span class="k">var</span> person) ? person.<span class="t">Radius</span> : 0.3f;
+            <span class="t">Bump</span>(entity, <span class="k">ref</span> reaction, balance, measure, transform, radius);
+            <span class="k">if</span> (reaction.<span class="t">IsSurveyed</span>) <span class="k">return</span>;
+            reaction.<span class="t">IsSurveyed</span> = <span class="k">true</span>;
+            <span class="k">if</span> (reaction.<span class="t">Plan</span>.<span class="t">Outcome</span> == <span class="t">StaggerOutcome</span>.<span class="t">Hold</span> || math.lengthsq(reaction.<span class="t">Plan</span>.<span class="t">Direction</span>) &lt; 0.5f) <span class="k">return</span>;
+            <span class="k">if</span> (!<span class="t">StopAtWall</span>(<span class="k">ref</span> reaction, measure, transform.<span class="t">Position</span>, radius)) <span class="t">StopAtEdge</span>(<span class="k">ref</span> reaction, transform.<span class="t">Position</span>, <span class="t">Players</span>.<span class="t">HasComponent</span>(entity));
+        }
+
+        <span class="c">/// &lt;summary&gt;壁が、止まれる点より手前にある。遅ければ手を付いて止まり、速ければ崩れる。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">bool</span> <span class="t">StopAtWall</span>(<span class="k">ref</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">float3</span> feet, <span class="k">float</span> radius)
+        {
+            <span class="k">var</span> way = <span class="k">new</span> <span class="k">float3</span>(reaction.<span class="t">Plan</span>.<span class="t">Direction</span>.x, 0f, reaction.<span class="t">Plan</span>.<span class="t">Direction</span>.y);
+            <span class="k">var</span> last = <span class="t">Reach</span>(reaction);
+            <span class="k">var</span> chest = feet + math.up() * (measure.<span class="t">Height</span> * 0.55f);
+            <span class="k">var</span> wall = <span class="t">Ground</span>.<span class="t">Cast</span>(chest, chest + way * (last + radius + 0.3f));
+            <span class="k">if</span> (!wall.<span class="t">IsFound</span> || math.abs(wall.<span class="t">Normal</span>.y) &gt; 0.4f) <span class="k">return</span> <span class="k">false</span>;
+            <span class="k">var</span> gap = math.max(math.dot(wall.<span class="t">Point</span> - feet, way) - radius - 0.04f, 0f);
+            <span class="k">if</span> (reaction.<span class="t">Plan</span>.<span class="t">Outcome</span> == <span class="t">StaggerOutcome</span>.<span class="t">Step</span> &amp;&amp; last &lt; gap) <span class="k">return</span> <span class="k">false</span>; <span class="c">// 当たる前に止まれる</span>
+            reaction.<span class="t">Limit</span> = <span class="t">StaggerLimit</span>.<span class="t">Wall</span>;
+            reaction.<span class="t">LimitPoint</span> = reaction.<span class="t">Center</span> + reaction.<span class="t">Plan</span>.<span class="t">Direction</span> * gap;
+            reaction.<span class="t">LimitNormal</span> = math.normalizesafe(wall.<span class="t">Normal</span>.xz);
+            (reaction.<span class="t">WallPoint</span>, reaction.<span class="t">WallNormal</span>) = (wall.<span class="t">Point</span>, wall.<span class="t">Normal</span>);
+            reaction.<span class="t">Plan</span>.<span class="t">Outcome</span> = math.length(reaction.<span class="t">Velocity</span>) &gt; <span class="t">CrumpleSpeed</span> ? <span class="t">StaggerOutcome</span>.<span class="t">Fall</span> : <span class="t">StaggerOutcome</span>.<span class="t">Step</span>;
+            <span class="t">Cut</span>(<span class="k">ref</span> reaction, gap);
+            <span class="k">return</span> <span class="k">true</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;踏み出す先に床が無い。浅ければ踏み外して倒れる。深ければ、主人公は手前で止まり、ほかの人は落ちる。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">void</span> <span class="t">StopAtEdge</span>(<span class="k">ref</span> <span class="t">Reaction</span> reaction, <span class="k">float3</span> feet, <span class="k">bool</span> isPlayer)
+        {
+            <span class="k">var</span> from = reaction.<span class="t">Center</span>;
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; reaction.<span class="t">Plan</span>.<span class="t">Steps</span>.<span class="t">Length</span>; i++)
+            {
+                <span class="k">var</span> to = reaction.<span class="t">Plan</span>.<span class="t">Steps</span>[i].<span class="t">Place</span>;
+                <span class="k">var</span> drop = <span class="t">Drop</span>(to, feet.y);
+                <span class="k">if</span> (drop &lt;= <span class="t">StepDown</span>)
+                {
+                    from = to;
+                    <span class="k">continue</span>;
+                }
+                <span class="k">if</span> (drop &lt;= <span class="t">Deep</span> || !isPlayer)
+                {
+                    reaction.<span class="t">Plan</span>.<span class="t">Steps</span>.<span class="t">Length</span> = i + 1;
+                    reaction.<span class="t">Plan</span>.<span class="t">Outcome</span> = <span class="t">StaggerOutcome</span>.<span class="t">Fall</span>;
+                    <span class="k">return</span>;
+                }
+                <span class="k">var</span> edge = from;
+                <span class="k">for</span> (<span class="k">var</span> part = 1; part &lt;= 8; part++)
+                {
+                    <span class="k">var</span> place = math.lerp(from, to, part / 8f);
+                    <span class="k">if</span> (<span class="t">Drop</span>(place, feet.y) &gt; <span class="t">StepDown</span>) <span class="k">break</span>;
+                    edge = place;
+                }
+                <span class="k">var</span> gap = math.max(math.dot(edge - reaction.<span class="t">Center</span>, reaction.<span class="t">Plan</span>.<span class="t">Direction</span>) - <span class="t">EdgeMargin</span>, 0f);
+                reaction.<span class="t">Limit</span> = <span class="t">StaggerLimit</span>.<span class="t">Edge</span>;
+                reaction.<span class="t">LimitPoint</span> = reaction.<span class="t">Center</span> + reaction.<span class="t">Plan</span>.<span class="t">Direction</span> * gap;
+                reaction.<span class="t">LimitNormal</span> = -reaction.<span class="t">Plan</span>.<span class="t">Direction</span>;
+                <span class="t">Cut</span>(<span class="k">ref</span> reaction, gap);
+                <span class="k">return</span>;
+            }
+        }
+
+        <span class="c">/// &lt;summary&gt;ぶつかった人へ勢いを渡し、自分は残りの勢いで計画を立て直す。渡すのは1回まで。3人目は、支える側に回る。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Bump</span>(<span class="t">Entity</span> entity, <span class="k">ref</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">BalanceBody</span> balance, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">in</span> <span class="t">LocalTransform</span> transform, <span class="k">float</span> radius)
+        {
+            <span class="k">var</span> speed = math.length(reaction.<span class="t">Velocity</span>);
+            <span class="k">if</span> (reaction.<span class="t">HasBumped</span> || speed &lt; 0.4f) <span class="k">return</span>;
+            <span class="k">var</span> way = <span class="k">new</span> <span class="k">float3</span>(reaction.<span class="t">Velocity</span>.x, 0f, reaction.<span class="t">Velocity</span>.y) / speed;
+            <span class="k">var</span> from = transform.<span class="t">Position</span> + math.up() * (measure.<span class="t">Height</span> * 0.55f) + way * (radius + 0.02f);
+            <span class="k">if</span> (!<span class="t">Ground</span>.<span class="t">World</span>.<span class="t">CastRay</span>(<span class="k">new</span> <span class="t">RaycastInput</span> { <span class="t">Start</span> = from, <span class="t">End</span> = from + way * 0.12f, <span class="t">Filter</span> = <span class="t">PeopleFilter</span> }, <span class="k">out</span> <span class="k">var</span> hit)) <span class="k">return</span>;
+            <span class="k">if</span> (hit.<span class="t">Entity</span> == entity || !<span class="t">Hits</span>.<span class="t">TryGetBuffer</span>(hit.<span class="t">Entity</span>, <span class="k">out</span> <span class="k">var</span> hits)) <span class="k">return</span>;
+            reaction.<span class="t">HasBumped</span> = <span class="k">true</span>;
+            <span class="k">if</span> (reaction.<span class="t">Relay</span> &lt; 1)
+                hits.<span class="t">Add</span>(<span class="k">new</span> <span class="t">BodyHit</span> { <span class="t">Part</span> = <span class="t">BodyPart</span>.<span class="t">Chest</span>, <span class="t">Point</span> = hit.<span class="t">Position</span>, <span class="t">Impulse</span> = way * (speed * balance.<span class="t">Mass</span> * <span class="t">Passed</span>), <span class="t">Relay</span> = (<span class="k">byte</span>)(reaction.<span class="t">Relay</span> + 1) });
+            reaction.<span class="t">Velocity</span> *= 1f - <span class="t">Passed</span>;
+            reaction.<span class="t">Start</span>(balance, transform.<span class="t">Position</span>.xz, transform.<span class="t">Right</span>().xz);
+        }
+
+        <span class="k">private</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Drop</span>(<span class="k">float2</span> place, <span class="k">float</span> floor)
+        {
+            <span class="k">var</span> from = <span class="k">new</span> <span class="k">float3</span>(place.x, floor + 0.5f, place.y);
+            <span class="k">var</span> hit = <span class="t">Ground</span>.<span class="t">Cast</span>(from, from - math.up() * (0.5f + <span class="t">Deep</span> + 0.1f));
+            <span class="k">return</span> hit.<span class="t">IsFound</span> ? floor - hit.<span class="t">Point</span>.y : <span class="k">float</span>.<span class="t">MaxValue</span>;
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Reach</span>(<span class="k">in</span> <span class="t">Reaction</span> reaction)
+        {
+            <span class="k">var</span> steps = reaction.<span class="t">Plan</span>.<span class="t">Steps</span>;
+            <span class="k">return</span> steps.<span class="t">Length</span> == 0 ? 0.6f : math.dot(steps[steps.<span class="t">Length</span> - 1].<span class="t">Place</span> - reaction.<span class="t">Center</span>, reaction.<span class="t">Plan</span>.<span class="t">Direction</span>);
+        }
+
+        <span class="c">/// &lt;summary&gt;越えられない線の先へ出る歩みを捨てる。最初の1歩だけは、線の上に付く短い歩みに直す。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Cut</span>(<span class="k">ref</span> <span class="t">Reaction</span> reaction, <span class="k">float</span> gap)
+        {
+            <span class="k">ref</span> <span class="k">var</span> steps = <span class="k">ref</span> reaction.<span class="t">Plan</span>.<span class="t">Steps</span>;
+            <span class="k">var</span> before = 0f;
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; steps.<span class="t">Length</span>; i++)
+            {
+                <span class="k">var</span> far = math.dot(steps[i].<span class="t">Place</span> - reaction.<span class="t">Center</span>, reaction.<span class="t">Plan</span>.<span class="t">Direction</span>);
+                <span class="k">if</span> (far &lt;= gap)
+                {
+                    before = far;
+                    <span class="k">continue</span>;
+                }
+                <span class="k">var</span> isUseful = gap - before &gt; 0.12f;
+                <span class="k">if</span> (isUseful) steps.<span class="t">ElementAt</span>(i).<span class="t">Place</span> -= reaction.<span class="t">Plan</span>.<span class="t">Direction</span> * (far - gap);
+                steps.<span class="t">Length</span> = isUseful ? i + 1 : i;
+                <span class="k">return</span>;
+            }
+        }
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>壁に手を付く、縁で止まる、次の人へ伝わる（<code>PoseWorldTests.cs</code>） <small>68行</small></summary>
+<figure class="code">
+<figcaption><span>壁に手を付く、縁で止まる、次の人へ伝わる（<code>PoseWorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 弱く押された先に壁があれば_両手を付いて止まる()
+{
+    <span class="k">var</span> hero = <span class="t">Start</span>(<span class="k">float3</span>.zero);
+    _rig.<span class="t">Box</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 1.5f, 0.85f), <span class="k">new</span> <span class="k">float3</span>(6f, 3f, 0.4f)); <span class="c">// 面は z = 0.65</span>
+    _rig.<span class="t">Tick</span>(2);
+    _rig.<span class="t">Hit</span>(hero, <span class="k">new</span> <span class="k">float3</span>(0f, 0f, 95f), <span class="t">BodyPart</span>.<span class="t">Chest</span>);
+    <span class="k">float</span> near = 9f, deepest = -9f;
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 90; frame++)
+    {
+        _rig.<span class="t">Tick</span>();
+        <span class="t">Assert</span>.<span class="t">AreNotEqual</span>(<span class="t">ReactionStage</span>.<span class="t">Falling</span>, _rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(hero).<span class="t">Stage</span>, <span class="s">"壁があるのに倒れた"</span>);
+        <span class="k">var</span> pose = _rig.<span class="t">PoseOf</span>(hero);
+        <span class="k">var</span> hands = math.max(pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftHand</span>).z, pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>).z);
+        near = math.min(near, math.abs(math.min(pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftHand</span>).z, pose.<span class="t">World</span>.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>).z) - 0.62f));
+        deepest = math.max(deepest, hands - 0.65f);
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"両手と壁の面の、いちばん近いとき {near * 1000f:F0}mm、壁へ入った深さ {deepest * 1000f:F0}mm"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(near, 0.03f, <span class="s">"手が壁に付いていない"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(deepest, 0.02f);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 深い縁へ押されると_主人公は手前で止まり_ほかの人は落ちる()
+{
+    <span class="k">foreach</span> (<span class="k">var</span> isPlayer <span class="k">in</span> <span class="k">new</span>[] { <span class="k">true</span>, <span class="k">false</span> })
+    {
+        _rig = <span class="k">new</span> <span class="t">PoseWorldRig</span>(_library, <span class="t">PoseTier</span>.<span class="t">Desktop</span>);
+        _rig.<span class="t">Box</span>(<span class="k">new</span> <span class="k">float3</span>(0f, -2.5f, -9f), <span class="k">new</span> <span class="k">float3</span>(20f, 5f, 20f)); <span class="c">// 縁は z = 1。5m下に、下の床</span>
+        _rig.<span class="t">Box</span>(<span class="k">new</span> <span class="k">float3</span>(0f, -5.5f, 10f), <span class="k">new</span> <span class="k">float3</span>(40f, 1f, 60f));
+        <span class="k">var</span> who = _rig.<span class="t">Person</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 0f, 0.4f), 0f, isPlayer);
+        _rig.<span class="t">Tick</span>(40);
+        _rig.<span class="t">Hit</span>(who, <span class="k">new</span> <span class="k">float3</span>(0f, 0f, 105f), <span class="t">BodyPart</span>.<span class="t">Chest</span>);
+        <span class="k">var</span> farthest = -9f;
+        <span class="k">var</span> lowest = 9f;
+        <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 240; frame++)
+        {
+            _rig.<span class="t">Tick</span>();
+            <span class="k">var</span> place = _rig.<span class="t">Get</span>&lt;<span class="t">LocalTransform</span>&gt;(who).<span class="t">Position</span>;
+            (farthest, lowest) = (math.max(farthest, place.z), math.min(lowest, place.y));
+        }
+        <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"{(isPlayer ? "</span>主人公<span class="s">" : "</span>ほかの人<span class="s">")}: いちばん前 z={farthest:F2}m（縁は1.00m）、いちばん下 {lowest:F2}m"</span>);
+        <span class="k">if</span> (isPlayer) <span class="t">Assert</span>.<span class="t">Greater</span>(lowest, -0.2f, <span class="s">"主人公が、自分の操作なしで落ちた"</span>);
+        <span class="k">else</span> <span class="t">Assert</span>.<span class="t">Less</span>(lowest, -4f, <span class="s">"床の無い所へ踏み出したのに、落ちない"</span>);
+        _rig.<span class="t">Dispose</span>();
+        _rig = <span class="k">null</span>;
+    }
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 押された人は次の人へ勢いを渡し_3人目には渡らない()
+{
+    <span class="k">var</span> first = <span class="t">Start</span>(<span class="k">float3</span>.zero);
+    <span class="k">var</span> second = _rig.<span class="t">Person</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 0f, 0.85f), 0f, <span class="k">false</span>);
+    <span class="k">var</span> third = _rig.<span class="t">Person</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 0f, 1.7f), 0f, <span class="k">false</span>);
+    _rig.<span class="t">Tick</span>(10);
+    _rig.<span class="t">Hit</span>(first, <span class="k">new</span> <span class="k">float3</span>(0f, 0f, 150f), <span class="t">BodyPart</span>.<span class="t">Chest</span>);
+    <span class="k">var</span> pushed = <span class="k">new</span> <span class="k">bool</span>[3];
+    <span class="k">var</span> people = <span class="k">new</span>[] { first, second, third };
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 180; frame++)
+    {
+        _rig.<span class="t">Tick</span>();
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 3; i++) pushed[i] |= _rig.<span class="t">Get</span>&lt;<span class="t">Reaction</span>&gt;(people[i]).<span class="t">Stage</span> != <span class="t">ReactionStage</span>.<span class="t">None</span>;
+    }
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(pushed[0]);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(pushed[1], <span class="s">"ぶつかった人が、びくともしない"</span>);
+    <span class="t">Assert</span>.<span class="t">IsFalse</span>(pushed[2], <span class="s">"3人目まで伝わった"</span>);
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>壁に当たって止まった重心は、そこから計算を続けます。</strong> 位置を動かすのは<a href="character.html">移動のシステム</a>だけなので、よろけは「足したい速さ」を渡し、実際に動けた位置を読み直します。壁を抜けることはありません。</li>
+<li><strong>主人公を縁から落とすかは、遊びの決まりにします。</strong> 標準は「自分の操作以外では落ちない」です。強く押されて倒れるときも、縁の手前に倒れます。</li>
+</ul>
+<h2 id="system">ECSへのつなぎ方</h2>
+<p>攻撃、車、扉、爆風は、どれも同じ <code>BodyHit</code> を書きます。よろけの正本は <code>Reaction</code> の1か所です。</p>
+<figure class="code">
+<figcaption><span>受け取る衝撃と、渡す値（<code>ReactionSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;体が受けた衝撃。攻撃、車、扉、爆風のどれも、この1つの形で渡す。&lt;/summary&gt;</span>
+[<span class="t">InternalBufferCapacity</span>(2)]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">BodyHit</span> : <span class="t">IBufferElementData</span>
+{
+    <span class="k">public</span> <span class="t">BodyPart</span> <span class="t">Part</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Point</span>;
+
+    <span class="c">/// &lt;summary&gt;力積（N・s）。体重で割ると、変わる速さになる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Impulse</span>;
+
+    <span class="c">/// &lt;summary&gt;人から人へ伝わった回数。押された人が次の人を押すのは、1回まで。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">byte</span> <span class="t">Relay</span>;
+}
+
+<span class="c">/// &lt;summary&gt;よろけた先にある物。体は、この手前から先へ進まない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">StaggerLimit</span> : <span class="k">byte</span> { <span class="t">None</span>, <span class="t">Wall</span>, <span class="t">Edge</span> }
+
+<span class="c">/// &lt;summary&gt;Knockdown は、物理で倒す席が満員のときの代わり。用意した倒れる動きを流し、その後は同じように起き上がる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">ReactionStage</span> : <span class="k">byte</span> { <span class="t">None</span>, <span class="t">Stagger</span>, <span class="t">Falling</span>, <span class="t">Knockdown</span>, <span class="t">GetUp</span> }
+
+<span class="c">/// &lt;summary&gt;よろけの正本。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">Reaction</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">float</span> <span class="t">GetUpSeconds</span> = 0.9f;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">float</span> <span class="t">KnockdownSeconds</span> = 1.6f;
+
+    <span class="k">public</span> <span class="t">ReactionStage</span> <span class="t">Stage</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Elapsed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Awareness</span>;
+    <span class="k">public</span> <span class="t">BodyPart</span> <span class="t">Part</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Strength</span>;
+    <span class="k">public</span> <span class="t">StaggerPlan</span> <span class="t">Plan</span>;
+    <span class="k">public</span> <span class="t">SupportArea</span> <span class="t">Support</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Center</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Velocity</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StillSeconds</span>;
+    <span class="k">public</span> <span class="t">LyingPose</span> <span class="t">Lying</span>;
+
+    <span class="c">/// &lt;summary&gt;起き上がった後に向く方向。倒れた体の向きから、起き上がり始めに1回だけ決める。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Facing</span>;
+
+    <span class="c">/// &lt;summary&gt;重心が越えられない線。壁と縁の手前に、周りを調べる仕組み（StaggerSurroundSystem）が引く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">StaggerLimit</span> <span class="t">Limit</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">LimitPoint</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">LimitNormal</span>;
+
+    <span class="c">/// &lt;summary&gt;手を付く壁の面。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">WallPoint</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">WallNormal</span>;
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsSurveyed</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">HasBumped</span>;
+    <span class="k">public</span> <span class="k">byte</span> <span class="t">Relay</span>;
+
+    <span class="c">/// &lt;summary&gt;今の速さから、よろけ方を決め直す。押された瞬間と、人にぶつかって勢いを渡した瞬間に呼ぶ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Start</span>(<span class="k">in</span> <span class="t">BalanceBody</span> balance, <span class="k">float2</span> center, <span class="k">float2</span> right)
+    {
+        <span class="t">Center</span> = center;
+        <span class="t">Support</span> = <span class="k">new</span> <span class="t">SupportArea</span> { <span class="t">Left</span> = center - right * 0.1f, <span class="t">Right</span> = center + right * 0.1f, <span class="t">Radius</span> = balance.<span class="t">FootRadius</span> };
+        <span class="t">Plan</span> = <span class="t">StaggerPlanner</span>.<span class="t">Plan</span>(<span class="k">new</span> <span class="t">StaggerInput</span>
+        {
+            <span class="t">Body</span> = balance, <span class="t">Support</span> = <span class="t">Support</span>, <span class="t">Center</span> = center, <span class="t">Velocity</span> = <span class="t">Velocity</span>, <span class="t">Right</span> = right, <span class="t">Awareness</span> = <span class="t">Awareness</span>,
+        });
+        <span class="t">Support</span>.<span class="t">Radius</span> *= <span class="t">Awareness</span>;
+        <span class="t">Stage</span> = <span class="t">ReactionStage</span>.<span class="t">Stagger</span>;
+        <span class="t">Elapsed</span> = 0f;
+        <span class="t">Limit</span> = <span class="t">StaggerLimit</span>.<span class="t">None</span>;
+        <span class="t">IsSurveyed</span> = <span class="k">false</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;越えられない線から出ていたら、線の上へ戻し、外向きの勢いを消す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">KeepInside</span>()
+    {
+        <span class="k">if</span> (<span class="t">Limit</span> == <span class="t">StaggerLimit</span>.<span class="t">None</span>) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">var</span> inside = math.dot(<span class="t">Center</span> - <span class="t">LimitPoint</span>, <span class="t">LimitNormal</span>);
+        <span class="k">if</span> (inside &gt; 0f) <span class="k">return</span> <span class="k">false</span>;
+        <span class="t">Center</span> -= <span class="t">LimitNormal</span> * inside;
+        <span class="t">Velocity</span> -= <span class="t">LimitNormal</span> * math.min(math.dot(<span class="t">Velocity</span>, <span class="t">LimitNormal</span>), 0f);
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+}
+
+<span class="c">/// &lt;summary&gt;見た目と移動へ渡す値。体の位置を動かすのは、これまでどおり移動のシステムだけ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ReactionOutput</span> : <span class="t">IComponentData</span>
+{
+    <span class="c">/// &lt;summary&gt;移動の速度に足す分（m/秒）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Drift</span>;
+
+    <span class="c">/// &lt;summary&gt;物理に預ける割合。0 は動きのまま、1 は点の体のまま。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Handover</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Direction</span>;
+    <span class="k">public</span> <span class="t">FixedList32Bytes</span>&lt;<span class="k">float</span>&gt; <span class="t">Angles</span>;
+}
+
+<span class="c">/// &lt;summary&gt;物理に渡した瞬間の姿勢。力が抜けきるまでの短い間、この形を保とうとする。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ReactionStart</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="t">PointBody</span> <span class="t">Pose</span>;
+}
+
+<span class="c">/// &lt;summary&gt;足元の床。地面を調べる処理が毎フレーム書く。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ReactionFloor</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Point</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Normal</span>;
+}
+
+<span class="c">/// &lt;summary&gt;同時に物理で倒れてよい人数。あふれた人は、用意した倒れる動きを再生する。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ReactionBudget</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">int</span> <span class="t">MaxBodies</span>;
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ReactionBudget</span> <span class="t">High</span> =&gt; <span class="k">new</span>() { <span class="t">MaxBodies</span> = 8 };
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ReactionBudget</span> <span class="t">Mobile</span> =&gt; <span class="k">new</span>() { <span class="t">MaxBodies</span> = 3 };
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>1人ぶんの流れ（<code>ReactionSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">BurstCompile</span>]
+<span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ReactJob</span> : <span class="t">IJobEntity</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LimpSeconds</span> = 0.35f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">RestSeconds</span> = 0.4f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MaxSpeed</span> = 8f;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">DeltaTime</span>;
+
+    <span class="c">/// &lt;summary&gt;あと何人を物理で倒せるか。1本のスレッドで回すので、奪い合いは起きない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">NativeReference</span>&lt;<span class="k">int</span>&gt; <span class="t">Room</span>;
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+        <span class="k">ref</span> <span class="t">Reaction</span> reaction, <span class="k">ref</span> <span class="t">ReactionOutput</span> output, <span class="k">ref</span> <span class="t">PointBody</span> body, <span class="k">ref</span> <span class="t">ReactionStart</span> start,
+        <span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">BodyHit</span>&gt; hits, <span class="k">in</span> <span class="t">PointBodyShape</span> shape, <span class="k">in</span> <span class="t">BalanceBody</span> balance,
+        <span class="k">in</span> <span class="t">ReactionFloor</span> floor, <span class="k">in</span> <span class="t">LocalToWorld</span> transform)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> hit <span class="k">in</span> hits) <span class="t">Begin</span>(<span class="k">ref</span> reaction, hit, balance, transform);
+        hits.<span class="t">Clear</span>();
+        output = <span class="k">default</span>;
+        <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">None</span>) <span class="k">return</span>;
+
+        reaction.<span class="t">Elapsed</span> += <span class="t">DeltaTime</span>;
+        <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Stagger</span>) <span class="t">Stagger</span>(<span class="k">ref</span> reaction, <span class="k">ref</span> output, <span class="k">ref</span> body, <span class="k">ref</span> start, balance, transform);
+        <span class="k">else</span> <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Falling</span>) <span class="t">Fall</span>(<span class="k">ref</span> reaction, <span class="k">ref</span> output, <span class="k">ref</span> body, start, shape, floor);
+        <span class="k">else</span> <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Knockdown</span>) <span class="t">Lie</span>(<span class="k">ref</span> reaction);
+        <span class="k">else</span> <span class="k">if</span> (reaction.<span class="t">Elapsed</span> &gt; <span class="t">Reaction</span>.<span class="t">GetUpSeconds</span>) reaction.<span class="t">Stage</span> = <span class="t">ReactionStage</span>.<span class="t">None</span>;
+    }</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">誰が</th><th scope="col">何を書くか</th></tr></thead>
+<tbody>
+<tr><td><a href="combat.html">戦闘</a>、車、<a href="destruction-overview.html">破壊</a></td><td><code>BodyHit</code>（部位、位置、力積）</td></tr>
+<tr><td><code>ReactionSystem</code></td><td><code>Reaction</code>、<code>PointBody</code>、<code>ReactionOutput</code></td></tr>
+<tr><td>移動のシステム</td><td><code>ReactionOutput.Drift</code> を速度に足して、位置を動かす</td></tr>
+<tr><td><code>PoseSystem</code></td><td><code>Angles</code> を体に足し、<code>Handover</code> の割合で点の体を混ぜ、よろけの足の置き場所を<a href="motion-ik.html#foot">足のIK</a>へ渡す</td></tr>
+<tr><td>Presentation</td><td>何も決めない。出来上がった骨を写すだけ</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>よろけの1歩を、足の目標に変える（<code>PoseGather.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// よろけの1歩を、足の置き場所にする。着く時刻と場所は、押された瞬間に決めた計画（StaggerPlan）のとおり。</span>
+<span class="c">/// 踏み出した足は計画の場所に着いて止まり、支えの足は、次に出るまで動かない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">StaggerLimbs</span>
+{
+    <span class="c">/// &lt;summary&gt;押された先の壁に、両手を付く。近付くほど強く合わせる。背中から当たるときは、手を使わない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">Brace</span>(<span class="k">in</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">in</span> <span class="t">RigidTransform</span> place, <span class="k">out</span> <span class="t">LimbGoal</span> left, <span class="k">out</span> <span class="t">LimbGoal</span> right)
+    {
+        left = right = <span class="k">default</span>;
+        <span class="k">if</span> (reaction.<span class="t">Limit</span> != <span class="t">StaggerLimit</span>.<span class="t">Wall</span> || math.dot(math.rotate(place.rot, math.forward()), reaction.<span class="t">WallNormal</span>) &gt; -0.35f) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">var</span> gap = math.dot(place.pos - reaction.<span class="t">WallPoint</span>, reaction.<span class="t">WallNormal</span>);
+        <span class="k">var</span> weight = math.saturate((measure.<span class="t">ArmLength</span> * 1.25f - gap) / 0.25f);
+        <span class="k">if</span> (weight &lt;= 0f) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">var</span> side = math.normalizesafe(<span class="t">MotionMath</span>.<span class="t">ProjectOnPlane</span>(math.rotate(place.rot, math.right()), reaction.<span class="t">WallNormal</span>));
+        <span class="k">var</span> palms = place.pos + math.up() * (measure.<span class="t">Height</span> * 0.74f) - reaction.<span class="t">WallNormal</span> * (gap - 0.03f);
+        left = <span class="t">Support</span>(-side, <span class="k">true</span>, palms, place, measure, reaction.<span class="t">WallNormal</span>, weight);
+        right = <span class="t">Support</span>(side, <span class="k">false</span>, palms, place, measure, reaction.<span class="t">WallNormal</span>, weight);
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">LimbGoal</span> <span class="t">Support</span>(<span class="k">float3</span> side, <span class="k">bool</span> isLeft, <span class="k">float3</span> palms, <span class="k">in</span> <span class="t">RigidTransform</span> place, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">float3</span> normal, <span class="k">float</span> weight) =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Position</span> = palms + side * (measure.<span class="t">ShoulderWidth</span> * 0.55f), <span class="t">Rotation</span> = <span class="t">Palm</span>(math.up(), normal, isLeft), <span class="t">Weight</span> = weight, <span class="t">RotationWeight</span> = 0.8f,
+        <span class="t">BendHint</span> = place.pos + math.up() * (measure.<span class="t">Height</span> * 0.5f) + side * 0.5f,
+    };
+
+    <span class="c">/// &lt;summary&gt;手のひらを面に付け、指を向けた方へ伸ばす。腕の骨は、右が +X、左が -X へ伸びる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">quaternion</span> <span class="t">Palm</span>(<span class="k">float3</span> fingers, <span class="k">float3</span> normal, <span class="k">bool</span> isLeft)
+    {
+        <span class="k">var</span> along = math.normalizesafe(<span class="t">MotionMath</span>.<span class="t">ProjectOnPlane</span>(fingers, normal), math.up()) * (isLeft ? -1f : 1f);
+        <span class="k">return</span> <span class="k">new</span> <span class="k">quaternion</span>(<span class="k">new</span> <span class="k">float3x3</span>(along, normal, math.cross(along, normal)));
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Evaluate</span>(<span class="k">in</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">BodyMeasure</span> body, <span class="k">in</span> <span class="t">RigidTransform</span> place, <span class="k">out</span> <span class="t">LimbGoal</span> left, <span class="k">out</span> <span class="t">LimbGoal</span> right)
+    {
+        left = <span class="t">One</span>(reaction, body, place, <span class="k">true</span>, reaction.<span class="t">Support</span>.<span class="t">Left</span>);
+        right = <span class="t">One</span>(reaction, body, place, <span class="k">false</span>, reaction.<span class="t">Support</span>.<span class="t">Right</span>);
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">LimbGoal</span> <span class="t">One</span>(<span class="k">in</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">BodyMeasure</span> body, <span class="k">in</span> <span class="t">RigidTransform</span> place, <span class="k">bool</span> isLeft, <span class="k">float2</span> start)
+    {
+        <span class="k">var</span> from = start;
+        <span class="k">var</span> lift = 0f;
+        <span class="k">var</span> at = start;
+        <span class="k">var</span> began = 0f;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; reaction.<span class="t">Plan</span>.<span class="t">Steps</span>.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> step = reaction.<span class="t">Plan</span>.<span class="t">Steps</span>[i];
+            <span class="k">if</span> (step.<span class="t">IsLeft</span> == isLeft)
+            {
+                <span class="k">var</span> progress = math.saturate((reaction.<span class="t">Elapsed</span> - began) / math.max(step.<span class="t">LandAt</span> - began, 0.05f));
+                at = math.lerp(from, step.<span class="t">Place</span>, <span class="t">MotionMath</span>.<span class="t">SmoothStep01</span>(progress));
+                lift = math.sin(progress * math.<span class="t">PI</span>) * body.<span class="t">LegLength</span> * 0.12f;
+                <span class="k">if</span> (progress &lt; 1f) <span class="k">break</span>;
+                from = step.<span class="t">Place</span>;
+            }
+            began = step.<span class="t">LandAt</span>;
+            <span class="k">if</span> (reaction.<span class="t">Elapsed</span> &lt; step.<span class="t">LandAt</span>) <span class="k">break</span>;
+        }
+        <span class="k">var</span> position = <span class="k">new</span> <span class="k">float3</span>(at.x, place.pos.y + body.<span class="t">LegLength</span> * 0.1f + lift, at.y);
+        <span class="c">// 計画の歩数を使い切って倒れるときは、足が体から離れすぎる前に手放す</span>
+        <span class="k">var</span> away = math.distance(position.xz, place.pos.xz);
+        <span class="k">return</span> <span class="k">new</span> <span class="t">LimbGoal</span> { <span class="t">Position</span> = position, <span class="t">Weight</span> = math.saturate((body.<span class="t">LegLength</span> * 0.9f - away) / (body.<span class="t">LegLength</span> * 0.2f)) };
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>5人を同時に倒し、3人までが物理、全員が起き上がることを確かめる（<code>ReactionTests.cs</code>） <small>33行</small></summary>
+<figure class="code">
+<figcaption><span>5人を同時に倒し、3人までが物理、全員が起き上がることを確かめる（<code>ReactionTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 世界の中で_押されて_倒れて_起き上がるまで進む()
+{
+    <span class="k">using</span> <span class="k">var</span> world = <span class="k">new</span> <span class="t">World</span>(<span class="s">"よろけ"</span>);
+    <span class="k">var</span> manager = world.<span class="t">EntityManager</span>;
+    manager.<span class="t">CreateSingleton</span>(<span class="t">ReactionBudget</span>.<span class="t">Mobile</span>);
+    <span class="k">var</span> system = world.<span class="t">GetOrCreateSystem</span>&lt;<span class="t">ReactionSystem</span>&gt;();
+    <span class="k">var</span> people = <span class="k">new</span> <span class="t">Entity</span>[5];
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; people.<span class="t">Length</span>; i++) people[i] = <span class="t">Person</span>(manager, <span class="k">new</span> <span class="k">float2</span>(i * 2f, 0f));
+    <span class="k">foreach</span> (<span class="k">var</span> person <span class="k">in</span> people)
+        manager.<span class="t">GetBuffer</span>&lt;<span class="t">BodyHit</span>&gt;(person).<span class="t">Add</span>(<span class="k">new</span> <span class="t">BodyHit</span> { <span class="t">Part</span> = <span class="t">BodyPart</span>.<span class="t">Chest</span>, <span class="t">Impulse</span> = <span class="k">new</span> <span class="k">float3</span>(0f, 0f, 2.6f * <span class="t">Mass</span>) });
+
+    <span class="k">var</span> most = 0;
+    <span class="k">var</span> stood = 0;
+    <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 900; frame++)
+    {
+        world.<span class="t">SetTime</span>(<span class="k">new</span> <span class="t">Unity</span>.<span class="t">Core</span>.<span class="t">TimeData</span>(frame / 60f, 1f / 60f));
+        system.<span class="t">Update</span>(world.<span class="t">Unmanaged</span>);
+        manager.<span class="t">CompleteAllTrackedJobs</span>();
+        <span class="k">var</span> falling = 0;
+        stood = 0;
+        <span class="k">foreach</span> (<span class="k">var</span> person <span class="k">in</span> people)
+        {
+            <span class="k">var</span> stage = manager.<span class="t">GetComponentData</span>&lt;<span class="t">Reaction</span>&gt;(person).<span class="t">Stage</span>;
+            <span class="k">if</span> (stage == <span class="t">ReactionStage</span>.<span class="t">Falling</span>) falling++;
+            <span class="k">if</span> (stage == <span class="t">ReactionStage</span>.<span class="t">None</span>) stood++;
+            <span class="t">Move</span>(manager, person, manager.<span class="t">GetComponentData</span>&lt;<span class="t">ReactionOutput</span>&gt;(person).<span class="t">Drift</span> / 60f);
+        }
+        most = math.max(most, falling);
+    }
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(3, most, <span class="s">"スマートフォンの上限を超えて物理で倒れない"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(people.<span class="t">Length</span>, stood, <span class="s">"全員が起き上がる"</span>);
+}</code></pre>
+</figure>
+</details>
+<h2 id="mobile">端末ごとの人数</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">スマートフォン</th><th scope="col">PC（高）</th></tr></thead>
+<tbody>
+<tr><td>部位ごとの揺れ</td><td>近い15人</td><td>近い40人</td></tr>
+<tr><td>よろけの1歩</td><td>近い6人。ほかは用意した動き</td><td>近い20人</td></tr>
+<tr><td>同時に物理で倒れる人</td><td>3人</td><td>8人</td></tr>
+<tr><td>上限を超えた人</td><td>用意した「倒れる→起きる」を再生</td><td>同じ</td></tr>
+<tr><td>倒れた後</td><td>止まったら計算をやめ、姿勢だけ残す</td><td>同じ</td></tr>
+</tbody>
+</table>
+</div>
+<p>計算は軽いので、上限を決めているのは計算ではなく<strong>見た目の手間</strong>です。倒れた体には、IK、揺れもの、影も付いてきます。人数の上限は、この全部を合わせた負荷で決めます。</p>
+<h2 id="active">もっと高い所を目指すとき</h2>
+<p>人ごみで押し合い、倒れかけた人が柱に手をつく。そこまでを自動で出すには、<strong>体全体をずっと物理の中で動かし、立ち方そのものを学習させる</strong>方法があります。大作の一部や研究が、この方向です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">名前</th><th scope="col">できること</th><th scope="col">使える条件</th></tr></thead>
+<tbody>
+<tr><td><a href="https://research.nvidia.com/labs/par/projects/maskedmimic/">MaskedMimic</a></td><td>物理で動く人が、欠けた指示を補って動く</td><td>研究の発表</td></tr>
+<tr><td><a href="https://github.com/NVlabs/ProtoMotions">ProtoMotions</a></td><td>物理で動く人を学習させる道具</td><td>ソースは Apache-2.0。学習済みの網は別の契約（NVIDIA Open Model License）</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>学習の設備が要ります。</strong> ProtoMotionsの説明にある例は、A100を24台使い、1台あたり約13,000件の動きを学習しています。</li>
+<li><strong>実行中も、物理の刻みを細かく回し続けます。</strong> スマートフォンで常に使う方法ではありません。</li>
+<li><strong>思いどおりに直せません。</strong> 「この敵は、ここで膝をつく」という演出の指定が難しくなります。</li>
+</ul>
+<p>この資料の判断は「作らない」です。4段目までの計算で、押された強さ・向き・場所・弱り具合の全部が見た目に出ます。その先は、<a href="ml-motion.html">機械学習の動き</a>で、作る前に確かめることを説明します。</p>
+<h2 id="failures">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>自分から倒れたように見える</td><td>腰や足が先に動いている</td><td>部位の遅れを確かめる。収録の予備動作を削る</td></tr>
+<tr><td>足が床を滑って下がる</td><td>体だけを後ろへ押している</td><td>足を置く点を世界に固定し、体の移動は重心の計算から出す</td></tr>
+<tr><td>弱い攻撃でも毎回倒れる</td><td>力積が転倒の境目に近い</td><td>境目の表と見比べ、1.3倍以上離す</td></tr>
+<tr><td>続けて当てると、遠くへ飛んでいく</td><td>速さが足されていく</td><td>倒れている間は新しいよろけを始めない。速さに上限（出発点は秒速8m）を付ける</td></tr>
+<tr><td>倒れた体が床で震える</td><td>押し戻しが速さに変わっている</td><td>床に触れた点の、上向きの速さを消す</td></tr>
+<tr><td>倒れる瞬間に体が縮む</td><td>立ち姿ではなく、途中の姿勢で棒の長さを測っている</td><td>長さは、初期の姿勢から1回だけ測る</td></tr>
+<tr><td>起き上がるときに体が回る</td><td>元の向きで立たせている</td><td>仰向けは足の側、うつ伏せは頭の側を向かせる</td></tr>
+<tr><td>きりもみで飛ぶ敵ばかりになる</td><td>派手さを、回転だけで出している</td><td>回転は決め技だけに使う。普段は、部位の遅れと歩数で強さを見せる</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>同じ攻撃を、頭・胸・腰に当てると、先に動く場所が変わる</span></label></li>
+<li><label><input type="checkbox"><span>力を少しずつ強くすると、こらえる → 1歩 → 2歩 → 倒れる の順に変わる</span></label></li>
+<li><label><input type="checkbox"><span>よろけの間、付いている足が床を滑らない</span></label></li>
+<li><label><input type="checkbox"><span>30fpsと120fpsで、同じ場所に止まる</span></label></li>
+<li><label><input type="checkbox"><span>意識を下げると、同じ攻撃で倒れる</span></label></li>
+<li><label><input type="checkbox"><span>坂と階段で倒れても、床に沈まず、8秒以内に止まる</span></label></li>
+<li><label><input type="checkbox"><span>仰向けとうつ伏せで、起き上がりと立つ向きが変わる</span></label></li>
+<li><label><input type="checkbox"><span>6人を同時に倒しても、物理で倒れるのは上限の人数まで</span></label></li>
+<li><label><input type="checkbox"><span>壁ぎわで押しても、壁を抜けない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="motion-ik.html" rel="prev">前: IK</a>
+<a href="ml-motion.html" rel="next">次: 機械学習の動き</a>
+</nav>
+</main>
+</div>
+<script src="demo/motion-reaction.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

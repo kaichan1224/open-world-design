@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>状態の保存</title>
+<meta name="claude:search" content="オープンワールドのセーブデータ設計。差分保存、安定した識別子、版の管理、書き込み中断への対策、ストリーミングとの連携。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="world-state">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html" aria-current="page">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html" aria-current="page">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>状態の保存</h1>
+<p class="lead">4万個の宝箱の状態を全部保存する必要はありません。最初の状態は配信データに入っているので、セーブデータには変わった分だけを書きます。壊れにくく、更新にも強い保存の仕組みを作ります。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">変わった分だけを覚える</a>
+<a href="#s2">読み込んだセルに反映する</a>
+<a href="#s3">機能ごとの区画に分ける</a>
+<a href="#s4">形式を変えるとき</a>
+<a href="#s5">保存する時点</a>
+<a href="#s6">できたかを確かめる</a>
+</nav>
+<h2 id="s1">変わった分だけを覚える</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 790 180" role="img" aria-label="初期状態に変更点だけを重ねて現在の世界を作る">
+<defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="60" width="200" height="80" rx="6" class="box"/>
+<text x="120.0" y="85" text-anchor="middle" class="strong">ベイク済みの初期状態</text>
+<text x="120.0" y="106" text-anchor="middle" class="sub">宝箱40,000個</text>
+<text x="120.0" y="127" text-anchor="middle" class="sub">配信データに含まれる</text>
+<text x="245" y="107" text-anchor="middle" class="strong">＋</text>
+<rect x="270" y="60" width="200" height="80" rx="6" class="box"/>
+<text x="370.0" y="85" text-anchor="middle" class="strong">変更点の記録</text>
+<text x="370.0" y="106" text-anchor="middle" class="sub">開けた宝箱 312個</text>
+<text x="370.0" y="127" text-anchor="middle" class="sub">セーブデータ</text>
+<path d="M470 100 L560 100" class="rule" marker-end="url(#a7)"/>
+<text x="515" y="90" text-anchor="middle" class="sub">重ねる</text>
+<rect x="562" y="60" width="200" height="80" rx="6" class="box"/>
+<text x="662.0" y="85" text-anchor="middle" class="strong">現在の世界</text>
+<text x="662.0" y="106" text-anchor="middle" class="sub">読み込んだセルにだけ</text>
+<text x="662.0" y="127" text-anchor="middle" class="sub">その場で反映する</text>
+</svg>
+</div>
+<figcaption>数は一例。保存量は世界の広さではなく、プレイヤーが触れた数で決まる。</figcaption>
+</figure>
+<figure class="code">
+<figcaption><span>初期値と同じなら、記録そのものを消す（<code>WorldStateStore.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">IO</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">Core</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">WorldSim</span>
+{
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 初期状態から変わったものだけを覚える。</span>
+    <span class="c">/// 数十万個ある宝箱や敵のうち、保存するのはプレイヤーが触れた分だけになる。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">WorldStateStore</span> : <span class="t">ISaveSection</span>
+    {
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="k">uint</span>, <span class="k">int</span>&gt; _changes = <span class="k">new</span>();
+
+        <span class="k">public</span> <span class="k">string</span> <span class="t">Key</span> =&gt; <span class="s">"world-state"</span>;
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Version</span> =&gt; <span class="s">1</span>;
+        <span class="k">public</span> <span class="k">int</span> <span class="t">ChangeCount</span> =&gt; _changes.<span class="t">Count</span>;
+
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Get</span>(<span class="t">StableId</span> id, <span class="k">int</span> initialValue)
+        {
+            <span class="k">return</span> _changes.<span class="t">TryGetValue</span>(id.<span class="t">Value</span>, <span class="k">out</span> <span class="k">var</span> value) ? value : initialValue;
+        }
+
+        <span class="c">/// &lt;summary&gt;初期値に戻ったときは記録ごと消し、セーブデータの肥大を防ぐ。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Set</span>(<span class="t">StableId</span> id, <span class="k">int</span> value, <span class="k">int</span> initialValue)
+        {
+            <span class="k">if</span> (value == initialValue) _changes.<span class="t">Remove</span>(id.<span class="t">Value</span>);
+            <span class="k">else</span> _changes[id.<span class="t">Value</span>] = value;
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">BinaryWriter</span> writer)
+        {
+            writer.<span class="t">Write</span>(_changes.<span class="t">Count</span>);
+            <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _changes)
+            {
+                writer.<span class="t">Write</span>(pair.<span class="t">Key</span>);
+                writer.<span class="t">Write</span>(pair.<span class="t">Value</span>);
+            }
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="k">int</span> version)
+        {
+            _changes.<span class="t">Clear</span>();
+            <span class="k">var</span> count = reader.<span class="t">ReadInt32</span>();
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; count; i++)
+            {
+                <span class="k">var</span> id = reader.<span class="t">ReadUInt32</span>();
+                _changes[id] = reader.<span class="t">ReadInt32</span>();
+            }
+        }
+    }
+}</code></pre>
+</figure>
+<p>1件は識別子4バイトと値4バイトの8バイトです。1万か所を変えても約80KBに収まります。</p>
+<p><strong>識別子が変わらないこと</strong>が前提になります。シーンの中の順番や <code>EntityId</code> を使うと、物を1つ足しただけで別の宝箱が開きます。配置するときに名前を付け、<a href="architecture.html">StableId</a>に変換してください。</p>
+<h2 id="s2">読み込んだセルに反映する</h2>
+<p>セーブデータを読んでも、その場所のセルが<a href="streaming.html">まだ読み込まれていない</a>ことがほとんどです。そこで、反映はセルが読み込まれた時点で行います。</p>
+<ol>
+<li>セルの読み込みが終わる</li>
+<li>新しく現れたエンティティのうち、識別子を持つものを探す</li>
+<li><code>WorldStateStore.Get(id, 初期値)</code> を呼び、値が違えば見た目と当たり判定を変える</li>
+<li>処理した印を付け、次のフレームからは対象にしない</li>
+</ol>
+<p>この方法なら、「ゲームを始めた直後」と「歩いて近づいたとき」が同じ処理になります。片方だけで起きる不具合がなくなります。</p>
+<h2 id="s3">機能ごとの区画に分ける</h2>
+<figure class="code">
+<figcaption><span>中身を知らずに、区画の列として読み書きする（<code>SaveService.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">IO</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Core</span>
+{
+    <span class="c">/// &lt;summary&gt;セーブデータの1区画。機能ごとに実装し、SaveService は中身を知らない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">interface</span> <span class="t">ISaveSection</span>
+    {
+        <span class="k">string</span> <span class="t">Key</span> { <span class="k">get</span>; }
+        <span class="k">int</span> <span class="t">Version</span> { <span class="k">get</span>; }
+        <span class="k">void</span> <span class="t">Write</span>(<span class="t">BinaryWriter</span> writer);
+
+        <span class="c">/// &lt;param name="version"&gt;保存時の版。古い版はここで現行の形に読み替える。&lt;/param&gt;</span>
+        <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="k">int</span> version);
+    }
+
+    <span class="c">/// &lt;summary&gt;区画を束ねて読み書きする。未知の区画は読み飛ばすため、機能の増減に強い。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SaveService</span>
+    {
+        <span class="k">private</span> <span class="k">const</span> <span class="k">uint</span> <span class="t">Magic</span> = <span class="s">0x4F575356</span>; <span class="c">// "OWSV"</span>
+        <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">FormatVersion</span> = <span class="s">1</span>;
+
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">ISaveSection</span>&gt; _sections;
+
+        <span class="k">public</span> <span class="t">SaveService</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">ISaveSection</span>&gt; sections)
+        {
+            _sections = sections ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentNullException</span>(<span class="k">nameof</span>(sections));
+        }
+
+        <span class="c">/// &lt;summary&gt;一時ファイルに書き切ってから置き換え、書き込み中断による破損を防ぐ。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Save</span>(<span class="k">string</span> path)
+        {
+            <span class="k">var</span> temporaryPath = path + <span class="s">".tmp"</span>;
+            <span class="k">using</span> (<span class="k">var</span> stream = <span class="t">File</span>.<span class="t">Create</span>(temporaryPath))
+            {
+                <span class="t">Write</span>(stream);
+                stream.<span class="t">Flush</span>(flushToDisk: <span class="k">true</span>);
+            }
+
+            <span class="k">if</span> (<span class="t">File</span>.<span class="t">Exists</span>(path)) <span class="t">File</span>.<span class="t">Replace</span>(temporaryPath, path, path + <span class="s">".bak"</span>);
+            <span class="k">else</span> <span class="t">File</span>.<span class="t">Move</span>(temporaryPath, path);
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Load</span>(<span class="k">string</span> path)
+        {
+            <span class="k">using</span> <span class="k">var</span> stream = <span class="t">File</span>.<span class="t">OpenRead</span>(path);
+            <span class="t">Read</span>(stream);
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">Stream</span> stream)
+        {
+            <span class="k">using</span> <span class="k">var</span> writer = <span class="k">new</span> <span class="t">BinaryWriter</span>(stream, <span class="t">System</span>.<span class="t">Text</span>.<span class="t">Encoding</span>.<span class="t">UTF8</span>, leaveOpen: <span class="k">true</span>);
+            writer.<span class="t">Write</span>(<span class="t">Magic</span>);
+            writer.<span class="t">Write</span>(<span class="t">FormatVersion</span>);
+            writer.<span class="t">Write</span>(_sections.<span class="t">Count</span>);
+
+            <span class="k">foreach</span> (<span class="k">var</span> section <span class="k">in</span> _sections)
+            {
+                <span class="k">using</span> <span class="k">var</span> body = <span class="k">new</span> <span class="t">MemoryStream</span>();
+                <span class="k">using</span> (<span class="k">var</span> bodyWriter = <span class="k">new</span> <span class="t">BinaryWriter</span>(body, <span class="t">System</span>.<span class="t">Text</span>.<span class="t">Encoding</span>.<span class="t">UTF8</span>, leaveOpen: <span class="k">true</span>))
+                {
+                    section.<span class="t">Write</span>(bodyWriter);
+                }
+
+                writer.<span class="t">Write</span>(section.<span class="t">Key</span>);
+                writer.<span class="t">Write</span>(section.<span class="t">Version</span>);
+                writer.<span class="t">Write</span>((<span class="k">int</span>)body.<span class="t">Length</span>);
+                writer.<span class="t">Write</span>(body.<span class="t">GetBuffer</span>(), <span class="s">0</span>, (<span class="k">int</span>)body.<span class="t">Length</span>);
+            }
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Read</span>(<span class="t">Stream</span> stream)
+        {
+            <span class="k">using</span> <span class="k">var</span> reader = <span class="k">new</span> <span class="t">BinaryReader</span>(stream, <span class="t">System</span>.<span class="t">Text</span>.<span class="t">Encoding</span>.<span class="t">UTF8</span>, leaveOpen: <span class="k">true</span>);
+            <span class="k">if</span> (reader.<span class="t">ReadUInt32</span>() != <span class="t">Magic</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidDataException</span>(<span class="s">"セーブデータの識別子が一致しません。"</span>);
+
+            <span class="k">var</span> format = reader.<span class="t">ReadInt32</span>();
+            <span class="k">if</span> (format &gt; <span class="t">FormatVersion</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidDataException</span>(<span class="s">$"未対応のセーブ形式です: {format}"</span>);
+
+            <span class="k">var</span> count = reader.<span class="t">ReadInt32</span>();
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; count; i++)
+            {
+                <span class="k">var</span> key = reader.<span class="t">ReadString</span>();
+                <span class="k">var</span> version = reader.<span class="t">ReadInt32</span>();
+                <span class="k">var</span> body = reader.<span class="t">ReadBytes</span>(reader.<span class="t">ReadInt32</span>());
+
+                <span class="k">var</span> section = <span class="t">Find</span>(key);
+                <span class="k">if</span> (section == <span class="k">null</span>) <span class="k">continue</span>;
+
+                <span class="k">using</span> <span class="k">var</span> bodyReader = <span class="k">new</span> <span class="t">BinaryReader</span>(<span class="k">new</span> <span class="t">MemoryStream</span>(body));
+                section.<span class="t">Read</span>(bodyReader, version);
+            }
+        }
+
+        <span class="k">private</span> <span class="t">ISaveSection</span> <span class="t">Find</span>(<span class="k">string</span> key)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> section <span class="k">in</span> _sections)
+            {
+                <span class="k">if</span> (section.<span class="t">Key</span> == key) <span class="k">return</span> section;
+            }
+            <span class="k">return</span> <span class="k">null</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<p>この形式には、長く運営するための工夫が3つあります。</p>
+<ul>
+<li><strong>区画ごとに長さを書く。</strong> 知らない区画は、その長さだけ読み飛ばせます。機能を削除しても、古いセーブデータを読めます。</li>
+<li><strong>区画ごとに版を持つ。</strong> クエストの形式だけを変えたいときに、他の機能の版を上げずに済みます。</li>
+<li><strong>一時ファイルに書いてから入れ替える。</strong> 書いている途中で電源が切れても、元のファイルが残ります。1つ前の版は <code>.bak</code> に残ります。</li>
+</ul>
+<div class="added">
+<span class="new">追記</span>
+<p>追加した分野も、区画を1つずつ足すだけで保存できます。<code>SaveService</code> は変わりません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">区画</th><th scope="col">書くもの</th><th scope="col">書かないもの</th></tr></thead>
+<tbody>
+<tr><td><a href="destruction-world.html">壊れた物</a></td><td>建物の識別子と、失われた部品の番号</td><td>破片の位置、割れた形</td></tr>
+<tr><td><a href="city-reaction.html#save">手配と、街の記憶</a></td><td>手配の段、伝わった特徴、最後に見られた場所、場所ごとの記憶64件</td><td>逃げている人、電話中の人</td></tr>
+<tr><td><a href="city-crowd.html#detour">住民</a></td><td>死んだ、引っ越した、店を閉めた人の番号と印</td><td>いつもどおりの住民の位置と行動</td></tr>
+<tr><td><a href="creator-overview.html">見た目のレシピ</a></td><td>選んだ番号と、つまみの値</td><td>焼いた画像、変形した後のメッシュ</td></tr>
+<tr><td><a href="outgame-overview.html">セーブの見出し</a></td><td>場所、遊んだ時間</td><td>画面に出す文章</td></tr>
+</tbody>
+</table>
+</div>
+<p>書かないものは、書いたものから作り直せます。迷ったら「作り直せるか」で決めてください。</p>
+</div>
+<h2 id="s4">形式を変えるとき</h2>
+<p>版を上げたら、<code>Read</code> の中で古い形を新しい形に読み替えます。</p>
+<figure class="code">
+<figcaption><span>版を上げるときの書き方</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">int</span> <span class="t">Version</span> =&gt; <span class="s">2</span>;
+
+<span class="k">public</span> <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="k">int</span> version)
+{
+    <span class="k">var</span> count = reader.<span class="t">ReadInt32</span>();
+    <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; count; i++)
+    {
+        <span class="k">var</span> id = reader.<span class="t">ReadUInt32</span>();
+        <span class="k">var</span> value = reader.<span class="t">ReadInt32</span>();
+
+        <span class="c">// 版1には変更時刻がなかった。0 は「不明」として扱う</span>
+        <span class="k">var</span> changedDay = version &gt;= <span class="s">2</span> ? reader.<span class="t">ReadInt32</span>() : <span class="s">0</span>;
+        _changes[id] = <span class="k">new</span> <span class="t">Change</span>(value, changedDay);
+    }
+}</code></pre>
+</figure>
+<p><strong>過去の版のセーブデータを、1つずつテスト用に残してください。</strong> 版を上げるたびに、すべてを読めるかを自動で確かめられます。</p>
+<p>クエストの読み込みでは、配信後に削除されたクエストを読み捨て、目標の数が変わった場合は配列の長さを合わせています。詳しくは<a href="quest.html">クエスト</a>を見てください。</p>
+<h2 id="s5">保存する時点</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">きっかけ</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>アプリが裏に回った</td><td>スマートフォンでは、そのまま終了されることがある</td></tr>
+<tr><td>クエストの達成、重要な入手</td><td>失うと最もつらい場面</td></tr>
+<tr><td>一定時間ごと</td><td>不意の終了に備える</td></tr>
+</tbody>
+</table>
+</div>
+<p>戦闘中とシーケンスの再生中は保存しません。途中の状態から再開する仕組みを作るより、直前の安全な地点に戻す方が確実です。</p>
+<p>書き込みで画面が止まる場合は、<code>Write(Stream)</code> でメモリに書き出すところまでをメインスレッドで行い、ファイルへの保存だけを別スレッドに回します。区画を並列に書き出すと、書いている途中で値が変わります。</p>
+<h2 id="s6">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>保存中に強制終了しても、次の起動で1つ前の状態から再開できる</span></label></li>
+<li><label><input type="checkbox"><span>前の版で作ったセーブデータを、すべて自動テストで読んでいる</span></label></li>
+<li><label><input type="checkbox"><span>配置物を追加した後も、開けた宝箱が開いたままになっている</span></label></li>
+<li><label><input type="checkbox"><span>100時間遊んだデータでも、保存で画面が止まらない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="environment.html" rel="prev">前: 時間・天候・空</a>
+<a href="character.html" rel="next">次: 移動とカメラ</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

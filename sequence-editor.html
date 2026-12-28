@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>グラフエディタ</title>
+<meta name="claude:search" content="Unity 6.7のGraph Toolkitでステートマシンのエディタを作る方法。State、Condition、UseWithStateMachine、ScriptedImporter、編集中の検証、再生中のステートの可視化。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="sequence-editor">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html" aria-current="page">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html" aria-current="page">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>グラフエディタ</h1>
+<p class="lead">Unity 6.7のGraph Toolkitには、ステートマシンを編集する画面が標準で入りました。画面の描画や取り消しの処理を自作せず、ゲームに必要な部品だけを足して、Arborのような編集環境を作ります。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">Graph Toolkitが受け持つ範囲</a>
+<a href="#s2">グラフと部品を定義する</a>
+<a href="#s3">共通形式に変換する</a>
+<a href="#s4">保存した瞬間に実行用データを作る</a>
+<a href="#s5">編集中に間違いを見せる</a>
+<a href="#s6">再生中のステートを光らせる</a>
+<a href="#s7">使いやすくするための追加</a>
+<a href="#s8">できたかを確かめる</a>
+</nav>
+<h2 id="s1">Graph Toolkitが受け持つ範囲</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">Graph Toolkitが用意するもの</th><th scope="col">自分で作るもの</th></tr></thead>
+<tbody>
+<tr><td>ステートと線の表示、拡大と移動</td><td>ステートに入れる項目</td></tr>
+<tr><td>取り消しとやり直し、コピーと貼り付け</td><td>ゲーム固有の条件</td></tr>
+<tr><td>変数の一覧（Blackboard）</td><td>実行用データへの変換</td></tr>
+<tr><td>条件を組み立てる画面</td><td>検証の規則</td></tr>
+<tr><td>エラーを部品の上に表示する仕組み</td><td>実行する仕組み</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>実行の仕組みは付いていません。</strong> Graph Toolkitはエディタ専用で、ビルドには含まれません。だからこそ、<a href="sequence-runtime.html">実行系</a>をECSで自由に作れます。</p>
+<h2 id="s2">グラフと部品を定義する</h2>
+<figure class="code">
+<figcaption><span>ステートに、処理を好きな数だけ積める（<code>SequenceGraph.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Linq</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">Sequence</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">GraphToolkit</span>.<span class="t">Editor</span>;
+<span class="k">using</span> <span class="t">UnityEditor</span>;
+<span class="k">using</span> <span class="t">SelectionMode</span> = <span class="t">OpenWorld</span>.<span class="t">Sequence</span>.<span class="t">SelectionMode</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">SequenceEditor</span>
+{
+    <span class="c">/// &lt;summary&gt;グラフで編集するシーケンス。パラメータは Graph Toolkit の変数（Blackboard）で定義する。&lt;/summary&gt;</span>
+    [<span class="t">StateMachine</span>(<span class="t">Extension</span>, <span class="t">StateMachineOptions</span>.<span class="t">None</span>)]
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceGraph</span> : <span class="t">StateMachine</span>
+    {
+        <span class="k">public</span> <span class="k">const</span> <span class="k">string</span> <span class="t">Extension</span> = <span class="s">"owseq"</span>;
+
+        [<span class="t">MenuItem</span>(<span class="s">"Assets/Create/Open World/Sequence"</span>)]
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">CreateAsset</span>()
+        {
+            <span class="t">StateMachineDatabase</span>.<span class="t">PromptInProjectBrowserToCreateNewAsset</span>&lt;<span class="t">SequenceGraph</span>&gt;(<span class="s">"New Sequence"</span>);
+        }
+
+        <span class="c">/// &lt;summary&gt;編集のたびに検証し、問題のあるステートへ直接エラーを出す。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnStateMachineChanged</span>(<span class="t">StateMachineLogger</span> logger)
+        {
+            <span class="k">var</span> conversion = <span class="t">SequenceGraphReader</span>.<span class="t">Read</span>(<span class="k">this</span>, <span class="k">Name</span>);
+            <span class="k">var</span> validator = <span class="t">SequenceValidator</span>.<span class="t">CreateDefault</span>(<span class="t">SequenceCatalog</span>.<span class="t">CreateDefault</span>());
+            <span class="k">var</span> nodes = <span class="t">GetStates</span>().<span class="t">OfType</span>&lt;<span class="t">SequenceStateNode</span>&gt;().<span class="t">ToLookup</span>(node =&gt; node.<span class="t">StateName</span>);
+
+            <span class="k">foreach</span> (<span class="k">var</span> issue <span class="k">in</span> conversion.<span class="t">Issues</span>.<span class="t">Concat</span>(validator.<span class="t">Validate</span>(conversion.<span class="t">Document</span>)))
+            {
+                <span class="k">object</span> target = nodes[issue.<span class="t">State</span> ?? <span class="s">""</span>].<span class="t">FirstOrDefault</span>() ?? (<span class="k">object</span>)<span class="k">this</span>;
+                <span class="k">if</span> (issue.<span class="t">Severity</span> == <span class="t">IssueSeverity</span>.<span class="t">Error</span>) logger.<span class="t">LogError</span>(issue.<span class="t">Message</span>, target);
+                <span class="k">else</span> logger.<span class="t">LogWarning</span>(issue.<span class="t">Message</span>, target);
+            }
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;開始位置の印。ここから伸ばした遷移の先が最初のステートになる。&lt;/summary&gt;</span>
+    [<span class="t">State</span>(<span class="s">"シーケンス/開始"</span>)]
+    [<span class="t">UseWithStateMachine</span>(<span class="k">typeof</span>(<span class="t">SequenceGraph</span>))]
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceEntryNode</span> : <span class="t">State</span> { }
+
+    <span class="c">/// &lt;summary&gt;ステート1つ。Arbor と同じように、1つのステートへ複数の処理を積める。&lt;/summary&gt;</span>
+    [<span class="t">State</span>(<span class="s">"シーケンス/ステート"</span>)]
+    [<span class="t">UseWithStateMachine</span>(<span class="k">typeof</span>(<span class="t">SequenceGraph</span>))]
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceStateNode</span> : <span class="t">State</span>
+    {
+        <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">NameOption</span> = <span class="s">"name"</span>;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">SelectionOption</span> = <span class="s">"selection"</span>;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">TerminalOption</span> = <span class="s">"isTerminal"</span>;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">ActionCountOption</span> = <span class="s">"actionCount"</span>;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxActions</span> = <span class="s">8</span>;
+
+        <span class="k">public</span> <span class="k">string</span> <span class="t">StateName</span> =&gt; <span class="t">Get</span>(<span class="t">NameOption</span>, <span class="s">""</span>);
+
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnDefineOptions</span>(<span class="t">IOptionDefinitionContext</span> context)
+        {
+            context.<span class="t">AddOption</span>&lt;<span class="k">string</span>&gt;(<span class="t">NameOption</span>).<span class="t">WithDisplayName</span>(<span class="s">"名前"</span>).<span class="t">WithDefaultValue</span>(<span class="s">"新しいステート"</span>).<span class="t">Delayed</span>();
+            context.<span class="t">AddOption</span>&lt;<span class="t">SelectionMode</span>&gt;(<span class="t">SelectionOption</span>).<span class="t">WithDisplayName</span>(<span class="s">"遷移の選び方"</span>);
+            context.<span class="t">AddOption</span>&lt;<span class="k">bool</span>&gt;(<span class="t">TerminalOption</span>).<span class="t">WithDisplayName</span>(<span class="s">"ここで終了する"</span>);
+            context.<span class="t">AddOption</span>&lt;<span class="k">int</span>&gt;(<span class="t">ActionCountOption</span>).<span class="t">WithDisplayName</span>(<span class="s">"処理の数"</span>).<span class="t">Delayed</span>();
+
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; <span class="t">ActionCount</span>; i++)
+            {
+                context.<span class="t">AddOption</span>&lt;<span class="k">string</span>&gt;(<span class="t">Key</span>(i, <span class="s">"type"</span>)).<span class="t">WithDisplayName</span>(<span class="s">$"処理{i + 1}"</span>).<span class="t">Delayed</span>();
+                context.<span class="t">AddOption</span>&lt;<span class="k">string</span>&gt;(<span class="t">Key</span>(i, <span class="s">"target"</span>)).<span class="t">WithDisplayName</span>(<span class="s">"　対象"</span>).<span class="t">Delayed</span>();
+                context.<span class="t">AddOption</span>&lt;<span class="k">float</span>&gt;(<span class="t">Key</span>(i, <span class="s">"value"</span>)).<span class="t">WithDisplayName</span>(<span class="s">"　値"</span>);
+                context.<span class="t">AddOption</span>&lt;<span class="k">float</span>&gt;(<span class="t">Key</span>(i, <span class="s">"duration"</span>)).<span class="t">WithDisplayName</span>(<span class="s">"　秒数（0 = 終わるまで）"</span>);
+            }
+        }
+
+        <span class="k">public</span> <span class="t">StateDefinition</span> <span class="t">ToDefinition</span>() =&gt; <span class="k">new</span>()
+        {
+            name = <span class="t">StateName</span>,
+            selection = <span class="t">Get</span>(<span class="t">SelectionOption</span>, <span class="t">SelectionMode</span>.<span class="t">FirstMatch</span>),
+            isTerminal = <span class="t">Get</span>(<span class="t">TerminalOption</span>, <span class="k">false</span>),
+            actions = <span class="t">Enumerable</span>.<span class="t">Range</span>(<span class="s">0</span>, <span class="t">ActionCount</span>).<span class="t">Select</span>(<span class="t">ReadAction</span>).<span class="t">ToList</span>(),
+        };
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Apply</span>(<span class="t">StateDefinition</span> definition)
+        {
+            <span class="t">Set</span>(<span class="t">NameOption</span>, definition.name);
+            <span class="t">Set</span>(<span class="t">SelectionOption</span>, definition.selection);
+            <span class="t">Set</span>(<span class="t">TerminalOption</span>, definition.isTerminal);
+            <span class="t">Set</span>(<span class="t">ActionCountOption</span>, definition.actions.<span class="t">Count</span>);
+            <span class="t">DefineState</span>(); <span class="c">// 処理の数に合わせて、入力欄を作り直す</span>
+
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; <span class="t">ActionCount</span>; i++)
+            {
+                <span class="t">Set</span>(<span class="t">Key</span>(i, <span class="s">"type"</span>), definition.actions[i].type);
+                <span class="t">Set</span>(<span class="t">Key</span>(i, <span class="s">"target"</span>), definition.actions[i].target);
+                <span class="t">Set</span>(<span class="t">Key</span>(i, <span class="s">"value"</span>), definition.actions[i].value);
+                <span class="t">Set</span>(<span class="t">Key</span>(i, <span class="s">"duration"</span>), definition.actions[i].duration);
+            }
+        }
+
+        <span class="k">private</span> <span class="k">int</span> <span class="t">ActionCount</span> =&gt; <span class="t">Math</span>.<span class="t">Clamp</span>(<span class="t">Get</span>(<span class="t">ActionCountOption</span>, <span class="s">0</span>), <span class="s">0</span>, <span class="t">MaxActions</span>);
+
+        <span class="k">private</span> <span class="t">ActionDefinition</span> <span class="t">ReadAction</span>(<span class="k">int</span> index) =&gt; <span class="k">new</span>()
+        {
+            type = <span class="t">Get</span>(<span class="t">Key</span>(index, <span class="s">"type"</span>), <span class="s">""</span>),
+            target = <span class="t">Get</span>(<span class="t">Key</span>(index, <span class="s">"target"</span>), <span class="s">""</span>),
+            value = <span class="t">Get</span>(<span class="t">Key</span>(index, <span class="s">"value"</span>), <span class="s">0f</span>),
+            duration = <span class="t">Get</span>(<span class="t">Key</span>(index, <span class="s">"duration"</span>), <span class="s">0f</span>),
+        };
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">string</span> <span class="t">Key</span>(<span class="k">int</span> index, <span class="k">string</span> field) =&gt; <span class="s">$"action{index}.{field}"</span>;
+
+        <span class="k">private</span> <span class="t">T</span> <span class="t">Get</span>&lt;<span class="t">T</span>&gt;(<span class="k">string</span> option, <span class="t">T</span> fallback)
+        {
+            <span class="k">return</span> <span class="t">GetOptionByName</span>(option) <span class="k">is</span> { } found &amp;&amp; found.<span class="t">TryGetValue</span>(<span class="k">out</span> <span class="t">T</span> value) ? value : fallback;
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Set</span>&lt;<span class="t">T</span>&gt;(<span class="k">string</span> option, <span class="t">T</span> value) =&gt; <span class="t">GetOptionByName</span>(option)?.<span class="t">TrySetValue</span>(value);
+    }
+
+    [<span class="t">Condition</span>(<span class="s">"この秒数が過ぎた"</span>)]
+    [<span class="t">UseWithStateMachine</span>(<span class="k">typeof</span>(<span class="t">SequenceGraph</span>))]
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StateTimeCondition</span> : <span class="t">Condition</span>&lt;<span class="k">float</span>&gt;
+    {
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">bool</span> <span class="t">DisplayComparisonDropdown</span> =&gt; <span class="k">false</span>;
+    }
+
+    [<span class="t">Condition</span>(<span class="s">"すべての処理が終わった"</span>)]
+    [<span class="t">UseWithStateMachine</span>(<span class="k">typeof</span>(<span class="t">SequenceGraph</span>))]
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ActionsCompletedCondition</span> : <span class="t">Condition</span> { }
+
+    <span class="c">/// &lt;summary&gt;常に成り立つ条件。遷移の重みを、条件と同じ欄で編集できるようにするために使う。&lt;/summary&gt;</span>
+    [<span class="t">Condition</span>(<span class="s">"重み"</span>)]
+    [<span class="t">UseWithStateMachine</span>(<span class="k">typeof</span>(<span class="t">SequenceGraph</span>))]
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">WeightModifier</span> : <span class="t">Condition</span>&lt;<span class="k">float</span>&gt;
+    {
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">bool</span> <span class="t">DisplayComparisonDropdown</span> =&gt; <span class="k">false</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;常に成り立つ条件。重みに掛けるパラメータの名前を指定する。&lt;/summary&gt;</span>
+    [<span class="t">Condition</span>(<span class="s">"点数にするパラメータ"</span>)]
+    [<span class="t">UseWithStateMachine</span>(<span class="k">typeof</span>(<span class="t">SequenceGraph</span>))]
+    [<span class="t">Serializable</span>]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ScoreModifier</span> : <span class="t">Condition</span>&lt;<span class="k">string</span>&gt;
+    {
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">bool</span> <span class="t">DisplayComparisonDropdown</span> =&gt; <span class="k">false</span>;
+    }
+}</code></pre>
+</figure>
+<p>このコードで決めていることは4つです。</p>
+<ul>
+<li><strong>ファイルの種類</strong>：<code>.owseq</code> という拡張子のアセットになります。</li>
+<li><strong>開始の印</strong>：Graph Toolkitには「最初のステート」という考え方がありません。印になる部品を1つ置き、そこからの線で表します。</li>
+<li><strong>ステートの中身</strong>：処理の数を変えると、入力欄の数が変わります。1つのステートに8個まで積めます。</li>
+<li><strong>条件の種類</strong>：Blackboardの変数との比較は標準で使えます。足したのは「秒数が過ぎた」と「処理が終わった」です。</li>
+</ul>
+<p>重みと点数は、実際には条件ではありません。<strong>常に成り立つ条件</strong>として作ると、遷移の画面を自作せずに、条件と同じ欄で編集できます。</p>
+<aside class="note">
+<strong>note 6.7で新しく入った機能です</strong>
+<p>ステートマシンのAPIは6.7で追加されたばかりです。今後の版で変わる可能性があるので、Graph Toolkitを使うコードは <code>SequenceEditor</code> アセンブリの中だけに置いています。変更があっても、実行系と検証には影響しません。</p>
+</aside>
+<h2 id="s3">共通形式に変換する</h2>
+<figure class="code">
+<figcaption><span>グラフの事情を、ここで吸収する（<code>SequenceGraphReader.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;グラフを共通形式へ変換する。グラフ特有の事情は、ここから先へ持ち出さない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SequenceGraphReader</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="t">GraphConversion</span> <span class="t">Read</span>(<span class="t">SequenceGraph</span> graph, <span class="k">string</span> name)
+    {
+        <span class="k">var</span> conversion = <span class="k">new</span> <span class="t">GraphConversion</span>();
+        conversion.<span class="t">Document</span>.name = name;
+        conversion.<span class="t">Document</span>.initialState = <span class="t">FindInitialState</span>(graph);
+        conversion.<span class="t">Document</span>.parameters.<span class="t">AddRange</span>(graph.<span class="t">GetVariables</span>().<span class="t">Select</span>(<span class="t">ToParameter</span>));
+
+        <span class="k">foreach</span> (<span class="k">var</span> node <span class="k">in</span> graph.<span class="t">GetStates</span>().<span class="t">OfType</span>&lt;<span class="t">SequenceStateNode</span>&gt;())
+        {
+            <span class="k">var</span> definition = node.<span class="t">ToDefinition</span>();
+            <span class="k">foreach</span> (<span class="k">var</span> transition <span class="k">in</span> node.<span class="t">GetOutgoingTransitions</span>())
+            {
+                <span class="k">if</span> (transition.<span class="t">ToState</span> <span class="k">is</span> not <span class="t">SequenceStateNode</span> target) <span class="k">continue</span>;
+
+                <span class="c">// 1本の線に付いた複数のルールは「または」なので、ルールごとに遷移を分ける</span>
+                <span class="k">foreach</span> (<span class="k">var</span> rule <span class="k">in</span> transition.<span class="t">GetRules</span>().<span class="t">Where</span>(rule =&gt; rule.<span class="t">Enabled</span>))
+                {
+                    definition.transitions.<span class="t">Add</span>(<span class="t">ToTransition</span>(rule, target.<span class="t">StateName</span>, node.<span class="t">StateName</span>, conversion));
+                }
+            }
+            conversion.<span class="t">Document</span>.states.<span class="t">Add</span>(definition);
+        }
+        <span class="k">return</span> conversion;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">string</span> <span class="t">FindInitialState</span>(<span class="t">SequenceGraph</span> graph)
+    {
+        <span class="k">return</span> graph.<span class="t">GetStates</span>().<span class="t">OfType</span>&lt;<span class="t">SequenceEntryNode</span>&gt;()
+            .<span class="t">SelectMany</span>(entry =&gt; entry.<span class="t">GetOutgoingTransitions</span>())
+            .<span class="t">Select</span>(transition =&gt; transition.<span class="t">ToState</span>)
+            .<span class="t">OfType</span>&lt;<span class="t">SequenceStateNode</span>&gt;()
+            .<span class="t">Select</span>(node =&gt; node.<span class="t">StateName</span>)
+            .<span class="t">FirstOrDefault</span>() ?? <span class="s">""</span>;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ParameterDefinition</span> <span class="t">ToParameter</span>(<span class="t">IVariable</span> variable) =&gt; <span class="k">new</span>()
+    {
+        name = variable.<span class="k">Name</span>,
+        initialValue = variable.<span class="t">TryGetDefaultValue</span>&lt;<span class="k">object</span>&gt;(<span class="k">out</span> <span class="k">var</span> value) ? <span class="t">ToFloat</span>(value) : <span class="s">0f</span>,
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">TransitionDefinition</span> <span class="t">ToTransition</span>(
+        <span class="t">ITransitionRule</span> rule, <span class="k">string</span> target, <span class="k">string</span> source, <span class="t">GraphConversion</span> conversion)
+    {
+        <span class="k">var</span> transition = <span class="k">new</span> <span class="t">TransitionDefinition</span> { to = target };
+        <span class="t">Collect</span>(rule.<span class="t">RootCondition</span>, transition, source, conversion);
+        <span class="k">return</span> transition;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Collect</span>(
+        <span class="t">ICondition</span> condition, <span class="t">TransitionDefinition</span> transition, <span class="k">string</span> source, <span class="t">GraphConversion</span> conversion)
+    {
+        <span class="k">switch</span> (condition)
+        {
+            <span class="k">case</span> <span class="k">null</span>:
+                <span class="k">break</span>;
+
+            <span class="k">case</span> <span class="t">IGroupCondition</span> group:
+                <span class="k">if</span> (group.<span class="t">Operation</span> == <span class="t">GroupConditionOperation</span>.<span class="t">Or</span> &amp;&amp; group.<span class="t">Count</span> &gt; <span class="s">1</span>)
+                {
+                    conversion.<span class="t">Issues</span>.<span class="t">Add</span>(<span class="k">new</span> <span class="t">SequenceIssue</span>(<span class="t">IssueSeverity</span>.<span class="t">Error</span>, source,
+                        <span class="s">"「または」のグループは使えません。遷移のルールを分けてください。"</span>));
+                }
+                <span class="k">foreach</span> (<span class="k">var</span> child <span class="k">in</span> group.<span class="t">Get</span>()) <span class="t">Collect</span>(child, transition, source, conversion);
+                <span class="k">break</span>;
+
+            <span class="k">case</span> <span class="t">WeightModifier</span> weight:
+                transition.weight = weight.<span class="t">Value</span>;
+                <span class="k">break</span>;
+
+            <span class="k">case</span> <span class="t">ScoreModifier</span> score:
+                transition.scoreParameter = score.<span class="t">Value</span>;
+                <span class="k">break</span>;
+
+            <span class="k">case</span> <span class="t">ActionsCompletedCondition</span>:
+                transition.conditions.<span class="t">Add</span>(<span class="k">new</span> <span class="t">ConditionDefinition</span> { kind = <span class="t">ConditionKind</span>.<span class="t">ActionsCompleted</span> });
+                <span class="k">break</span>;
+
+            <span class="k">case</span> <span class="t">StateTimeCondition</span> time:
+                transition.conditions.<span class="t">Add</span>(<span class="k">new</span> <span class="t">ConditionDefinition</span>
+                {
+                    kind = <span class="t">ConditionKind</span>.<span class="t">StateTime</span>,
+                    value = time.<span class="t">Value</span>,
+                });
+                <span class="k">break</span>;
+
+            <span class="k">case</span> <span class="t">IVariableCondition</span> variable:
+                transition.conditions.<span class="t">Add</span>(<span class="k">new</span> <span class="t">ConditionDefinition</span>
+                {
+                    kind = <span class="t">ConditionKind</span>.<span class="t">Parameter</span>,
+                    parameter = variable.<span class="t">Variable</span>?.<span class="k">Name</span> ?? <span class="s">""</span>,
+                    comparison = <span class="t">Convert</span>(variable.<span class="t">Comparison</span>),
+                    value = <span class="t">ToFloat</span>(variable.<span class="t">Value</span>),
+                });
+                <span class="k">break</span>;
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Comparison</span> <span class="t">Convert</span>(<span class="t">ConditionComparison</span> comparison) =&gt; comparison <span class="k">switch</span>
+    {
+        <span class="t">ConditionComparison</span>.<span class="t">Equal</span> =&gt; <span class="t">Comparison</span>.<span class="t">Equal</span>,
+        <span class="t">ConditionComparison</span>.<span class="t">NotEqual</span> =&gt; <span class="t">Comparison</span>.<span class="t">NotEqual</span>,
+        <span class="t">ConditionComparison</span>.<span class="t">Less</span> =&gt; <span class="t">Comparison</span>.<span class="t">Less</span>,
+        <span class="t">ConditionComparison</span>.<span class="t">LessOrEqual</span> =&gt; <span class="t">Comparison</span>.<span class="t">LessOrEqual</span>,
+        <span class="t">ConditionComparison</span>.<span class="t">Greater</span> =&gt; <span class="t">Comparison</span>.<span class="t">Greater</span>,
+        _ =&gt; <span class="t">Comparison</span>.<span class="t">GreaterOrEqual</span>,
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">ToFloat</span>(<span class="k">object</span> value) =&gt; value <span class="k">switch</span>
+    {
+        <span class="k">bool</span> flag =&gt; flag ? <span class="s">1f</span> : <span class="s">0f</span>,
+        <span class="t">IConvertible</span> number =&gt; <span class="t">System</span>.<span class="t">Convert</span>.<span class="t">ToSingle</span>(number),
+        _ =&gt; <span class="s">0f</span>,
+    };
+}</code></pre>
+</figure>
+<p>1本の線には複数のルールを付けられ、ルールどうしは「または」の関係です。共通形式には「または」がないので、ルールごとに別の遷移として書き出します。形式を単純に保つと、検証も実行も単純なままで済みます。</p>
+<h2 id="s4">保存した瞬間に実行用データを作る</h2>
+<figure class="code">
+<figcaption><span>壊れたシーケンスは、再生する前に止まる（<code>SequenceImporter.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;グラフを実行用アセットへ変換する。壊れたシーケンスは、再生前のこの段階で止まる。&lt;/summary&gt;</span>
+[<span class="t">ScriptedImporter</span>(<span class="s">1</span>, <span class="t">SequenceGraph</span>.<span class="t">Extension</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceImporter</span> : <span class="t">ScriptedImporter</span>
+{
+    <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnImportAsset</span>(<span class="t">AssetImportContext</span> context)
+    {
+        <span class="k">var</span> name = <span class="t">Path</span>.<span class="t">GetFileNameWithoutExtension</span>(context.assetPath);
+        <span class="k">var</span> graph = <span class="t">StateMachineDatabase</span>.<span class="t">LoadStateMachineForImporter</span>&lt;<span class="t">SequenceGraph</span>&gt;(context.assetPath);
+        <span class="k">if</span> (graph == <span class="k">null</span>)
+        {
+            context.<span class="t">LogImportError</span>(<span class="s">$"シーケンスを読み込めませんでした: {context.assetPath}"</span>);
+            <span class="k">return</span>;
+        }
+
+        <span class="k">var</span> conversion = <span class="t">SequenceGraphReader</span>.<span class="t">Read</span>(graph, name);
+        <span class="k">var</span> validator = <span class="t">SequenceValidator</span>.<span class="t">CreateDefault</span>(<span class="t">SequenceCatalog</span>.<span class="t">CreateDefault</span>());
+        <span class="k">var</span> issues = conversion.<span class="t">Issues</span>.<span class="t">Concat</span>(validator.<span class="t">Validate</span>(conversion.<span class="t">Document</span>)).<span class="t">ToList</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> issue <span class="k">in</span> issues)
+        {
+            <span class="k">if</span> (issue.<span class="t">Severity</span> == <span class="t">IssueSeverity</span>.<span class="t">Error</span>) context.<span class="t">LogImportError</span>(issue.<span class="t">ToString</span>());
+            <span class="k">else</span> context.<span class="t">LogImportWarning</span>(issue.<span class="t">ToString</span>());
+        }
+
+        <span class="k">if</span> (issues.<span class="t">Any</span>(issue =&gt; issue.<span class="t">Severity</span> == <span class="t">IssueSeverity</span>.<span class="t">Error</span>)) <span class="k">return</span>;
+
+        <span class="k">var</span> asset = <span class="t">SequenceAsset</span>.<span class="t">Create</span>(conversion.<span class="t">Document</span>);
+        context.<span class="t">AddObjectToAsset</span>(<span class="s">"sequence"</span>, asset);
+        context.<span class="t">SetMainObject</span>(asset);
+    }
+}</code></pre>
+</figure>
+<p><code>ScriptedImporter</code> を使うので、グラフを保存すると自動で変換されます。「書き出し」のボタンを押し忘れて、古いデータで遊んでしまう事故が起きません。</p>
+<p>エラーがあるときは、アセットを作りません。警告だけなら作ります。</p>
+<h2 id="s5">編集中に間違いを見せる</h2>
+<p><code>OnStateMachineChanged</code> は、編集のたびに呼ばれます。共通の検証器を動かし、問題のあるステートの上に直接エラーを出します。</p>
+<figure class="code">
+<figcaption><span>検証の規則は、1つずつ独立している（<code>SequenceValidator.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">TransitionTargetRule</span> : <span class="t">ISequenceRule</span>
+{
+    <span class="k">public</span> <span class="t">IEnumerable</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">Check</span>(<span class="t">SequenceDocument</span> document, <span class="t">SequenceCatalog</span> catalog)
+    {
+        <span class="k">var</span> names = <span class="k">new</span> <span class="t">HashSet</span>&lt;<span class="k">string</span>&gt;(document.states.<span class="t">Select</span>(state =&gt; state.name));
+        <span class="k">foreach</span> (<span class="k">var</span> state <span class="k">in</span> document.states)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> transition <span class="k">in</span> state.transitions.<span class="t">Where</span>(transition =&gt; !names.<span class="t">Contains</span>(transition.to)))
+            {
+                <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">SequenceIssue</span>(<span class="t">IssueSeverity</span>.<span class="t">Error</span>, state.name,
+                    <span class="s">$"遷移先「{transition.to}」が存在しません。"</span>);
+            }
+
+            <span class="k">if</span> (state.transitions.<span class="t">Count</span> == <span class="s">0</span> &amp;&amp; !state.isTerminal)
+            {
+                <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">SequenceIssue</span>(<span class="t">IssueSeverity</span>.<span class="t">Error</span>, state.name,
+                    <span class="s">"遷移がありません。ここで終わるなら isTerminal を true にしてください。"</span>);
+            }
+        }
+    }
+}
+
+<span class="c">/// &lt;summary&gt;開始ステートから辿り着けないステートを見つける。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ReachabilityRule</span> : <span class="t">ISequenceRule</span>
+{
+    <span class="k">public</span> <span class="t">IEnumerable</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">Check</span>(<span class="t">SequenceDocument</span> document, <span class="t">SequenceCatalog</span> catalog)
+    {
+        <span class="k">var</span> transitions = document.states.<span class="t">ToLookup</span>(state =&gt; state.name, state =&gt; state.transitions);
+        <span class="k">var</span> visited = <span class="k">new</span> <span class="t">HashSet</span>&lt;<span class="k">string</span>&gt; { document.initialState };
+        <span class="k">var</span> pending = <span class="k">new</span> <span class="t">Queue</span>&lt;<span class="k">string</span>&gt;(visited);
+
+        <span class="k">while</span> (pending.<span class="t">Count</span> &gt; <span class="s">0</span>)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> transition <span class="k">in</span> transitions[pending.<span class="t">Dequeue</span>()].<span class="t">SelectMany</span>(list =&gt; list))
+            {
+                <span class="k">if</span> (visited.<span class="t">Add</span>(transition.to)) pending.<span class="t">Enqueue</span>(transition.to);
+            }
+        }
+
+        <span class="k">return</span> document.states
+            .<span class="t">Where</span>(state =&gt; !visited.<span class="t">Contains</span>(state.name))
+            .<span class="t">Select</span>(state =&gt; <span class="k">new</span> <span class="t">SequenceIssue</span>(<span class="t">IssueSeverity</span>.<span class="t">Warning</span>, state.name, <span class="s">"開始ステートから到達できません。"</span>));
+    }
+}
+
+<span class="c">/// &lt;summary&gt;時間を消費しない無条件の自己遷移を見つける。毎フレーム入り直し、処理が永久に終わらない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">InstantLoopRule</span> : <span class="t">ISequenceRule</span>
+{
+    <span class="k">public</span> <span class="t">IEnumerable</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">Check</span>(<span class="t">SequenceDocument</span> document, <span class="t">SequenceCatalog</span> catalog)
+    {
+        <span class="k">return</span> document.states
+            .<span class="t">Where</span>(state =&gt; state.transitions.<span class="t">Any</span>(t =&gt; t.to == state.name &amp;&amp; t.conditions.<span class="t">Count</span> == <span class="s">0</span>))
+            .<span class="t">Select</span>(state =&gt; <span class="k">new</span> <span class="t">SequenceIssue</span>(<span class="t">IssueSeverity</span>.<span class="t">Error</span>, state.name, <span class="s">"無条件で自分自身へ戻る遷移があります。"</span>));
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">見つける問題</th><th scope="col">種類</th><th scope="col">放っておくと</th></tr></thead>
+<tbody>
+<tr><td>遷移先がない</td><td>エラー</td><td>変換できない</td></tr>
+<tr><td>終わりの指定がない行き止まり</td><td>エラー</td><td>演出が終わらない</td></tr>
+<tr><td>開始から到達できないステート</td><td>警告</td><td>作ったのに使われない</td></tr>
+<tr><td>無条件で自分に戻る遷移</td><td>エラー</td><td>処理が毎フレームやり直される</td></tr>
+<tr><td>未登録の処理</td><td>エラー</td><td>担当者がおらず、永久に待つ</td></tr>
+<tr><td>秒数の指定がない</td><td>エラー</td><td>自分では終わらない処理を待ち続ける</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s6">再生中のステートを光らせる</h2>
+<figure class="code">
+<figcaption><span>ECSの状態を、開いているグラフに映す（<code>SequenceGraphDebugger.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;再生中のエンティティが今どのステートにいるかを、開いているグラフ上で光らせる。&lt;/summary&gt;</span>
+[<span class="t">InitializeOnLoad</span>]
+<span class="k">internal</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SequenceGraphDebugger</span>
+{
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Context</span> _context;
+    <span class="k">private</span> <span class="k">static</span> <span class="t">SequenceStateNode</span> _highlighted;
+
+    <span class="k">static</span> <span class="t">SequenceGraphDebugger</span>()
+    {
+        <span class="t">EditorApplication</span>.update += <span class="t">Update</span>;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Update</span>()
+    {
+        <span class="k">if</span> (!<span class="t">EditorApplication</span>.isPlaying || <span class="t">EditorWindow</span>.focusedWindow <span class="k">is</span> not <span class="t">IGraphWindow</span> window) <span class="k">return</span>;
+        <span class="k">if</span> (window.<span class="t">StateMachine</span> <span class="k">is</span> not <span class="t">SequenceGraph</span> graph || !<span class="t">TryFindCurrentState</span>(<span class="k">out</span> <span class="k">var</span> stateId)) <span class="k">return</span>;
+
+        <span class="k">var</span> node = graph.<span class="t">GetStates</span>().<span class="t">OfType</span>&lt;<span class="t">SequenceStateNode</span>&gt;()
+            .<span class="t">FirstOrDefault</span>(candidate =&gt; <span class="t">StableId</span>.<span class="t">From</span>(candidate.<span class="t">StateName</span>).<span class="t">Value</span> == stateId);
+        <span class="k">if</span> (node == <span class="k">null</span> || node == _highlighted) <span class="k">return</span>;
+
+        <span class="t">Highlight</span>(graph, node);
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Highlight</span>(<span class="t">SequenceGraph</span> graph, <span class="t">SequenceStateNode</span> node)
+    {
+        _context?.<span class="t">Dispose</span>();
+        _context = <span class="t">Registry</span>.<span class="t">CreateVisualizationContext</span>(graph.<span class="t">ID</span>);
+        _context.<span class="t">Motion</span>.<span class="t">Play</span>(_context.<span class="t">GetStateReference</span>(node.<span class="t">ID</span>));
+        _highlighted = node;
+    }
+
+    <span class="c">/// &lt;summary&gt;最初に見つかった再生中のシーケンスを対象にする。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">TryFindCurrentState</span>(<span class="k">out</span> <span class="k">uint</span> stateId)
+    {
+        stateId = <span class="s">0</span>;
+        <span class="k">var</span> world = <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span>;
+        <span class="k">if</span> (world == <span class="k">null</span>) <span class="k">return</span> <span class="k">false</span>;
+
+        <span class="k">using</span> <span class="k">var</span> query = world.<span class="t">EntityManager</span>.<span class="t">CreateEntityQuery</span>(<span class="k">typeof</span>(<span class="t">SequencePlayer</span>));
+        <span class="k">if</span> (query.<span class="t">IsEmpty</span>) <span class="k">return</span> <span class="k">false</span>;
+
+        query.<span class="t">CompleteDependency</span>();
+        <span class="k">using</span> <span class="k">var</span> players = query.<span class="t">ToComponentDataArray</span>&lt;<span class="t">SequencePlayer</span>&gt;(<span class="t">Unity</span>.<span class="t">Collections</span>.<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">var</span> player = players[<span class="s">0</span>];
+        <span class="k">if</span> (player.<span class="t">CurrentState</span> &lt; <span class="s">0</span> || !player.<span class="t">Definition</span>.<span class="t">IsCreated</span>) <span class="k">return</span> <span class="k">false</span>;
+
+        stateId = player.<span class="t">Definition</span>.<span class="t">Value</span>.<span class="t">States</span>[player.<span class="t">CurrentState</span>].<span class="t">Id</span>;
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+}</code></pre>
+</figure>
+<p>このコードは、最初に見つかった1本だけを対象にしています。複数が同時に動く場面で使うには、Hierarchyで選んだエンティティを優先するように直してください。</p>
+<p>止まった原因を調べるときは、次の順に見ると早く見つかります。</p>
+<ol>
+<li>光っているステートを見る</li>
+<li>そのステートの <code>ActiveAction</code> を見て、<code>Completed</code> になっていない処理を探す</li>
+<li>全部終わっているなら、遷移の条件に使うパラメータの値を見る</li>
+</ol>
+<h2 id="s7">使いやすくするための追加</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">追加する機能</th><th scope="col">効果</th></tr></thead>
+<tbody>
+<tr><td>処理と対象を一覧から選べるようにする</td><td>打ち間違いがなくなる。カタログがあるので候補は用意できる</td></tr>
+<tr><td>よく使う形をひな形にする</td><td>会話の始まりと終わりなど、毎回同じ部分を省ける</td></tr>
+<tr><td>空回しの結果をグラフに表示する</td><td>一度も通らないステートが分かる</td></tr>
+<tr><td>ステートごとのメモ欄</td><td>演出の意図を残せる。AIに直させるときの手がかりにもなる</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s8">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>企画担当が、説明を受けてから30分で会話を1本作れる</span></label></li>
+<li><label><input type="checkbox"><span>グラフを保存してから再生するまでに、手作業の変換がない</span></label></li>
+<li><label><input type="checkbox"><span>間違いのある場所が、メッセージを読む前に見て分かる</span></label></li>
+<li><label><input type="checkbox"><span>エディタ用のアセンブリが、ビルドに含まれていない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="sequence-runtime.html" rel="prev">前: 実行系</a>
+<a href="sequence-ai.html" rel="next">次: AIによる生成</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>描画パイプライン</title>
+<meta name="claude:search" content="Unity 6.7 URPで作るアニメ調オープンワールドの描画パイプライン。HDRPとの比較、Forward+、GPU Resident Drawer、Render Graph、Surface Cache GI、影、アップスケーラー、品質設定。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="rendering-pipeline">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html" aria-current="page">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html" aria-current="page">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>描画パイプライン</h1>
+<p class="lead">AAA級の絵は、特別な1つの技術ではなく、光、影、奥行き、色が最後まで一貫していることから生まれます。Unity 6.7のURPを土台に、アニメ調に必要な部分だけを足します。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">URPを選ぶ理由</a>
+<a href="#s2">1フレームの描画順</a>
+<a href="#s3">最初に決める設定</a>
+<a href="#s4">追加パスの書き方</a>
+<a href="#s5">光と影</a>
+<a href="#s6">間接光をどうするか</a>
+<a href="#s7">シェーダーの種類を増やし過ぎない</a>
+<a href="#s8">解像度を上げる</a>
+<a href="#s9">品質設定</a>
+<a href="#s10">できたかを確かめる</a>
+</nav>
+<h2 id="s1">URPを選ぶ理由</h2>
+<p>Unityは2026年の<a href="https://unity.com/topics/render-pipelines-strategy-for-2026" rel="noopener">レンダーパイプラインの方針</a>で、新しい投資をURPに集中し、HDRPは保守だけを続け、Built-inは非推奨にするとしています。数年かけて作り、さらに数年運営するオープンワールドでは、この点が決め手になります。</p>
+<p>アニメ調であることも理由の1つです。HDRPの強みは、皮膚や髪を物理的に正しく描くことにあります。アニメ調では、その計算を<strong>自分で決めた色に置き換える</strong>ため、恩恵が小さくなります。</p>
+<p>6.7のURPには、間接光（Surface Cache GI）、画面内の反射、固定露出、AgXの色調変換、霧の機能が加わり、以前はHDRPが必要だった場面の多くを補えます。</p>
+<h2 id="s2">1フレームの描画順</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 925 138" role="img" aria-label="1フレームの描画順。奥行きと法線、影、GI、不透明、輪郭線、空、空気遠近、半透明、ポストの順">
+<defs><marker id="a14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="15" y="24" width="92" height="72" class="soft"/>
+<text x="61" y="55" text-anchor="middle" class="strong">奥行きと法線</text>
+<text x="61" y="79" text-anchor="middle" class="sub">DepthNormals</text>
+<rect x="115" y="24" width="92" height="72" class="soft"/>
+<text x="161" y="55" text-anchor="middle" class="strong">影</text>
+<text x="161" y="79" text-anchor="middle" class="sub">カスケード4段</text>
+<rect x="215" y="24" width="92" height="72" class="soft"/>
+<text x="261" y="55" text-anchor="middle" class="strong">GI</text>
+<text x="261" y="79" text-anchor="middle" class="sub">Surface Cache</text>
+<rect x="315" y="24" width="92" height="72" class="soft"/>
+<text x="361" y="55" text-anchor="middle" class="strong">不透明</text>
+<text x="361" y="79" text-anchor="middle" class="sub">Forward+</text>
+<rect x="415" y="24" width="92" height="72" class="warm"/>
+<text x="461" y="55" text-anchor="middle" class="strong">輪郭線</text>
+<text x="461" y="79" text-anchor="middle" class="sub">追加パス</text>
+<rect x="515" y="24" width="92" height="72" class="soft"/>
+<text x="561" y="55" text-anchor="middle" class="strong">空</text>
+<text x="561" y="79" text-anchor="middle" class="sub">雲と太陽</text>
+<rect x="615" y="24" width="92" height="72" class="warm"/>
+<text x="661" y="55" text-anchor="middle" class="strong">空気遠近</text>
+<text x="661" y="79" text-anchor="middle" class="sub">追加パス</text>
+<rect x="715" y="24" width="92" height="72" class="soft"/>
+<text x="761" y="55" text-anchor="middle" class="strong">半透明</text>
+<text x="761" y="79" text-anchor="middle" class="sub">水・エフェクト</text>
+<rect x="815" y="24" width="92" height="72" class="soft"/>
+<text x="861" y="55" text-anchor="middle" class="strong">ポスト</text>
+<text x="861" y="79" text-anchor="middle" class="sub">ブルーム・色調</text>
+<text x="15" y="124" text-anchor="start" class="sub">橙色が、この資料で追加するパス。残りはURPの標準機能を使う。</text>
+</svg>
+</div>
+<figcaption>実際の順番と、統合されるパスは、設定と機種によって変わる。</figcaption>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">役割</th><th scope="col">アニメ調での使い方</th></tr></thead>
+<tbody>
+<tr><td>奥行きと法線</td><td>後の計算の材料</td><td><a href="anime-character.html">リム</a>と水辺の泡に使う</td></tr>
+<tr><td>影</td><td>太陽の影</td><td>境目をくっきりさせる。体の影と、地面に落ちる影を分けて考える</td></tr>
+<tr><td>GI</td><td>間接光</td><td>背景には強く、キャラクターには平らに効かせる</td></tr>
+<tr><td>不透明</td><td>地形、建物、キャラクター</td><td>Forward+で多数の光源を扱う</td></tr>
+<tr><td>輪郭線</td><td>追加パス</td><td>キャラクターと重要な物だけに描く</td></tr>
+<tr><td>空気遠近</td><td>追加パス</td><td>遠くを空の色に溶かす</td></tr>
+<tr><td>半透明</td><td>水、エフェクト</td><td>塗り重ねが最も重くなる所。面積を見張る</td></tr>
+<tr><td>ポスト</td><td>全体の仕上げ</td><td>ブルームと色調。かけ過ぎない</td></tr>
+</tbody>
+</table>
+</div>
+<div class="added">
+<span class="new">追記</span>
+<p>コンシューマの大作とスマートフォンの作品が、同じ問題をどう分けたかを並べます。描く順番を決めるときの物差しになります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">作品と講演</th><th scope="col">描き方の分け方</th><th scope="col">この資料が受け取ったこと</th></tr></thead>
+<tbody>
+<tr><td><a href="https://www.docswell.com/s/UnityJapan/KWRPQ5-210617-unity-dojo20211mihoyozhenzhongyi">原神（Unity道場 2021）</a></td><td>コンソール用とスマートフォン用で、描画の流れを2本持つ。コンソール側の機能は半分以上が計算シェーダー</td><td>流れは1本にし、機能の入り切りで分ける。2本持つと、直す手間も2倍になる</td></tr>
+<tr><td><a href="https://gamemakers.jp/article/2025_01_29_90729/">学園アイドルマスター（CEDEC 2024）</a></td><td>背景はディファード、人物はフォワード、半透明はForward+。描く先の合計を1画素256ビットまでに抑える</td><td>スマートフォンでは「1画素に何ビット書くか」を先に決める。超えるとタイルメモリからあふれ、急に遅くなる</td></tr>
+<tr><td><a href="https://cgworld.jp/article/202609-cedec-mhs3.html">モンスターハンターストーリーズ3（CEDEC 2026）</a></td><td>絵作りはフォワードで試し、重い場面で約7fpsまで落ちたため、人物用の情報を4枚足したディファードへ移した</td><td>絵が決まってから速さを見ると、作り直しになる。最初の絵の試作から、時間も一緒に測る</td></tr>
+</tbody>
+</table>
+</div>
+<p>この資料は、どの機種でもForward+のままにします。人物のシェーダーが3つだけで、影を落とす光源も2〜4個に絞っているため、ディファードで光源をまとめる得が小さいからです。光源を数十個重ねる夜の街を作るなら、この判断を見直します。</p>
+</div>
+<h2 id="s3">最初に決める設定</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">設定</th><th scope="col">値</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>Rendering Path</td><td>Forward+</td><td>光源が多くても重くなりにくい。GPU Resident Drawerにも必要</td></tr>
+<tr><td>GPU Resident Drawer</td><td>Instanced Drawing</td><td>動かない物の描画をGPUに任せ、CPUの負荷を減らす</td></tr>
+<tr><td>GPU Occlusion Culling</td><td>有効</td><td>建物の裏の物を描かない</td></tr>
+<tr><td>BatchRendererGroup Variants</td><td>Keep All</td><td>ビルドで必要なシェーダーが消えるのを防ぐ</td></tr>
+<tr><td>Static Batching</td><td>無効</td><td>Surface Cache GIを使う条件でもある</td></tr>
+<tr><td>HDR</td><td>有効</td><td>明るい空と光るエフェクトの差を保つ</td></tr>
+<tr><td>Depth Texture</td><td>有効</td><td>リム、水、空気遠近に使う</td></tr>
+<tr><td>Color Space</td><td>Linear</td><td>光の計算を正しく行う</td></tr>
+</tbody>
+</table>
+</div>
+<p>GPU Resident Drawerには、独自の間引きの仕組みがあります。以前からある、事前計算型のオクルージョンカリングは非推奨になりました。</p>
+<h2 id="s4">追加パスの書き方</h2>
+<p>URPの追加パスは、<strong>Render Graph</strong>で書きます。互換モードは6.4で完全に削除されたため、<code>Execute</code> を使う古い書き方の解説は使えません。</p>
+<figure class="code">
+<figcaption><span>輪郭線のパス。シェーダーの目印を頼りに対象を選ぶ（<code>ToonOutlineFeature.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 輪郭線を描く追加パス。LightMode が "ToonOutline" のパスを持つマテリアルだけが対象になる。</span>
+<span class="c">/// 対象の選別をシェーダー側に任せるため、キャラクターを増やしてもここは変わらない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ToonOutlineFeature</span> : <span class="t">ScriptableRendererFeature</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">RenderPassEvent</span> _timing = <span class="t">RenderPassEvent</span>.<span class="t">AfterRenderingOpaques</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">LayerMask</span> _layers = ~<span class="s">0</span>;
+
+    <span class="k">private</span> <span class="t">OutlinePass</span> _pass;
+
+    <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">Create</span>()
+    {
+        _pass = <span class="k">new</span> <span class="t">OutlinePass</span>(_layers) { renderPassEvent = _timing };
+    }
+
+    <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">AddRenderPasses</span>(<span class="t">ScriptableRenderer</span> renderer, <span class="k">ref</span> <span class="t">RenderingData</span> renderingData)
+    {
+        <span class="k">var</span> type = renderingData.cameraData.cameraType;
+        <span class="k">if</span> (type <span class="k">is</span> <span class="t">CameraType</span>.<span class="t">Game</span> or <span class="t">CameraType</span>.<span class="t">SceneView</span>) renderer.<span class="t">EnqueuePass</span>(_pass);
+    }
+
+    <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">OutlinePass</span> : <span class="t">ScriptableRenderPass</span>
+    {
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">ShaderTagId</span>&gt; <span class="t">ShaderTags</span> = <span class="k">new</span>() { <span class="k">new</span> <span class="t">ShaderTagId</span>(<span class="s">"ToonOutline"</span>) };
+
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">FilteringSettings</span> _filtering;
+
+        <span class="k">public</span> <span class="t">OutlinePass</span>(<span class="t">LayerMask</span> layers)
+        {
+            _filtering = <span class="k">new</span> <span class="t">FilteringSettings</span>(<span class="t">RenderQueueRange</span>.opaque, layers);
+        }
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">PassData</span>
+        {
+            <span class="k">public</span> <span class="t">RendererListHandle</span> <span class="t">Renderers</span>;
+        }
+
+        <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">RecordRenderGraph</span>(<span class="t">RenderGraph</span> renderGraph, <span class="t">ContextContainer</span> frameData)
+        {
+            <span class="k">var</span> resources = frameData.<span class="t">Get</span>&lt;<span class="t">UniversalResourceData</span>&gt;();
+            <span class="k">var</span> rendering = frameData.<span class="t">Get</span>&lt;<span class="t">UniversalRenderingData</span>&gt;();
+            <span class="k">var</span> camera = frameData.<span class="t">Get</span>&lt;<span class="t">UniversalCameraData</span>&gt;();
+            <span class="k">var</span> lights = frameData.<span class="t">Get</span>&lt;<span class="t">UniversalLightData</span>&gt;();
+
+            <span class="k">var</span> drawing = <span class="t">RenderingUtils</span>.<span class="t">CreateDrawingSettings</span>(
+                <span class="t">ShaderTags</span>, rendering, camera, lights, <span class="t">SortingCriteria</span>.<span class="t">CommonOpaque</span>);
+            <span class="k">var</span> list = <span class="k">new</span> <span class="t">RendererListParams</span>(rendering.cullResults, drawing, _filtering);
+
+            <span class="k">using</span> <span class="k">var</span> builder = renderGraph.<span class="t">AddRasterRenderPass</span>&lt;<span class="t">PassData</span>&gt;(<span class="s">"Toon Outline"</span>, <span class="k">out</span> <span class="k">var</span> passData);
+            passData.<span class="t">Renderers</span> = renderGraph.<span class="t">CreateRendererList</span>(list);
+
+            builder.<span class="t">UseRendererList</span>(passData.<span class="t">Renderers</span>);
+            builder.<span class="t">SetRenderAttachment</span>(resources.activeColorTexture, <span class="s">0</span>);
+            builder.<span class="t">SetRenderAttachmentDepth</span>(resources.activeDepthTexture);
+            builder.<span class="t">SetRenderFunc</span>(<span class="k">static</span> (<span class="t">PassData</span> data, <span class="t">RasterGraphContext</span> context) =&gt;
+                context.cmd.<span class="t">DrawRendererList</span>(data.<span class="t">Renderers</span>));
+        }
+    }
+}</code></pre>
+</figure>
+<p><code>RecordRenderGraph</code> は「何を読み、何に書くか」を宣言する場所です。実際に描く命令は <code>SetRenderFunc</code> の中だけに書きます。宣言をもとに、URPが不要なパスを省き、スマートフォンではタイルメモリの中で処理をまとめます。</p>
+<p><code>static</code> を付けたラムダ式にすると、外の変数を誤って取り込むとコンパイルエラーになります。毎フレームのメモリ確保を防げます。</p>
+<h2 id="s5">光と影</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">おすすめ</th><th scope="col">補足</th></tr></thead>
+<tbody>
+<tr><td>影のカスケード</td><td>4段、最大150m</td><td>その先は、事前に焼いた影か、空気遠近で隠す</td></tr>
+<tr><td>影の色</td><td>色を付ける</td><td>黒い影は、アニメの背景では重く見える</td></tr>
+<tr><td>キャラクターの影</td><td>専用の高い解像度</td><td>顔のアップで粗さが目立つ</td></tr>
+<tr><td>追加の光源</td><td>影を落とすのは2〜4個まで</td><td>焚き火や魔法。残りは影なしにする</td></tr>
+<tr><td>露出</td><td>固定を基本に、場所ごとに切り替え</td><td>自動だと、決めた色が場面ごとに変わる</td></tr>
+</tbody>
+</table>
+</div>
+<p>自動露出は写実的な絵には便利ですが、アニメ調では「肌の色はこの色」と決めています。<a href="environment.html">時間帯</a>と場所ごとに固定の値を用意し、間を補間する方が安定します。</p>
+<div class="added">
+<span class="new">追記</span>
+<p><strong>影は、遠い段ほど更新を減らせます。</strong> 原神のコンソール版は影を8段に分け、手前の4段は毎フレーム、奥の4段は交代で描き直します。1フレームに描くのは5段です。太陽はゆっくりしか動かず、遠くの影が数フレーム遅れても気付かれません。Unity 6000.7.0b2 のURPのコードを調べた範囲では、段ごとに更新を休ませる設定は見つかりませんでした。必要になったら、影の描画を追加パスで置き換えます。</p>
+<p><strong>ぼかすのは、影の縁だけ。</strong> 同じ講演では、画面の4分の1の大きさで「影の縁がある場所」を先に調べ、そこだけを丁寧にぼかすことで、影の処理を約2〜2.6msから1.3〜1.7msに減らしています（PS4での値）。</p>
+<p><strong>人物に落ちる影は、ぼかしてから切ります。</strong> 影の画像をそのまま2色に切ると、縁がギザギザになります。<a href="https://www.famitsu.com/article/202608/83946">MHストーリーズ3</a>は、いったん影をぼかし、それから境目をはっきり切り直す専用の処理を人物に使っています。背景用のやわらかい影をそのまま使うと、人物だけが別の絵に見えるためです。</p>
+<p><strong>足元と脇の下は、カプセルで暗くします。</strong> 骨に付けた十数個のカプセルから、近くの遮り具合を計算する方法です。影の画像では粗すぎる接地を補えます。原神と学園アイドルマスターの両方が使っています。<a href="secondary-overview.html#capsules">揺れものの当たり判定のカプセル</a>を、そのまま使い回せます。</p>
+</div>
+<h2 id="s6">間接光をどうするか</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">昼夜の変化</th><th scope="col">負荷</th><th scope="col">向いている機種</th></tr></thead>
+<tbody>
+<tr><td>Surface Cache GI</td><td>対応</td><td>GPUとVRAMを多く使う</td><td>PC、据え置き機</td></tr>
+<tr><td>Adaptive Probe Volumes（時間帯ごとに用意）</td><td>段階的に混ぜる</td><td>軽い。容量は増える</td><td>幅広い機種</td></tr>
+<tr><td>環境光の色だけを変える</td><td>対応</td><td>ほぼなし</td><td>スマートフォン</td></tr>
+</tbody>
+</table>
+</div>
+<p>Surface Cache GIは6.7で入った新しい機能です。<a href="environment.html">制約</a>が多いため、採用を決める前に、自分たちの世界の一部で必ず試してください。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>時間帯が変わる世界では、周りの映り込みを焼いておけません。原神は、映り込みの画像そのものではなく「形と色の情報」だけを先に焼き、遊んでいる最中に今の光で塗り直しています。1か所を数フレームに分けて更新するので、1フレームの負担は小さく済みます。<a href="https://cedec.cesa.or.jp/2025/timetable/detail/s67aea5fc8fdc6/">モンスターハンターワイルズ</a>も、動くプローブを使った間接光を採用しています（概要だけを確認）。URPでは、時間帯ごとに用意したProbe Volumesを混ぜる方法が、同じ狙いにいちばん近い標準の機能です。</p>
+</div>
+<h2 id="s7">シェーダーの種類を増やし過ぎない</h2>
+<p>キーワードの組み合わせは掛け算で増えます。オン・オフが10個あるだけで1,024通りです。ビルド時間、メモリ、初めて見た瞬間の引っかかりの原因になります。</p>
+<ul>
+<li>見た目の違いは、できるだけ<strong>テクスチャと数値</strong>で表す。この資料のキャラクター用シェーダーで分けているのは、体、顔、髪の3つだけです</li>
+<li><code>multi_compile</code> ではなく <code>shader_feature_local</code> を使い、使っていない組み合わせをビルドに含めない</li>
+<li>6.7の動的分岐を使える機能は、種類を増やさずに切り替える</li>
+<li><strong>Graphics State Collection</strong>で実際に使った組み合わせを記録し、起動時に準備しておく</li>
+</ul>
+<h2 id="s8">解像度を上げる</h2>
+<p>描画の解像度を下げ、アップスケーラーで拡大する方法が標準になりました。URPでは、使いたい順に並べると、機種に合うものが選ばれます。</p>
+<p>アニメ調には注意点があります。<strong>細い輪郭線は、低い解像度では欠けます。</strong> 線の太さを、拡大前の画素数ではなく、最終的な画面で1.5画素以上になるように決めてください。動く草やエフェクトには、動きの情報（モーションベクトル）が必要です。ないと、残像のようにぼやけます。</p>
+<h2 id="s9">品質設定</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">高（PC）</th><th scope="col">中（据え置き機）</th><th scope="col">低（スマートフォン）</th></tr></thead>
+<tbody>
+<tr><td>描画の倍率</td><td>67〜100%</td><td>60〜75%</td><td>50〜70%</td></tr>
+<tr><td>影</td><td>4段、150m</td><td>4段、100m</td><td>2段、50m</td></tr>
+<tr><td>間接光</td><td>Surface Cache GI</td><td>どちらか計測して選ぶ</td><td>Probe Volumesか環境光</td></tr>
+<tr><td>草</td><td>160m</td><td>100m</td><td>40m、本数は4分の1</td></tr>
+<tr><td>画面内の反射</td><td>あり</td><td>水面だけ</td><td>なし</td></tr>
+<tr><td>輪郭線</td><td>あり</td><td>あり</td><td>主要人物だけ</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>絵柄を決める要素は、低設定でも消しません。</strong> 顔の影、ランプ、空の色を残し、反射、GI、草の距離を先に落とします。</p>
+<div class="added">
+<span class="new">追記</span>
+<p><strong>スマートフォンで絵を保つ、5つの置き換え。</strong> 機能を消すのではなく、似て見える軽い方法に替えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">高い設定</th><th scope="col">スマートフォンでの置き換え</th><th scope="col">気付かれにくい理由</th></tr></thead>
+<tbody>
+<tr><td>半透明のエフェクトを等倍で描く</td><td>縦横を4分の1にした別の画面に描き、最後に重ねる</td><td>煙と光は、もともと輪郭がぼやけている</td></tr>
+<tr><td>画面内の反射を全面に使う</td><td>水と磨いた床だけ。低い解像度で、前のフレームの色を使う</td><td>波と汚れが、粗さを隠す</td></tr>
+<tr><td>人物を反射に映す</td><td>鏡の床がある部屋だけ、人物を裏返してもう一度描く</td><td>見せ場以外では、足元の暗さだけで足りる</td></tr>
+<tr><td>影を落とす光源を増やす</td><td>光の模様の画像を、地面と人物に貼る</td><td>動かない照明なら、違いが分からない</td></tr>
+<tr><td>霧の中の光の筋</td><td>筋の形をした板を置く</td><td>太陽の向きが同じなら、正しく見える</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>機種ごとの不具合は、必ず出ます。</strong> 学園アイドルマスターの講演では、特定のiPhoneでだけ描画が崩れる、Androidの低い精度の数で色が乱れる、といった例が続きます。見つけた不具合は「機種の種類、症状、避け方、次にいつ確かめるか」の表に残し、<a href="outgame-overview.html#setup">描画の条件を分ける場所</a>を1か所にします。あちこちのシェーダーに直書きすると、直ったかどうかを誰も確かめられなくなります。</p>
+</div>
+<h2 id="s10">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>Render Graph Viewerで、使っていないパスが動いていない</span></label></li>
+<li><label><input type="checkbox"><span>Frame Debuggerで、動かない物がまとめて描かれている</span></label></li>
+<li><label><input type="checkbox"><span>低設定の画面を見ても、同じ作品だと分かる</span></label></li>
+<li><label><input type="checkbox"><span>初めて行く場所で、シェーダーの準備による引っかかりが起きない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="sequence-cookbook.html" rel="prev">前: 作例集</a>
+<a href="anime-character.html" rel="next">次: アニメ調キャラクター</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

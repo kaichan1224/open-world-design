@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>横持ちの画面と操作</title>
+<meta name="claude:search" content="横に両手で持つスマートフォンの操作。親指の届く範囲をミリメートルで決めて画素に直す方法、画面の欠けと下端の線を避ける安全な範囲、4つの隅の役割、手で隠れる場所、触った所に出る移動スティック、カメラのなぞりの速さと量の曲線、攻撃、回避、跳ぶ、注目のボタンの大きさと間隔、同時押し、場面で中身が変わるボタン、19.5:9から4:3と折りたたみまでの画角、文字の大きさ、ゲームパッドへの切り替え、片手しか使えない人の設定。画面と親指を替えて試せる図つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="landscape-ui">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html" aria-current="page">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html" aria-current="page">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>横持ちの画面と操作</h1>
+<p class="lead">横に持ったスマートフォンでは、画面を触れるのは左右の親指だけです。その親指は、画面の下の左右を隠します。この章では、2本の親指で移動、カメラ、戦闘、泳ぎ、登りのすべてを行うための、置き場所と反応を数字で決めます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#corners">4つの隅の役割</a>
+<a href="#millimeter">ミリメートルで決める</a>
+<a href="#safe">画面の欠けと、下の線を避ける</a>
+<a href="#buttons">右下のボタン</a>
+<a href="#stick">左の移動スティック</a>
+<a href="#look">右でカメラを回す</a>
+<a href="#multi">同時に押す</a>
+<a href="#context">場面で変わるボタン</a>
+<a href="#angle">画面の比率と画角</a>
+<a href="#text">文字の大きさ</a>
+<a href="#gamepad">ゲームパッドをつないだとき</a>
+<a href="#access">片手や、短い時間しか使えない人のために</a>
+<a href="#wiring">既存の仕組みへ渡す</a>
+<a href="#s14">よくある失敗</a>
+<a href="#s15">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>寸法はミリメートルで決める。</strong>画面の割合で置くと、機種が変わるたびに手から離れます。</li>
+<li><strong>触る物は下の左右、見る物は上と中央。</strong>手の下に、体力や字幕を置きません。</li>
+<li><strong>右下のボタンは、いちばん多い戦闘中でも6つまで。</strong>泳ぎと登りでは、同じ場所の中身を替え、使えない物は消します。</li>
+<li><strong>指の役目は、触れた瞬間に決めて離すまで変えない。</strong>移動の指が滑っても、カメラは回りません。</li>
+<li><strong>縦の画角45度を基準にする。</strong>16:9より縦に長い画面だけ、横に見える広さの方を守ります。</li>
+</ul>
+<figure class="demo" id="demo-landscape-ui">
+<figcaption>「置き方」を「画面の割合で置く」にし、画面を「タブレット」に替えてください。赤い印のボタンには親指が届きません。左半分をなぞると歩き、右半分をなぞるとカメラが回ります。</figcaption>
+</figure>
+<h2 id="corners">4つの隅の役割</h2>
+<p>隅ごとに役目を1つ決めます。物を足すときは、この表のどこに入るかを先に決めます。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 400" role="img" aria-label="左下は移動、右下は行動、左上は自分の状態、右上は手を止めて押す物。中央と上は、見る物のために空ける">
+<rect x="20" y="16" width="860" height="368" rx="44" class="rule" fill="none"/>
+<path d="M22 210 L230 236 A150 150 0 0 1 250 382 L64 383 A44 44 0 0 1 21 340 Z" class="warm"/><path d="M878 210 L590 236 A150 150 0 0 0 600 382 L836 383 A44 44 0 0 0 879 340 Z" class="warm"/>
+<text x="130" y="298" text-anchor="middle" class="strong">移動</text><text x="130" y="324" text-anchor="middle" class="sub">左の親指</text>
+<text x="742" y="298" text-anchor="middle" class="strong">行動</text><text x="742" y="324" text-anchor="middle" class="sub">右の親指。最大6つ</text>
+<rect x="66" y="38" width="240" height="72" rx="6" class="soft"/><text x="186" y="68" text-anchor="middle" class="strong">自分の状態</text><text x="186" y="94" text-anchor="middle" class="sub">体力、目的。見るだけ</text>
+<rect x="594" y="38" width="240" height="72" rx="6" class="box"/><text x="714" y="68" text-anchor="middle" class="strong">地図、一覧</text><text x="714" y="94" text-anchor="middle" class="sub">手を止めて押す</text>
+<rect x="330" y="38" width="240" height="72" rx="6" class="soft"/><text x="450" y="68" text-anchor="middle" class="strong">敵の体力</text><text x="450" y="94" text-anchor="middle" class="sub">戦っている間だけ</text>
+<text x="450" y="196" text-anchor="middle" class="strong">空けておく</text><text x="450" y="222" text-anchor="middle" class="sub">主人公、敵、進む先</text>
+<rect x="290" y="316" width="260" height="48" rx="6" class="soft"/><text x="420" y="346" text-anchor="middle" class="sub">字幕。両手の間に収める</text>
+</svg>
+</div>
+<figcaption>色の濃い2か所は、遊んでいる間ずっと手で隠れる。大事な表示は、残りの場所に置く。</figcaption>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">置く物</th><th scope="col">置かない物</th></tr></thead>
+<tbody>
+<tr><td>左下</td><td>移動スティック</td><td>体力、字幕。いつも手の下になる</td></tr>
+<tr><td>右下</td><td>攻撃、回避、跳ぶ、技、しゃがむ、注目</td><td>弾の数だけの表示。ボタンの中に書く</td></tr>
+<tr><td>左上</td><td>体力、今の目的</td><td>よく押すボタン</td></tr>
+<tr><td>右上</td><td>地図、一覧</td><td>戦闘中に押す物</td></tr>
+<tr><td>上の中央</td><td>敵の体力、方角</td><td>長い文</td></tr>
+<tr><td>下の中央</td><td>字幕、話の選択肢</td><td>端のすぐ上の操作</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>出す量は、<a href="audio-ui.html">音とUI</a>の決まりに従います。</strong> 体力は減っているときと戦闘中だけ、スタミナは使っている間だけ主人公の横に出します。横持ちでも、出す物は増やしません。</li>
+<li><strong>コンシューマの画面を、そのまま縮めません。</strong> 左下の体力は、コントローラーなら見えますが、スマートフォンでは親指の下です。図の「画面の割合で置く」で確かめられます。</li>
+<li><strong>ボタンの位置は、指を休ませる場所にもなります。</strong> 『ヘブンバーンズレッド』のUIを扱ったCEDEC 2022の講演は、指が画面を隠すことを前提に、届きやすい位置のボタンへ指の待つ場所を導く考え方を紹介しています（<a href="https://app.famitsu.com/20220829_1993264/">ファミ通の講演記事</a>）。</li>
+<li><strong>目立たせる物は、1画面に1つだけです。</strong> 同じ講演は、明るさ、鮮やかさ、形の差で視線を集める方法を挙げています。この設計では、濃い色で塗るのは攻撃だけにします。</li>
+</ul>
+<h2 id="millimeter">ミリメートルで決める</h2>
+<p>指の大きさは、機種を替えても変わりません。そこで、配置も反応もミリメートルで計算し、画素に直すのは最後の1回だけにします。</p>
+<p>公式の指針が示す大きさを、ミリメートルに直すと次のようになります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">出典</th><th scope="col">書かれている大きさ</th><th scope="col">ミリメートル</th></tr></thead>
+<tbody>
+<tr><td><a href="https://developer.apple.com/design/human-interface-guidelines/game-controls">Apple「Game controls」</a></td><td>よく使うボタンは44×44pt以上</td><td>約7.3</td></tr>
+<tr><td>同じ</td><td>一覧などの重要でないボタンは28×28pt以上</td><td>約4.6</td></tr>
+<tr><td><a href="https://developer.android.com/guide/topics/ui/accessibility/apps">Android「アプリのユーザー補助」</a></td><td>触れる範囲は48×48dp以上</td><td>約7.6</td></tr>
+<tr><td>この設計</td><td>戦闘のボタンは直径10mm以上、攻撃は15mm</td><td>10から15</td></tr>
+</tbody>
+</table>
+</div>
+<p>ptからの換算は、6.1型のiPhoneの細かさで計算しました。戦闘のボタンは、画面を見ずに押します。そのため、指針の最小より大きくしています。</p>
+<figure class="code">
+<figcaption><span>画素と密度から、ミリメートルの画面を作る（<code>ScreenMetrics.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面の寸法。ここから先の計算は、すべてミリメートルで行う。原点は左下。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">ScreenMetrics</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MillimetersPerInch</span> = 25.4f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ShortestSide</span> = 45f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LongestShortSide</span> = 260f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">AssumedShortSide</span> = 65f;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">Size</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">Insets</span> <span class="t">Safe</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">PixelsPerMillimeter</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Aspect</span> =&gt; <span class="t">Size</span>.x / <span class="t">Size</span>.y;
+
+    <span class="k">private</span> <span class="t">ScreenMetrics</span>(<span class="k">float2</span> size, <span class="t">Insets</span> safe, <span class="k">float</span> pixelsPerMillimeter)
+    {
+        <span class="t">Size</span> = size;
+        <span class="t">Safe</span> = safe;
+        <span class="t">PixelsPerMillimeter</span> = pixelsPerMillimeter;
+    }
+
+    <span class="c">/// &lt;param name="safe"&gt;安全な範囲。左下の x と y、幅、高さの順。単位は画素。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ScreenMetrics</span> <span class="t">FromPixels</span>(<span class="k">float2</span> pixels, <span class="k">float</span> dpi, <span class="k">float4</span> safe)
+    {
+        <span class="k">var</span> density = dpi / <span class="t">MillimetersPerInch</span>;
+        <span class="k">var</span> shortSide = density &gt; 0f ? math.cmin(pixels) / density : 0f;
+
+        <span class="c">// 密度が取れない機種と、ありえない大きさになる機種は、ふつうの電話の幅とみなす</span>
+        <span class="k">if</span> (shortSide &lt; <span class="t">ShortestSide</span> || shortSide &gt; <span class="t">LongestShortSide</span>)
+        {
+            density = math.cmin(pixels) / <span class="t">AssumedShortSide</span>;
+        }
+        <span class="k">var</span> insets = <span class="k">new</span> <span class="t">Insets</span>(
+            safe.x / density,
+            (pixels.x - safe.x - safe.z) / density,
+            (pixels.y - safe.y - safe.w) / density,
+            safe.y / density);
+        <span class="k">return</span> <span class="k">new</span> <span class="t">ScreenMetrics</span>(pixels / density, insets, density);
+    }
+
+    <span class="c">/// &lt;summary&gt;記録を読み戻すときに使う。測った値を、そのまま入れる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ScreenMetrics</span> <span class="t">FromMillimeters</span>(<span class="k">float2</span> size, <span class="k">float</span> pixelsPerMillimeter, <span class="t">Insets</span> safe) =&gt; <span class="k">new</span>(size, safe, pixelsPerMillimeter);
+
+    <span class="k">public</span> <span class="t">ScreenMetrics</span> <span class="t">WithSafe</span>(<span class="t">Insets</span> safe) =&gt; <span class="k">new</span>(<span class="t">Size</span>, safe, <span class="t">PixelsPerMillimeter</span>);
+}</code></pre>
+</figure>
+<ul>
+<li><strong>密度は、信用しすぎません。</strong> Unityの <a href="https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/screen/dpi">Screen.dpi</a> は、分からないときに0を返します。Androidでは、段階で丸めた値が返る機種もあります。</li>
+<li><strong>ありえない大きさは、電話の大きさに置き換えます。</strong> 短い辺が45mmより短いか260mmより長ければ、65mmとみなします。</li>
+<li><strong>最後は、人が直せるようにします。</strong> ボタンの大きさを80%から130%まで変えられる設定を付けます。密度が間違った機種でも遊べます。</li>
+</ul>
+<details class="more">
+<summary>密度が0でも、電話の大きさとして動くことを確かめる（<code>ScreenLayoutTests.cs</code>） <small>8行</small></summary>
+<figure class="code">
+<figcaption><span>密度が0でも、電話の大きさとして動くことを確かめる（<code>ScreenLayoutTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCase</span>(460f, 65.1f)]
+[<span class="t">TestCase</span>(0f, 65f)]
+[<span class="t">TestCase</span>(2000f, 65f)]
+<span class="k">public</span> <span class="k">void</span> 密度が取れない機種でも_ふつうの電話の大きさとして動く(<span class="k">float</span> dpi, <span class="k">float</span> expectedShortSide)
+{
+    <span class="k">var</span> screen = <span class="t">ScreenMetrics</span>.<span class="t">FromPixels</span>(<span class="k">new</span> <span class="k">float2</span>(2556f, 1179f), dpi, <span class="k">new</span> <span class="k">float4</span>(0f, 0f, 2556f, 1179f));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(expectedShortSide, screen.<span class="t">Size</span>.y, 0.1f);
+}</code></pre>
+</figure>
+</details>
+<h3 id="reach">親指が届く範囲</h3>
+<p>親指の付け根は、画面の外にあります。そこから近い順に4つに分けます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">範囲</th><th scope="col">親指の長さに対する距離</th><th scope="col">置いてよい物</th></tr></thead>
+<tbody>
+<tr><td>近すぎる</td><td>30%まで</td><td>なし。指を折りたたむ必要がある</td></tr>
+<tr><td>楽に届く</td><td>82%まで</td><td>攻撃、回避、跳ぶ</td></tr>
+<tr><td>伸ばせば届く</td><td>112%まで</td><td>技、注目など、ときどき押す物</td></tr>
+<tr><td>届かない</td><td>それより遠い</td><td>手を止めて押す物だけ</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>親指の付け根と、届きやすさの判定（<code>ThumbReach.cs</code>） <small>35行</small></summary>
+<figure class="code">
+<figcaption><span>親指の付け根と、届きやすさの判定（<code>ThumbReach.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;横に持った手の、親指の付け根と長さ。付け根は画面の左右の端の、少し外にある。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">ThumbReach</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">PivotOutside</span> = 6f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CrampedRatio</span> = 0.3f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">EasyRatio</span> = 0.82f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StretchRatio</span> = 1.12f;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">Pivot</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Length</span>;
+
+    <span class="k">public</span> <span class="t">ThumbReach</span>(<span class="t">Hand</span> hand, <span class="k">float2</span> screen, <span class="k">float</span> length)
+    {
+        <span class="k">var</span> x = hand == <span class="t">Hand</span>.<span class="t">Left</span> ? -<span class="t">PivotOutside</span> : screen.x + <span class="t">PivotOutside</span>;
+        <span class="t">Pivot</span> = <span class="k">new</span> <span class="k">float2</span>(x, <span class="t">GripHeight</span>(screen.y));
+        <span class="t">Length</span> = length;
+    }
+
+    <span class="k">public</span> <span class="t">ReachZone</span> <span class="t">Judge</span>(<span class="k">float2</span> point)
+    {
+        <span class="k">var</span> ratio = math.distance(<span class="t">Pivot</span>, point) / <span class="t">Length</span>;
+        <span class="k">if</span> (ratio &lt; <span class="t">CrampedRatio</span>) <span class="k">return</span> <span class="t">ReachZone</span>.<span class="t">Cramped</span>;
+        <span class="k">if</span> (ratio &lt;= <span class="t">EasyRatio</span>) <span class="k">return</span> <span class="t">ReachZone</span>.<span class="t">Easy</span>;
+        <span class="k">return</span> ratio &lt;= <span class="t">StretchRatio</span> ? <span class="t">ReachZone</span>.<span class="t">Stretch</span> : <span class="t">ReachZone</span>.<span class="t">Far</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;親指の付け根の高さ。電話は下の角を支え、大きな板は辺の途中を持つ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">GripHeight</span>(<span class="k">float</span> screenHeight)
+    {
+        <span class="k">const</span> <span class="k">float</span> phoneGrip = 14f;
+        <span class="k">const</span> <span class="k">float</span> tallestPhone = 80f;
+        <span class="k">const</span> <span class="k">float</span> climb = 0.55f;
+        <span class="k">return</span> phoneGrip + math.max(0f, screenHeight - tallestPhone) * climb;
+    }
+}</code></pre>
+</figure>
+</details>
+<aside class="note">
+<strong>この章の寸法の確かさ</strong>
+<p>付け根の位置、親指の長さ、4つの区切りは、設計を始めるための目安です。公式の資料から取った値ではありません。灰色のボタンだけの画面を作り、手の大きさが違う5人以上に触ってもらって直します。</p>
+</aside>
+<p>タブレットと、開いた折りたたみは、下の角ではなく左右の辺の途中を持ちます。画面の高さが80mmを超えたら、付け根とボタンのかたまりを一緒に持ち上げます。</p>
+<h2 id="safe">画面の欠けと、下の線を避ける</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">避ける物</th><th scope="col">場所</th><th scope="col">起きること</th></tr></thead>
+<tbody>
+<tr><td>カメラの穴、画面の欠け</td><td>横に持つと、左か右の端</td><td>ボタンが欠ける</td></tr>
+<tr><td>角の丸み</td><td>四隅</td><td>地図や一覧の角が切れる</td></tr>
+<tr><td>ホームへ戻る線</td><td>下の中央</td><td>なぞるとゲームが閉じる</td></tr>
+<tr><td>端からの「戻る」の操作</td><td>左右の端（Android）</td><td>移動のつもりが、戻る操作になる</td></tr>
+</tbody>
+</table>
+</div>
+<p>避ける幅は、機種の一覧からではなく、<a href="https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/screen/safearea">Screen.safeArea</a> から取ります。新しい機種が出ても、直す必要がありません。</p>
+<figure class="code">
+<figcaption><span>端から置いてはいけない幅。左右は大きい方にそろえられる（<code>ScreenMetrics.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面の端から、置いてはいけない幅。単位はミリメートル。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">Insets</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Left</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Right</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Top</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Bottom</span>;
+
+    <span class="k">public</span> <span class="t">Insets</span>(<span class="k">float</span> left, <span class="k">float</span> right, <span class="k">float</span> top, <span class="k">float</span> bottom)
+    {
+        <span class="t">Left</span> = left;
+        <span class="t">Right</span> = right;
+        <span class="t">Top</span> = top;
+        <span class="t">Bottom</span> = bottom;
+    }
+
+    <span class="c">/// &lt;summary&gt;左右を大きい方にそろえる。逆向きに持ち替えても、ボタンがずれない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">Insets</span> <span class="t">Symmetric</span>()
+    {
+        <span class="k">var</span> side = math.max(<span class="t">Left</span>, <span class="t">Right</span>);
+        <span class="k">return</span> <span class="k">new</span> <span class="t">Insets</span>(side, side, <span class="t">Top</span>, <span class="t">Bottom</span>);
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>左右の余白は、大きい方にそろえます。</strong> 欠けが左にある持ち方と、右にある持ち方の両方があります。片側だけ空けると、持ち替えるたびにボタンが1cm近く動きます。</li>
+<li><strong>背景は、端まで描きます。</strong> 避けるのはボタンと文字だけです。世界の絵を安全な範囲で切ると、額縁の中を見ているようになります。</li>
+<li><strong>上下の向きに注意します。</strong> <code>safeArea</code> の原点は左下、UI Toolkitの原点は左上です。直し忘れると、下の余白が上に付きます。</li>
+<li><strong>ホームの線は、設定で1回だけ止められます。</strong> <a href="https://docs.unity.com/en-us/engine/6000.7/script-reference/unityeditor/playersettings/ios/defersystemgesturesmode">deferSystemGesturesMode</a> に下端を指定すると、1回目のなぞりはゲームに渡り、2回目で端末が反応します。頼り切らず、下端から3.5mmには何も置きません。</li>
+</ul>
+<h2 id="buttons">右下のボタン</h2>
+<p>攻撃の周りに、よく押す順に近い所から並べます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">ボタン</th><th scope="col">角からの距離（左へ、上へ）</th><th scope="col">直径</th><th scope="col">押す頻度</th></tr></thead>
+<tbody>
+<tr><td>攻撃</td><td>21mm、17mm</td><td>15mm</td><td>とても多い</td></tr>
+<tr><td>回避</td><td>18mm、33mm</td><td>11mm</td><td>多い</td></tr>
+<tr><td>跳ぶ</td><td>31.5mm、29mm</td><td>11mm</td><td>多い</td></tr>
+<tr><td>技</td><td>37mm、15.5mm</td><td>11mm</td><td>ときどき</td></tr>
+<tr><td>しゃがむ</td><td>6mm、38.5mm</td><td>11mm</td><td>ときどき</td></tr>
+<tr><td>注目</td><td>28mm、43mm</td><td>10mm</td><td>ときどき</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>標準の配置の表（<code>TouchLayout.cs</code>） <small>36行</small></summary>
+<figure class="code">
+<figcaption><span>標準の配置の表（<code>TouchLayout.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;ボタン1つの置き方。安全な範囲の角から、内側へ何ミリか。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">ButtonSpec</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">TouchButton</span> <span class="t">Button</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">ScreenCorner</span> <span class="t">Corner</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">Offset</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Diameter</span>;
+
+    <span class="c">/// &lt;summary&gt;戦闘中に何度も押す物。標準の親指で、伸ばさずに届くことを検査で求める。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsFrequent</span>;
+
+    <span class="k">public</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span> button, <span class="t">ScreenCorner</span> corner, <span class="k">float2</span> offset, <span class="k">float</span> diameter, <span class="k">bool</span> isFrequent)
+    {
+        <span class="t">Button</span> = button;
+        <span class="t">Corner</span> = corner;
+        <span class="t">Offset</span> = offset;
+        <span class="t">Diameter</span> = diameter;
+        <span class="t">IsFrequent</span> = isFrequent;
+    }
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">TouchLayout</span>
+{
+    <span class="c">/// &lt;summary&gt;標準の配置。攻撃の周りに、よく押す順に近い所から並べる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">ButtonSpec</span>&gt; <span class="t">Standard</span> = <span class="k">new</span>[]
+    {
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(21f, 17f), 15f, isFrequent: <span class="k">true</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Dodge</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(18f, 33f), 11f, isFrequent: <span class="k">true</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Jump</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(31.5f, 29f), 11f, isFrequent: <span class="k">true</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Skill</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(37f, 15.5f), 11f, isFrequent: <span class="k">false</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Low</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(6f, 38.5f), 11f, isFrequent: <span class="k">false</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Aim</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(28f, 43f), 10f, isFrequent: <span class="k">false</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Menu</span>, <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>, <span class="k">new</span> <span class="k">float2</span>(6f, 6.5f), 8f, isFrequent: <span class="k">false</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Map</span>, <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>, <span class="k">new</span> <span class="k">float2</span>(17f, 6.5f), 8f, isFrequent: <span class="k">false</span>),
+    };
+}</code></pre>
+</figure>
+</details>
+<p>角からの距離で置くので、画面の比率が変わっても、手とボタンの位置関係は同じです。</p>
+<figure class="code">
+<figcaption><span>安全な範囲の角から置く。大きな板では、手の高さまで持ち上げる（<code>TouchLayout.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;角からの距離で置く。画面の比率が変わっても、手とボタンの位置関係は変わらない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">PlacedButton</span>[] <span class="t">Place</span>(
+    <span class="k">in</span> <span class="t">ScreenMetrics</span> screen, <span class="k">in</span> <span class="t">LayoutOptions</span> options, <span class="t">IReadOnlyList</span>&lt;<span class="t">ButtonSpec</span>&gt; specs)
+{
+    <span class="k">var</span> placed = <span class="k">new</span> <span class="t">PlacedButton</span>[specs.<span class="t">Count</span>];
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; specs.<span class="t">Count</span>; i++) placed[i] = <span class="t">Place</span>(screen, options, specs[i]);
+    <span class="k">return</span> placed;
+}
+
+<span class="k">internal</span> <span class="k">static</span> <span class="t">PlacedButton</span> <span class="t">Place</span>(<span class="k">in</span> <span class="t">ScreenMetrics</span> screen, <span class="k">in</span> <span class="t">LayoutOptions</span> options, <span class="k">in</span> <span class="t">ButtonSpec</span> spec)
+{
+    <span class="k">var</span> offset = spec.<span class="t">Offset</span> * options.<span class="t">Scale</span>;
+    <span class="k">var</span> center = <span class="k">new</span> <span class="k">float2</span>(screen.<span class="t">Size</span>.x - screen.<span class="t">Safe</span>.<span class="t">Right</span> - offset.x, 0f);
+    <span class="k">if</span> (spec.<span class="t">Corner</span> == <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>)
+    {
+        center.y = screen.<span class="t">Size</span>.y - screen.<span class="t">Safe</span>.<span class="t">Top</span> - offset.y;
+    }
+    <span class="k">else</span>
+    {
+        <span class="c">// 大きな板では手が辺の途中にあるので、かたまりごと手の高さへ持ち上げる</span>
+        <span class="k">var</span> lift = <span class="t">ThumbReach</span>.<span class="t">GripHeight</span>(screen.<span class="t">Size</span>.y) - <span class="t">ThumbReach</span>.<span class="t">GripHeight</span>(0f);
+        center.y = screen.<span class="t">Safe</span>.<span class="t">Bottom</span> + offset.y + lift + options.<span class="t">Raise</span>;
+    }
+    <span class="k">if</span> (options.<span class="t">IsMirrored</span>) center.x = screen.<span class="t">Size</span>.x - center.x;
+    <span class="k">return</span> <span class="k">new</span> <span class="t">PlacedButton</span>(spec, center, spec.<span class="t">Diameter</span> * 0.5f * options.<span class="t">Scale</span>);
+}</code></pre>
+</figure>
+<ul>
+<li><strong>すき間は2mm以上空けます。</strong> 近すぎると、大きなボタンでも隣を押してしまいます。</li>
+<li><strong>反応する範囲は、見た目より1.5mm広くします。</strong> 重なった所は、指に近い方が勝ちます。</li>
+<li><strong>押した瞬間に、見た目、音、短い振動で返します。</strong> 指で隠れるので、色の変化だけでは分かりません。押している間は、ボタンの外側に輪を広げます。</li>
+<li><strong>絵は、動作を描きます。</strong> Appleの指針も、AやR1の文字ではなく、動作を表す絵を勧めています。</li>
+</ul>
+<details class="more">
+<summary>指に一番近いボタンを選ぶ（<code>TouchLayout.cs</code>） <small>14行</small></summary>
+<figure class="code">
+<figcaption><span>指に一番近いボタンを選ぶ（<code>TouchLayout.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;指に一番近いボタンを返す。広げた範囲どうしが重なる所は、近い方が勝つ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">TryHit</span>(<span class="t">ReadOnlySpan</span>&lt;<span class="t">PlacedButton</span>&gt; buttons, <span class="k">float2</span> finger, <span class="k">out</span> <span class="t">TouchButton</span> hit)
+{
+    hit = <span class="k">default</span>;
+    <span class="k">var</span> nearest = <span class="t">TouchSlack</span>;
+    <span class="k">foreach</span> (<span class="k">var</span> button <span class="k">in</span> buttons)
+    {
+        <span class="k">var</span> outside = math.distance(button.<span class="t">Center</span>, finger) - button.<span class="t">Radius</span>;
+        <span class="k">if</span> (outside &gt; nearest) <span class="k">continue</span>;
+        nearest = outside;
+        hit = button.<span class="t">Spec</span>.<span class="t">Button</span>;
+    }
+    <span class="k">return</span> nearest &lt; <span class="t">TouchSlack</span>;
+}</code></pre>
+</figure>
+</details>
+<h3 id="check">配置を検査する</h3>
+<p>置いた後で、目で確かめるのは大変です。重なり、はみ出し、届かない、小さすぎる、の4つは計算で見つけます。</p>
+<figure class="code">
+<figcaption><span>配置の誤りを、名前つきの一覧で返す（<code>TouchLayoutCheck.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;配置の誤りを、実機に入れる前に見つける。出荷する配置と、遊ぶ人が動かした配置の両方に使う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">TouchLayoutCheck</span>
+{
+    <span class="c">// 44pt と 28pt を、1pt = 1/153 インチ（iPhone の3倍表示）でミリメートルに直した値</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FrequentDiameter</span> = 7.3f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SmallestDiameter</span> = 4.6f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SmallestGap</span> = 2f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StandardThumb</span> = 64f;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="t">LayoutProblem</span>&gt; <span class="t">Find</span>(
+        <span class="t">ReadOnlySpan</span>&lt;<span class="t">PlacedButton</span>&gt; buttons, <span class="k">in</span> <span class="t">ScreenMetrics</span> screen, <span class="k">float</span> thumbLength, <span class="k">bool</span> isMirrored = <span class="k">false</span>)
+    {
+        <span class="k">var</span> problems = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">LayoutProblem</span>&gt;();
+        <span class="t">Find</span>(buttons, screen, thumbLength, isMirrored, problems);
+        <span class="k">return</span> problems;
+    }
+
+    <span class="c">/// &lt;summary&gt;指でボタンを動かしている間は毎フレーム呼ぶ。入れ物を使い回す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Find</span>(
+        <span class="t">ReadOnlySpan</span>&lt;<span class="t">PlacedButton</span>&gt; buttons, <span class="k">in</span> <span class="t">ScreenMetrics</span> screen, <span class="k">float</span> thumbLength, <span class="k">bool</span> isMirrored, <span class="t">List</span>&lt;<span class="t">LayoutProblem</span>&gt; problems)
+    {
+        problems.<span class="t">Clear</span>();
+        <span class="k">var</span> hand = isMirrored ? <span class="t">Hand</span>.<span class="t">Left</span> : <span class="t">Hand</span>.<span class="t">Right</span>;
+        <span class="k">var</span> thumb = <span class="k">new</span> <span class="t">ThumbReach</span>(hand, screen.<span class="t">Size</span>, thumbLength);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; buttons.<span class="t">Length</span>; i++)
+        {
+            <span class="t">CheckOne</span>(buttons[i], screen, thumb, problems);
+            <span class="k">for</span> (<span class="k">var</span> j = i + 1; j &lt; buttons.<span class="t">Length</span>; j++) <span class="t">CheckPair</span>(buttons[i], buttons[j], problems);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">CheckOne</span>(
+        <span class="k">in</span> <span class="t">PlacedButton</span> button, <span class="k">in</span> <span class="t">ScreenMetrics</span> screen, <span class="k">in</span> <span class="t">ThumbReach</span> thumb, <span class="t">List</span>&lt;<span class="t">LayoutProblem</span>&gt; problems)
+    {
+        <span class="k">var</span> name = button.<span class="t">Spec</span>.<span class="t">Button</span>;
+        <span class="k">var</span> smallest = button.<span class="t">Spec</span>.<span class="t">IsFrequent</span> ? <span class="t">FrequentDiameter</span> : <span class="t">SmallestDiameter</span>;
+        <span class="k">if</span> (button.<span class="t">Radius</span> * 2f &lt; smallest) problems.<span class="t">Add</span>(<span class="k">new</span>(<span class="t">LayoutFault</span>.<span class="t">TooSmall</span>, name, millimeters: smallest));
+
+        <span class="k">var</span> low = button.<span class="t">Center</span> - button.<span class="t">Radius</span>;
+        <span class="k">var</span> high = screen.<span class="t">Size</span> - button.<span class="t">Center</span> - button.<span class="t">Radius</span>;
+        <span class="k">var</span> isInside = low.x &gt;= screen.<span class="t">Safe</span>.<span class="t">Left</span> &amp;&amp; low.y &gt;= screen.<span class="t">Safe</span>.<span class="t">Bottom</span>
+            &amp;&amp; high.x &gt;= screen.<span class="t">Safe</span>.<span class="t">Right</span> &amp;&amp; high.y &gt;= screen.<span class="t">Safe</span>.<span class="t">Top</span>;
+        <span class="k">if</span> (!isInside) problems.<span class="t">Add</span>(<span class="k">new</span>(<span class="t">LayoutFault</span>.<span class="t">Outside</span>, name));
+
+        <span class="c">// 上の列は、手を止めて押す物なので、持ち替えてもよい</span>
+        <span class="k">if</span> (button.<span class="t">Spec</span>.<span class="t">Corner</span> == <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>) <span class="k">return</span>;
+        <span class="k">var</span> zone = thumb.<span class="t">Judge</span>(button.<span class="t">Center</span>);
+        <span class="k">if</span> (zone == <span class="t">ReachZone</span>.<span class="t">Far</span>) problems.<span class="t">Add</span>(<span class="k">new</span>(<span class="t">LayoutFault</span>.<span class="t">OutOfReach</span>, name));
+        <span class="k">if</span> (zone == <span class="t">ReachZone</span>.<span class="t">Stretch</span> &amp;&amp; button.<span class="t">Spec</span>.<span class="t">IsFrequent</span> &amp;&amp; thumb.<span class="t">Length</span> &gt;= <span class="t">StandardThumb</span>)
+        {
+            problems.<span class="t">Add</span>(<span class="k">new</span>(<span class="t">LayoutFault</span>.<span class="t">Stretched</span>, name));
+        }
+        <span class="k">if</span> (zone == <span class="t">ReachZone</span>.<span class="t">Cramped</span>) problems.<span class="t">Add</span>(<span class="k">new</span>(<span class="t">LayoutFault</span>.<span class="t">Cramped</span>, name));
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">CheckPair</span>(<span class="k">in</span> <span class="t">PlacedButton</span> a, <span class="k">in</span> <span class="t">PlacedButton</span> b, <span class="t">List</span>&lt;<span class="t">LayoutProblem</span>&gt; problems)
+    {
+        <span class="k">var</span> gap = math.distance(a.<span class="t">Center</span>, b.<span class="t">Center</span>) - a.<span class="t">Radius</span> - b.<span class="t">Radius</span>;
+        <span class="k">if</span> (gap &lt; <span class="t">SmallestGap</span>) problems.<span class="t">Add</span>(<span class="k">new</span>(<span class="t">LayoutFault</span>.<span class="t">TooClose</span>, a.<span class="t">Spec</span>.<span class="t">Button</span>, b.<span class="t">Spec</span>.<span class="t">Button</span>, gap));
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>5つの画面と3つの親指の長さで、標準の配置に誤りがないことを確かめる（<code>ScreenLayoutTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCaseSource</span>(<span class="k">nameof</span>(<span class="t">Screens</span>))]
+<span class="k">public</span> <span class="k">void</span> 標準の配置は_どの画面でも_親指が短い人にも_誤りがない(
+    <span class="k">string</span> name, <span class="k">float2</span> pixels, <span class="k">float</span> dpi, <span class="k">float4</span> safe)
+{
+    <span class="k">var</span> screen = <span class="t">ScreenMetrics</span>.<span class="t">FromPixels</span>(pixels, dpi, safe);
+    screen = screen.<span class="t">WithSafe</span>(screen.<span class="t">Safe</span>.<span class="t">Symmetric</span>());
+    <span class="k">var</span> buttons = <span class="t">TouchLayout</span>.<span class="t">Place</span>(screen, <span class="t">LayoutOptions</span>.<span class="t">Default</span>, <span class="t">TouchLayout</span>.<span class="t">Standard</span>);
+    <span class="k">foreach</span> (<span class="k">var</span> thumb <span class="k">in</span> <span class="k">new</span>[] { 50f, 64f, 80f })
+    {
+        <span class="t">Assert</span>.<span class="t">IsEmpty</span>(<span class="t">TouchLayoutCheck</span>.<span class="t">Find</span>(buttons, screen, thumb), <span class="s">$"{name}、親指 {thumb}mm"</span>);
+    }
+}</code></pre>
+</figure>
+<p>この検査は、作っている間に実際の誤りを見つけました。最初の案では「しゃがむ」が画面の右端の低い所にあり、標準の親指では付け根に近すぎました。今の位置は、直した後のものです。</p>
+<p>遊ぶ人がボタンを動かす画面でも、同じ検査を使います。置けない場所では赤くし、理由を1行で出します。</p>
+<h2 id="stick">左の移動スティック</h2>
+<p>スティックの場所は決めません。左の42%のどこかに触れると、そこが中心になります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">決めること</th><th scope="col">値</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>最大になる距離</td><td>9mm</td><td>親指の先だけで倒せる</td></tr>
+<tr><td>遊び</td><td>1.2mm</td><td>置いただけの指のぶれで、歩き出さない</td></tr>
+<tr><td>走る</td><td>最大の1.3倍まで倒す</td><td>ボタンを1つ減らせる</td></tr>
+<tr><td>走るのをやめる</td><td>1.05倍まで戻す</td><td>境目で、走りと歩きが入れ替わらない</td></tr>
+<tr><td>中心を引きずる</td><td>1.6倍から</td><td>反対へ向くときに、長く戻らなくて済む</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>触った所に出るスティック（<code>FloatingStick.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;触った場所に中心ができる、移動のスティック。単位はミリメートル。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FloatingStick</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FullRadius</span> = 9f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SmallestRadius</span> = 5f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">DeadZone</span> = 1.2f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LeashRatio</span> = 1.6f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SprintOn</span> = 1.3f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SprintOff</span> = 1.05f;
+
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Center</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Radius</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="c">/// &lt;summary&gt;倒した向きと量。長さは 0 から 1。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Value</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">WantsSprint</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Press</span>(<span class="k">float2</span> finger, <span class="k">float2</span> screen)
+    {
+        <span class="t">Center</span> = finger;
+
+        <span class="c">// 端の近くに置いたら、小さく倒すだけで最大になるようにする。でないと、外側へ倒しきれない</span>
+        <span class="k">var</span> toEdge = math.min(math.cmin(finger), screen.x - finger.x);
+        <span class="t">Radius</span> = math.clamp(toEdge - 1f, <span class="t">SmallestRadius</span>, <span class="t">FullRadius</span>);
+        <span class="t">Value</span> = <span class="k">float2</span>.zero;
+        <span class="t">WantsSprint</span> = <span class="k">false</span>;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Drag</span>(<span class="k">float2</span> finger)
+    {
+        <span class="k">var</span> pull = finger - <span class="t">Center</span>;
+        <span class="k">var</span> length = math.length(pull);
+        <span class="k">var</span> direction = math.normalizesafe(pull);
+        <span class="t">Value</span> = direction * math.saturate((length - <span class="t">DeadZone</span>) / (<span class="t">Radius</span> - <span class="t">DeadZone</span>));
+        <span class="t">WantsSprint</span> = length &gt; <span class="t">Radius</span> * (<span class="t">WantsSprint</span> ? <span class="t">SprintOff</span> : <span class="t">SprintOn</span>);
+
+        <span class="c">// 指が離れ過ぎたら中心を引きずる。向きを変えるときに、長く戻らなくて済む</span>
+        <span class="k">var</span> leash = <span class="t">Radius</span> * <span class="t">LeashRatio</span>;
+        <span class="k">if</span> (length &gt; leash) <span class="t">Center</span> = finger - direction * leash;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Release</span>()
+    {
+        <span class="t">Value</span> = <span class="k">float2</span>.zero;
+        <span class="t">WantsSprint</span> = <span class="k">false</span>;
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>端の近くでは、小さく倒すだけで最大にします。</strong> 画面の左端から7mmに置くと、左へは7mmしか動けません。9mmのままだと、左へだけ全力で歩けなくなります。</li>
+<li><strong>触っていない間も、薄い輪を出します。</strong> 初めて触る人に、左で動くことが伝わります。30秒歩いたら消します。</li>
+<li><strong>進む向きは、カメラの向きに合わせて直します。</strong> 直すのは入力の側です。動きの側は、世界の向きだけを受け取ります。</li>
+</ul>
+<h2 id="look">右でカメラを回す</h2>
+<p>右側のボタンがない所は、すべてカメラの操作です。仮想のスティックは置かず、直接なぞります。Appleの指針も、カメラでは直接なぞる操作を勧めています。</p>
+<p>同じ1mmでも、なぞる速さで回る量を変えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">なぞる速さ</th><th scope="col">1mmで回る角度</th><th scope="col">使う場面</th></tr></thead>
+<tbody>
+<tr><td>毎秒25mmより遅い</td><td>1.3度</td><td>遠くの敵をねらう</td></tr>
+<tr><td>毎秒80mm</td><td>1.7度</td><td>歩きながら見回す</td></tr>
+<tr><td>毎秒260mmより速い</td><td>3.8度</td><td>後ろの敵へ振り向く</td></tr>
+</tbody>
+</table>
+</div>
+<p>親指を速く47mm動かすと、ちょうど半周します。右の親指が無理なく動かせる長さです。</p>
+<figure class="code">
+<figcaption><span>なぞった速さから、回す角度を決める（<code>LookDrag.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">LookTuning</span>
+{
+    <span class="c">/// &lt;summary&gt;ふつうの速さで1ミリなぞったときに回る角度。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">DegreesPerMillimeter</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SlowGain</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FastGain</span>;
+
+    <span class="c">/// &lt;summary&gt;これより遅いと SlowGain、これより速いと FastGain。毎秒ミリメートル。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SlowSpeed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FastSpeed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">VerticalRatio</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">LookTuning</span> <span class="t">Default</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">DegreesPerMillimeter</span> = 2.4f, <span class="t">SlowGain</span> = 0.55f, <span class="t">FastGain</span> = 1.6f,
+        <span class="t">SlowSpeed</span> = 25f, <span class="t">FastSpeed</span> = 260f, <span class="t">VerticalRatio</span> = 0.7f,
+    };
+
+    <span class="c">/// &lt;summary&gt;なぞった量から、左右と上下に回す角度を求める。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float2</span> <span class="t">Turn</span>(<span class="k">float2</span> dragged, <span class="k">float</span> deltaTime)
+    {
+        <span class="k">if</span> (deltaTime &lt;= 0f) <span class="k">return</span> <span class="k">float2</span>.zero;
+
+        <span class="c">// 1フレームの量ではなく、速さで決める。30fps でも 120fps でも、同じなぞり方で同じ角度になる</span>
+        <span class="k">var</span> speed = math.length(dragged) / deltaTime;
+        <span class="k">var</span> gain = math.lerp(<span class="t">SlowGain</span>, <span class="t">FastGain</span>, math.smoothstep(<span class="t">SlowSpeed</span>, <span class="t">FastSpeed</span>, speed));
+        <span class="k">return</span> dragged * <span class="k">new</span> <span class="k">float2</span>(1f, <span class="t">VerticalRatio</span>) * (<span class="t">DegreesPerMillimeter</span> * gain);
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>30fps、60fps、120fpsで、同じ角度だけ回ることを確かめる（<code>TouchInputTests.cs</code>） <small>14行</small></summary>
+<figure class="code">
+<figcaption><span>30fps、60fps、120fpsで、同じ角度だけ回ることを確かめる（<code>TouchInputTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCase</span>(30)]
+[<span class="t">TestCase</span>(60)]
+[<span class="t">TestCase</span>(120)]
+<span class="k">public</span> <span class="k">void</span> 同じ速さでなぞれば_フレームレートが違っても_同じ角度だけ回る(<span class="k">int</span> framesPerSecond)
+{
+    <span class="k">var</span> delta = 1f / framesPerSecond;
+    <span class="k">var</span> turned = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; framesPerSecond / 2; i++)
+    {
+        turned += <span class="t">LookTuning</span>.<span class="t">Default</span>.<span class="t">Turn</span>(<span class="k">new</span> <span class="k">float2</span>(80f * delta, 0f), delta).x;
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"{framesPerSecond}fps: 0.5秒で40mm なぞって {turned:F1}度"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(66.8f, turned, 0.1f);
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>速さで決めます。1フレームの量では決めません。</strong> 量で決めると、30fpsの機種だけ速く回ります。</li>
+<li><strong>上下は、左右の7割にします。</strong> 上下は見る範囲が狭く、速いと酔いやすくなります。</li>
+<li><strong>指を離したら、すぐに止めます。</strong> 慣性で回り続けると、ねらった所で止まりません。</li>
+<li><strong>手を離して歩いている間は、ゆっくり後ろへ回します。</strong> 右の親指は、攻撃とカメラの両方を受け持ちます。平らな道では、カメラに触らなくても進めるようにします。</li>
+</ul>
+<h2 id="multi">同時に押す</h2>
+<p>親指は2本しかありません。3つを同時に求めない形にします。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">したいこと</th><th scope="col">左の親指</th><th scope="col">右の親指</th></tr></thead>
+<tbody>
+<tr><td>走りながら見回す</td><td>スティックを外まで倒す</td><td>なぞる</td></tr>
+<tr><td>走りながら攻撃する</td><td>スティック</td><td>攻撃</td></tr>
+<tr><td>攻撃しながら向きを変える</td><td>スティック</td><td>攻撃を押したまま、2mm以上なぞる</td></tr>
+<tr><td>敵を見失わずに回る</td><td>スティック</td><td>注目を1回押す。カメラは自動で追う</td></tr>
+<tr><td>溜めて撃つ</td><td>スティック</td><td>技を押したまま、なぞってねらう</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>指ごとに役目を決めて、離すまで変えない（<code>TouchRouter.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 指ごとに役目を決める。役目は触れた瞬間に決まり、離すまで変わらない。</span>
+<span class="c">/// 移動の指が画面の右半分へ滑っても、カメラは回り出さない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">TouchRouter</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxFingers</span> = 5;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SlideStart</span> = 2f;
+
+    <span class="k">private</span> <span class="k">enum</span> <span class="t">Role</span> : <span class="k">byte</span> { <span class="t">None</span>, <span class="t">Stick</span>, <span class="t">Look</span>, <span class="t">Button</span> }
+
+    <span class="k">private</span> <span class="k">struct</span> <span class="t">Finger</span>
+    {
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Id</span>;
+        <span class="k">public</span> <span class="t">Role</span> <span class="t">Role</span>;
+        <span class="k">public</span> <span class="t">TouchButton</span> <span class="t">Button</span>;
+        <span class="k">public</span> <span class="k">float2</span> <span class="t">Start</span>;
+        <span class="k">public</span> <span class="k">float2</span> <span class="t">Last</span>;
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsSliding</span>;
+    }
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Finger</span>[] _fingers = <span class="k">new</span> <span class="t">Finger</span>[<span class="t">MaxFingers</span>];
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">LookTuning</span> _look;
+    <span class="k">private</span> <span class="t">FloatingStick</span> _stick;
+    <span class="k">private</span> <span class="t">PlacedButton</span>[] _buttons = <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">PlacedButton</span>&gt;();
+    <span class="k">private</span> <span class="k">float2</span> _screen;
+    <span class="k">private</span> <span class="k">float</span> _stickEdge;
+    <span class="k">private</span> <span class="k">bool</span> _isMirrored;
+    <span class="k">private</span> <span class="k">float2</span> _dragged;
+    <span class="k">private</span> <span class="t">ButtonMask</span> _pressed;
+
+    <span class="k">public</span> <span class="t">FloatingStick</span> <span class="t">Stick</span> =&gt; _stick;
+    <span class="k">public</span> <span class="t">ReadOnlySpan</span>&lt;<span class="t">PlacedButton</span>&gt; <span class="t">Buttons</span> =&gt; _buttons;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Screen</span> =&gt; _screen;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsStickHeld</span> =&gt; <span class="t">Array</span>.<span class="t">Exists</span>(_fingers, finger =&gt; finger.<span class="t">Role</span> == <span class="t">Role</span>.<span class="t">Stick</span>);
+
+    <span class="c">/// &lt;summary&gt;視点の速さ。設定画面の値を、そのまま掛ける。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LookSpeed</span> { <span class="k">get</span>; <span class="k">set</span>; } = 1f;
+
+    <span class="c">/// &lt;summary&gt;触った所の記録、遅れの計測、見える化が聞く口。誰も聞いていなければ、何も起きない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span>&lt;<span class="t">TouchEvent</span>&gt; <span class="t">Happened</span>;
+
+    <span class="k">public</span> <span class="t">TouchRouter</span>(<span class="t">LookTuning</span> look) =&gt; _look = look;
+
+    <span class="c">/// &lt;summary&gt;画面の大きさ、設定、場面のボタンが変わったときに呼ぶ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Arrange</span>(<span class="t">PlacedButton</span>[] buttons, <span class="k">float2</span> screen, <span class="k">bool</span> isMirrored)
+    {
+        <span class="k">const</span> <span class="k">float</span> stickShare = 0.42f;
+        _buttons = buttons;
+        _screen = screen;
+        _isMirrored = isMirrored;
+        _stickEdge = screen.x * (isMirrored ? 1f - stickShare : stickShare);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Down</span>(<span class="k">int</span> id, <span class="k">float2</span> point)
+    {
+        <span class="t">Happened</span>?.<span class="t">Invoke</span>(<span class="k">new</span> <span class="t">TouchEvent</span>(<span class="t">TouchPhase</span>.<span class="t">Down</span>, id, point));
+        <span class="k">var</span> slot = <span class="t">IndexOf</span>(id);
+        <span class="k">if</span> (slot &lt; 0) slot = <span class="t">Array</span>.<span class="t">FindIndex</span>(_fingers, finger =&gt; finger.<span class="t">Role</span> == <span class="t">Role</span>.<span class="t">None</span>);
+        <span class="k">if</span> (slot &lt; 0) <span class="k">return</span>;
+
+        _fingers[slot] = <span class="k">new</span> <span class="t">Finger</span> { <span class="t">Id</span> = id, <span class="t">Start</span> = point, <span class="t">Last</span> = point, <span class="t">Role</span> = <span class="t">Role</span>.<span class="t">Look</span> };
+        <span class="k">if</span> (<span class="t">TouchLayout</span>.<span class="t">TryHit</span>(_buttons, point, <span class="k">out</span> <span class="k">var</span> button))
+        {
+            _fingers[slot].<span class="t">Role</span> = <span class="t">Role</span>.<span class="t">Button</span>;
+            _fingers[slot].<span class="t">Button</span> = button;
+            _pressed = _pressed.<span class="t">With</span>(button);
+        }
+        <span class="k">else</span> <span class="k">if</span> (<span class="t">IsStickSide</span>(point) &amp;&amp; !<span class="t">Array</span>.<span class="t">Exists</span>(_fingers, finger =&gt; finger.<span class="t">Role</span> == <span class="t">Role</span>.<span class="t">Stick</span>))
+        {
+            _fingers[slot].<span class="t">Role</span> = <span class="t">Role</span>.<span class="t">Stick</span>;
+            _stick.<span class="t">Press</span>(point, _screen);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Move</span>(<span class="k">int</span> id, <span class="k">float2</span> point)
+    {
+        <span class="t">Happened</span>?.<span class="t">Invoke</span>(<span class="k">new</span> <span class="t">TouchEvent</span>(<span class="t">TouchPhase</span>.<span class="t">Move</span>, id, point));
+        <span class="k">var</span> slot = <span class="t">IndexOf</span>(id);
+        <span class="k">if</span> (slot &lt; 0) <span class="k">return</span>;
+
+        <span class="k">ref</span> <span class="k">var</span> finger = <span class="k">ref</span> _fingers[slot];
+        <span class="k">if</span> (finger.<span class="t">Role</span> == <span class="t">Role</span>.<span class="t">Stick</span>) _stick.<span class="t">Drag</span>(point);
+        <span class="k">else</span> <span class="t">TurnWith</span>(<span class="k">ref</span> finger, point);
+        finger.<span class="t">Last</span> = point;
+    }
+
+    <span class="c">// 攻撃を押したまま、その指でカメラも回せる。右の親指は1本しかない</span>
+    <span class="k">private</span> <span class="k">void</span> <span class="t">TurnWith</span>(<span class="k">ref</span> <span class="t">Finger</span> finger, <span class="k">float2</span> point)
+    {
+        <span class="k">if</span> (!finger.<span class="t">IsSliding</span>)
+        {
+            <span class="k">if</span> (math.distance(finger.<span class="t">Start</span>, point) &lt; <span class="t">SlideStart</span>) <span class="k">return</span>;
+            finger.<span class="t">IsSliding</span> = <span class="k">true</span>;
+            finger.<span class="t">Last</span> = point;
+        }
+        _dragged += point - finger.<span class="t">Last</span>;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Up</span>(<span class="k">int</span> id)
+    {
+        <span class="t">Happened</span>?.<span class="t">Invoke</span>(<span class="k">new</span> <span class="t">TouchEvent</span>(<span class="t">TouchPhase</span>.<span class="t">Up</span>, id, <span class="k">default</span>));
+        <span class="k">var</span> slot = <span class="t">IndexOf</span>(id);
+        <span class="k">if</span> (slot &lt; 0) <span class="k">return</span>;
+        <span class="k">if</span> (_fingers[slot].<span class="t">Role</span> == <span class="t">Role</span>.<span class="t">Stick</span>) _stick.<span class="t">Release</span>();
+        _fingers[slot] = <span class="k">default</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;着信や通知で指が消えたとき。離した知らせは届かないので、全部をまとめて離す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">ReleaseAll</span>()
+    {
+        <span class="t">Happened</span>?.<span class="t">Invoke</span>(<span class="k">new</span> <span class="t">TouchEvent</span>(<span class="t">TouchPhase</span>.<span class="t">Lost</span>, 0, <span class="k">default</span>));
+        <span class="t">Array</span>.<span class="t">Clear</span>(_fingers, 0, _fingers.<span class="t">Length</span>);
+        _stick.<span class="t">Release</span>();
+        _dragged = <span class="k">float2</span>.zero;
+        _pressed = <span class="k">default</span>;
+    }
+
+    <span class="k">public</span> <span class="t">TouchFrame</span> <span class="t">Read</span>(<span class="k">float</span> deltaTime)
+    {
+        <span class="k">var</span> frame = <span class="k">new</span> <span class="t">TouchFrame</span>
+        {
+            <span class="t">Move</span> = _stick.<span class="t">Value</span>,
+            <span class="t">WantsSprint</span> = _stick.<span class="t">WantsSprint</span>,
+            <span class="t">LookDegrees</span> = _look.<span class="t">Turn</span>(_dragged, deltaTime) * <span class="t">LookSpeed</span>,
+            <span class="t">Pressed</span> = _pressed,
+        };
+        <span class="k">foreach</span> (<span class="k">var</span> finger <span class="k">in</span> _fingers)
+        {
+            <span class="k">if</span> (finger.<span class="t">Role</span> == <span class="t">Role</span>.<span class="t">Button</span>) frame.<span class="t">Held</span> = frame.<span class="t">Held</span>.<span class="t">With</span>(finger.<span class="t">Button</span>);
+        }
+        _dragged = <span class="k">float2</span>.zero;
+        _pressed = <span class="k">default</span>;
+        <span class="k">return</span> frame;
+    }</code></pre>
+</figure>
+<details class="more">
+<summary>移動の指が滑ってもカメラが回らないこと、攻撃の指で回せることを確かめる（<code>TouchInputTests.cs</code>） <small>28行</small></summary>
+<figure class="code">
+<figcaption><span>移動の指が滑ってもカメラが回らないこと、攻撃の指で回せることを確かめる（<code>TouchInputTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 移動の指が右へ滑っても_カメラは回らない()
+{
+    <span class="k">var</span> router = <span class="t">Router</span>();
+    router.<span class="t">Down</span>(1, <span class="k">new</span> <span class="k">float2</span>(30f, 20f));
+    router.<span class="t">Move</span>(1, <span class="k">new</span> <span class="k">float2</span>(110f, 20f));
+    <span class="k">var</span> frame = router.<span class="t">Read</span>(<span class="t">Frame</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0f, math.length(frame.<span class="t">LookDegrees</span>));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(1f, frame.<span class="t">Move</span>.x, 1e-3f);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 攻撃を押したまま_同じ指でカメラを回せる()
+{
+    <span class="k">var</span> router = <span class="t">Router</span>();
+    <span class="k">var</span> main = <span class="t">CenterOf</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>);
+    router.<span class="t">Down</span>(2, main);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(router.<span class="t">Read</span>(<span class="t">Frame</span>).<span class="t">Pressed</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>));
+
+    router.<span class="t">Move</span>(2, main + <span class="k">new</span> <span class="k">float2</span>(-1f, 0f));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0f, router.<span class="t">Read</span>(<span class="t">Frame</span>).<span class="t">LookDegrees</span>.x, <span class="s">"2mm までは、押したときの指のぶれとみなす"</span>);
+    router.<span class="t">Move</span>(2, main + <span class="k">new</span> <span class="k">float2</span>(-3f, 0f));
+    router.<span class="t">Move</span>(2, main + <span class="k">new</span> <span class="k">float2</span>(-6f, 0f));
+    <span class="k">var</span> frame = router.<span class="t">Read</span>(<span class="t">Frame</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(frame.<span class="t">LookDegrees</span>.x, 0f);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(frame.<span class="t">Held</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>));
+    <span class="t">Assert</span>.<span class="t">IsFalse</span>(frame.<span class="t">Pressed</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>), <span class="s">"押した知らせは1回だけ"</span>);
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>2mmまでは、指のぶれとみなします。</strong> 押しただけでカメラが動くと、ねらいが外れます。</li>
+<li><strong>着信や通知で指が消えたら、全部を離します。</strong> 離した知らせが届かないことがあります。何もしないと、戻った後も走り続けます。</li>
+<li><strong>2つのボタンの同時押しは、技の条件にしません。</strong> 右の親指で2つは押せません。長押しか、続けて押す形に替えます。</li>
+</ul>
+<h2 id="context">場面で変わるボタン</h2>
+<p>泳ぎ、登り、会話のたびに新しいボタンを足すと、右下が埋まります。場所は動かさず、中身だけを替えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">歩き</th><th scope="col">戦闘</th><th scope="col">泳ぎ</th><th scope="col">ぶら下がり</th><th scope="col"><a href="city-vehicle.html#controls">運転</a></th></tr></thead>
+<tbody>
+<tr><td>攻撃の位置</td><td>話す、開ける。何もなければ攻撃</td><td>攻撃</td><td>消す</td><td>消す</td><td>アクセル</td></tr>
+<tr><td>跳ぶの位置</td><td>跳ぶ、登る</td><td>跳ぶ、登る</td><td>岸のそばだけ、上がる</td><td>登る</td><td>手ブレーキ</td></tr>
+<tr><td>回避の位置</td><td>回避</td><td>回避</td><td>消す</td><td>消す</td><td>ブレーキ</td></tr>
+<tr><td>しゃがむの位置</td><td>しゃがむ</td><td>しゃがむ</td><td>潜る</td><td>降りる</td><td>降りる</td></tr>
+<tr><td>技、注目の位置</td><td>消す</td><td>技、注目</td><td>消す</td><td>消す</td><td>消す</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>上へ行く動作は、いつも「跳ぶ」の位置です。</strong> 登る、岸へ上がるも同じです。下へ行く動作は「しゃがむ」の位置に集めます。</li>
+<li><strong>壊すのに、専用のボタンは作りません。</strong> 近くに話す人も開ける物もなければ、攻撃の位置は攻撃のままです。箱も壁も、攻撃で壊します。</li>
+<li><strong>敵がいる間は、話すより攻撃を優先します。</strong> 逃げてきた町の人の前で、会話が始まってしまうのを防ぎます。</li>
+</ul>
+<details class="more">
+<summary>場面ごとのボタンの中身（<code>ButtonFaces.cs</code>） <small>50行</small></summary>
+<figure class="code">
+<figcaption><span>場面ごとのボタンの中身（<code>ButtonFaces.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;場面ごとのボタンの中身。場所は動かさず、増やさず、要らない物は None にして隠す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ButtonFaces</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="t">ButtonFace</span> <span class="t">Choose</span>(<span class="t">TouchButton</span> button, <span class="k">in</span> <span class="t">Surroundings</span> around) =&gt; around.<span class="t">Mode</span> <span class="k">switch</span>
+    {
+        _ <span class="k">when</span> around.<span class="t">IsDriving</span> =&gt; <span class="t">InVehicle</span>(button),
+        <span class="t">CharacterMode</span>.<span class="t">Swim</span> <span class="k">or</span> <span class="t">CharacterMode</span>.<span class="t">Dive</span> =&gt; <span class="t">InWater</span>(button, around),
+        <span class="t">CharacterMode</span>.<span class="t">Climb</span> =&gt; <span class="t">OnWall</span>(button),
+        <span class="t">CharacterMode</span>.<span class="t">Traverse</span> <span class="k">when</span> around.<span class="t">IsHanging</span> =&gt; <span class="t">OnWall</span>(button),
+        _ =&gt; <span class="t">OnLand</span>(button, around),
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ButtonFace</span> <span class="t">OnLand</span>(<span class="t">TouchButton</span> button, <span class="k">in</span> <span class="t">Surroundings</span> around) =&gt; button <span class="k">switch</span>
+    {
+        <span class="c">// 敵がいる間は、話しかけるより攻撃を優先する</span>
+        <span class="t">TouchButton</span>.<span class="t">Main</span> <span class="k">when</span> around.<span class="t">IsFighting</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Attack</span>,
+        <span class="t">TouchButton</span>.<span class="t">Main</span> <span class="k">when</span> around.<span class="t">HasPersonToTalk</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Talk</span>,
+        <span class="t">TouchButton</span>.<span class="t">Main</span> <span class="k">when</span> around.<span class="t">HasThingToOpen</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Open</span>,
+        <span class="t">TouchButton</span>.<span class="t">Main</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Attack</span>,
+        <span class="t">TouchButton</span>.<span class="t">Jump</span> =&gt; around.<span class="t">HasWallToClimb</span> ? <span class="t">ButtonFace</span>.<span class="t">Climb</span> : <span class="t">ButtonFace</span>.<span class="t">Jump</span>,
+        <span class="t">TouchButton</span>.<span class="t">Dodge</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Dodge</span>,
+        <span class="t">TouchButton</span>.<span class="t">Low</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Crouch</span>,
+        <span class="t">TouchButton</span>.<span class="t">Skill</span> <span class="k">when</span> around.<span class="t">IsFighting</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Skill</span>,
+        <span class="t">TouchButton</span>.<span class="t">Aim</span> <span class="k">when</span> around.<span class="t">IsFighting</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Aim</span>,
+        _ =&gt; <span class="t">ButtonFace</span>.<span class="t">None</span>,
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ButtonFace</span> <span class="t">InWater</span>(<span class="t">TouchButton</span> button, <span class="k">in</span> <span class="t">Surroundings</span> around) =&gt; button <span class="k">switch</span>
+    {
+        <span class="t">TouchButton</span>.<span class="t">Low</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Dive</span>,
+        <span class="t">TouchButton</span>.<span class="t">Jump</span> <span class="k">when</span> around.<span class="t">IsNearShore</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Ashore</span>,
+        _ =&gt; <span class="t">ButtonFace</span>.<span class="t">None</span>,
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ButtonFace</span> <span class="t">InVehicle</span>(<span class="t">TouchButton</span> button) =&gt; button <span class="k">switch</span>
+    {
+        <span class="t">TouchButton</span>.<span class="t">Main</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Throttle</span>,
+        <span class="t">TouchButton</span>.<span class="t">Dodge</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Brake</span>,
+        <span class="t">TouchButton</span>.<span class="t">Jump</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">HandBrake</span>,
+        <span class="t">TouchButton</span>.<span class="t">Low</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">GetOff</span>,
+        _ =&gt; <span class="t">ButtonFace</span>.<span class="t">None</span>,
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ButtonFace</span> <span class="t">OnWall</span>(<span class="t">TouchButton</span> button) =&gt; button <span class="k">switch</span>
+    {
+        <span class="t">TouchButton</span>.<span class="t">Jump</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">Climb</span>,
+        <span class="t">TouchButton</span>.<span class="t">Low</span> =&gt; <span class="t">ButtonFace</span>.<span class="t">LetGo</span>,
+        _ =&gt; <span class="t">ButtonFace</span>.<span class="t">None</span>,
+    };
+}</code></pre>
+</figure>
+</details>
+<h3 id="swap">替わる瞬間の押し間違い</h3>
+<p>中身が替わる仕組みには、必ず弱点があります。攻撃を押したつもりの瞬間に「話す」へ替わると、違うことが起きます。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 200" role="img" aria-label="話せる人に近づいてから0.1秒続いたら絵を替え、替わった後の0.2秒は前の攻撃として扱う"><defs><marker id="lsu-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="16" y="48" class="sub">見える絵</text><text x="16" y="116" class="sub">押すと出る物</text>
+<rect x="150" y="22" width="290" height="42" rx="6" class="warm"/><text x="295" y="49" text-anchor="middle" class="strong">攻撃</text>
+<rect x="444" y="22" width="430" height="42" rx="6" class="soft"/><text x="659" y="49" text-anchor="middle" class="strong">話す</text>
+<rect x="150" y="90" width="490" height="42" rx="6" class="warm"/><text x="395" y="117" text-anchor="middle" class="strong">攻撃</text>
+<rect x="644" y="90" width="230" height="42" rx="6" class="soft"/><text x="759" y="117" text-anchor="middle" class="strong">話す</text>
+<path d="M342 156 L342 72" class="rule"/><text x="342" y="180" text-anchor="middle" class="sub">人に近づく</text>
+<path d="M342 148 L438 148" class="rule" marker-end="url(#lsu-t)"/><text x="450" y="154" class="sub">0.1秒続いたら替える</text>
+<path d="M446 76 L636 76" class="rule" marker-end="url(#lsu-t)"/><text x="650" y="82" class="sub">0.2秒は、前の中身のまま</text>
+</svg>
+</div>
+<figcaption>人は、絵が替わったのを見てから指を止められない。だから、替わった直後の押しは前の絵を見て押したと考える。</figcaption>
+</figure>
+<figure class="code">
+<figcaption><span>短い出入りでは替えず、替えた直後は前の中身を使う（<code>ContextButton.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 場面で中身が変わるボタン1つ。変わった直後の押しは、前の中身として扱う。</span>
+<span class="c">/// 人は絵が変わってから押すまでに時間がかかるので、変わる直前に見ていた物を押している。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ContextButton</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SettleSeconds</span> = 0.1f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">GraceSeconds</span> = 0.2f;
+
+    <span class="k">private</span> <span class="t">ButtonFace</span> _candidate;
+    <span class="k">private</span> <span class="t">ButtonFace</span> _previous;
+    <span class="k">private</span> <span class="k">float</span> _candidateAge;
+    <span class="k">private</span> <span class="k">float</span> _shownAge;
+
+    <span class="k">public</span> <span class="t">ButtonFace</span> <span class="t">Shown</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="c">/// &lt;summary&gt;今できることを毎フレーム渡す。短い間だけ出入りする物では、絵を変えない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Offer</span>(<span class="t">ButtonFace</span> possible, <span class="k">float</span> deltaTime)
+    {
+        _shownAge += deltaTime;
+        _candidateAge = possible == _candidate ? _candidateAge + deltaTime : 0f;
+        _candidate = possible;
+        <span class="k">if</span> (possible == <span class="t">Shown</span> || _candidateAge &lt; <span class="t">SettleSeconds</span>) <span class="k">return</span>;
+
+        _previous = <span class="t">Shown</span>;
+        <span class="t">Shown</span> = possible;
+        _shownAge = 0f;
+    }
+
+    <span class="c">/// &lt;summary&gt;押した瞬間に、何をしたかを決める。離すまで変えない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">ButtonFace</span> <span class="t">Press</span>()
+    {
+        <span class="k">var</span> isJustChanged = _shownAge &lt; <span class="t">GraceSeconds</span> &amp;&amp; _previous != <span class="t">ButtonFace</span>.<span class="t">None</span>;
+        <span class="k">return</span> isJustChanged ? _previous : <span class="t">Shown</span>;
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>替わった直後の押しと、すぐ消える候補を確かめる（<code>TouchInputTests.cs</code>） <small>20行</small></summary>
+<figure class="code">
+<figcaption><span>替わった直後の押しと、すぐ消える候補を確かめる（<code>TouchInputTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 絵が変わった直後の押しは_前の中身として扱う()
+{
+    <span class="k">var</span> button = <span class="k">new</span> <span class="t">ContextButton</span>();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 30; i++) button.<span class="t">Offer</span>(<span class="t">ButtonFace</span>.<span class="t">Attack</span>, <span class="t">Frame</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 7; i++) button.<span class="t">Offer</span>(<span class="t">ButtonFace</span>.<span class="t">Talk</span>, <span class="t">Frame</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ButtonFace</span>.<span class="t">Talk</span>, button.<span class="t">Shown</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ButtonFace</span>.<span class="t">Attack</span>, button.<span class="t">Press</span>(), <span class="s">"変わったばかり。見ていたのは攻撃の絵"</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 15; i++) button.<span class="t">Offer</span>(<span class="t">ButtonFace</span>.<span class="t">Talk</span>, <span class="t">Frame</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ButtonFace</span>.<span class="t">Talk</span>, button.<span class="t">Press</span>());
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> すぐ消える候補では_絵を変えない()
+{
+    <span class="k">var</span> button = <span class="k">new</span> <span class="t">ContextButton</span>();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 30; i++) button.<span class="t">Offer</span>(<span class="t">ButtonFace</span>.<span class="t">Jump</span>, <span class="t">Frame</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 60; i++) button.<span class="t">Offer</span>(i % 8 &lt; 4 ? <span class="t">ButtonFace</span>.<span class="t">Climb</span> : <span class="t">ButtonFace</span>.<span class="t">Jump</span>, <span class="t">Frame</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">ButtonFace</span>.<span class="t">Jump</span>, button.<span class="t">Shown</span>);
+}</code></pre>
+</figure>
+</details>
+<h2 id="angle">画面の比率と画角</h2>
+<p>カメラの縦の画角は、<a href="character.html">キャラクター</a>の章で決めた45度を使います。これを、16:9の画面での値と決めます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">画面</th><th scope="col">比率</th><th scope="col">縦の画角</th><th scope="col">横の画角</th><th scope="col">守っている物</th></tr></thead>
+<tbody>
+<tr><td>電話</td><td>20:9</td><td>45度</td><td>85度</td><td>主人公の大きさ</td></tr>
+<tr><td>電話</td><td>19.5:9</td><td>45度</td><td>84度</td><td>主人公の大きさ</td></tr>
+<tr><td>少し前の電話</td><td>16:9</td><td>45度</td><td>73度</td><td>基準</td></tr>
+<tr><td>タブレット</td><td>4:3</td><td>58度</td><td>73度</td><td>左右に見える広さ</td></tr>
+<tr><td>開いた折りたたみ</td><td>6:5</td><td>63度</td><td>73度</td><td>左右に見える広さ</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>比率から縦の画角を決める（<code>ViewAngle.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;画面の比率から、カメラの縦の画角を決める。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ViewAngle</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">BaseAspect</span> = 16f / 9f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">WidestHorizontal</span> = 90f;
+
+    <span class="c">/// &lt;param name="baseVertical"&gt;16:9 の画面での縦の画角。度。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Vertical</span>(<span class="k">float</span> baseVertical, <span class="k">float</span> aspect)
+    {
+        <span class="k">var</span> baseHeight = math.tan(math.radians(baseVertical) * 0.5f);
+
+        <span class="c">// 16:9 より縦に長い画面は、横に見える広さを守る。縦の画角を守ると、左右が切れる</span>
+        <span class="k">var</span> height = baseHeight * math.max(1f, <span class="t">BaseAspect</span> / aspect);
+
+        <span class="c">// 横に長すぎる画面は、端がゆがむので、横の画角に上限を付ける</span>
+        <span class="k">var</span> widest = math.tan(math.radians(<span class="t">WidestHorizontal</span>) * 0.5f);
+        height = math.min(height, widest / aspect);
+        <span class="k">return</span> math.degrees(math.atan(height)) * 2f;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Horizontal</span>(<span class="k">float</span> vertical, <span class="k">float</span> aspect)
+    {
+        <span class="k">return</span> math.degrees(math.atan(math.tan(math.radians(vertical) * 0.5f) * aspect)) * 2f;
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>横に長い画面では、縦を守ります。</strong> 主人公の大きさが変わりません。増えた左右は、景色として見えます。</li>
+<li><strong>縦に長い画面では、横を守ります。</strong> 縦を45度のままにすると、4:3では横が58度まで狭くなり、横から来る敵が見えません。</li>
+<li><strong>横は90度で止めます。</strong> それより広いと、画面の端で人が伸びて見えます。</li>
+<li><strong>走るときの広がりにも、同じ計算を使います。</strong> 45度の代わりに50度を渡すだけです。</li>
+<li><strong>折りたたみは、遊んでいる途中で比率が変わります。</strong> 開いたら、画角、配置、描く細かさを1回で計算し直します。戦闘中なら、先に一時停止を出します。</li>
+</ul>
+<details class="more">
+<summary>比率ごとの画角を確かめる（<code>ScreenLayoutTests.cs</code>） <small>12行</small></summary>
+<figure class="code">
+<figcaption><span>比率ごとの画角を確かめる（<code>ScreenLayoutTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCase</span>(16f / 9f, 45f, 72.7f)]
+[<span class="t">TestCase</span>(19.5f / 9f, 45f, 83.8f)]
+[<span class="t">TestCase</span>(20f / 9f, 45f, 85.3f)]
+[<span class="t">TestCase</span>(4f / 3f, 57.8f, 72.7f)]
+[<span class="t">TestCase</span>(6f / 5f, 63.1f, 72.7f)]
+[<span class="t">TestCase</span>(32f / 9f, 31.4f, 90f)]
+<span class="k">public</span> <span class="k">void</span> 画面の比率から_画角が決まる(<span class="k">float</span> aspect, <span class="k">float</span> vertical, <span class="k">float</span> horizontal)
+{
+    <span class="k">var</span> angle = <span class="t">ViewAngle</span>.<span class="t">Vertical</span>(45f, aspect);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(vertical, angle, 0.1f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(horizontal, <span class="t">ViewAngle</span>.<span class="t">Horizontal</span>(angle, aspect), 0.1f);
+}</code></pre>
+</figure>
+</details>
+<h2 id="text">文字の大きさ</h2>
+<p><a href="https://developer.apple.com/design/human-interface-guidelines/designing-for-games">Appleのゲーム向けの指針</a>は、標準を17pt、最小を11ptとしています。17ptは約2.8mm、11ptは約1.8mmです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">文字</th><th scope="col">大きさ</th><th scope="col">決まり</th></tr></thead>
+<tbody>
+<tr><td>字幕</td><td>3.2mm。大、特大も用意する</td><td>1行20字、2行まで。後ろに暗い板を敷く</td></tr>
+<tr><td>目的、名前</td><td>2.8mm</td><td>1行</td></tr>
+<tr><td>ボタンの下の名前</td><td>1.8mm以上</td><td>絵で分かるようになったら消せる</td></tr>
+<tr><td>数字</td><td>2.8mm</td><td>幅のそろった数字を使う。桁が揺れない</td></tr>
+</tbody>
+</table>
+</div>
+<p>3.2mmは目安です。横持ちは縦が短いので、字幕を大きくすると主人公の足元に重なります。主人公を中央より少し下に置く構図と、一緒に確かめます。</p>
+<h2 id="gamepad">ゲームパッドをつないだとき</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きたこと</th><th scope="col">すること</th></tr></thead>
+<tbody>
+<tr><td>つないだだけ</td><td>何も変えない。持ち替えたとは限らない</td></tr>
+<tr><td>パッドのボタンを押した、棒を倒した</td><td>画面のボタンを消し、案内の絵をパッドの記号に替える</td></tr>
+<tr><td>画面に触れた</td><td>画面のボタンを戻す</td></tr>
+<tr><td>外れた、電池が切れた</td><td>すぐに画面のボタンを出し、戦闘中なら一時停止する</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>最後に使った方へ切り替える（<code>InputSourceSwitch.cs</code>） <small>20行</small></summary>
+<figure class="code">
+<figcaption><span>最後に使った方へ切り替える（<code>InputSourceSwitch.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;最後に使った方に合わせて、画面のボタンを出すか隠すかを決める。設定で選ばせない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">InputSourceSwitch</span>
+{
+    <span class="c">// つないだまま置いたゲームパッドは、棒が少し傾いて見えることがある</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StickNoise</span> = 0.3f;
+
+    <span class="k">public</span> <span class="t">InputSource</span> <span class="t">Current</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="c">/// &lt;returns&gt;切り替わったら true。ボタンの表示と、案内の絵を差し替える。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">Update</span>(<span class="k">bool</span> isTouched, <span class="k">bool</span> isPadPressed, <span class="k">float2</span> padStick, <span class="k">bool</span> isPadConnected)
+    {
+        <span class="k">var</span> next = <span class="t">Current</span>;
+        <span class="k">if</span> (isTouched || !isPadConnected) next = <span class="t">InputSource</span>.<span class="t">Touch</span>;
+        <span class="k">else</span> <span class="k">if</span> (isPadPressed || math.length(padStick) &gt; <span class="t">StickNoise</span>) next = <span class="t">InputSource</span>.<span class="t">Gamepad</span>;
+
+        <span class="k">if</span> (next == <span class="t">Current</span>) <span class="k">return</span> <span class="k">false</span>;
+        <span class="t">Current</span> = next;
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>設定で選ばせません。</strong> 触った方へ自動で替えます。</li>
+<li><strong>画面の操作は、必ず残します。</strong> パッドを持っていない人が、進めない場面を作りません。</li>
+<li><strong>パッドの読み取りは、この章のコードに入っていません。</strong> Input Systemのパッケージを入れた後に、<code>TouchFrame</code> と同じ形で渡します。</li>
+</ul>
+<h2 id="access">片手や、短い時間しか使えない人のために</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">困ること</th><th scope="col">用意する設定</th></tr></thead>
+<tbody>
+<tr><td>左手が利き手</td><td>左右を入れ替える</td></tr>
+<tr><td>片手しか使えない</td><td>自動で走る、カメラの自動追従、注目の自動切り替え。3つをまとめて入れる</td></tr>
+<tr><td>長く押せない</td><td>「押している間」を「1回押すと続く」に替える</td></tr>
+<tr><td>連続で押せない</td><td>押し続けると、続けて攻撃する</td></tr>
+<tr><td>指が届かない、大きなボタンが要る</td><td>大きさ80%から130%、かたまりの高さ、1つずつの位置</td></tr>
+<tr><td>振動や画面の揺れがつらい</td><td>別々に切れる</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>片手の設定では、移動と攻撃を同時に求めません。</strong> スティックを1回外まで倒して離すと、走り続けます。同じ指で攻撃します。</li>
+<li><strong>左右の入れ替えは、配置の表を反対に写すだけです。</strong> ボタンの表をもう1つ作りません。</li>
+<li><strong>設定を変える画面は、その場で試せるようにします。</strong> 本物の主人公を後ろに出し、動かしながら決めます。</li>
+</ul>
+<h2 id="wiring">既存の仕組みへ渡す</h2>
+<p>画面の操作は、<code>CharacterIntent</code> に書きます。AI、演出、ゲームパッドと同じ入口です。動きの側は、だれが書いたかを知りません。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 150" role="img" aria-label="指の知らせをミリメートルに直し、指の役目を決め、キャラクターの意図へ書くまでの流れ"><defs><marker id="lsu-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="10" y="34" width="190" height="80" rx="6" class="box"/><text x="105" y="68" text-anchor="middle" class="strong">TouchSurface</text><text x="105" y="94" text-anchor="middle" class="sub">画素をmmに直す</text>
+<rect x="242" y="34" width="190" height="80" rx="6" class="warm"/><text x="337" y="68" text-anchor="middle" class="strong">TouchRouter</text><text x="337" y="94" text-anchor="middle" class="sub">指の役目を決める</text>
+<rect x="474" y="34" width="190" height="80" rx="6" class="box"/><text x="569" y="68" text-anchor="middle" class="strong">TouchIntent</text><text x="569" y="94" text-anchor="middle" class="sub">向きと場面に直す</text>
+<rect x="706" y="34" width="184" height="80" rx="6" class="soft"/><text x="798" y="68" text-anchor="middle" class="strong">CharacterIntent</text><text x="798" y="94" text-anchor="middle" class="sub">歩き、泳ぎ、登り</text>
+<path d="M200 74 L236 74" class="rule" marker-end="url(#lsu-w)"/><path d="M432 74 L468 74" class="rule" marker-end="url(#lsu-w)"/><path d="M664 74 L700 74" class="rule" marker-end="url(#lsu-w)"/>
+</svg>
+</div>
+<figcaption>Unityの画面に触れるのは、左端の1つだけ。残りは数字の計算なので、実機がなくてもテストできる。</figcaption>
+</figure>
+<figure class="code">
+<figcaption><span>画面の操作を、主人公の意図に直して書く（<code>TouchIntentSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">TouchIntent</span>
+{
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 画面の操作を、キャラクターの意図に直す。ゲームパッド、AI、演出が書く形と同じになる。</span>
+    <span class="c">/// 跳ぶ要求は立てるだけで、消すのは使った側に任せる。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Write</span>(<span class="k">ref</span> <span class="t">CharacterIntent</span> intent, <span class="k">in</span> <span class="t">TouchFrame</span> frame, <span class="k">in</span> <span class="t">TouchControlled</span> controlled)
+    {
+        <span class="k">if</span> (controlled.<span class="t">Around</span>.<span class="t">IsDriving</span>)
+        {
+            <span class="c">// 運転中の操作は、車の側が TouchFrame から読む。体は歩かせない</span>
+            intent.<span class="t">MoveDirection</span> = <span class="k">float3</span>.zero;
+            intent.<span class="t">WantsSprint</span> = <span class="k">false</span>;
+            <span class="k">return</span>;
+        }
+
+        <span class="k">var</span> facing = <span class="k">quaternion</span>.<span class="t">RotateY</span>(math.radians(controlled.<span class="t">CameraYawDegrees</span>));
+        intent.<span class="t">MoveDirection</span> = math.rotate(facing, <span class="k">new</span> <span class="k">float3</span>(frame.<span class="t">Move</span>.x, 0f, frame.<span class="t">Move</span>.y));
+        intent.<span class="t">WantsSprint</span> = frame.<span class="t">WantsSprint</span>;
+
+        <span class="k">if</span> (frame.<span class="t">Held</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Low</span>)) <span class="t">PressLow</span>(<span class="k">ref</span> intent, controlled.<span class="t">Around</span>);
+        <span class="k">if</span> (frame.<span class="t">Pressed</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Jump</span>)) intent.<span class="t">WantsJump</span> = <span class="k">true</span>;
+    }
+
+    <span class="c">// 新しい入力の種類は増やさない。泳ぎは下向き、登りは壁から離れる向きを、もともと受け取れる</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">PressLow</span>(<span class="k">ref</span> <span class="t">CharacterIntent</span> intent, <span class="k">in</span> <span class="t">Surroundings</span> around)
+    {
+        <span class="k">switch</span> (<span class="t">ButtonFaces</span>.<span class="t">Choose</span>(<span class="t">TouchButton</span>.<span class="t">Low</span>, around))
+        {
+            <span class="k">case</span> <span class="t">ButtonFace</span>.<span class="t">Dive</span>:
+                <span class="k">var</span> down = intent.<span class="t">MoveDirection</span> - math.up();
+                intent.<span class="t">MoveDirection</span> = down / math.max(1f, math.length(down));
+                <span class="k">break</span>;
+            <span class="k">case</span> <span class="t">ButtonFace</span>.<span class="t">LetGo</span>:
+                intent.<span class="t">MoveDirection</span> = around.<span class="t">WallNormal</span>;
+                <span class="k">break</span>;
+        }
+    }
+}
+
+<span class="c">/// &lt;summary&gt;フレームの最初に、画面の操作を主人公の意図へ書く。&lt;/summary&gt;</span>
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">InitializationSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">TouchIntentSystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ContextButton</span>[] _faces = <span class="k">new</span> <span class="t">ContextButton</span>[(<span class="k">int</span>)<span class="t">TouchButton</span>.<span class="t">Aim</span> + 1];
+    <span class="k">private</span> <span class="t">TouchRouter</span> _router;
+    <span class="k">private</span> <span class="t">TouchStation</span> _station;
+    <span class="k">private</span> <span class="t">EntityQuery</span> _newcomers;
+
+    <span class="c">/// &lt;summary&gt;この1フレームの操作。カメラと戦闘は、ここから読む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">TouchFrame</span> <span class="t">Frame</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="c">/// &lt;summary&gt;設定から渡す物。場面の部品（TouchControls）が、つながったときに受け取る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">TouchOptions</span> <span class="t">Options</span> { <span class="k">get</span>; <span class="k">set</span>; }
+
+    <span class="c">/// &lt;summary&gt;今見えている絵の向き（度）。空なら、TouchControlled に書かれた向きを使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span>? <span class="t">ViewYaw</span> { <span class="k">get</span>; <span class="k">set</span>; }
+
+    <span class="c">/// &lt;summary&gt;ボタンの中身が替わるたびに増える。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">FaceVersion</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="k">public</span> <span class="t">ButtonFace</span> <span class="t">FaceOf</span>(<span class="t">TouchButton</span> button) =&gt; _faces[(<span class="k">int</span>)button].<span class="t">Shown</span>;
+
+    <span class="c">/// &lt;summary&gt;押した瞬間の中身。絵が変わった直後なら、変わる前の中身を返す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">ButtonFace</span> <span class="t">FaceWhenPressed</span>(<span class="t">TouchButton</span> button) =&gt; _faces[(<span class="k">int</span>)button].<span class="t">Press</span>();
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Initialize</span>(<span class="t">TouchRouter</span> router) =&gt; _router = router;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Use</span>(<span class="t">TouchStation</span> station) =&gt; _station = station;
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnCreate</span>() =&gt; _newcomers = <span class="t">SystemAPI</span>.<span class="t">QueryBuilder</span>().<span class="t">WithAll</span>&lt;<span class="t">PlayerTag</span>, <span class="t">CharacterIntent</span>&gt;().<span class="t">WithNone</span>&lt;<span class="t">TouchControlled</span>&gt;().<span class="t">Build</span>();
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+    {
+        <span class="c">// 主人公の印だけを見て、自分の部品は自分で足す。人を置く側は、操作のことを知らなくてよい</span>
+        <span class="k">if</span> (!_newcomers.<span class="t">IsEmptyIgnoreFilter</span>) <span class="t">EntityManager</span>.<span class="t">AddComponent</span>&lt;<span class="t">TouchControlled</span>&gt;(_newcomers);
+
+        <span class="k">var</span> deltaTime = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>;
+        <span class="k">var</span> isDriving = <span class="k">false</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> controlled <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">TouchControlled</span>&gt;&gt;()) isDriving |= controlled.<span class="t">ValueRO</span>.<span class="t">Around</span>.<span class="t">IsDriving</span>;
+        <span class="k">if</span> (_station == <span class="k">null</span> &amp;&amp; _router == <span class="k">null</span>)
+        {
+            <span class="t">Frame</span> = <span class="k">default</span>; <span class="c">// 操作の部品が消えた後に、最後の入力のまま走り続けない</span>
+            <span class="k">return</span>;
+        }
+        <span class="t">Frame</span> = _station?.<span class="t">Read</span>(deltaTime, isDriving) ?? _router.<span class="t">Read</span>(deltaTime);
+
+        <span class="k">foreach</span> (<span class="k">var</span> (intent, controlled, entity) <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRW</span>&lt;<span class="t">CharacterIntent</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">TouchControlled</span>&gt;&gt;().<span class="t">WithEntityAccess</span>())
+        {
+            <span class="k">ref</span> <span class="k">var</span> around = <span class="k">ref</span> controlled.<span class="t">ValueRW</span>.<span class="t">Around</span>;
+            <span class="k">if</span> (<span class="t">SystemAPI</span>.<span class="t">HasComponent</span>&lt;<span class="t">CharacterModeState</span>&gt;(entity)) around.<span class="t">Mode</span> = <span class="t">SystemAPI</span>.<span class="t">GetComponent</span>&lt;<span class="t">CharacterModeState</span>&gt;(entity).<span class="t">Current</span>;
+            <span class="k">if</span> (<span class="t">SystemAPI</span>.<span class="t">HasComponent</span>&lt;<span class="t">TraversalState</span>&gt;(entity))
+            {
+                <span class="k">var</span> traversal = <span class="t">SystemAPI</span>.<span class="t">GetComponent</span>&lt;<span class="t">TraversalState</span>&gt;(entity);
+                around.<span class="t">IsHanging</span> = traversal.<span class="t">Action</span> == <span class="t">TraversalAction</span>.<span class="t">Hang</span>;
+                around.<span class="t">WallNormal</span> = traversal.<span class="t">Shape</span>.<span class="t">WallNormal</span>;
+            }
+            <span class="k">if</span> (<span class="t">ViewYaw</span> <span class="k">is</span> { } yaw) controlled.<span class="t">ValueRW</span>.<span class="t">CameraYawDegrees</span> = yaw;
+            <span class="t">OfferFaces</span>(around, deltaTime);
+            <span class="t">TouchIntent</span>.<span class="t">Write</span>(<span class="k">ref</span> intent.<span class="t">ValueRW</span>, <span class="t">Frame</span>, controlled.<span class="t">ValueRO</span>);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OfferFaces</span>(<span class="k">in</span> <span class="t">Surroundings</span> around, <span class="k">float</span> deltaTime)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _faces.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> before = _faces[i].<span class="t">Shown</span>;
+            _faces[i].<span class="t">Offer</span>(<span class="t">ButtonFaces</span>.<span class="t">Choose</span>((<span class="t">TouchButton</span>)i, around), deltaTime);
+            <span class="k">if</span> (_faces[i].<span class="t">Shown</span> != before) <span class="t">FaceVersion</span>++;
+        }
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>泳ぎと、ぶら下がりで、意図が正しく届くことを確かめる（<code>TouchInputTests.cs</code>） <small>19行</small></summary>
+<figure class="code">
+<figcaption><span>泳ぎと、ぶら下がりで、意図が正しく届くことを確かめる（<code>TouchInputTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> カメラの向きに合わせて_意図が主人公へ届く()
+{
+    <span class="k">var</span> intent = <span class="t">RunOneFrame</span>(<span class="t">CharacterMode</span>.<span class="t">Swim</span>, <span class="k">default</span>, pressed: <span class="k">new</span>[] { <span class="t">TouchButton</span>.<span class="t">Low</span>, <span class="t">TouchButton</span>.<span class="t">Jump</span> });
+    <span class="t">Assert</span>.<span class="t">Greater</span>(intent.<span class="t">MoveDirection</span>.x, 0.5f, <span class="s">"上に倒すと、カメラの奥へ進む"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(intent.<span class="t">MoveDirection</span>.y, -0.5f, <span class="s">"泳いでいる間は、潜る"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(1f, math.length(intent.<span class="t">MoveDirection</span>), 1e-3f, <span class="s">"斜めに潜っても、速くならない"</span>);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(intent.<span class="t">WantsJump</span> &amp;&amp; intent.<span class="t">WantsSprint</span>);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> ぶら下がって降りるを押すと_壁から離れる向きになる()
+{
+    <span class="k">var</span> hanging = <span class="k">new</span> <span class="t">TraversalState</span> { <span class="t">Action</span> = <span class="t">TraversalAction</span>.<span class="t">Hang</span> };
+    hanging.<span class="t">Shape</span>.<span class="t">WallNormal</span> = <span class="k">new</span> <span class="k">float3</span>(0f, 0f, -1f);
+    <span class="k">var</span> intent = <span class="t">RunOneFrame</span>(<span class="t">CharacterMode</span>.<span class="t">Traverse</span>, hanging, pressed: <span class="k">new</span>[] { <span class="t">TouchButton</span>.<span class="t">Low</span> });
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(-1f, intent.<span class="t">MoveDirection</span>.z, 1e-3f);
+    <span class="t">Assert</span>.<span class="t">IsFalse</span>(intent.<span class="t">WantsJump</span>);
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>UI Toolkitの指の知らせを受ける板（<code>TouchSurface.cs</code>） <small>53行</small></summary>
+<figure class="code">
+<figcaption><span>UI Toolkitの指の知らせを受ける板（<code>TouchSurface.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 画面いっぱいの透明な板。UI Toolkit の指の知らせを、ミリメートルに直して渡すだけ。</span>
+<span class="c">/// 考える部分は持たないので、テストは TouchRouter に対して書けば足りる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">TouchSurface</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">VisualElement</span> _root;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">TouchStation</span> _station;
+
+    <span class="k">public</span> <span class="t">ScreenMetrics</span> <span class="t">Screen</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="k">public</span> <span class="t">TouchSurface</span>(<span class="t">VisualElement</span> root, <span class="t">TouchStation</span> station)
+    {
+        _root = root;
+        _station = station;
+        _root.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerDownEvent</span>&gt;(<span class="t">OnDown</span>);
+        _root.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerMoveEvent</span>&gt;(<span class="t">OnMove</span>);
+        _root.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerUpEvent</span>&gt;(<span class="t">OnUp</span>);
+        _root.<span class="t">RegisterCallback</span>&lt;<span class="t">PointerCancelEvent</span>&gt;(<span class="t">OnCancel</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;持ち替えたとき、折りたたみを開いたとき、配置を変えたとき、場面のボタンが替わったとき。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Arrange</span>(<span class="k">in</span> <span class="t">ScreenMetrics</span> screen, <span class="t">PlacedButton</span>[] visible)
+    {
+        <span class="t">Screen</span> = screen;
+        _station.<span class="t">Router</span>.<span class="t">Arrange</span>(visible, screen.<span class="t">Size</span>, _station.<span class="t">Options</span>.<span class="t">Profile</span>.<span class="t">Options</span>.<span class="t">IsMirrored</span>);
+    }
+
+    <span class="c">// UI Toolkit は左上、画面の寸法は左下が原点</span>
+    <span class="k">private</span> <span class="k">float2</span> <span class="t">ToMillimeters</span>(<span class="t">Vector2</span> position)
+    {
+        <span class="k">var</span> share = <span class="k">new</span> <span class="k">float2</span>(position.x / _root.layout.width, 1f - position.y / _root.layout.height);
+        <span class="k">return</span> share * <span class="t">Screen</span>.<span class="t">Size</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDown</span>(<span class="t">PointerDownEvent</span> pointer)
+    {
+        <span class="c">// 指が板の外へ滑っても、離した知らせがここへ届くようにする</span>
+        _root.<span class="t">CapturePointer</span>(pointer.pointerId);
+        _station.<span class="t">NoteDown</span>(pointer.timestamp / 1000.0);
+        _station.<span class="t">Router</span>.<span class="t">Down</span>(pointer.pointerId, <span class="t">ToMillimeters</span>(pointer.localPosition));
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnMove</span>(<span class="t">PointerMoveEvent</span> pointer) =&gt;
+        _station.<span class="t">Router</span>.<span class="t">Move</span>(pointer.pointerId, <span class="t">ToMillimeters</span>(pointer.localPosition));
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnUp</span>(<span class="t">PointerUpEvent</span> pointer)
+    {
+        _root.<span class="t">ReleasePointer</span>(pointer.pointerId);
+        _station.<span class="t">Router</span>.<span class="t">Up</span>(pointer.pointerId);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnCancel</span>(<span class="t">PointerCancelEvent</span> _) =&gt; _station.<span class="t">Router</span>.<span class="t">ReleaseAll</span>();</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong><code>TouchControlled</code> は、主人公にだけ付けます。</strong> 演出が主人公を動かす間は無効にします。書き手が2人になると、後から書いた方が勝ち、動きが震えます。</li>
+<li><strong>攻撃、技、注目は <code>TouchFrame</code> から読みます。</strong> 戦闘の側が、押したことと押し続けていることを別々に受け取れます。</li>
+<li><strong>画面を出すときに <code>Initialize</code> を呼び、消すときに <code>Dispose</code> します。</strong> つなぐのは<a href="di-container.html">DIコンテナ</a>の役目です。</li>
+</ul>
+<h2 id="s14">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>タブレットで攻撃に届かない</td><td>画面の割合で置いている</td><td>角からのミリメートルで置く</td></tr>
+<tr><td>持ち替えると、ボタンがずれる</td><td>欠けのある側だけ空けている</td><td>左右を大きい方にそろえる</td></tr>
+<tr><td>戦闘中に体力を見落とす</td><td>左下に置き、親指で隠れている</td><td>左上へ移す</td></tr>
+<tr><td>歩くと、カメラも回る</td><td>指の場所で、毎フレーム役目を決めている</td><td>触れた瞬間に決めて、離すまで変えない</td></tr>
+<tr><td>着信の後、勝手に走り続ける</td><td>指が消えた知らせを扱っていない</td><td><code>PointerCancelEvent</code> で全部を離す</td></tr>
+<tr><td>機種によって、カメラの速さが違う</td><td>画素の数で計算している</td><td>ミリメートルと秒で計算する</td></tr>
+<tr><td>攻撃したのに会話が始まる</td><td>中身が替わった瞬間に押した</td><td>替わって0.2秒は、前の中身を使う</td></tr>
+<tr><td>4:3の画面で、横の敵が見えない</td><td>縦の画角だけを固定している</td><td>16:9より縦に長いときは、横の画角を守る</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s15">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>5つの画面と3つの親指の長さで、配置の検査に誤りが出ない</span></label></li>
+<li><label><input type="checkbox"><span>左右を持ち替えても、ボタンの位置が変わらない</span></label></li>
+<li><label><input type="checkbox"><span>手で隠れる場所に、体力、字幕、敵の体力がない</span></label></li>
+<li><label><input type="checkbox"><span>移動、カメラ、攻撃を、2本の親指だけで続けられる</span></label></li>
+<li><label><input type="checkbox"><span>30fpsと60fpsで、同じなぞり方をすると同じだけ回る</span></label></li>
+<li><label><input type="checkbox"><span>泳ぎ、登り、会話で、右下のボタンが6つを超えない</span></label></li>
+<li><label><input type="checkbox"><span>ゲームパッドを抜いた瞬間に、画面のボタンが出る</span></label></li>
+<li><label><input type="checkbox"><span>片手の設定だけで、最初の町から最初の敵を倒すまで進める</span></label></li>
+<li><label><input type="checkbox"><span>手の大きさが違う5人が、実機で30分遊んで、押し間違いを数えている</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="character.html" rel="prev">前: 移動とカメラ</a>
+<a href="combat.html" rel="next">次: 戦闘と属性</a>
+</nav>
+</main>
+</div>
+<script src="demo/landscape-ui.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

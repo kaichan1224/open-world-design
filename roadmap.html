@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>進め方と用語集</title>
+<meta name="claude:search" content="Unityでオープンワールドゲームを作る進め方。試作、縦切りの完成品、量産、最適化の順番と判断基準。危険の大きい項目、Unity 6.7の新機能の扱い、オンライン対応の準備、用語集。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="roadmap">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html" aria-current="page">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html" aria-current="page">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>進め方と用語集</h1>
+<p class="lead">全部の仕組みを作ってから世界を作るのではなく、小さくても完成した場所を1つ作り、それを広げます。危険の大きいものから確かめる順番と、この資料に出てくる言葉をまとめます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">5つの段階</a>
+<a href="#s2">最初の1か月に作る順番</a>
+<a href="#s3">危険の大きいもの</a>
+<a href="#s4">担当の分け方</a>
+<a href="#s5">オンラインにする可能性があるなら</a>
+<a href="#s6">Unity 6.7の新しい機能の扱い</a>
+<a href="#s7">用語集</a>
+<a href="#s8">参考にした公式の資料</a>
+</nav>
+<h2 id="s1">5つの段階</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">作るもの</th><th scope="col">次へ進む条件</th></tr></thead>
+<tbody>
+<tr><td>1. 手触り</td><td>移動、カメラ、1体の敵。灰色の箱の世界</td><td>10分間、走って戦うだけで楽しい</td></tr>
+<tr><td>2. 危険の確認</td><td>8km四方の読み込み、草原、弱い機種での動作</td><td>一番弱い機種で、予算に収まる</td></tr>
+<tr><td>3. 小さな完成品</td><td>256m四方を1つ、製品の品質で</td><td>初めて見た人に「続きを遊びたい」と言われる</td></tr>
+<tr><td>4. 量産</td><td>地域、クエスト、敵、シーケンス</td><td>1地域にかかる日数が、予測どおりになる</td></tr>
+<tr><td>5. 仕上げ</td><td>性能、不具合、手触りの調整</td><td>進行不能が0件。全機種で目標の速さ</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>3を飛ばさないでください。</strong> 見た目、音、会話、保存まで全部が入った場所を1つ作ると、必要な道具と日数が初めて分かります。</p>
+<p>段階2では見た目が仮のままで構いません。本物と同じ数の物を置き、<strong>重さだけを本物にします。</strong></p>
+<div class="added">
+<span class="new">追記</span>
+<p>追加した分野は、次の段階で作ります。1件ずつの作業は<a href="elements.html">要素分解の一覧</a>にあり、段階で絞り込めます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">動き</th><th scope="col">揺れもの</th><th scope="col">破壊</th><th scope="col">キャラクリ</th><th scope="col">アウトゲームとDI</th></tr></thead>
+<tbody>
+<tr><td>1. 手触り</td><td>歩く、跳ぶ、越える。足のIK</td><td>なし</td><td>箱が1つ壊れる</td><td>なし</td><td>タイトルから遊び始め、戻れる</td></tr>
+<tr><td>2. 危険の確認</td><td>弱い機種で15人</td><td>弱い機種で400点</td><td>家を1軒崩す</td><td>1人を焼いて15人並べる</td><td>入って出るを100回繰り返す</td></tr>
+<tr><td>3. 小さな完成品</td><td>泳ぎと登り、標準の本数の半分</td><td>主人公の髪と服</td><td>256m四方の中の物が全部壊れる</td><td>顔の主な項目と、服10着</td><td>設定、ポーズ、保存の場所</td></tr>
+<tr><td>4. 量産</td><td>敵とNPCの動き</td><td>服ごとの設定</td><td>建物の種類を増やす</td><td>髪型、化粧、服を増やす</td><td>ショップ、通知など画面を増やす</td></tr>
+<tr><td>5. 仕上げ</td><td>つなぎ目の調整</td><td>決めの場面で止める</td><td>遊びの邪魔になる破片を減らす</td><td>組み合わせの検査</td><td>翻訳と、読み上げ</td></tr>
+</tbody>
+</table>
+</div>
+<p>街、1本ずつの髪、機械学習は、土台ができてから足します。どれも「無くても遊べる」状態を先に作り、入れ替える形で入れます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">生きている街</th><th scope="col">1本ずつの髪</th><th scope="col">機械学習</th><th scope="col">横持ちの操作</th></tr></thead>
+<tbody>
+<tr><td>1. 手触り</td><td>なし</td><td>なし</td><td>なし</td><td>移動、カメラ、攻撃の4か所だけ</td></tr>
+<tr><td>2. 危険の確認</td><td>住民150人と車40台を、箱と棒のまま動かす。車1台の<a href="city-vehicle.html#feel">手触り</a>と、通報から捜索までを1回通す</td><td>PCで1人分の時間を測る</td><td>標準の動きで足りない場面を3つ書き出す</td><td>小さい画面と大きい画面で押し間違いを数える</td></tr>
+<tr><td>3. 小さな完成品</td><td>1つの交差点と、入れる店を1軒</td><td>主人公の髪型1つ。カードの髪も同じ元から作る</td><td>動きを選ぶ方法（モーションマッチング）を1種類で試す</td><td>全ボタンと、場面ごとの入れ替え</td></tr>
+<tr><td>4. 量産</td><td>最初に<a href="city-overview.html#slice">200m四方の1区画と、入れる店8軒</a>を仕上げ、1区画の値段を出してから広げる</td><td>髪型を増やす</td><td>効果が見えた場面だけ、学習した網に替える</td><td>左利き、大きさの変更</td></tr>
+<tr><td>5. 仕上げ</td><td>警察の強さ、店が覚えている長さ</td><td>場面ごとに風を手で整える</td><td>おかしな動きの記録と、差し替え</td><td>疲れにくさの確認</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<h2 id="s2">最初の1か月に作る順番</h2>
+<ol>
+<li><a href="architecture.html">アセンブリの分け方</a>と、<a href="pipeline.html">自動テスト</a>が動く状態</li>
+<li><a href="character.html">移動とカメラ</a>。毎日触って調整する</li>
+<li><a href="streaming.html">セルの読み書き</a>。灰色の箱だけで横断できるようにする</li>
+<li><a href="performance.html">性能の記録</a>。早く入れるほど、悪くなった時点が分かる</li>
+<li><a href="anime-character.html">キャラクターのシェーダー</a>。1体を、いろいろな時間帯で見る</li>
+<li><a href="sequence-runtime.html">シーケンスの実行系</a>と、村人との会話1本</li>
+</ol>
+<p>グラフエディタとAIによる生成は、会話を10本ほどJSONで作ってから着手します。先に作ると、必要な機能を想像で決めることになります。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>追加した分野からは、次の3つだけを最初の1か月に入れます。</p>
+<ol>
+<li><a href="outgame-flow.html">画面の表</a>と<a href="di-container.html">部品の範囲</a>。タイトルと遊びの2画面だけで始める。後から入れると、部品の作り方を全部直すことになる</li>
+<li><a href="motion-ik.html">両足のIK</a>と<a href="motion-parkour.html">越える動き</a>1種類。移動の手触りの一部なので、移動と一緒に調整する</li>
+<li>骨の名前と、体の寸法の決まり。動き、服、髪、キャラクリのすべてが、これを前提に作られる</li>
+</ol>
+</div>
+<h2 id="s3">危険の大きいもの</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">起きること</th><th scope="col">早く確かめる方法</th></tr></thead>
+<tbody>
+<tr><td>世界の広さ</td><td>作り切れず、密度が下がる</td><td>1地域を作る日数 × 地域の数を、段階3の後に計算する</td></tr>
+<tr><td>Surface Cache GI</td><td>昼夜の変化や容量が合わない</td><td>段階2で、早朝から夜まで早送りする</td></tr>
+<tr><td>Graph Toolkitの状態遷移</td><td>新しい機能なので、APIが変わる</td><td>エディタ用のアセンブリに閉じ込める</td></tr>
+<tr><td>ECSの学習</td><td>書ける人が限られる</td><td>最初の3か月は、2人1組で書く</td></tr>
+<tr><td>顔の表現</td><td>何度も作り直しになる</td><td>段階1と並行して、1体を仕上げる</td></tr>
+<tr><td>弱い機種</td><td>最後に作り直しになる</td><td>段階2から、毎週動かす</td></tr>
+<tr><td>服と体の組み合わせ <span class="new">追記</span></td><td>1着足すたびに、全部の体形で直しが出る</td><td>段階2で、太い体と細い体に同じ服を3着着せる</td></tr>
+<tr><td>壊れる建物 <span class="new">追記</span></td><td>進行に必要な場所が壊れ、先へ進めなくなる</td><td>壊してよい物の一覧を、企画と一緒に先に決める</td></tr>
+<tr><td>自作の部品（揺れもの、DI） <span class="new">追記</span></td><td>直せる人が1人しかいない</td><td>段階3までに、別の人が1つ機能を足してみる</td></tr>
+<tr><td>街の密度 <span class="new">追記</span></td><td>人と車は多いのに、何も起きない街になる</td><td>段階3で、交差点に10分立ち、起きた出来事を数える</td></tr>
+<tr><td>学習に使う動き <span class="new">追記</span></td><td>使ってよいデータが足りず、学習できない</td><td>段階2で、<a href="talks.html#licenses">使ってよい条件</a>と、自分たちで撮る時間を決める。演者の契約に「学習に使う」と書く</td></tr>
+<tr><td>学習した動き <span class="new">追記</span></td><td>網の中を動きの担当が直せず、直しが止まる</td><td>元の動きを必ず残し、<a href="ml-motion.html#guard">戻す弁</a>が働くことを毎晩確かめる</td></tr>
+<tr><td>1本ずつの髪 <span class="new">追記</span></td><td>PCでは美しいが、ほかの機種と別人に見える</td><td>段階3で、同じ髪型を機種ごとに並べて撮る</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s4">担当の分け方</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">担当</th><th scope="col">主に触る場所</th><th scope="col">触らなくて済む場所</th></tr></thead>
+<tbody>
+<tr><td>ゲームプレイ</td><td>Gameplay、SequenceActions</td><td>Rendering</td></tr>
+<tr><td>描画</td><td>Rendering、シェーダー</td><td>Gameplay、Sequence</td></tr>
+<tr><td>企画</td><td>シーケンス、クエストのデータ</td><td>C#</td></tr>
+<tr><td>背景</td><td>セルのシーン、Volume</td><td>コード全般</td></tr>
+<tr><td>道具</td><td>SequenceEditor、データの検査</td><td>実行時の処理</td></tr>
+<tr><td>動き <span class="new">追記</span></td><td>Motion、アニメーションのクリップ</td><td>OutGame、Destruction</td></tr>
+<tr><td>キャラクリと服 <span class="new">追記</span></td><td>Appearance、人物のモデル</td><td>Gameplay</td></tr>
+<tr><td>画面 <span class="new">追記</span></td><td>OutGame、App</td><td>ECS</td></tr>
+<tr><td>街 <span class="new">追記</span></td><td>City、住民と店のデータ</td><td>主人公の動き、描画のシェーダー</td></tr>
+</tbody>
+</table>
+</div>
+<p>「触らなくて済む場所」がはっきりしているほど、待ち時間とぶつかり合いが減ります。</p>
+<h2 id="s5">オンラインにする可能性があるなら</h2>
+<p>この資料は1人用の設計です。後で協力プレイを足すかもしれない場合は、次の境界だけを守っておいてください。</p>
+<ul>
+<li><strong>入力を <code>CharacterIntent</code> だけに通す。</strong> 通信では、この値を送ることになる</li>
+<li><strong>ダメージは要求として積む。</strong> 計算をサーバーに移せる</li>
+<li><strong>乱数は種を持たせて使う。</strong> 同じ結果を再現できる</li>
+<li><strong>見た目とゲーム進行を分ける。</strong> サーバーは、見た目なしで動く</li>
+<li><strong>時刻は1か所で持つ。</strong> サーバーの時刻に差し替えられる</li>
+</ul>
+<p>それでも、予測と巻き戻しの対応には大きな作業が要ります。協力プレイが企画の中心なら、最初からUnity Netcode（ECS向け）を前提に設計してください。</p>
+<h2 id="s6">Unity 6.7の新しい機能の扱い</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">機能</th><th scope="col">この資料での扱い</th></tr></thead>
+<tbody>
+<tr><td>ECSのコアパッケージ化</td><td>全面的に使う</td></tr>
+<tr><td>Character Controllerの同梱</td><td>使う</td></tr>
+<tr><td>Graph Toolkitのステートマシン</td><td>エディタの中だけで使う</td></tr>
+<tr><td>Surface Cache GI</td><td>試してから決める</td></tr>
+<tr><td>Content Directories</td><td>試してから決める</td></tr>
+<tr><td>CoreCLR</td><td>使わない。デスクトップで実験的に使える段階のため</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s7">用語集</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">言葉</th><th scope="col">意味</th></tr></thead>
+<tbody>
+<tr><td>Archetype</td><td>同じ種類のコンポーネントを持つエンティティの分類</td></tr>
+<tr><td>Baker</td><td>GameObjectを、ビルド時にECSのデータへ変換する処理</td></tr>
+<tr><td>Blob</td><td>読み取り専用で、多数で共有するデータ</td></tr>
+<tr><td>Burst</td><td>C#の一部を、高速なネイティブコードに変換するコンパイラ</td></tr>
+<tr><td>Composition Root</td><td>部品を生成して組み合わせる、1つの場所</td></tr>
+<tr><td>ECB</td><td>生成や破棄を記録し、後でまとめて実行する入れ物</td></tr>
+<tr><td>Forward+</td><td>画面を区画に分け、区画ごとに必要な光源だけを計算する描画方法</td></tr>
+<tr><td>GPU Resident Drawer</td><td>動かない物の描画を、GPU側でまとめる機能</td></tr>
+<tr><td>HLOD</td><td>複数の物を1つにまとめた、遠景用のモデル</td></tr>
+<tr><td>JSON Schema</td><td>JSONの形を定める書き方。AIの出力を縛るのに使う</td></tr>
+<tr><td>IK <span class="new">追記</span></td><td>手や足の行き先を先に決め、そこに届くように関節の角度を逆算する方法</td></tr>
+<tr><td>XPBD <span class="new">追記</span></td><td>1フレームを細かく刻み、骨の長さなどの決まりを守らせながら動かす計算。刻みの数で硬さが変わりにくい</td></tr>
+<tr><td>Model / View / Presenter <span class="new">追記</span></td><td>決まりごと、見た目、その2つのつなぎ役。画面を3つに分ける書き方</td></tr>
+<tr><td>Render Graph</td><td>描画の手順を宣言し、不要な処理を自動で省く仕組み</td></tr>
+<tr><td>SDF</td><td>形までの距離を値にした画像。顔の影の形を混ぜるときに使われる</td></tr>
+<tr><td>SIMD</td><td>1つの命令で、複数の値を同時に計算する仕組み</td></tr>
+<tr><td>SRP Batcher</td><td>同じシェーダーの描画準備を減らす仕組み</td></tr>
+<tr><td>Surface Cache GI</td><td>物の表面に光をためて計算する、実行時の間接光</td></tr>
+<tr><td>インポスター</td><td>遠くの物を、板に貼った絵で置き換えたもの</td></tr>
+<tr><td>依存性の注入（DI） <span class="new">追記</span></td><td>部品が使う相手を自分で作らず、外から受け取る書き方</td></tr>
+<tr><td>骨の鎖 <span class="new">追記</span></td><td>1列に並べて、根元から順に遅れて揺らす骨</td></tr>
+<tr><td>つながり、島 <span class="new">追記</span></td><td>割った部品どうしの接着がつながり。地面までたどれなくなった集まりが島で、これが落ちる</td></tr>
+<tr><td>補助骨 <span class="new">追記</span></td><td>肘や肩を曲げたときに、やせたり折れたりしないように足す骨。動きは計算で決める</td></tr>
+<tr><td>LookDev <span class="new">追記</span></td><td>いつも同じ光と背景で、モデルの見え方だけを確かめる部屋</td></tr>
+<tr><td>揺れもの <span class="new">追記</span></td><td>髪や服のように、体の動きに遅れて付いてくる部分</td></tr>
+<tr><td>導く毛 <span class="new">追記</span></td><td>全部の毛のうち、実際に動きを計算する数百本。残りの毛はその形をまねる</td></tr>
+<tr><td>モーションマッチング <span class="new">追記</span></td><td>大量の動きの中から、今の姿勢と行きたい方向にいちばん近い場所を探して再生する方法</td></tr>
+<tr><td>力積 <span class="new">追記</span></td><td>力と、当たっていた時間を掛けた値。体重で割ると、押された後の速さになる</td></tr>
+<tr><td>止まれる点 <span class="new">追記</span></td><td>そこに足を置けば立ち止まれる、地面の1点</td></tr>
+<tr><td>基本の形 <span class="new">追記</span></td><td>たくさんの変形を、足し算で表せるように分けた数個の形</td></tr>
+<tr><td>元の方法へ戻す弁 <span class="new">追記</span></td><td>網の答えがおかしいとき、手で作った動きへ切り替える仕組み</td></tr>
+<tr><td>推論 <span class="new">追記</span></td><td>学習を終えた網に値を入れ、答えを1回計算すること。遊んでいる最中に行うのはこれだけ</td></tr>
+<tr><td>範囲（スコープ） <span class="new">追記</span></td><td>一緒に作り、一緒に片付ける部品のまとまり</td></tr>
+<tr><td>レシピ <span class="new">追記</span></td><td>キャラクリの選択を数字で並べたもの。画像やモデルは含まない</td></tr>
+<tr><td>空回し</td><td>画面を出さずに、シーケンスを最後まで進めて確かめること</td></tr>
+<tr><td>構造変更</td><td>エンティティの生成や破棄など、メモリの並びが変わる操作</td></tr>
+<tr><td>サブシーン</td><td>ECSのデータに変換して、個別に読み書きできるシーン</td></tr>
+<tr><td>ランプ</td><td>明るさを色に置き換えるための、小さな画像</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s8">参考にした公式の資料</h2>
+<ul>
+<li><a href="https://docs.unity3d.com/6000.7/Documentation/Manual/WhatsNewUnity67.html" rel="noopener">Unity 6.7の新機能</a></li>
+<li><a href="https://docs.unity3d.com/Packages/com.unity.entities@6.7/manual/upgrade-guide.html" rel="noopener">Entities 6.7への移行</a></li>
+<li><a href="https://docs.unity3d.com/6000.7/Documentation/Manual/gtk/implement-a-state-machine.html" rel="noopener">Graph Toolkitでステートマシンを作る</a></li>
+<li><a href="https://docs.unity3d.com/6000.7/Documentation/Manual/surface-cache-gi-introduction.html" rel="noopener">Surface Cache GIの概要</a></li>
+<li><a href="https://unity.com/topics/render-pipelines-strategy-for-2026" rel="noopener">レンダーパイプラインの方針（2026年）</a></li>
+<li><a href="https://arbor.caitsithware.com/" rel="noopener">Arbor 3</a></li>
+</ul>
+<p>この資料は2026年12月の時点の情報で書いています。数値の予算や距離は、特別に書いていない限り、設計を始めるための目安です。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>追加した章では、次の資料も参考にしました。</p>
+<ul>
+<li><a href="https://docs.unity3d.com/Packages/com.unity.entities.graphics@6.7/manual/mesh_deformations.html">メッシュの変形（Entities Graphics 6.7）</a></li>
+<li><a href="https://diglib.eg.org/handle/10.1145/3309486-3340247">Small Steps in Physics Simulation</a>（揺れものの刻み方）</li>
+<li><a href="https://docs.omniverse.nvidia.com/kit/docs/blast-sdk/latest/docs/api/introduction.html">NVIDIA Blast</a>（つながりで壊れ方を決める考え方）</li>
+<li><a href="https://monsterhunterwilds.wiki.fextralife.com/Character_Creation">モンスターハンターワイルズのキャラクタークリエイト（英語の攻略資料）</a>と、<a href="https://wikiwiki.jp/nenaiko/%E3%82%B7%E3%82%B9%E3%83%86%E3%83%A0/%E3%82%AD%E3%83%A3%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%BC%E3%83%A1%E3%82%A4%E3%82%AF">日本語の項目一覧</a></li>
+</ul>
+</div>
+<nav class="pager" aria-label="前後のページ">
+<a href="talks.html" rel="prev">前: 講演から取り入れたこと</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

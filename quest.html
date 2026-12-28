@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>クエスト</title>
+<meta name="claude:search" content="オープンワールドのクエストシステム設計。世界の出来事を共通の形で流すイベント駆動、データとしてのクエスト定義、セーブ互換性、受注と達成、再出現の扱い。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="quest">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html" aria-current="page">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html" aria-current="page">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>クエスト</h1>
+<p class="lead">クエストは、ゲームのあらゆる機能に触れます。だからこそ、クエストの側から戦闘や会話を呼び出してはいけません。「世界で起きたこと」を受け取って数えるだけの、静かな仕組みにします。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">起きたことだけを流す</a>
+<a href="#s2">クエストはデータにする</a>
+<a href="#s3">数えて、終わったら知らせる</a>
+<a href="#s4">配信後の変更に備える</a>
+<a href="#s5">演出とつなぐ</a>
+<a href="#s6">行き先を示す</a>
+<a href="#s7">できたかを確かめる</a>
+</nav>
+<h2 id="s1">起きたことだけを流す</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 880 240" role="img" aria-label="出来事の流れ。起きたことを共通の形で知らせ、クエストや実績が別々に受け取る">
+<defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="20" width="170" height="56" rx="6" class="box"/>
+<text x="105.0" y="43" text-anchor="middle" class="strong">戦闘</text>
+<text x="105.0" y="64" text-anchor="middle" class="sub">嵐狼を倒した</text>
+<rect x="20" y="92" width="170" height="56" rx="6" class="box"/>
+<text x="105.0" y="115" text-anchor="middle" class="strong">採取</text>
+<text x="105.0" y="136" text-anchor="middle" class="sub">風見草を拾った</text>
+<rect x="20" y="164" width="170" height="56" rx="6" class="box"/>
+<text x="105.0" y="187" text-anchor="middle" class="strong">シーケンス</text>
+<text x="105.0" y="208" text-anchor="middle" class="sub">ミラと話した</text>
+<rect x="330" y="78" width="210" height="84" rx="6" class="box"/>
+<text x="435.0" y="105" text-anchor="middle" class="strong">WorldFact</text>
+<text x="435.0" y="126" text-anchor="middle" class="sub">種類・対象・数</text>
+<text x="435.0" y="147" text-anchor="middle" class="sub">誰が使うかは知らない</text>
+<rect x="680" y="20" width="180" height="56" rx="6" class="box"/>
+<text x="770.0" y="43" text-anchor="middle" class="strong">QuestLog</text>
+<text x="770.0" y="64" text-anchor="middle" class="sub">達成数を進める</text>
+<rect x="680" y="92" width="180" height="56" rx="6" class="box"/>
+<text x="770.0" y="115" text-anchor="middle" class="strong">実績</text>
+<text x="770.0" y="136" text-anchor="middle" class="sub">累計を数える</text>
+<rect x="680" y="164" width="180" height="56" rx="6" class="box"/>
+<text x="770.0" y="187" text-anchor="middle" class="strong">計測</text>
+<text x="770.0" y="208" text-anchor="middle" class="sub">行動を記録する</text>
+<path d="M190 48 L328 105" class="rule" marker-end="url(#a9)"/>
+<path d="M190 120 L328 120" class="rule" marker-end="url(#a9)"/>
+<text x="258" y="112" text-anchor="middle" class="sub">知らせる</text>
+<path d="M190 192 L328 135" class="rule" marker-end="url(#a9)"/>
+<path d="M540 105 L678 48" class="rule" marker-end="url(#a9)"/>
+<path d="M540 120 L678 120" class="rule" marker-end="url(#a9)"/>
+<text x="610" y="112" text-anchor="middle" class="sub">受け取る</text>
+<path d="M540 135 L678 192" class="rule" marker-end="url(#a9)"/>
+</svg>
+</div>
+<figcaption>知らせる側と受け取る側は、互いの存在を知らない。</figcaption>
+</figure>
+<p>戦闘のコードに <code>questLog.OnEnemyKilled(...)</code> と書き始めると、実績、図鑑、イベントのたびに戦闘のコードを直すことになります。代わりに「嵐狼が1体倒された」という事実を流します。</p>
+<figure class="code">
+<figcaption><span>すべての出来事を同じ形で表す（<code>Quest.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;世界で起きた事実。「敵を倒した」「場所に着いた」などをすべて同じ形で流す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">WorldFact</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">StableId</span> <span class="t">Kind</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">StableId</span> <span class="t">Subject</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Amount</span>;
+
+    <span class="k">public</span> <span class="t">WorldFact</span>(<span class="t">StableId</span> kind, <span class="t">StableId</span> subject, <span class="k">int</span> amount = <span class="s">1</span>)
+    {
+        <span class="t">Kind</span> = kind;
+        <span class="t">Subject</span> = subject;
+        <span class="t">Amount</span> = amount;
+    }
+}</code></pre>
+</figure>
+<p><code>WorldFact</code> は「種類、対象、数」の3つだけです。敵を倒す、物を集める、場所に着く、誰かと話すは、すべてこの形で表せます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">出来事</th><th scope="col">種類</th><th scope="col">対象</th><th scope="col">数</th></tr></thead>
+<tbody>
+<tr><td>嵐狼を倒した</td><td><code>enemy.defeated</code></td><td><code>storm-wolf</code></td><td>1</td></tr>
+<tr><td>風見草を3本拾った</td><td><code>item.collected</code></td><td><code>windflower</code></td><td>3</td></tr>
+<tr><td>風車の丘に着いた</td><td><code>place.reached</code></td><td><code>windmill-hill</code></td><td>1</td></tr>
+<tr><td>ミラと話した</td><td><code>npc.talked</code></td><td><code>mira</code></td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<div class="added">
+<span class="new">追記</span>
+<p>建物や物が壊れたことも、同じ「事実」として流せます。破壊の側はクエストを知らず、クエストは建物を見に行きません。<a href="destruction-world.html#quest">体積の半分が無くなったら「壊された」とみなす</a>と決めておくと、飾りを1つ壊しただけで達成する間違いを防げます。受けた時点でもう壊れている場合に備えて、記録も1回だけ調べます。</p>
+<p>人を探す目的地は、<a href="city-crowd.html#benefits">時刻から居場所を求める式</a>で出します。「夕方は川沿いにいる」という台詞と、実際の居場所が必ず合います。</p>
+<p>街の出来事も同じです。<a href="city-reaction.html#memory">通報と、店の記憶</a>を事実として流すと、店の人とクエストが、同じ1つの出来事に反応します。</p>
+</div>
+<h2 id="s2">クエストはデータにする</h2>
+<figure class="code">
+<figcaption><span>達成条件は「どの事実が何回起きたか」（<code>Quest.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">QuestObjective</span>
+{
+    <span class="k">public</span> <span class="t">QuestObjective</span>(<span class="k">string</span> factKind, <span class="k">string</span> subject, <span class="k">int</span> required)
+    {
+        <span class="t">Kind</span> = <span class="t">StableId</span>.<span class="t">From</span>(factKind);
+        <span class="t">Subject</span> = <span class="t">StableId</span>.<span class="t">From</span>(subject);
+        <span class="t">Required</span> = <span class="t">Math</span>.<span class="t">Max</span>(<span class="s">1</span>, required);
+    }
+
+    <span class="k">public</span> <span class="t">StableId</span> <span class="t">Kind</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">StableId</span> <span class="t">Subject</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Required</span> { <span class="k">get</span>; }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">Matches</span>(<span class="k">in</span> <span class="t">WorldFact</span> fact) =&gt; fact.<span class="t">Kind</span> == <span class="t">Kind</span> &amp;&amp; fact.<span class="t">Subject</span> == <span class="t">Subject</span>;
+}
+
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">QuestDefinition</span>
+{
+    <span class="k">public</span> <span class="t">QuestDefinition</span>(<span class="k">string</span> name, <span class="k">params</span> <span class="t">QuestObjective</span>[] objectives)
+    {
+        <span class="k">Name</span> = name;
+        <span class="t">Id</span> = <span class="t">StableId</span>.<span class="t">From</span>(name);
+        <span class="t">Objectives</span> = objectives;
+    }
+
+    <span class="k">public</span> <span class="k">string</span> <span class="k">Name</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">StableId</span> <span class="t">Id</span> { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">QuestObjective</span>&gt; <span class="t">Objectives</span> { <span class="k">get</span>; }
+}</code></pre>
+</figure>
+<p>クエストごとのクラスは作りません。クラスを作ると、企画担当がクエストを1つ足すたびにプログラマーの作業が発生します。</p>
+<p>条件に「夜の間に」「誰にも見つからずに」を足したくなったら、クエスト側に条件を増やす前に、<strong>事実の種類を分けられないか</strong>を考えます。<code>enemy.defeated.stealth</code> という事実を戦闘側が流せば、クエストの仕組みは変わりません。</p>
+<h2 id="s3">数えて、終わったら知らせる</h2>
+<figure class="code">
+<figcaption><span>クエスト固有の処理を1つも持たない（<code>Quest.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;事実を受け取り、進行中クエストの達成数を進める。クエスト固有の処理は一切持たない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">QuestLog</span> : <span class="t">ISaveSection</span>, <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="k">uint</span>, <span class="t">QuestDefinition</span>&gt; _definitions = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="k">uint</span>, <span class="k">int</span>[]&gt; _progress = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IEventPublisher</span>&lt;<span class="t">QuestDefinition</span>&gt; _completed;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IDisposable</span> _subscription;
+
+    <span class="k">public</span> <span class="t">QuestLog</span>(
+        <span class="t">IEnumerable</span>&lt;<span class="t">QuestDefinition</span>&gt; definitions,
+        <span class="t">IEventSource</span>&lt;<span class="t">WorldFact</span>&gt; facts,
+        <span class="t">IEventPublisher</span>&lt;<span class="t">QuestDefinition</span>&gt; completed)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> definition <span class="k">in</span> definitions) _definitions.<span class="t">Add</span>(definition.<span class="t">Id</span>.<span class="t">Value</span>, definition);
+        _completed = completed;
+        _subscription = facts.<span class="t">Subscribe</span>(<span class="t">OnFact</span>);
+    }
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Key</span> =&gt; <span class="s">"quest-log"</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Version</span> =&gt; <span class="s">1</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Accept</span>(<span class="t">StableId</span> quest)
+    {
+        <span class="k">if</span> (!_definitions.<span class="t">TryGetValue</span>(quest.<span class="t">Value</span>, <span class="k">out</span> <span class="k">var</span> definition))
+        {
+            <span class="k">throw</span> <span class="k">new</span> <span class="t">KeyNotFoundException</span>(<span class="s">$"未登録のクエストです: {quest}"</span>);
+        }
+        _progress.<span class="t">TryAdd</span>(quest.<span class="t">Value</span>, <span class="k">new</span> <span class="k">int</span>[definition.<span class="t">Objectives</span>.<span class="t">Count</span>]);
+    }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsCompleted</span>(<span class="t">StableId</span> quest)
+    {
+        <span class="k">if</span> (!_progress.<span class="t">TryGetValue</span>(quest.<span class="t">Value</span>, <span class="k">out</span> <span class="k">var</span> counts)) <span class="k">return</span> <span class="k">false</span>;
+
+        <span class="k">var</span> objectives = _definitions[quest.<span class="t">Value</span>].<span class="t">Objectives</span>;
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; counts.<span class="t">Length</span>; i++)
+        {
+            <span class="k">if</span> (counts[i] &lt; objectives[i].<span class="t">Required</span>) <span class="k">return</span> <span class="k">false</span>;
+        }
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnFact</span>(<span class="t">WorldFact</span> fact)
+    {
+        <span class="k">var</span> completed = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">QuestDefinition</span>&gt;();
+        <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _progress)
+        {
+            <span class="k">var</span> definition = _definitions[pair.<span class="t">Key</span>];
+            <span class="k">if</span> (<span class="t">IsCompleted</span>(definition.<span class="t">Id</span>)) <span class="k">continue</span>;
+            <span class="k">if</span> (<span class="t">Apply</span>(definition, pair.<span class="t">Value</span>, fact) &amp;&amp; <span class="t">IsCompleted</span>(definition.<span class="t">Id</span>)) completed.<span class="t">Add</span>(definition);
+        }
+
+        <span class="c">// 完了通知を受けた側が次のクエストを受注できるよう、走査を終えてから知らせる</span>
+        <span class="k">foreach</span> (<span class="k">var</span> definition <span class="k">in</span> completed) _completed.<span class="t">Publish</span>(definition);
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">Apply</span>(<span class="t">QuestDefinition</span> definition, <span class="k">int</span>[] counts, <span class="k">in</span> <span class="t">WorldFact</span> fact)
+    {
+        <span class="k">var</span> changed = <span class="k">false</span>;
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; counts.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> objective = definition.<span class="t">Objectives</span>[i];
+            <span class="k">if</span> (!objective.<span class="t">Matches</span>(fact)) <span class="k">continue</span>;
+            counts[i] = <span class="t">Math</span>.<span class="t">Min</span>(objective.<span class="t">Required</span>, counts[i] + fact.<span class="t">Amount</span>);
+            changed = <span class="k">true</span>;
+        }
+        <span class="k">return</span> changed;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">BinaryWriter</span> writer)
+    {
+        writer.<span class="t">Write</span>(_progress.<span class="t">Count</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _progress)
+        {
+            writer.<span class="t">Write</span>(pair.<span class="t">Key</span>);
+            writer.<span class="t">Write</span>(pair.<span class="t">Value</span>.<span class="t">Length</span>);
+            <span class="k">foreach</span> (<span class="k">var</span> count <span class="k">in</span> pair.<span class="t">Value</span>) writer.<span class="t">Write</span>(count);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="k">int</span> version)
+    {
+        _progress.<span class="t">Clear</span>();
+        <span class="k">var</span> questCount = reader.<span class="t">ReadInt32</span>();
+        <span class="k">for</span> (<span class="k">var</span> q = <span class="s">0</span>; q &lt; questCount; q++)
+        {
+            <span class="k">var</span> id = reader.<span class="t">ReadUInt32</span>();
+            <span class="k">var</span> saved = <span class="k">new</span> <span class="k">int</span>[reader.<span class="t">ReadInt32</span>()];
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; saved.<span class="t">Length</span>; i++) saved[i] = reader.<span class="t">ReadInt32</span>();
+
+            <span class="c">// 配信後に削除されたクエストは読み捨て、目標数の変更には長さを合わせて対応する</span>
+            <span class="k">if</span> (!_definitions.<span class="t">TryGetValue</span>(id, <span class="k">out</span> <span class="k">var</span> definition)) <span class="k">continue</span>;
+            <span class="t">Array</span>.<span class="t">Resize</span>(<span class="k">ref</span> saved, definition.<span class="t">Objectives</span>.<span class="t">Count</span>);
+            _progress[id] = saved;
+        }
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _subscription.<span class="t">Dispose</span>();
+}</code></pre>
+</figure>
+<ul>
+<li><strong>完了の通知は、数え終わってから行います。</strong> 途中で知らせると、受け取った側が次のクエストを受注したときに、走査中の一覧が変わって例外になります。下のテストで、この不具合が戻ってこないようにしています。</li>
+<li><strong>達成数は目標で止めます。</strong> 目標を超えて数え続けると、画面に「12/10」と出ます。</li>
+<li><strong>未登録のクエストを受注しようとしたら、例外で止めます。</strong> 黙って無視すると、進まない理由が分からなくなります。</li>
+</ul>
+<figure class="code">
+<figcaption><span>連続クエストで起きる不具合を防ぐテスト（<code>WorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 完了通知の中で次のクエストを受注できる()
+{
+    <span class="k">var</span> first = <span class="k">new</span> <span class="t">QuestDefinition</span>(<span class="s">"first"</span>, <span class="k">new</span> <span class="t">QuestObjective</span>(<span class="s">"talk"</span>, <span class="s">"mira"</span>, <span class="s">1</span>));
+    <span class="k">var</span> second = <span class="k">new</span> <span class="t">QuestDefinition</span>(<span class="s">"second"</span>, <span class="k">new</span> <span class="t">QuestObjective</span>(<span class="s">"talk"</span>, <span class="s">"ren"</span>, <span class="s">1</span>));
+    <span class="k">var</span> facts = <span class="k">new</span> <span class="t">EventChannel</span>&lt;<span class="t">WorldFact</span>&gt;();
+    <span class="k">var</span> completed = <span class="k">new</span> <span class="t">EventChannel</span>&lt;<span class="t">QuestDefinition</span>&gt;();
+    <span class="k">var</span> order = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+
+    <span class="k">using</span> <span class="k">var</span> log = <span class="k">new</span> <span class="t">QuestLog</span>(<span class="k">new</span>[] { first, second }, facts, completed);
+    <span class="k">using</span> <span class="k">var</span> subscription = completed.<span class="t">Subscribe</span>(quest =&gt;
+    {
+        order.<span class="t">Add</span>(quest.<span class="k">Name</span>);
+        <span class="k">if</span> (quest == first) log.<span class="t">Accept</span>(second.<span class="t">Id</span>);
+    });
+
+    log.<span class="t">Accept</span>(first.<span class="t">Id</span>);
+    facts.<span class="t">Publish</span>(<span class="k">new</span> <span class="t">WorldFact</span>(<span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"talk"</span>), <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"mira"</span>)));
+    facts.<span class="t">Publish</span>(<span class="k">new</span> <span class="t">WorldFact</span>(<span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"talk"</span>), <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"ren"</span>)));
+    <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="s">"first"</span>, <span class="s">"second"</span> }, order);
+}</code></pre>
+</figure>
+<h2 id="s4">配信後の変更に備える</h2>
+<p>長く運営するゲームでは、クエストが追加されるだけでなく、削除や変更も起きます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">変更</th><th scope="col">古いセーブデータの扱い</th></tr></thead>
+<tbody>
+<tr><td>クエストを削除した</td><td>読み捨てる。エラーにはしない</td></tr>
+<tr><td>目標を1つ増やした</td><td>増えた分を0から数える</td></tr>
+<tr><td>必要な数を減らした</td><td>新しい数まで数えたら達成になる。すでに超えている場合は下の注意を参照</td></tr>
+<tr><td>名前を変えた</td><td>別のクエストになる。<strong>配信後は名前を変えない</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>3つ目には注意が必要です。減らした結果、すでに条件を満たしている場合は、<code>IsCompleted</code> は <code>true</code> になりますが、完了の通知は流れません。報酬を渡すには、読み込みの直後に「達成済みで報酬未受け取り」のものを調べる処理を加えてください。</p>
+<h2 id="s5">演出とつなぐ</h2>
+<p>クエストの受注や達成の場面は、<a href="sequence-cookbook.html">シーケンス</a>で作ります。</p>
+<ul>
+<li>会話のシーケンスが <code>world.fact</code> を実行すると、クエストの「話す」目標が進む</li>
+<li>クエストが完了すると、購読している側がお礼のシーケンスを再生する</li>
+</ul>
+<p>クエストは会話の内容を知らず、会話はクエストの進み具合を知りません。間をつなぐのは、事実だけです。</p>
+<h2 id="s6">行き先を示す</h2>
+<ul>
+<li>目的地の座標は、クエストの定義ではなく<strong>対象の名前</strong>から引きます。引っ越した店を直しても、クエストを直さずに済みます。</li>
+<li>対象のいるセルが<a href="streaming.html">読み込まれていない</a>こともあります。対象の名前と位置の一覧を、常に読める小さなデータとして別に持ちます。</li>
+<li>目印を出し過ぎないようにします。追いかけるのは1つに絞り、残りは地図で見せます。</li>
+</ul>
+<h2 id="s7">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>新しいクエストを、コードを1行も書かずに追加できる</span></label></li>
+<li><label><input type="checkbox"><span>戦闘のコードを検索しても、「クエスト」という言葉が出てこない</span></label></li>
+<li><label><input type="checkbox"><span>受注する前に目的を済ませた場合の動きを、企画と決めてある</span></label></li>
+<li><label><input type="checkbox"><span>配信中のクエストを削除しても、古いセーブデータを読める</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="npc-ai.html" rel="prev">前: NPCと群衆</a>
+<a href="city-overview.html" rel="next">次: GTA 6の水準を分解する</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

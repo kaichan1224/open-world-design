@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>揺れものの仕分けと準備</title>
+<meta name="claude:search" content="髪、スカート、マント、リボン、旗など、体に付いて揺れる物を4つの方法に振り分けます。骨の入れ方、体の当たり判定、点の予算、距離ごとの落とし方、決めの姿勢で揺れを止める方法も決めます。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="secondary-overview">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html" aria-current="page">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html" aria-current="page">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>揺れものの仕分けと準備</h1>
+<p class="lead">髪やスカートが体より少し遅れて付いてくると、同じ歩きでも生きて見えます。ただし、全部を計算で揺らすと、重くなるうえに形が崩れます。先に「どれを、どの方法で揺らすか」を決めるのが、この章です。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#depth">深さ</a>
+<a href="#methods">4つの方法</a>
+<a href="#inventory">揺れる物の棚卸し</a>
+<a href="#decide">振り分ける順番</a>
+<a href="#compare">既製品と自作</a>
+<a href="#rig">骨の入れ方の約束</a>
+<a href="#weights">重みの塗り方</a>
+<a href="#capsules">体の当たり判定</a>
+<a href="#budget">1キャラの予算</a>
+<a href="#lod">距離ごとの落とし方</a>
+<a href="#hold">「止める」演出</a>
+<a href="#ecs">何をどこに置くか</a>
+<a href="#order">作る順番</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+<a href="#sources">出典</a>
+</nav>
+<ul class="key">
+<li><strong>方法は4つ。</strong> 手付け、骨の鎖、骨の格子の布、頂点シェーダーの風。軽い順に当てはめ、足りないときだけ次へ進みます。</li>
+<li><strong>計算は骨だけ。</strong> 服の頂点は動かさず、骨を回します。だから体形や髪型が変わっても、同じ仕組みで動きます。</li>
+<li><strong>予算は点の数。</strong> PC は全員で2,000点、スマートフォンは400点。近い人から順に配ります。</li>
+<li><strong>止める所は手で決める。</strong> 決めの姿勢では計算を弱め、いちばんきれいな形を見せます。</li>
+</ul>
+<script src="demo/secondary-core.js"></script>
+<figure class="demo" id="demo-secondary-overview">
+<figcaption>「なし」から順に押すと、方法が1つずつ増えます。左右になぞると、人物を回せます</figcaption>
+</figure>
+<p>「なし」では、体は歩いているのに人形に見えます。髪の鎖を足した所で、急に人らしくなります。揺れものに使える時間が少ないときも、髪から順に足せば、見た目の差が大きい所から埋まります。</p>
+<h2 id="depth">深さ</h2>
+<p><strong>深さ 10 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td><span class="depth yes">有る</span></td><td>見た目が出た瞬間に登録され、IK の後に解き、骨へ書く（<code>SecondarySystem.cs</code>、<code>SecondarySystemTests.cs</code>）</td></tr>
+<tr><td>作る道具</td><td><span class="depth yes">有る</span></td><td>再生せずに試す窓（<code>SwayTryWindow.cs</code>）、当たり判定をつかむ編集（<code>BodyCapsuleEditor.cs</code>）、骨の検査、最悪の動きの検査</td></tr>
+<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>鎖は Prefab から登場時に組む。事前の焼き込みはなく、大勢が同時に出る場面の費用は測っていない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>段の上限いっぱい（70人が並び、2,000点）で測った。測った端末は Mac だけ（<code>SecondaryDepthTests.cs</code>）</td></tr>
+<tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>近い人から点を配り、足りなければ髪だけ、次に手付けへ落とす。断った人数を数える（<code>SecondaryLod.cs</code>）</td></tr>
+<tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td>PC・スマートフォン高・中・低と「止める」。実行中に替えられる</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth yes">有る</span></td><td>部品ごとに別のワーカーで解く。遠い人は間引き、更新するフレームをずらす</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth yes">有る</span></td><td>風は世界の場だけを読む。姿勢・濡れ・体の太さ・演出の風は ECS から受け取る（<code>WindField.cs</code>）</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>保存する物はない。瞬間移動、着替え、登場と退場で形が壊れないことを試した（<code>SpringSimulationTests.cs</code>）</td></tr>
+<tr><td>見える化</td><td><span class="depth yes">有る</span></td><td>点・当たり判定・めり込みを重ね、直近10秒を巻き戻す（<code>SecondaryMonitorWindow.cs</code>、<code>SwayRecorder.cs</code>）</td></tr>
+<tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>壊れた値は、その部品だけ作った形へ戻す。場のない画面では無風で動く</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td>30分に当たる108,000フレームを、瞬間移動と固まりを混ぜて回した（<code>SecondaryDepthTests.cs</code>）</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="methods">4つの方法</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">動かす物</th><th scope="col">1フレームの費用</th><th scope="col">向いている物</th><th scope="col">向かない物</th></tr></thead>
+<tbody>
+<tr><td>1. 手付け</td><td>アニメーターが骨にキーを打つ</td><td>計算は0。骨の数だけ</td><td>前髪、アホ毛、短いリボン、頬</td><td>長い物。動きの種類だけ作業が増える</td></tr>
+<tr><td>2. 骨の鎖</td><td>骨を1本の列に並べ、遅れて付いてこさせる</td><td>点の数に比例</td><td>後ろ髪、横髪、尻尾、紐、房</td><td>面になっている物。列の間に隙間が見える</td></tr>
+<tr><td>3. 骨の格子の布</td><td>鎖を並べ、隣どうしを横につなぐ</td><td>点に加え、横のつながりの数</td><td>スカート、マント、広い袖</td><td>手の中で折りたたむような細かい布</td></tr>
+<tr><td>4. 頂点シェーダーの風</td><td>GPU が、時刻と位置から頂点をずらす</td><td>CPU は0</td><td>草、木の葉、旗、のれん</td><td>体に触れる物。体の形を知らないため</td></tr>
+</tbody>
+</table>
+</div>
+<p>2と3は、同じ計算です。違いは、横のつながりがあるかどうかだけなので、作る仕組みは実質3つで済みます。計算の中身は<a href="secondary-solver.html">揺れの計算</a>、服ごとの作り方は<a href="secondary-cloth.html">服と髪の作り方</a>で扱います。</p>
+<h2 id="inventory">揺れる物の棚卸し</h2>
+<p>キャラクターと世界にある揺れる物を、先に全部並べて振り分けます。「スマートフォン」の欄は、同じ見た目を軽く作る方法です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">揺れる物</th><th scope="col">方法</th><th scope="col">選んだ理由</th><th scope="col">スマートフォン</th><th scope="col">離れたとき</th></tr></thead>
+<tbody>
+<tr><td>前髪</td><td>手付け（PC は短い鎖も可）</td><td>顔にかかる形が印象を決める。目を隠すと困る</td><td>手付けだけ</td><td>頭と一緒に動く</td></tr>
+<tr><td>横髪</td><td>鎖 2本</td><td>長く、振り向きの遅れが一番よく見える</td><td>鎖のまま。骨を3本に減らす</td><td>髪だけの段階まで残す</td></tr>
+<tr><td>後ろ髪</td><td>鎖 7〜12本</td><td>面積が大きい。束の間は髪の絵で隠れる</td><td>鎖 5〜6本</td><td>髪だけの段階まで残す</td></tr>
+<tr><td>アホ毛</td><td>手付け</td><td>1本だけなので、気持ちの表現に使える</td><td>同じ</td><td>頭と一緒に動く</td></tr>
+<tr><td>ポニーテール、三つ編み</td><td>鎖 1〜2本</td><td>まとまって動く。横につなぐ必要がない</td><td>同じ</td><td>髪だけの段階まで残す</td></tr>
+<tr><td>獣の耳</td><td>手付け＋先端だけ鎖</td><td>向きは感情で動かし、先だけ遅れさせる</td><td>手付けだけ</td><td>頭と一緒に動く</td></tr>
+<tr><td>尻尾</td><td>鎖 1本（手付けの動きに従わせる）</td><td>振り方は演技、遅れは計算</td><td>同じ</td><td>手付けだけ</td></tr>
+<tr><td>胸、頬、二の腕</td><td>手付け、または骨1本の鎖</td><td>1〜2cm動けば足りる。大きいと安っぽい</td><td>手付けだけ</td><td>止める</td></tr>
+<tr><td>スカート</td><td>格子の布</td><td>面でつながらないと、間から脚が見える</td><td>鎖を12本に減らす</td><td>手付けだけ</td></tr>
+<tr><td>マント</td><td>格子の布（輪にしない）</td><td>背中の広い面。場面で形が大きく変わる</td><td>鎖を5本に減らす</td><td>手付けだけ</td></tr>
+<tr><td>広い袖</td><td>格子の布（手首で1周）</td><td>下側だけ垂れれば足りる</td><td>下側の鎖2本だけ</td><td>止める</td></tr>
+<tr><td>上着の裾、腰布</td><td>鎖 2〜4本</td><td>短く、隙間が気にならない</td><td>手付けだけ</td><td>止める</td></tr>
+<tr><td>短いリボン</td><td>手付け</td><td>小さく、形が大事</td><td>同じ</td><td>止める</td></tr>
+<tr><td>腰紐、長いリボン</td><td>鎖 1〜2本</td><td>細い</td><td>手付けだけ</td><td>止める</td></tr>
+<tr><td>耳飾り、首飾り</td><td>骨1本の鎖</td><td>振り子になれば足りる</td><td>止める</td><td>止める</td></tr>
+<tr><td>武器の房、鞘のひも</td><td>骨2〜3本の鎖</td><td>武器を振る速さがよく見える</td><td>手付けだけ</td><td>止める</td></tr>
+<tr><td>旗、のれん、洗濯物</td><td>シェーダー</td><td>数が多い。体に触れない</td><td>同じ</td><td>揺れ幅を0にする</td></tr>
+<tr><td>草、木の葉</td><td>シェーダー</td><td>数が桁違いに多い</td><td>本数を減らす</td><td>本数を減らす</td></tr>
+</tbody>
+</table>
+</div>
+<p>草の描き方は<a href="terrain-vegetation.html">地形と植生</a>にあります。旗も、同じ<a href="world-field.html">世界の場</a>の風を読ませます。</p>
+<h2 id="decide">振り分ける順番</h2>
+<p>迷ったら、図の左から順に答えます。先に「はい」になった所で決まりです。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 400" role="img" aria-label="揺れる物を振り分ける決定図。体から離れた物は頂点シェーダー。小さい物や形が大事な物は手付け。隙間から体が見えて困る面は格子の布。残りは骨の鎖。">
+<defs><marker id="so1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="40" width="210" height="84" rx="6" class="box"/>
+<text x="125" y="75" text-anchor="middle" class="strong">体に付いていない？</text><text x="125" y="100" text-anchor="middle" class="sub">旗、草、のれん</text>
+<rect x="300" y="40" width="210" height="84" rx="6" class="box"/>
+<text x="405" y="75" text-anchor="middle" class="strong">形が命？ 小さい？</text><text x="405" y="100" text-anchor="middle" class="sub">動く幅が、握りこぶしより小さい</text>
+<rect x="580" y="40" width="210" height="84" rx="6" class="box"/>
+<text x="685" y="75" text-anchor="middle" class="strong">隙間から体が見える？</text><text x="685" y="100" text-anchor="middle" class="sub">面でつながっていないと困る</text>
+<path d="M230 82 L296 82" class="rule" marker-end="url(#so1)"/><text x="263" y="72" text-anchor="middle" class="sub">いいえ</text>
+<path d="M510 82 L576 82" class="rule" marker-end="url(#so1)"/><text x="543" y="72" text-anchor="middle" class="sub">いいえ</text>
+<path d="M790 82 L845 82 L845 206" class="rule" marker-end="url(#so1)"/><text x="818" y="72" text-anchor="middle" class="sub">いいえ</text>
+<path d="M125 124 L125 206" class="rule" marker-end="url(#so1)"/><text x="137" y="170" class="sub">はい</text>
+<path d="M405 124 L405 206" class="rule" marker-end="url(#so1)"/><text x="417" y="170" class="sub">はい</text>
+<path d="M640 124 L640 206" class="rule" marker-end="url(#so1)"/><text x="652" y="170" class="sub">はい</text>
+<rect x="30" y="210" width="190" height="70" rx="6" class="soft"/><text x="125" y="240" text-anchor="middle" class="strong">4. シェーダーの風</text><text x="125" y="263" text-anchor="middle" class="sub">CPU は使わない</text>
+<rect x="310" y="210" width="190" height="70" rx="6" class="soft"/><text x="405" y="240" text-anchor="middle" class="strong">1. 手付け</text><text x="405" y="263" text-anchor="middle" class="sub">点は0</text>
+<rect x="550" y="210" width="180" height="70" rx="6" class="warm"/><text x="640" y="240" text-anchor="middle" class="strong">3. 格子の布</text><text x="640" y="263" text-anchor="middle" class="sub">点と横のつながり</text>
+<rect x="750" y="210" width="140" height="70" rx="6" class="warm"/><text x="820" y="240" text-anchor="middle" class="strong">2. 骨の鎖</text><text x="820" y="263" text-anchor="middle" class="sub">点だけ</text>
+<path d="M640 280 L640 330 L409 330 L409 284" class="hot" marker-end="url(#so1)"/><path d="M820 280 L820 330 L640 330" class="hot"/>
+<text x="630" y="356" text-anchor="middle">点の予算を超えたら、手付けに下げる</text><text x="630" y="378" text-anchor="middle" class="sub">下げる順は、裾、飾り、マント、スカート、髪</text>
+</svg></div><figcaption>左の質問ほど、軽い方法へつながります。計算する物は、最後に残った物だけです。</figcaption></figure>
+<ul>
+<li><strong>先に「小さい？」を聞く理由:</strong> 小さな飾りほど骨が短く、同じ距離を動いただけで大きく曲がります。手間のわりに見えず、暴れやすい所です。</li>
+<li><strong>下げる順に髪が最後の理由:</strong> 顔の近くにあり、会話でも戦闘でも画面に映り続けるからです。</li>
+</ul>
+<h2 id="compare">既製品と自作</h2>
+<p>結論は「骨の鎖と布は自作、旗と草はシェーダー」です。Unity 標準の Cloth は選びません。Magica Cloth 2 は、自作に手が回らないときの本命です。2026年12月に公式のページで確かめられた範囲で比べます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">見る所</th><th scope="col">Unity 標準の Cloth</th><th scope="col">Magica Cloth 2</th><th scope="col">この資料の自作</th></tr></thead>
+<tbody>
+<tr><td>動かす物</td><td>頂点。SkinnedMeshRenderer 専用</td><td>骨（Transform）と頂点の両方</td><td>骨だけ</td></tr>
+<tr><td>当たる相手</td><td>自分で登録した球、カプセル、球2つで作る円すい形のカプセル</td><td>点と辺の当たり判定、布どうしの当たり判定がある</td><td>カプセルと床。布どうしは当てない</td></tr>
+<tr><td>体への力</td><td>返さない（一方通行）</td><td>確かめていない</td><td>返さない</td></tr>
+<tr><td>計算の場所</td><td>Unity の内部。中は直せない</td><td>DOTS を使うと説明。ソースコード付き</td><td>Burst のジョブ。全部読める</td></tr>
+<tr><td>対応する環境</td><td>Unity 標準</td><td>WebGL を除く全部と説明</td><td>Unity 6000.7 の Mac でだけ確かめた</td></tr>
+<tr><td>草と風をそろえる</td><td>できない</td><td>確かめていない</td><td>同じ場を読む</td></tr>
+<tr><td>費用</td><td>0円</td><td>有料。サポートあり</td><td>作る時間と、直し続ける責任</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>標準の Cloth を選ばない理由</strong>は3つあります。頂点の計算なので、服の頂点を増やすと重くなります。骨が動かないため、手付けの形と混ぜられません。さらに、Entities Graphics の変形メッシュ（まだ実験的な機能です）は Cloth に対応していません。</p>
+<p><strong>自作を選ぶ理由</strong>は、1つの計算を4か所で使うためです。インゲームの ECS、World のないキャラクリの画面、エディタの検査、この資料の動く図が、同じ式で動きます。計算の本体は約900行で、全部の式にテストを付けられます。</p>
+<p><strong>既製品に切り替える目安</strong>も、先に決めておきます。</p>
+<ul>
+<li>布どうしの当たり判定が必要になった。重ね着の内側が見える服や、長い袖が主役のゲームです</li>
+<li>揺れものに2週間以上かけられない</li>
+<li>Magica Cloth 2 は、6000.7 での動作とスマートフォンでの速さを、まだ確かめていません。買う前に、対象の機種で400点を動かして測ります</li>
+</ul>
+<aside class="note">
+<strong>既製品に替えても残る物</strong>
+<p>骨の入れ方、体のカプセル、点の予算、距離の段階、場面の設定、検査の道具は、どの計算を選んでも必要です。この章の約束を先に守っておけば、後から計算だけを差し替えられます。</p>
+</aside>
+<h2 id="rig">骨の入れ方の約束</h2>
+<p>揺れがおかしいとき、原因の多くは数値ではなく骨にあります。モデルを作る人と、先に次の約束を交わします。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 330" role="img" aria-label="後ろ髪1本の骨の入れ方。頭の骨に付け根の骨が付き、同じ間隔で先へ並ぶ。先端には骨のない点を1つ足す。">
+<defs><marker id="so2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<path d="M150 60 C260 30 330 90 420 100 C530 112 600 170 720 176 C640 204 540 176 430 158 C330 142 250 116 150 132 Z" class="warm"/>
+<circle cx="92" cy="96" r="58" class="soft"/><text x="92" y="92" text-anchor="middle" class="strong">頭の骨</text><text x="92" y="113" text-anchor="middle" class="sub">運ぶ骨</text>
+<path d="M160 92 L290 92 L415 126 L540 150 L700 178" class="hot"/>
+<circle cx="160" cy="92" r="8" class="hot-fill"/><circle cx="290" cy="92" r="8" class="hot-fill"/><circle cx="415" cy="126" r="8" class="hot-fill"/><circle cx="540" cy="150" r="8" class="hot-fill"/><circle cx="700" cy="178" r="8" class="box"/>
+<path d="M160 104 L160 214" class="faint"/><text x="160" y="236" text-anchor="middle" class="strong">付け根</text><text x="160" y="257" text-anchor="middle" class="sub">頭に固定。回るだけ</text>
+<path d="M290 104 L290 214" class="faint"/><path d="M415 138 L415 214" class="faint"/><path d="M540 162 L540 214" class="faint"/>
+<path d="M294 226 L411 226" class="rule" marker-start="url(#so2)" marker-end="url(#so2)"/><path d="M419 226 L536 226" class="rule" marker-start="url(#so2)" marker-end="url(#so2)"/>
+<text x="415" y="257" text-anchor="middle" class="strong">間隔をそろえる</text><text x="415" y="278" text-anchor="middle" class="sub">隣の2倍を超えると、折れて見える</text>
+<path d="M700 190 L700 214" class="faint"/><text x="700" y="236" text-anchor="middle" class="strong">先端の点</text><text x="700" y="257" text-anchor="middle" class="sub">骨はない。計算側が自動で足す</text>
+<text x="160" y="48" text-anchor="middle" class="sub">_00</text><text x="290" y="72" text-anchor="middle" class="sub">_01</text><text x="415" y="106" text-anchor="middle" class="sub">_02</text><text x="540" y="130" text-anchor="middle" class="sub">_03</text>
+</svg></div><figcaption>骨4本の髪は、点が5つになります。最後の骨は根元の位置しか持たないので、先端の点がないと向きが決まりません。</figcaption></figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">決めること</th><th scope="col">約束（目安）</th><th scope="col">破ると起きること</th></tr></thead>
+<tbody>
+<tr><td>間隔</td><td>髪 6〜9cm、スカート 8〜10cm、マント 12〜18cm</td><td>広いと角ばり、狭いと点だけが増える</td></tr>
+<tr><td>1本の長さ</td><td>骨12本まで</td><td>根元の動きが先へ届くまでに時間がかかり、ゴムのように見える</td></tr>
+<tr><td>名前</td><td><code>Hair_Back_03_01</code>（部品、場所、列、段）</td><td>左右の写しと検査の道具で、対応する骨が見つからない</td></tr>
+<tr><td>スカートの並び</td><td>前の中央を <code>00</code> にして、上から見て時計回り</td><td>横のつながりが、離れた骨どうしを結ぶ</td></tr>
+<tr><td>向き</td><td>骨の先を同じ軸に向ける。全キャラクターで統一</td><td>計算は軸を問わない。手付けの写しと左右反転で困る</td></tr>
+<tr><td>拡縮</td><td>骨には掛けない。長さは位置で決める</td><td>骨の長さと計算の長さがずれ、伸びて見える</td></tr>
+<tr><td>付け根の位置</td><td>体の当たり判定より外側に置く</td><td>最初から体の中にあり、何をしてもめり込む</td></tr>
+<tr><td>作る姿勢</td><td>立ち姿で、重力で垂れた後の形にする</td><td>動かした瞬間に形が落ちる</td></tr>
+</tbody>
+</table>
+</div>
+<p>最後の「垂れた後の形で作る」は大事な約束です。この計算は、作った形を「重力を受けて落ち着いた姿」とみなします。絵の人が描いた形が、止まっているときにそのまま出ます。</p>
+<p>約束を破った骨は、動かす前に道具で見つけます。</p>
+<details class="more">
+<summary>骨の作りを調べる（<code>SecondaryRigCheck.cs</code>） <small>72行</small></summary>
+<figure class="code">
+<figcaption><span>骨の作りを調べる（<code>SecondaryRigCheck.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 骨の作りの間違いを、動かす前に見つける。揺れがおかしいとき、原因の多くは数値ではなく骨にある。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SecondaryRigCheck</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ScaleTolerance</span> = 0.001f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SpacingRatioLimit</span> = 2f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxBonesPerChain</span> = 12;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; <span class="t">Check</span>(<span class="t">SpringPiece</span> piece)
+    {
+        <span class="k">var</span> problems = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+        <span class="k">var</span> chainLength = 0;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; piece.<span class="t">Points</span>.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> bone = piece.<span class="t">Bones</span>[i];
+            chainLength = piece.<span class="t">Points</span>[i].<span class="t">Parent</span> &lt; 0 ? 1 : chainLength + 1;
+            <span class="k">if</span> (bone == <span class="k">null</span>) <span class="k">continue</span>;
+            <span class="k">if</span> ((bone.localScale - <span class="t">Vector3</span>.one).magnitude &gt; <span class="t">ScaleTolerance</span>)
+            {
+                problems.<span class="t">Add</span>(<span class="s">$"{bone.name}: 骨に拡縮がかかっています。長さの計算が合わなくなります"</span>);
+            }
+            <span class="k">if</span> (chainLength == <span class="t">MaxBonesPerChain</span> + 1)
+            {
+                problems.<span class="t">Add</span>(<span class="s">$"{bone.name}: 1本の鎖が {MaxBonesPerChain} 本を超えています。根元まで揺れが伝わりにくくなります"</span>);
+            }
+            <span class="t">CheckSpacing</span>(piece, i, problems);
+        }
+        <span class="t">CheckLinks</span>(piece, problems);
+        <span class="k">return</span> problems;
+    }
+
+    <span class="c">/// &lt;summary&gt;間隔が急に変わる所で、折れたように曲がる。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">CheckSpacing</span>(<span class="t">SpringPiece</span> piece, <span class="k">int</span> index, <span class="t">List</span>&lt;<span class="k">string</span>&gt; problems)
+    {
+        <span class="k">var</span> parent = piece.<span class="t">Points</span>[index].<span class="t">Parent</span>;
+        <span class="k">if</span> (parent &lt; 0 || piece.<span class="t">Points</span>[parent].<span class="t">Parent</span> &lt; 0) <span class="k">return</span>;
+        <span class="k">var</span> current = piece.<span class="t">Points</span>[index].<span class="t">RestPosition</span>;
+        <span class="k">var</span> before = piece.<span class="t">Points</span>[parent].<span class="t">RestPosition</span>;
+        <span class="k">var</span> ratio = <span class="t">Unity</span>.<span class="t">Mathematics</span>.math.length(current) / <span class="t">Unity</span>.<span class="t">Mathematics</span>.math.length(before);
+        <span class="k">if</span> (ratio <span class="k">is</span> &gt; <span class="t">SpacingRatioLimit</span> <span class="k">or</span> &lt; 1f / <span class="t">SpacingRatioLimit</span>)
+        {
+            problems.<span class="t">Add</span>(<span class="s">$"{piece.Bones[index].name}: 骨の間隔が、1つ上の {ratio:F1} 倍です"</span>);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">CheckLinks</span>(<span class="t">SpringPiece</span> piece, <span class="t">List</span>&lt;<span class="k">string</span>&gt; problems)
+    {
+        <span class="k">if</span> (piece.<span class="t">Kind</span> == <span class="t">PieceKind</span>.<span class="t">Cloth</span> &amp;&amp; piece.<span class="t">Links</span>.<span class="t">Length</span> == 0)
+        {
+            problems.<span class="t">Add</span>(<span class="s">"布なのに横のつながりがありません。鎖の間から脚が出ます"</span>);
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 手付けの動きに従う部品の骨に、キーがあるか。キーがないと、前のフレームの結果を元の形と取り違え、曲がり続ける。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; <span class="t">CheckKeys</span>(<span class="t">SpringPiece</span> piece, <span class="t">AnimationClip</span> clip, <span class="t">Transform</span> animatorRoot)
+    {
+        <span class="k">var</span> problems = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+        <span class="k">if</span> (!piece.<span class="t">FollowsAnimation</span>) <span class="k">return</span> problems;
+        <span class="k">var</span> keyed = <span class="k">new</span> <span class="t">HashSet</span>&lt;<span class="k">string</span>&gt;();
+        <span class="k">foreach</span> (<span class="k">var</span> binding <span class="k">in</span> <span class="t">AnimationUtility</span>.<span class="t">GetCurveBindings</span>(clip)) keyed.<span class="t">Add</span>(binding.path);
+        <span class="k">foreach</span> (<span class="k">var</span> bone <span class="k">in</span> piece.<span class="t">Bones</span>)
+        {
+            <span class="k">if</span> (bone == <span class="k">null</span>) <span class="k">continue</span>;
+            <span class="k">var</span> path = <span class="t">AnimationUtility</span>.<span class="t">CalculateTransformPath</span>(bone, animatorRoot);
+            <span class="k">if</span> (!keyed.<span class="t">Contains</span>(path)) problems.<span class="t">Add</span>(<span class="s">$"{bone.name}: {clip.name} にキーがありません"</span>);
+        }
+        <span class="k">return</span> problems;
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="weights">重みの塗り方</h2>
+<p>重み（スキンウェイト）は、頂点が「どの骨に、どれだけ付いて動くか」の割合です。揺れる骨では、体の骨とは違う塗り方をします。</p>
+<ul>
+<li><strong>1つの頂点に、鎖の骨は2本まで。</strong> 上下に隣り合う骨だけで分け合います。3本以上で混ぜると、曲がった所がつぶれて細くなります</li>
+<li><strong>付け根の1段目は、体の骨だけに付ける。</strong> 髪の生え際やスカートの腰まわりが、揺れで浮かなくなります。2段目から少しずつ鎖へ移します</li>
+<li><strong>髪は、束ごとに1本の鎖。</strong> 隣の束の骨を混ぜると、束が溶けて1枚の板に見えます。アニメ調の髪は、束の形が見えることが大切です</li>
+<li><strong>布は、左右の鎖2本×上下2段の4本で混ぜる。</strong> ちょうど格子の1マスです。上限が4本なので、布に太ももの骨を混ぜる余裕はありません。脚を避けるのは計算の仕事です</li>
+<li><strong>輪郭線の太さも、同じ重みで動く。</strong> 裏返した面で輪郭線を出すモデルは、輪郭用の頂点に同じ重みを写します。忘れると、線だけが置いていかれます</li>
+</ul>
+<p>塗れたかどうかは、付け根から1段ずつ45度に曲げて確かめます。計算を動かす前にこの検査を済ませると、「揺れがおかしい」の原因を半分に絞れます。</p>
+<h2 id="capsules">体の当たり判定</h2>
+<p>髪と布は、体のメッシュではなくカプセル（両端が丸い筒）に当てます。1つの点とカプセルの計算は、掛け算が数十回で済みます。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 500" role="img" aria-label="人物に置く当たり判定。頭に1つ、首と肩に2つ、胸から腰に1つ、上腕に2つ、太ももに2つ、すねに2つ。">
+<path d="M330 78 C330 44 356 24 385 24 C414 24 440 44 440 78 C440 112 418 138 400 146 L402 166 C440 172 470 178 478 200 L502 318 C506 338 490 344 484 326 L458 232 L446 288 L458 340 L446 462 L404 462 L390 350 L380 350 L366 462 L324 462 L312 340 L324 288 L312 232 L286 326 C280 344 264 338 268 318 L292 200 C300 178 330 172 368 166 L370 146 C352 138 330 112 330 78 Z" class="soft"/>
+<circle cx="385" cy="80" r="50" class="hot"/>
+<rect x="306" y="162" width="158" height="44" rx="22" class="hot"/>
+<rect x="336" y="176" width="98" height="140" rx="49" class="hot"/>
+<rect x="318" y="312" width="58" height="146" rx="29" class="hot"/><rect x="394" y="312" width="58" height="146" rx="29" class="hot"/>
+<rect x="-17" y="0" width="34" height="112" rx="17" class="hot" transform="translate(307 200) rotate(14)"/><rect x="-17" y="0" width="34" height="112" rx="17" class="hot" transform="translate(463 200) rotate(-14)"/>
+<path d="M437 74 L560 60" class="rule"/><text x="570" y="58" class="strong">頭</text><text x="570" y="80" class="sub">髪が当たる。頭の形より少し小さく</text>
+<path d="M466 184 L560 136" class="rule"/><text x="570" y="134" class="strong">肩</text><text x="570" y="156" class="sub">左右を1本でつなぐ。長い髪が背中へ流れる</text>
+<path d="M434 250 L560 212" class="rule"/><text x="570" y="210" class="strong">胴</text><text x="570" y="232" class="sub">胸と背中。マントと長い髪が当たる</text>
+<path d="M490 268 L560 288" class="rule"/><text x="570" y="288" class="strong">腕</text><text x="570" y="310" class="sub">袖とマントだけが当たる</text>
+<path d="M454 382 L560 366" class="rule"/><text x="570" y="366" class="strong">太もも</text><text x="570" y="388" class="sub">始点は必ず股関節。スカートの付け根が、向きを読む</text>
+<circle cx="423" cy="341" r="6" class="hot-fill"/><circle cx="347" cy="341" r="6" class="hot-fill"/>
+<text x="150" y="250" text-anchor="middle" class="strong">太さは体形に従う</text><text x="150" y="274" text-anchor="middle" class="sub">半径 × BodyMeasure.Girth</text>
+</svg></div><figcaption>赤い線が当たり判定です。体より少し小さく置きます。布の側にも点の太さがあるため、ぴったりに置くと浮いて見えます。</figcaption></figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">置く所</th><th scope="col">骨</th><th scope="col">半径の目安</th><th scope="col">種類（Layer）</th><th scope="col">当たる部品</th></tr></thead>
+<tbody>
+<tr><td>頭</td><td>頭</td><td>0.10m</td><td><code>Head</code></td><td>髪</td></tr>
+<tr><td>肩</td><td>上の背骨</td><td>0.05m</td><td><code>Torso</code></td><td>長い髪、マント</td></tr>
+<tr><td>胴</td><td>背骨</td><td>0.11m</td><td><code>Torso</code></td><td>長い髪、マント</td></tr>
+<tr><td>上腕、前腕</td><td>各骨</td><td>0.04m</td><td><code>Arms</code></td><td>マント、袖</td></tr>
+<tr><td>太もも</td><td>各骨</td><td>0.075m</td><td><code>Legs</code>、Kind は左右の太もも</td><td>スカート</td></tr>
+<tr><td>すね</td><td>各骨</td><td>0.05m</td><td><code>Legs</code></td><td>長いスカート、マント</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>体の当たり判定（<code>SpringLayout.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">CapsuleKind</span> : <span class="k">byte</span> { <span class="t">Body</span>, <span class="t">LeftThigh</span>, <span class="t">RightThigh</span> }
+
+<span class="c">/// &lt;summary&gt;体の当たり判定。太さは BodyMeasure.Girth に合わせて、太る・痩せる。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">BodyCapsule</span>
+{
+    <span class="k">public</span> <span class="t">CapsuleKind</span> <span class="t">Kind</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"骨から見た始点。太ももは、必ず股関節の側を始点にする。"</span>)]
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Start</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">End</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Radius</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"どの部品が当たるか。髪は頭・肩・胸、スカートは脚だけ、のように分ける。"</span>)]
+    <span class="k">public</span> <span class="t">CapsuleLayer</span> <span class="t">Layer</span>;
+
+    [<span class="t">NonSerialized</span>] <span class="k">public</span> <span class="k">int</span> <span class="t">Sample</span>;
+    [<span class="t">NonSerialized</span>] <span class="k">public</span> <span class="k">int</span> <span class="t">Body</span>;
+}
+
+[<span class="t">Flags</span>]
+<span class="k">public</span> <span class="k">enum</span> <span class="t">CapsuleLayer</span> { <span class="t">None</span> = 0, <span class="t">Head</span> = 1, <span class="t">Torso</span> = 2, <span class="t">Arms</span> = 4, <span class="t">Legs</span> = 8, <span class="t">All</span> = 15 }</code></pre>
+</figure>
+<ul>
+<li><strong>部品ごとに当たる相手を選ぶ:</strong> 髪が膝を調べても無駄です。短いスカートが胴に当たると、腰の所で押し上げられます</li>
+<li><strong>太さは <code>Girth</code> だけで変える:</strong> キャラクリで体が太くなると、<a href="creator-overview.html">体形の計算</a>が <code>BodyMeasure.Girth</code> を書き換えます。当たり判定は毎フレーム同じ値を読むので、作り直しは要りません</li>
+<li><strong>付け根の骨は <code>Girth</code> では動かない:</strong> 太ももを1.7倍にする試験では、元の付け根が体の中に入りました。太る体形では、腰の骨の側で付け根も外へ動かします</li>
+<li><strong>数は1人12個まで:</strong> 部品ごとに届かない物を先に外しますが、置き過ぎると互いに押し合い、髪が細かく震えます</li>
+</ul>
+<p>一覧は骨の名前で書き、同じ骨格の全員で1つのアセットを共有します。</p>
+<details class="more">
+<summary>名前で骨を探して付ける（<code>SecondaryBody.cs</code>） <small>24行</small></summary>
+<figure class="code">
+<figcaption><span>名前で骨を探して付ける（<code>SecondaryBody.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;名前で骨を探して、当たり判定を付ける。見つからない骨は、黙って飛ばさずに知らせる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">SetCapsules</span>(<span class="t">BodyCapsuleSet</span> <span class="k">set</span>)
+{
+    _capsules = <span class="k">set</span>;
+    _hasCapsules = <span class="k">true</span>;
+    <span class="k">var</span> bones = <span class="k">new</span> <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="t">Transform</span>&gt;();
+    <span class="k">foreach</span> (<span class="k">var</span> bone <span class="k">in</span> <span class="t">GetComponentsInChildren</span>&lt;<span class="t">Transform</span>&gt;(<span class="k">true</span>)) bones.<span class="t">TryAdd</span>(bone.name, bone);
+
+    <span class="k">var</span> shapes = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">BodyCapsule</span>&gt;();
+    <span class="k">var</span> owners = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">Transform</span>&gt;();
+    <span class="k">foreach</span> (<span class="k">var</span> entry <span class="k">in</span> <span class="k">set</span>.<span class="t">Entries</span>)
+    {
+        <span class="k">if</span> (!bones.<span class="t">TryGetValue</span>(entry.<span class="t">BoneName</span>, <span class="k">out</span> <span class="k">var</span> bone))
+        {
+            <span class="t">Debug</span>.<span class="t">LogWarning</span>(<span class="s">$"{name}: 当たり判定の骨 {entry.BoneName} が見つかりません"</span>, <span class="k">this</span>);
+            <span class="k">continue</span>;
+        }
+        shapes.<span class="t">Add</span>(entry.<span class="t">Shape</span>);
+        owners.<span class="t">Add</span>(bone);
+    }
+    <span class="t">Body</span>.<span class="t">Capsules</span> = shapes.<span class="t">ToArray</span>();
+    <span class="t">Body</span>.<span class="t">CapsuleBones</span> = owners.<span class="t">ToArray</span>();
+    <span class="t">IsChanged</span> = <span class="k">true</span>;
+}</code></pre>
+</figure>
+</details>
+<h2 id="budget">1キャラの予算</h2>
+<p>点の数で予算を決めます。点は「骨の数＋鎖の数」です。先端に1つ足す分を忘れると、2割ほど見積もりが狂います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部品</th><th scope="col">PC（目安）</th><th scope="col">点</th><th scope="col">スマートフォン（目安）</th><th scope="col">点</th></tr></thead>
+<tbody>
+<tr><td>前髪</td><td>5本×骨2</td><td>15</td><td>手付け</td><td>0</td></tr>
+<tr><td>横髪</td><td>2本×骨4</td><td>10</td><td>2本×骨3</td><td>8</td></tr>
+<tr><td>後ろ髪</td><td>9本×骨5</td><td>54</td><td>6本×骨4</td><td>30</td></tr>
+<tr><td>スカート</td><td>16本×骨5</td><td>96</td><td>12本×骨4</td><td>60</td></tr>
+<tr><td>マント</td><td>7本×骨6</td><td>49</td><td>5本×骨4</td><td>25</td></tr>
+<tr><td>リボン、紐、飾り</td><td>6本×骨2</td><td>18</td><td>手付け</td><td>0</td></tr>
+<tr><td>合計</td><td></td><td>242</td><td></td><td>123</td></tr>
+</tbody>
+</table>
+</div>
+<p>スマートフォンの400点では、マント付きの主人公（123点）と、マントのない2人（98点ずつ）を全部揺らせます。残りの81点で、あと2人の髪（38点ずつ）まで届きます。会話で並ぶ人数に、ちょうど合います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">上限</th><th scope="col">PC</th><th scope="col">スマートフォン高</th><th scope="col">スマートフォン中</th><th scope="col">スマートフォン低</th></tr></thead>
+<tbody>
+<tr><td>全員の点の合計</td><td>2,000</td><td>800</td><td>400</td><td>240</td></tr>
+<tr><td>揺らす人数</td><td>12人</td><td>8人</td><td>5人</td><td>3人</td></tr>
+<tr><td>1秒の刻み</td><td>120回</td><td>120回</td><td>60回</td><td>60回</td></tr>
+<tr><td>全部揺らす距離</td><td>12m</td><td>8m</td><td>6m</td><td>4m</td></tr>
+<tr><td>髪だけ揺らす距離</td><td>25m</td><td>18m</td><td>15m</td><td>10m</td></tr>
+<tr><td>遠い人の更新</td><td>毎秒60回</td><td>毎秒30回</td><td>毎秒30回</td><td>毎秒20回</td></tr>
+</tbody>
+</table>
+</div>
+<p>ワーカーの時間は、どの段でも1.0msを目安にします。段は、遊んでいる途中でも替えられます。5つ目の段「止める」では、全員が手付けの形になります。</p>
+<p>M2 の Mac のエディタで測ると、400点・60刻みで合計0.15ms、2,000点・120刻みで合計1.24msでした。2,000点は1.0msの目安を少し超えますが、7本のワーカーに分かれるので、待ち時間は0.43msです。スマートフォンの実機ではまだ測っていません。詳しい表は<a href="secondary-solver.html#measured">実測</a>にあります。</p>
+<details class="more">
+<summary>端末ごとの上限（<code>SecondaryLod.cs</code>） <small>67行</small></summary>
+<figure class="code">
+<figcaption><span>端末ごとの上限（<code>SecondaryLod.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;端末ごとの上限。点の数が費用のほとんどを決めるので、人数より先に、点の予算で止める。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SecondaryQuality</span>
+{
+    <span class="k">public</span> <span class="k">int</span> <span class="t">PointBudget</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">MaxPeople</span>;
+
+    <span class="c">/// &lt;summary&gt;服と飾りまで揺らす距離（m）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FullDistance</span>;
+
+    <span class="c">/// &lt;summary&gt;髪だけを揺らす距離（m）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">HairDistance</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StepsPerSecond</span>;
+
+    <span class="c">/// &lt;summary&gt;FullDistance より遠い人の、1秒の更新回数。0 なら毎フレーム。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FarUpdateRate</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SecondaryQuality</span> <span class="t">For</span>(<span class="t">SecondaryTier</span> tier) =&gt; tier <span class="k">switch</span>
+    {
+        <span class="t">SecondaryTier</span>.<span class="t">Off</span> =&gt; <span class="k">default</span>,
+        <span class="t">SecondaryTier</span>.<span class="t">MobileLow</span> =&gt; <span class="k">new</span> <span class="t">SecondaryQuality</span>
+        {
+            <span class="t">PointBudget</span> = 240, <span class="t">MaxPeople</span> = 3, <span class="t">FullDistance</span> = 4f, <span class="t">HairDistance</span> = 10f, <span class="t">StepsPerSecond</span> = 60f, <span class="t">FarUpdateRate</span> = 20f,
+        },
+        <span class="t">SecondaryTier</span>.<span class="t">Mobile</span> =&gt; <span class="k">new</span> <span class="t">SecondaryQuality</span>
+        {
+            <span class="t">PointBudget</span> = 400, <span class="t">MaxPeople</span> = 5, <span class="t">FullDistance</span> = 6f, <span class="t">HairDistance</span> = 15f, <span class="t">StepsPerSecond</span> = 60f, <span class="t">FarUpdateRate</span> = 30f,
+        },
+        <span class="t">SecondaryTier</span>.<span class="t">MobileHigh</span> =&gt; <span class="k">new</span> <span class="t">SecondaryQuality</span>
+        {
+            <span class="t">PointBudget</span> = 800, <span class="t">MaxPeople</span> = 8, <span class="t">FullDistance</span> = 8f, <span class="t">HairDistance</span> = 18f, <span class="t">StepsPerSecond</span> = 120f, <span class="t">FarUpdateRate</span> = 30f,
+        },
+        _ =&gt; <span class="k">new</span> <span class="t">SecondaryQuality</span>
+        {
+            <span class="t">PointBudget</span> = 2000, <span class="t">MaxPeople</span> = 12, <span class="t">FullDistance</span> = 12f, <span class="t">HairDistance</span> = 25f, <span class="t">StepsPerSecond</span> = 120f, <span class="t">FarUpdateRate</span> = 60f,
+        },
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SecondaryQuality</span> <span class="t">High</span> =&gt; <span class="t">For</span>(<span class="t">SecondaryTier</span>.<span class="t">Pc</span>);
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SecondaryQuality</span> <span class="t">Mobile</span> =&gt; <span class="t">For</span>(<span class="t">SecondaryTier</span>.<span class="t">Mobile</span>);
+}
+
+<span class="c">/// &lt;summary&gt;予算を配った結果。断った人数が増え続けるなら、点の多い服か、段の選び方を見直す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SecondaryUse</span>
+{
+    <span class="k">public</span> <span class="k">int</span> <span class="t">People</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Points</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">PointBudget</span>;
+
+    <span class="c">/// &lt;summary&gt;距離では揺れてよいのに、髪だけにした、または止めた人数。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Reduced</span>;
+
+    <span class="c">/// &lt;summary&gt;壊れた値から戻した部品の、起動してからの合計。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Restored</span>;
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">LodCandidate</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Distance</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">HairPoints</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">AllPoints</span>;
+    <span class="k">public</span> <span class="t">SecondaryDetail</span> <span class="t">Current</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsPlayer</span>;
+
+    <span class="c">/// &lt;summary&gt;配列の並びを変えずに、近い順を覚えておくための番号。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Order</span>;
+}</code></pre>
+</figure>
+</details>
+<h2 id="lod">距離ごとの落とし方</h2>
+<p>段階は3つです。遠い人の計算を丸ごと止めるので、街に100人いても費用は増えません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">揺れる物</th><th scope="col">使う相手</th></tr></thead>
+<tbody>
+<tr><td>全部（Full）</td><td>髪、布、飾り</td><td>主人公と、すぐ近くの人</td></tr>
+<tr><td>髪だけ（HairOnly）</td><td>髪</td><td>会話の相手の後ろにいる人</td></tr>
+<tr><td>手付けのみ（None）</td><td>なし。骨は作った形のまま</td><td>残り全員</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>近い順に点を配る:</strong> 距離の上限に入っていても、点が残っていなければ1つ下の段階になります。点が足りないときに全員が少しずつ粗くなるより、目の前の人がきちんと揺れる方が良く見えます</li>
+<li><strong>境目でちらつかせない:</strong> 今揺れている人は、距離を15%短く数えます。境目を行き来しても、付いたり消えたりしません</li>
+<li><strong>切り替えは0.25秒で混ぜる:</strong> 重みを少しずつ下げ、0になってから計算を止めます</li>
+<li><strong>主人公は例外:</strong> カメラが離れても揺らし続けます。<code>SecondaryFocus</code> を付けるだけです</li>
+<li><strong>遠い人は間引き、順番をずらす:</strong> 全部揺らす距離より遠い人は、毎秒20〜60回だけ形を変えます。全員が同じフレームに更新すると、間引いても山の高さは変わりません。人ごとに順番をずらし、毎フレームの人数をそろえます</li>
+<li><strong>断った人数を数える:</strong> 予算が足りず、髪だけにした人と止めた人の数を毎フレーム残します。この数が増え続けるなら、点の多い服か、段の選び方を見直します</li>
+<li><strong>遠景の群衆には骨も要らない:</strong> 骨のない1枚のメッシュを使う距離では、シェーダーで裾を少し揺らします</li>
+</ul>
+<details class="more">
+<summary>近い人から点を配る（<code>SecondaryLod.cs</code>） <small>71行</small></summary>
+<figure class="code">
+<figcaption><span>近い人から点を配る（<code>SecondaryLod.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 誰を、どこまで揺らすかを決める。近い人から順に点の予算を渡し、足りなくなったら髪だけ、それも無理なら手付けのみにする。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SecondaryLod</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">KeepBonus</span> = 0.85f;
+
+    <span class="c">/// &lt;summary&gt;candidates の Current に、新しい段階を書き込む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SecondaryUse</span> <span class="t">Assign</span>(<span class="t">Span</span>&lt;<span class="t">LodCandidate</span>&gt; candidates, <span class="k">in</span> <span class="t">SecondaryQuality</span> quality)
+    {
+        <span class="t">SortByDistance</span>(candidates);
+        <span class="k">var</span> use = <span class="k">new</span> <span class="t">SecondaryUse</span> { <span class="t">PointBudget</span> = quality.<span class="t">PointBudget</span> };
+        <span class="k">var</span> points = quality.<span class="t">PointBudget</span>;
+        <span class="k">var</span> people = quality.<span class="t">MaxPeople</span>;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; candidates.<span class="t">Length</span>; i++)
+        {
+            <span class="k">ref</span> <span class="k">var</span> person = <span class="k">ref</span> candidates[candidates[i].<span class="t">Order</span>];
+            <span class="k">var</span> detail = people &gt; 0 ? <span class="t">Choose</span>(person, quality, points) : <span class="t">SecondaryDetail</span>.<span class="t">None</span>;
+            <span class="k">if</span> (detail &lt; <span class="t">Wanted</span>(person, quality)) use.<span class="t">Reduced</span>++;
+            person.<span class="t">Current</span> = detail;
+            <span class="k">if</span> (detail == <span class="t">SecondaryDetail</span>.<span class="t">None</span>) <span class="k">continue</span>;
+            points -= detail == <span class="t">SecondaryDetail</span>.<span class="t">Full</span> ? person.<span class="t">AllPoints</span> : person.<span class="t">HairPoints</span>;
+            people--;
+        }
+        use.<span class="t">People</span> = quality.<span class="t">MaxPeople</span> - people;
+        use.<span class="t">Points</span> = quality.<span class="t">PointBudget</span> - points;
+        <span class="k">return</span> use;
+    }
+
+    <span class="c">/// &lt;summary&gt;予算がいくらでもあれば、どこまで揺らすか。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="t">SecondaryDetail</span> <span class="t">Wanted</span>(<span class="k">in</span> <span class="t">LodCandidate</span> person, <span class="k">in</span> <span class="t">SecondaryQuality</span> quality)
+    {
+        <span class="k">if</span> (quality.<span class="t">MaxPeople</span> == 0) <span class="k">return</span> <span class="t">SecondaryDetail</span>.<span class="t">None</span>;
+        <span class="k">var</span> distance = <span class="t">EffectiveDistance</span>(person);
+        <span class="k">if</span> (person.<span class="t">IsPlayer</span> || distance &lt;= quality.<span class="t">FullDistance</span>) <span class="k">return</span> <span class="t">SecondaryDetail</span>.<span class="t">Full</span>;
+        <span class="k">return</span> distance &lt;= quality.<span class="t">HairDistance</span> ? <span class="t">SecondaryDetail</span>.<span class="t">HairOnly</span> : <span class="t">SecondaryDetail</span>.<span class="t">None</span>;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">SecondaryDetail</span> <span class="t">Choose</span>(<span class="k">in</span> <span class="t">LodCandidate</span> person, <span class="k">in</span> <span class="t">SecondaryQuality</span> quality, <span class="k">int</span> points)
+    {
+        <span class="k">var</span> wanted = <span class="t">Wanted</span>(person, quality);
+        <span class="k">if</span> (wanted == <span class="t">SecondaryDetail</span>.<span class="t">Full</span> &amp;&amp; person.<span class="t">AllPoints</span> &lt;= points) <span class="k">return</span> <span class="t">SecondaryDetail</span>.<span class="t">Full</span>;
+        <span class="k">return</span> wanted != <span class="t">SecondaryDetail</span>.<span class="t">None</span> &amp;&amp; person.<span class="t">HairPoints</span> &lt;= points ? <span class="t">SecondaryDetail</span>.<span class="t">HairOnly</span> : <span class="t">SecondaryDetail</span>.<span class="t">None</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;今揺れている人を少し近いとみなす。境目を行き来しても、付いたり消えたりしない。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">EffectiveDistance</span>(<span class="k">in</span> <span class="t">LodCandidate</span> person)
+    {
+        <span class="k">if</span> (person.<span class="t">IsPlayer</span>) <span class="k">return</span> 0f;
+        <span class="k">return</span> person.<span class="t">Current</span> == <span class="t">SecondaryDetail</span>.<span class="t">None</span> ? person.<span class="t">Distance</span> : person.<span class="t">Distance</span> * <span class="t">KeepBonus</span>;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">SortByDistance</span>(<span class="t">Span</span>&lt;<span class="t">LodCandidate</span>&gt; people)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; people.<span class="t">Length</span>; i++) people[i].<span class="t">Order</span> = i;
+
+        <span class="c">// 人数は多くて数十人で、前のフレームとほとんど同じ順。挿入ソートで足り、割り当ても起きない</span>
+        <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; people.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> order = people[i].<span class="t">Order</span>;
+            <span class="k">var</span> distance = <span class="t">EffectiveDistance</span>(people[order]);
+            <span class="k">var</span> slot = i;
+            <span class="k">while</span> (slot &gt; 0 &amp;&amp; <span class="t">EffectiveDistance</span>(people[people[slot - 1].<span class="t">Order</span>]) &gt; distance)
+            {
+                people[slot].<span class="t">Order</span> = people[slot - 1].<span class="t">Order</span>;
+                slot--;
+            }
+            people[slot].<span class="t">Order</span> = order;
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="hold">「止める」演出</h2>
+<p>アニメの髪は、いつも揺れているわけではありません。決めの姿勢では、描いた人が選んだ形でぴたりと止まります。計算した揺れは「間をつなぐ物」、手で作った形は「見せる物」と分けて考えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">やりたいこと</th><th scope="col">方法</th><th scope="col">使う場面</th></tr></thead>
+<tbody>
+<tr><td>決めの姿勢で形を選ぶ</td><td>骨にキーを打ち、<code>SwayStaging.Weight</code> を0へ</td><td>必殺技の締め、カットシーンの止め絵</td></tr>
+<tr><td>手付けの流れに、遅れだけ足す</td><td>部品の「手付けに従う」をオンにする</td><td>尻尾、なびく髪、マントをつかむ動き</td></tr>
+<tr><td>体と一緒にコマ落としする</td><td><code>SwayStaging.UpdateRate</code> に体と同じ数を入れる</td><td>12〜15コマの演出</td></tr>
+<tr><td>当たりの瞬間に止める</td><td>進める時間を0にする。形は保たれる</td><td>ヒットストップ</td></tr>
+<tr><td>場面の変わり目で跳ねさせない</td><td><code>ResetPieces</code> を呼ぶ</td><td>カットの切り替え、瞬間移動</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>演出からの指示（<code>SwayStaging.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 演出から揺れものへの指示。カットシーンと必殺技のシステムが書く。付いていなければ、ふだんどおり揺れる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SwayStaging</span> : <span class="t">IComponentData</span>
+{
+    <span class="c">/// &lt;summary&gt;計算した揺れを、どれだけ残すか。0 なら、骨に打ったキー（なければ作った形）だけになる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Weight</span>;
+
+    <span class="c">/// &lt;summary&gt;1秒に何回だけ形を変えるか。体をコマ落としするとき、同じ数を入れる。0 なら毎フレーム。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">UpdateRate</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SwayStaging</span> <span class="t">Normal</span> =&gt; <span class="k">new</span>() { <span class="t">Weight</span> = 1f };
+}</code></pre>
+</figure>
+<p><strong>コマ落としは、体と髪を必ず同じフレームで変えます。</strong> 体が12コマ、髪が60コマだと、髪だけが滑って別の物に見えます。いつ変えるかを時刻だけから決めると、別々のシステムでも同じ瞬間にそろいます。</p>
+<figure class="code">
+<figcaption><span>コマの変わり目（<code>SpringSimulation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// コマの変わり目か。時刻だけで決まるため、同じ式を使う体のコマ落としと、必ず同じフレームで切り替わる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsBeat</span>(<span class="k">float</span> time, <span class="k">float</span> deltaTime, <span class="k">float</span> rate)
+{
+    <span class="k">if</span> (rate &lt;= 0f) <span class="k">return</span> <span class="k">true</span>;
+    <span class="k">var</span> now = math.floor(time * rate + <span class="t">RateTolerance</span>);
+    <span class="k">return</span> now != math.floor((time - deltaTime) * rate + <span class="t">RateTolerance</span>);
+}</code></pre>
+</figure>
+<p>このやり方の手本は、手描きのアニメに寄せた3Dの作品です。GUILTY GEAR Xrd の開発者は、姿勢を1コマずつ決めて動かす作り方を公開しています。髪や布を計算でどこまで動かしていたかは、確かな資料を見つけられませんでした。</p>
+<h2 id="ecs">何をどこに置くか</h2>
+<p>インゲームは ECS に徹します。揺れものは骨（Transform）を回す仕事なので、どこまでが ECS で、どこからが見た目かを先に線引きします。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">置く物</th><th scope="col">場所</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>姿勢、濡れ、太さ、演出の指示、段階</td><td>ECS の部品（<code>IComponentData</code>）</td><td>ゲームの正本。保存と通信の対象になる</td></tr>
+<tr><td>点の位置と速さ</td><td><code>SpringSimulation</code> の配列</td><td>骨と1対1で、保存も通信もしない</td></tr>
+<tr><td>計算</td><td>Burst のジョブと純粋関数</td><td>World を知らないので、キャラクリの画面でも使える</td></tr>
+<tr><td>鎖の付け根、設定の参照</td><td><code>SecondaryPart</code>（MonoBehaviour）</td><td>髪型と服の Prefab が自分で持つ</td></tr>
+</tbody>
+</table>
+</div>
+<p>点を1つずつエンティティにしない理由は、付け根から先へ順番に解く必要があるからです。1本の髪が別々のかたまり（チャンク）に散らばると、読む順番がばらばらになり、並べて持つ利点が消えます。</p>
+<p>キャラクリの画面には World がありません。画面の側が <code>SpringSimulation</code> を1つ作り、同じ <code>SecondaryBody</code> を登録します。ゲームに入ったときと同じ揺れ方を、作りながら確かめられます。</p>
+<h2 id="order">作る順番</h2>
+<ol>
+<li>灰色の人物に、後ろ髪1本だけを付ける。頭を振って、遅れと収まりを決める</li>
+<li>頭のカプセルを足し、髪が顔を通り抜けないようにする</li>
+<li>髪を全部そろえ、対象のスマートフォンで400点の時間を測る。ここで続けるか、既製品にするかを決める</li>
+<li>スカートを足す。歩き、しゃがみ、蹴りの3つだけで調整する</li>
+<li>距離の段階と点の配り方を入れ、5人並べて確かめる</li>
+<li>風と濡れをつなぎ、草の波と同じ瞬間に髪が揺れるか見る</li>
+<li>決めの姿勢の「止める」を、必殺技1つで試す</li>
+<li>マント、袖、飾りへ広げる。1着ごとに、最悪の動きの検査を通す</li>
+</ol>
+<p>3までに、危ない所の大半が分かります。マントから始めると、当たり判定、場面の切り替え、点の予算の問題が一度に出て、原因を分けられません。</p>
+<h2 id="mistakes">よくある失敗</h2>
+<ul>
+<li><strong>全部を揺らす:</strong> 前髪、頬、リボンまで計算すると、顔の印象が毎フレーム変わります。見せたい形がある物は、手付けに戻します</li>
+<li><strong>骨の数を先に決める:</strong> 髪型ごとに点の数が違うのに、「髪は20本」と決めると、短い髪で余り、長い髪で足りません。間隔で決めます</li>
+<li><strong>T の形で作る:</strong> 腕を広げた姿勢で袖を作ると、腕を下ろした瞬間に袖の「元の形」が横を向きます。袖だけは、腕を45度まで下げた姿勢で作ります</li>
+<li><strong>当たり判定を体に合わせて何十個も置く:</strong> 押し合いで震えます。大きな筒を少なく置き、はみ出す所は<a href="secondary-cloth.html#penetration">体を消す方法</a>で隠します</li>
+<li><strong>遠くの人も同じ設定で揺らす:</strong> 1人では軽くても、街に入った瞬間に重くなります。最初から段階を入れます</li>
+</ul>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>揺れる物の一覧があり、全部に方法が書いてある</span></label></li>
+<li><label><input type="checkbox"><span>1キャラの点の合計を、PC とスマートフォンの両方で言える</span></label></li>
+<li><label><input type="checkbox"><span>骨の検査で、警告が0件になる</span></label></li>
+<li><label><input type="checkbox"><span>計算を止めても、立ち姿の形がきれいに見える</span></label></li>
+<li><label><input type="checkbox"><span>近くに70人いる場面で、点の合計が上限を超えない</span></label></li>
+<li><label><input type="checkbox"><span>見張りの窓で、壊れた値から戻した回数が0のまま</span></label></li>
+<li><label><input type="checkbox"><span>人が境目を行き来しても、髪が跳ねない</span></label></li>
+<li><label><input type="checkbox"><span>決めの姿勢で、選んだ形のまま止まる</span></label></li>
+</ul>
+<h2 id="sources">出典</h2>
+<ul>
+<li><a href="https://docs.unity.com/en-us/engine/6000.7/manual/physics-section/physics-overview/class-cloth">Unity 6.7 の Cloth</a>: SkinnedMeshRenderer 専用であること、当たる相手の種類、力が一方通行であること</li>
+<li><a href="https://docs.unity3d.com/Packages/com.unity.entities.graphics@6.7/manual/mesh_deformations.html">Entities Graphics 6.7 の変形メッシュ</a>: 実験的な機能で、Cloth に対応しないこと</li>
+<li><a href="https://assetstore.unity.com/packages/tools/physics/magica-cloth-2-242307">Magica Cloth 2（Asset Store）</a>、<a href="https://magicasoft.jp/en/magica-cloth-2-2/">公式の説明</a>: 機能と対応環境。2026年12月28日に見た版は 2.18.5 で、Unity 2022.3 以上が必要です</li>
+<li><a href="https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf">GUILTY GEAR Xrd の作画（開発者の資料）</a>、<a href="https://gdcvault.com/play/1022031/GuiltyGearXrd-s-Art-Style-The">GDC の講演</a>: 姿勢を1コマずつ決める作り方</li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="ml-deform.html" rel="prev">前: 機械学習の変形</a>
+<a href="secondary-solver.html" rel="next">次: 揺れの計算</a>
+</nav>
+</main>
+</div>
+<script src="demo/secondary-overview.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

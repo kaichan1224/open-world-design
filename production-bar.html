@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>作り込みの深さ</title>
+<meta name="claude:search" content="「実装した」と言うための12項目を決め、機能ごとに、有る・一部・無いを証拠つきで示します。見本と製品の土台の違い、深くする順番、測る量、完成の判定に使う表です。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="production-bar">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html" aria-current="page">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html" aria-current="page">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>作り込みの深さ</h1>
+<p class="lead">「動く」と「製品に入れられる」の間には、大きな距離があります。式が正しく、テストが通り、図がきれいに動いても、まだ入口です。<strong>1,000個並べたとき、途中でセーブしたとき、弱い端末で開いたとき、30分遊んだときに壊れない</strong>。そこまで来て、初めて実装したと言えます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#items">12の項目</a>
+<a href="#now">いまの深さ</a>
+<a href="#order">深くする順番</a>
+<a href="#volume">測る量</a>
+<a href="#pitfalls">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<p>この章では、その距離を12の項目に分け、この資料のコードが今どこにいるかを隠さずに示します。</p>
+<ul class="key">
+<li><strong>項目は12個です。</strong> 1つの機能を、画面、道具、量、保存、長時間などの面から見ます。</li>
+<li><strong>「有る」には証拠が要ります。</strong> ファイルかテストの名前を書けない項目は、「一部」か「無い」にします。</li>
+<li><strong>動く図は、証拠になりません。</strong> この資料の図は、考え方を伝える絵です。Unity のコードが同じことをして、初めて数えます。</li>
+<li><strong>スマートフォンの実機は、まだ測っていません。</strong> どの機能も、実機で測るまで「実データの量」は「一部」のままです。</li>
+</ul>
+<h2 id="items">12の項目</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">合格の形</th><th scope="col">足りないまま進むと</th></tr></thead>
+<tbody>
+<tr><td>画面まで通る</td><td>部品を置いて再生すると、入力から描画と音まで動く</td><td>計算だけが正しい部品が増え、つなぐ日にすべてが止まる</td></tr>
+<tr><td>作る道具</td><td>コードを触らずに作り、直し、見比べられる画面がある</td><td>数を増やす人が、プログラマーしかいない</td></tr>
+<tr><td>焼き込み</td><td>版の番号、変わった分だけの作り直し、失敗の報告を持つ</td><td>古いデータが混ざり、特定の端末だけで壊れる</td></tr>
+<tr><td>実データの量</td><td>製品の量を入れて、時間とメモリーを測った</td><td>10個では速く、1,000個で動かないと、最後に分かる</td></tr>
+<tr><td>あふれ</td><td>上限を超えたとき、何を捨てるかが決まり、捨てた数が見える</td><td>いちばん盛り上がる場面で落ちる</td></tr>
+<tr><td>品質の段</td><td>スマートフォン低・中・高と PC の段を、実行中に替えられる</td><td>弱い端末のために、全員の画面を落とす</td></tr>
+<tr><td>負荷の分散</td><td>1フレームの上限があり、残りは次へ回る。最悪も測った</td><td>平均は60fps なのに、ときどき引っかかる</td></tr>
+<tr><td>つなぎ込み</td><td>ほかの機能と、同じデータでつながる。同じ物を2つ持たない</td><td>髪はなびくのに、草は止まっている</td></tr>
+<tr><td>読み込みと保存</td><td>地形の出し入れ、保存、読み直し、瞬間移動で壊れない</td><td>戻ってくると、壊した壁が直っている</td></tr>
+<tr><td>見える化</td><td>実行中に中身を重ね、直近の数秒を巻き戻せる</td><td>直す時間より、再現する時間が長くなる</td></tr>
+<tr><td>戻り道</td><td>対応しない端末、古いデータ、壊れた値で、代わりが動く</td><td>1台の古い端末で、画面が真っ黒になる</td></tr>
+<tr><td>長く回すテスト</td><td>正しさ、境目、量、30分相当の4種類を自動で試す</td><td>2時間遊んだ人だけが知る不具合が残る</td></tr>
+</tbody>
+</table>
+</div>
+<p>「有る」の数を、その機能の<strong>深さ</strong>と呼びます。</p>
+<h2 id="now">いまの深さ</h2>
+<p class="depth-legend"><span><span class="dot yes" role="img" aria-label="有る" title="有る"></span>有る</span><span><span class="dot part" role="img" aria-label="一部" title="一部"></span>一部</span><span><span class="dot no" role="img" aria-label="無い" title="無い"></span>無い</span><span><span class="dot na" role="img" aria-label="対象外" title="対象外"></span>対象外</span></p>
+<div class="table depth-all" tabindex="0">
+<table>
+<thead><tr><th scope="col">機能</th><th scope="col">深さ</th><th scope="col"><span>画面まで通る</span></th><th scope="col"><span>作る道具</span></th><th scope="col"><span>焼き込み</span></th><th scope="col"><span>実データの量</span></th><th scope="col"><span>あふれ</span></th><th scope="col"><span>品質の段</span></th><th scope="col"><span>負荷の分散</span></th><th scope="col"><span>つなぎ込み</span></th><th scope="col"><span>読み込みと保存</span></th><th scope="col"><span>見える化</span></th><th scope="col"><span>戻り道</span></th><th scope="col"><span>長く回すテスト</span></th></tr></thead>
+<tbody>
+<tr><td><a href="world-field.html">世界の場</a></td><td><strong>10 / 12</strong></td><td><span class="dot yes" role="img" aria-label="有る" title="画面まで通る: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="作る道具: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="焼き込み: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="あふれ: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="品質の段: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="負荷の分散: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="読み込みと保存: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="見える化: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="戻り道: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="長く回すテスト: 有る"></span></td></tr>
+<tr><td><a href="motion-overview.html">動きと姿勢</a></td><td><strong>5 / 12</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="作る道具: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="焼き込み: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="あふれ: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="品質の段: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="読み込みと保存: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="見える化: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="戻り道: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="長く回すテスト: 一部"></span></td></tr>
+<tr><td><a href="ml-motion.html">探す動きと、学習した動き</a></td><td><strong>1 / 11</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="作る道具: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="焼き込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="あふれ: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="品質の段: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot na" role="img" aria-label="対象外" title="読み込みと保存: 対象外"></span></td><td><span class="dot part" role="img" aria-label="一部" title="見える化: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="戻り道: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="長く回すテスト: 無い"></span></td></tr>
+<tr><td><a href="secondary-overview.html">揺れもの</a></td><td><strong>10 / 12</strong></td><td><span class="dot yes" role="img" aria-label="有る" title="画面まで通る: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="作る道具: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="焼き込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="あふれ: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="品質の段: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="負荷の分散: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="つなぎ込み: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="読み込みと保存: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="見える化: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="戻り道: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="長く回すテスト: 有る"></span></td></tr>
+<tr><td><a href="hair-strand.html">1本ずつの髪</a></td><td><strong>7 / 12</strong></td><td><span class="dot yes" role="img" aria-label="有る" title="画面まで通る: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="作る道具: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="焼き込み: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="あふれ: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="品質の段: 有る"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="読み込みと保存: 一部"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="見える化: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="戻り道: 有る"></span></td><td><span class="dot yes" role="img" aria-label="有る" title="長く回すテスト: 有る"></span></td></tr>
+<tr><td><a href="city-crowd.html">住民と群衆</a></td><td><strong>0 / 12</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="作る道具: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="焼き込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="あふれ: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="品質の段: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="読み込みと保存: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="見える化: 無い"></span></td><td><span class="dot no" role="img" aria-label="無い" title="戻り道: 無い"></span></td><td><span class="dot no" role="img" aria-label="無い" title="長く回すテスト: 無い"></span></td></tr>
+<tr><td><a href="city-interior.html">入れる建物と触れる物</a></td><td><strong>0 / 12</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="作る道具: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="焼き込み: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="実データの量: 無い"></span></td><td><span class="dot part" role="img" aria-label="一部" title="あふれ: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="品質の段: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="読み込みと保存: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="見える化: 無い"></span></td><td><span class="dot part" role="img" aria-label="一部" title="戻り道: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="長く回すテスト: 無い"></span></td></tr>
+<tr><td><a href="city-traffic.html">交通</a></td><td><strong>0 / 12</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="作る道具: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="焼き込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="あふれ: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="品質の段: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="読み込みと保存: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="見える化: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="戻り道: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="長く回すテスト: 一部"></span></td></tr>
+<tr><td><a href="city-vehicle.html">乗り物</a></td><td><strong>0 / 12</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="作る道具: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="焼き込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="あふれ: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="品質の段: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="読み込みと保存: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="見える化: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="戻り道: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="長く回すテスト: 一部"></span></td></tr>
+<tr><td><a href="city-reaction.html">反応と警察</a></td><td><strong>0 / 11</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="作る道具: 無い"></span></td><td><span class="dot na" role="img" aria-label="対象外" title="焼き込み: 対象外"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="あふれ: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="品質の段: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="読み込みと保存: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="見える化: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="戻り道: 無い"></span></td><td><span class="dot part" role="img" aria-label="一部" title="長く回すテスト: 一部"></span></td></tr>
+<tr><td><a href="creator-overview.html">キャラクタークリエイト</a></td><td><strong>0 / 12</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="作る道具: 無い"></span></td><td><span class="dot part" role="img" aria-label="一部" title="焼き込み: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="実データの量: 無い"></span></td><td><span class="dot part" role="img" aria-label="一部" title="あふれ: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="品質の段: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="負荷の分散: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="つなぎ込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="読み込みと保存: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="見える化: 無い"></span></td><td><span class="dot part" role="img" aria-label="一部" title="戻り道: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="長く回すテスト: 無い"></span></td></tr>
+<tr><td><a href="model-standard.html">キャラクターモデル</a></td><td><strong>0 / 10</strong></td><td><span class="dot part" role="img" aria-label="一部" title="画面まで通る: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="作る道具: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="焼き込み: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="実データの量: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="あふれ: 一部"></span></td><td><span class="dot part" role="img" aria-label="一部" title="品質の段: 一部"></span></td><td><span class="dot na" role="img" aria-label="対象外" title="負荷の分散: 対象外"></span></td><td><span class="dot no" role="img" aria-label="無い" title="つなぎ込み: 無い"></span></td><td><span class="dot na" role="img" aria-label="対象外" title="読み込みと保存: 対象外"></span></td><td><span class="dot part" role="img" aria-label="一部" title="見える化: 一部"></span></td><td><span class="dot no" role="img" aria-label="無い" title="戻り道: 無い"></span></td><td><span class="dot no" role="img" aria-label="無い" title="長く回すテスト: 無い"></span></td></tr>
+</tbody>
+</table>
+</div>
+<p>行の名前から、その機能の章へ移れます。章の中の表には、証拠のファイルと、残っていることを書いてあります。</p>
+<h2 id="order">深くする順番</h2>
+<p>12項目は、並んだ順に進める物ではありません。<strong>先に、一番細い道を画面まで通します。</strong> そのあとで、壊れ方が分かる物から足します。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 190" role="img" aria-label="画面まで通す、量を入れる、壊れない、人に渡す、の順に深くする">
+<rect class="warm" x="20" y="40" width="190" height="110" rx="8"/><text class="strong" x="115" y="72" text-anchor="middle">1. 通す</text><text x="115" y="100" text-anchor="middle">画面まで通る</text><text x="115" y="124" text-anchor="middle">つなぎ込み</text>
+<rect class="box" x="243" y="40" width="190" height="110" rx="8"/><text class="strong" x="338" y="72" text-anchor="middle">2. 量を入れる</text><text x="338" y="100" text-anchor="middle">実データの量</text><text x="338" y="124" text-anchor="middle">あふれ・分散・段</text>
+<rect class="box" x="466" y="40" width="190" height="110" rx="8"/><text class="strong" x="561" y="72" text-anchor="middle">3. 壊れない</text><text x="561" y="100" text-anchor="middle">保存・戻り道</text><text x="561" y="124" text-anchor="middle">長く回すテスト</text>
+<rect class="box" x="689" y="40" width="190" height="110" rx="8"/><text class="strong" x="784" y="72" text-anchor="middle">4. 人に渡す</text><text x="784" y="100" text-anchor="middle">作る道具・焼き込み</text><text x="784" y="124" text-anchor="middle">見える化</text>
+<path class="line" d="M210 95H237M433 95H460M656 95H683"/>
+</svg></div><figcaption>道具を先に立派にすると、量を入れた日に作り直しになります。見える化だけは、困った時点で前倒しにします</figcaption></figure>
+<ul>
+<li><strong>1つの機能を深くしてから、次へ進みます。</strong> 12の機能が深さ3で並ぶより、4つの機能が深さ10で動く方が、残りの危険が読めます</li>
+<li><strong>量は、作り手の素材を待たずに入れます。</strong> 灰色の箱1,000個で、時間とメモリーの危険はほとんど見つかります</li>
+<li><strong>深さが下がることもあります。</strong> 作り直した機能は、証拠を取り直すまで「一部」へ戻します</li>
+</ul>
+<h2 id="volume">測る量</h2>
+<p>「実データの量」で入れる数です。企画が増えたら、先にこの表を直し、測り直します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">対象</th><th scope="col">PC</th><th scope="col">スマートフォン</th></tr></thead>
+<tbody>
+<tr><td>街の住民 / 近い人</td><td>2,400 / 70</td><td>1,000 / 15</td></tr>
+<tr><td>走る車 / 本物の物理</td><td>120 / 8</td><td>40 / 3</td></tr>
+<tr><td>壊れる建物 / 1軒の部品</td><td>200軒 / 1,000</td><td>60軒 / 400</td></tr>
+<tr><td>動きのクリップ</td><td>160本と収録60分</td><td>78本と収録11分</td></tr>
+<tr><td>髪（1人）</td><td>2万本×16点</td><td>細い帯4,000本</td></tr>
+<tr><td>小さな破片（GPU）</td><td>10,000</td><td>1,500</td></tr>
+<tr><td>草</td><td>32万本</td><td>2万4,000本</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="pitfalls">よくある失敗</h2>
+<ul>
+<li><strong>図やデモの出来で、完成を判断する:</strong> きれいに動く1場面は、作る人が安全な道だけを通した結果です。別の人が、決めていない順番で触った結果で判断します</li>
+<li><strong>「有る」を人の感覚で付ける:</strong> 証拠のファイル名を必ず書きます。この資料の組み立てでは、書いたファイルが実在するかを機械で調べています</li>
+<li><strong>全部を12にしようとする:</strong> 1回しか使わない機能に、焼き込みも編集画面もいりません。「対象外」と書き、理由を残します</li>
+<li><strong>最後にまとめて実機で測る:</strong> 熱で遅くなる、メモリーが足りない、といった問題は、設計を変えないと直りません。最初の試作の週から測ります</li>
+</ul>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>担当でない人が、部品を置いて再生し、説明なしで動かせた</span></label></li>
+<li><label><input type="checkbox"><span>表の量を入れて、いちばん弱い端末で30分動かした</span></label></li>
+<li><label><input type="checkbox"><span>上限を超えたとき、画面のどこにも不自然な穴が開かなかった</span></label></li>
+<li><label><input type="checkbox"><span>途中で保存し、読み直し、見た目と結果が同じだった</span></label></li>
+<li><label><input type="checkbox"><span>「有る」の証拠を、別の人が開いて確かめた</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="vfx-post.html" rel="prev">前: エフェクトとポスト</a>
+<a href="elements.html" rel="next">次: 要素分解の一覧</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

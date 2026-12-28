@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>DIコンテナの中身と速さ</title>
+<meta name="claude:search" content="リフレクションを使わない自作DIコンテナの中身。型の辞書を引く代わりに連番と配列を使う方法、依存先を起動時に数へ置き換える方法、ソース生成器が直接newを書く方法、範囲の開け閉めと後片付け、輪の検出。IL2CPPのプレイヤーで実測し、取り出し7.5ナノ秒・確保0バイト、20個の部品を作って片付けるまで約1.4マイクロ秒。測り方のコードつき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="di-internals">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html" aria-current="page">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html" aria-current="page">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>DIコンテナの中身と速さ</h1>
+<p class="lead"><a href="di-container.html">使い方の章</a>のコンテナが、中で何をしているかを見ます。速さの考え方は1つだけです。<strong>考える仕事は起動時に1回だけ済ませ、動いている間は配列を読むだけにする。</strong></p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#measured">実測した速さ</a>
+<a href="#numbers">型を、番号に置き換える</a>
+<a href="#factories">作り方を、引数の型から知る</a>
+<a href="#scope">範囲を開いて、閉じる</a>
+<a href="#cycle">輪を見つける</a>
+<a href="#not-included">作らなかった機能</a>
+<a href="#how">測り方</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>取り出しは7.5ナノ秒、確保は0バイト。</strong>型の辞書を引く作りの約4分の1です。</li>
+<li><strong>20個の部品を作って片付けるまで、約1.4マイクロ秒。</strong>手で <code>new</code> を並べた場合の約2倍、リフレクションの約4分の1です。</li>
+<li><strong>依存先は、起動時に「何段目の何番」という数に変わる。</strong>部品を作る間、型を調べ直すことがありません。</li>
+<li><strong>実行中に新しいコードを作らない。</strong>iOSでもそのまま動き、使っていないコードの削除で壊れることもありません。</li>
+</ul>
+<h2 id="measured">実測した速さ</h2>
+<p>Unity 6000.7.0b2で作ったIL2CPPのプレイヤー（Release設定）を、Apple M2のMacで3回ずつ動かした結果です。それぞれ9回測った中央値を、さらに3回分並べたときの真ん中の値です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">測ったこと</th><th scope="col">手書き、または変数</th><th scope="col">自作コンテナ（生成器）</th><th scope="col">自作コンテナ（ラムダ式）</th><th scope="col">リフレクション</th></tr></thead>
+<tbody>
+<tr><td>作り終えた部品を取り出す</td><td>2.4 ns</td><td>7.5 ns</td><td>7.5 ns</td><td>29.4 ns（型の辞書）</td></tr>
+<tr><td>20個の部品を作り、片付ける</td><td>632 ns（片付けなし）</td><td>1,354 ns</td><td>1,467 ns</td><td>5,640 ns</td></tr>
+<tr><td>そのときの確保</td><td>776 B</td><td>1,247 B</td><td>1,247 B</td><td>1,929 B</td></tr>
+</tbody>
+</table>
+</div>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起動時の仕事</th><th scope="col">時間</th><th scope="col">確保</th></tr></thead>
+<tbody>
+<tr><td>200件の登録と検査（初めて）</td><td>1.5 ms</td><td></td></tr>
+<tr><td>200件の登録と検査（2回目以降）</td><td>0.10 ms</td><td>123 KB</td></tr>
+</tbody>
+</table>
+</div>
+<aside class="note">
+<strong>この数字の読み方</strong>
+<p>スマートフォンの実機では、まだ測っていません。Mac以外では、比率の目安として見てください。1.4マイクロ秒は、1フレーム16.6ミリ秒の約1万2千分の1です。仮に実機が10倍遅くても、画面を開く0.3秒の中では見えません。「リフレクション」は、比べるために書いた簡単な実装で、特定のライブラリの数字ではありません。</p>
+</aside>
+<p>つまり、毎フレーム使っても困らない速さです。それでも<a href="di-container.html#rules">使ってよい場所</a>を絞るのは、速さではなく、依存を見えるようにしておくためです。</p>
+<h3>最初の版から、何を直したか</h3>
+<p>最初に測ったとき、20個の部品を作って片付けるのに約1,650ナノ秒かかっていました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">直したこと</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>片付けが要るかどうかを、起動時に型から決める</td><td>部品を1つ作るたびに「<code>IDisposable</code> か」を調べていた</td></tr>
+<tr><td>片付けの一覧と、内側の範囲の一覧は、要るまで作らない</td><td>ほとんどの画面は、内側に範囲を持たない</td></tr>
+<tr><td>生成器に、<code>new</code> を直接呼ぶコードを書かせる</td><td>ラムダ式の版では、呼び出しが2段になり、型の変換も遅い書き方になる</td></tr>
+</tbody>
+</table>
+</div>
+<p>3つ目には、IL2CPPの事情があります。IL2CPPは、クラスを当てはめた総称メソッドを、型ごとに作らず1つにまとめます。容量が減る代わりに、<code>(A)value</code> のような変換のたびに「今のAは何か」を調べます。生成したコードには具体的な型の名前が書いてあるので、この手間がありません。</p>
+<h2 id="numbers">型を、番号に置き換える</h2>
+<p>部品を探す一番素直な方法は、<code>Dictionary&lt;Type, object&gt;</code> です。引くたびに、ハッシュの計算と比較が入ります。</p>
+<p>ここでは、型ごとに1つの連番を持たせます。C#では、総称クラスの <code>static</code> な値が、型ごとに別々に用意されます。これを、辞書の代わりに使います。</p>
+<figure class="code">
+<figcaption><span>型ごとの連番（TypeId.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;型ごとの連番。辞書を引く代わりに、配列の添字として使う。&lt;/summary&gt;</span>
+<span class="k">internal</span> <span class="k">static</span> <span class="k">class</span> <span class="t">TypeId</span>&lt;<span class="t">T</span>&gt;
+{
+    <span class="k">internal</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Value</span> = <span class="t">TypeId</span>.<span class="t">Next</span>(<span class="k">typeof</span>(<span class="t">T</span>));
+}</code></pre>
+</figure>
+<p>次に、起動時の検査で、「この型は何段目の範囲の、何番目の部品か」を1つの整数にして、連番の表に書き込んでおきます。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 270" role="img" aria-label="GameSettingsという型が連番12になり、表の12番に書かれた「0段目の3番」から、Appの範囲の3番目の部品に届く"><defs><marker id="dii-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="12" y="70" width="150" height="60" rx="6" class="box"/><text x="87" y="96" text-anchor="middle" class="strong">GameSettings</text><text x="87" y="116" text-anchor="middle" class="sub">型</text>
+<rect x="212" y="70" width="110" height="60" rx="6" class="soft"/><text x="267" y="96" text-anchor="middle" class="strong">12</text><text x="267" y="116" text-anchor="middle" class="sub">型の連番</text>
+<rect x="372" y="70" width="190" height="60" rx="6" class="warm"/><text x="467" y="96" text-anchor="middle" class="strong">0段目の3番</text><text x="467" y="116" text-anchor="middle" class="sub">表の12番に書いてある行き先</text>
+<rect x="640" y="16" width="248" height="100" rx="8" class="box"/><text x="656" y="42" class="strong">0段目：App</text>
+<rect x="656" y="56" width="50" height="44" rx="4" class="soft"/><text x="681" y="83" text-anchor="middle">0</text><rect x="711" y="56" width="50" height="44" rx="4" class="soft"/><text x="736" y="83" text-anchor="middle">1</text><rect x="766" y="56" width="50" height="44" rx="4" class="soft"/><text x="791" y="83" text-anchor="middle">2</text><rect x="821" y="56" width="50" height="44" rx="4" class="warm"/><text x="846" y="83" text-anchor="middle" class="strong">3</text>
+<rect x="640" y="132" width="248" height="100" rx="8" class="box"/><text x="656" y="158" class="strong">1段目：設定画面</text>
+<rect x="656" y="172" width="50" height="44" rx="4" class="soft"/><text x="681" y="199" text-anchor="middle">0</text><rect x="711" y="172" width="50" height="44" rx="4" class="soft"/><text x="736" y="199" text-anchor="middle">1</text>
+<path d="M162 100 L206 100" class="rule" marker-end="url(#dii-a)"/><path d="M322 100 L366 100" class="rule" marker-end="url(#dii-a)"/><path d="M562 100 C600 100 600 124 740 124 C846 124 846 118 846 106" class="rule" marker-end="url(#dii-a)"/>
+<text x="12" y="176" class="sub">Get を呼んだとき：左から右まで全部。7.5ナノ秒</text><text x="12" y="200" class="sub">部品の引数を埋めるとき：行き先の数は起動時に調べ終わっている。</text><text x="12" y="220" class="sub">右の配列を読むだけで済む</text>
+</svg>
+</div>
+<figcaption>外側の範囲の行き先も、内側の表に写してある。だから、段が深くても、親を順番にたどる必要がない。</figcaption>
+</figure>
+<figure class="code">
+<figcaption><span>取り出しと作成（Scope.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;部品を取り出す。使ってよいのは、組み立てを担当する場所だけ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">T</span> <span class="t">Get</span>&lt;<span class="t">T</span>&gt;() <span class="k">where</span> <span class="t">T</span> : <span class="k">class</span>
+{
+    <span class="k">if</span> (_plan.<span class="t">TryFind</span>(<span class="t">TypeId</span>&lt;<span class="t">T</span>&gt;.<span class="t">Value</span>, <span class="k">out</span> <span class="k">var</span> link)) <span class="k">return</span> (<span class="t">T</span>)<span class="t">At</span>(link);
+    <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"「{_plan.Name}」から {TypeId.NameOf(typeof(T))} は見えません。"</span>);
+}
+
+<span class="c">/// &lt;summary&gt;行き先は組み立て時に決まっているため、配列を2回読むだけで届く。&lt;/summary&gt;</span>
+[<span class="t">EditorBrowsable</span>(<span class="t">EditorBrowsableState</span>.<span class="t">Never</span>)]
+<span class="k">public</span> <span class="k">object</span> <span class="t">At</span>(<span class="k">int</span> link)
+{
+    <span class="k">var</span> owner = _path[link &gt;&gt; <span class="t">ContainerPlan</span>.<span class="t">DepthShift</span>];
+    <span class="k">var</span> index = link &amp; <span class="t">ContainerPlan</span>.<span class="t">IndexMask</span>;
+    <span class="k">return</span> owner._made[index] ?? owner.<span class="t">Make</span>(index);
+}
+
+<span class="k">private</span> <span class="k">object</span> <span class="t">Make</span>(<span class="k">int</span> index)
+{
+    <span class="k">if</span> (_isClosed) <span class="k">throw</span> <span class="k">new</span> <span class="t">ObjectDisposedException</span>(_plan.<span class="t">Name</span>);
+    <span class="k">ref</span> <span class="k">var</span> entry = <span class="k">ref</span> _plan.<span class="t">Entries</span>[index];
+    <span class="k">if</span> (entry.<span class="t">Create</span> == <span class="k">null</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"「{_plan.Name}」に {entry.Type.Name} が渡されていません。"</span>);
+
+    <span class="k">var</span> made = entry.<span class="t">Create</span>(<span class="k">this</span>, entry.<span class="t">Links</span>)
+        ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"{TypeId.NameOf(entry.Type)} の作り方が null を返しました。"</span>);
+    <span class="k">if</span> (entry.<span class="t">Lifetime</span> == <span class="t">Lifetime</span>.<span class="t">Transient</span>) <span class="k">return</span> made;
+
+    <span class="k">if</span> (entry.<span class="t">MayNeedCleanup</span> &amp;&amp; made <span class="k">is</span> <span class="t">IDisposable</span> disposable) (_cleanup ??= <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">IDisposable</span>&gt;()).<span class="t">Add</span>(disposable);
+    <span class="k">return</span> _made[index] = made;
+}</code></pre>
+</figure>
+<p><code>At</code> が、このコンテナで一番よく通る道です。配列を2回読み、すでに作ってあれば返します。行き先は、上位が段、下位16ビットが番号なので、1つの範囲に登録できるのは65,536件までです。画面1枚に数十件なので、余裕があります。</p>
+<h2 id="factories">作り方を、引数の型から知る</h2>
+<p><code>Add(Single, (GameSettings s, SaveFolder f) =&gt; new SaveFiles(s, f))</code> というラムダ式の型は、<code>Func&lt;GameSettings, SaveFolder, SaveFiles&gt;</code> です。要る部品が、型にそのまま書いてあります。コンストラクタを調べる必要がありません。</p>
+<figure class="code">
+<figcaption><span>ラムダ式を受け取る入口（ContainerBuilder.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="t">Registration</span> <span class="t">Add</span>&lt;<span class="t">T</span>&gt;(<span class="t">Lifetime</span> lifetime, <span class="t">Func</span>&lt;<span class="t">T</span>&gt; create) <span class="k">where</span> <span class="t">T</span> : <span class="k">class</span>
+{
+    <span class="k">return</span> <span class="t">Register</span>&lt;<span class="t">T</span>&gt;(lifetime, (_, _) =&gt; create(), <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="k">int</span>&gt;());
+}
+
+<span class="k">public</span> <span class="t">Registration</span> <span class="t">Add</span>&lt;<span class="t">A</span>, <span class="t">T</span>&gt;(<span class="t">Lifetime</span> lifetime, <span class="t">Func</span>&lt;<span class="t">A</span>, <span class="t">T</span>&gt; create) <span class="k">where</span> <span class="t">T</span> : <span class="k">class</span>
+{
+    <span class="k">return</span> <span class="t">Register</span>&lt;<span class="t">T</span>&gt;(lifetime, (s, n) =&gt; create((<span class="t">A</span>)s.<span class="t">At</span>(n[0])), <span class="k">new</span>[] { <span class="t">TypeId</span>&lt;<span class="t">A</span>&gt;.<span class="t">Value</span> });
+}
+
+<span class="k">public</span> <span class="t">Registration</span> <span class="t">Add</span>&lt;<span class="t">A</span>, <span class="t">B</span>, <span class="t">T</span>&gt;(<span class="t">Lifetime</span> lifetime, <span class="t">Func</span>&lt;<span class="t">A</span>, <span class="t">B</span>, <span class="t">T</span>&gt; create) <span class="k">where</span> <span class="t">T</span> : <span class="k">class</span>
+{
+    <span class="k">return</span> <span class="t">Register</span>&lt;<span class="t">T</span>&gt;(lifetime, (s, n) =&gt; create((<span class="t">A</span>)s.<span class="t">At</span>(n[0]), (<span class="t">B</span>)s.<span class="t">At</span>(n[1])),
+        <span class="k">new</span>[] { <span class="t">TypeId</span>&lt;<span class="t">A</span>&gt;.<span class="t">Value</span>, <span class="t">TypeId</span>&lt;<span class="t">B</span>&gt;.<span class="t">Value</span> });
+}</code></pre>
+</figure>
+<p>引数の数だけ同じ形が並ぶので、8個まで用意しています。きれいではありませんが、ここを1つにまとめようとすると、<code>object[]</code> の配列と実行中の型調べが戻ってきます。</p>
+<p>ソース生成器の版は、同じ仕組みに、もう1段近い道から入ります。</p>
+<figure class="code">
+<figcaption><span>生成されたコードの入口（ContainerBuilder.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;ソース生成器が書いたコードの入口。手では書かない。&lt;/summary&gt;</span>
+[<span class="t">EditorBrowsable</span>(<span class="t">EditorBrowsableState</span>.<span class="t">Never</span>)]
+<span class="k">public</span> <span class="t">Registration</span> <span class="t">AddMade</span>&lt;<span class="t">T</span>&gt;(<span class="t">Lifetime</span> lifetime, <span class="t">Factory</span> create, <span class="k">params</span> <span class="k">int</span>[] needs) <span class="k">where</span> <span class="t">T</span> : <span class="k">class</span>
+{
+    <span class="k">return</span> <span class="t">Register</span>&lt;<span class="t">T</span>&gt;(lifetime, create, needs);
+}
+
+[<span class="t">EditorBrowsable</span>(<span class="t">EditorBrowsableState</span>.<span class="t">Never</span>)]
+<span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">IdOf</span>&lt;<span class="t">T</span>&gt;() <span class="k">where</span> <span class="t">T</span> : <span class="k">class</span> =&gt; <span class="t">TypeId</span>&lt;<span class="t">T</span>&gt;.<span class="t">Value</span>;</code></pre>
+</figure>
+<details class="more">
+<summary>ソース生成器の全体（WiringGenerator.cs） <small>136行</small></summary>
+<figure class="code">
+<figcaption><span>ソース生成器の全体（WiringGenerator.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Immutable</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Linq</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Text</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>;
+<span class="k">using</span> <span class="t">Microsoft</span>.<span class="t">CodeAnalysis</span>;
+<span class="k">using</span> <span class="t">Microsoft</span>.<span class="t">CodeAnalysis</span>.<span class="t">CSharp</span>;
+<span class="k">using</span> <span class="t">Microsoft</span>.<span class="t">CodeAnalysis</span>.<span class="t">CSharp</span>.<span class="t">Syntax</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Injection</span>.<span class="t">Generation</span>
+{
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// builder.Add&amp;lt;QuestLog&amp;gt;(Lifetime.Single) と書かれた型を集め、</span>
+    <span class="c">/// コンストラクタを直接呼ぶコードを書いておく。実行中に型を調べる処理が、1行も残らない。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    [<span class="t">Generator</span>(<span class="t">LanguageNames</span>.<span class="t">CSharp</span>)]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">WiringGenerator</span> : <span class="t">IIncrementalGenerator</span>
+    {
+        <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">Builder</span> = <span class="s">"OpenWorld.Injection.ContainerBuilder"</span>;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxParameters</span> = 8;
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">SymbolDisplayFormat</span> <span class="t">FullName</span> = <span class="t">SymbolDisplayFormat</span>.<span class="t">FullyQualifiedFormat</span>;
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">DiagnosticDescriptor</span> <span class="t">NotConstructible</span> = <span class="t">Rule</span>(<span class="s">"OWDI01"</span>,
+            <span class="s">"{0} はそのままでは作れません。作り方をラムダ式で渡してください"</span>);
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">DiagnosticDescriptor</span> <span class="t">Ambiguous</span> = <span class="t">Rule</span>(<span class="s">"OWDI02"</span>,
+            <span class="s">"{0} の公開コンストラクタが {1} 個あります。1個にするか、作り方をラムダ式で渡してください"</span>);
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">DiagnosticDescriptor</span> <span class="t">NotAService</span> = <span class="t">Rule</span>(<span class="s">"OWDI03"</span>,
+            <span class="s">"{0} の引数「{1}」は {2} なので、コンテナからは渡せません。設定用のクラスにまとめてください"</span>);
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">DiagnosticDescriptor</span> <span class="t">TooMany</span> = <span class="t">Rule</span>(<span class="s">"OWDI04"</span>,
+            <span class="s">"{0} の引数が {1} 個あります。8個を超えるクラスは、役割を分けてください"</span>);
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Initialize</span>(<span class="t">IncrementalGeneratorInitializationContext</span> context)
+        {
+            <span class="k">var</span> calls = context.<span class="t">SyntaxProvider</span>
+                .<span class="t">CreateSyntaxProvider</span>(<span class="t">IsCandidate</span>, <span class="t">Read</span>)
+                .<span class="t">Where</span>(call =&gt; call != <span class="k">null</span>)
+                .<span class="t">Collect</span>();
+            context.<span class="t">RegisterSourceOutput</span>(calls, (output, found) =&gt; <span class="t">Write</span>(output, found));
+        }
+
+        <span class="c">/// &lt;summary&gt;1文字打つたびに全部の構文が通るので、ここでは形だけを見る。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsCandidate</span>(<span class="t">SyntaxNode</span> node, <span class="t">CancellationToken</span> _)
+        {
+            <span class="k">return</span> node <span class="k">is</span> <span class="t">InvocationExpressionSyntax</span>
+            {
+                <span class="t">ArgumentList</span>: { <span class="t">Arguments</span>: { <span class="t">Count</span>: 1 } },
+                <span class="t">Expression</span>: <span class="t">MemberAccessExpressionSyntax</span>
+                {
+                    <span class="t">Name</span>: <span class="t">GenericNameSyntax</span> { <span class="t">Identifier</span>: { <span class="t">ValueText</span>: <span class="s">"Add"</span> }, <span class="t">TypeArgumentList</span>: { <span class="t">Arguments</span>: { <span class="t">Count</span>: 1 } } },
+                },
+            };
+        }
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Call</span> : <span class="t">IEquatable</span>&lt;<span class="t">Call</span>&gt;
+        {
+            <span class="k">public</span> <span class="k">string</span> <span class="t">Type</span>;
+            <span class="k">public</span> <span class="k">string</span> <span class="t">Arguments</span>; <span class="c">// 「(型)s.At(n[0]), (型)s.At(n[1])」</span>
+            <span class="k">public</span> <span class="k">string</span> <span class="t">Needs</span>;     <span class="c">// 「, ContainerBuilder.IdOf&lt;型&gt;()」を引数の数だけ</span>
+            <span class="k">public</span> <span class="t">Diagnostic</span> <span class="t">Problem</span>;
+
+            <span class="k">public</span> <span class="k">bool</span> <span class="t">Equals</span>(<span class="t">Call</span> other) =&gt; other != <span class="k">null</span> &amp;&amp; <span class="t">Type</span> == other.<span class="t">Type</span> &amp;&amp; <span class="t">Needs</span> == other.<span class="t">Needs</span> &amp;&amp; <span class="t">Equals</span>(<span class="t">Problem</span>, other.<span class="t">Problem</span>);
+            <span class="k">public</span> <span class="k">override</span> <span class="k">bool</span> <span class="t">Equals</span>(<span class="k">object</span> other) =&gt; <span class="t">Equals</span>(other <span class="k">as</span> <span class="t">Call</span>);
+            <span class="k">public</span> <span class="k">override</span> <span class="k">int</span> <span class="t">GetHashCode</span>() =&gt; <span class="t">Type</span>?.<span class="t">GetHashCode</span>() ?? 0;
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="t">Call</span> <span class="t">Read</span>(<span class="t">GeneratorSyntaxContext</span> context, <span class="t">CancellationToken</span> cancellation)
+        {
+            <span class="k">var</span> access = (<span class="t">MemberAccessExpressionSyntax</span>)((<span class="t">InvocationExpressionSyntax</span>)context.<span class="t">Node</span>).<span class="t">Expression</span>;
+            <span class="k">var</span> receiver = context.<span class="t">SemanticModel</span>.<span class="t">GetTypeInfo</span>(access.<span class="t">Expression</span>, cancellation).<span class="t">Type</span>;
+            <span class="k">if</span> (receiver?.<span class="t">ToDisplayString</span>() != <span class="t">Builder</span>) <span class="k">return</span> <span class="k">null</span>;
+
+            <span class="k">var</span> argument = ((<span class="t">GenericNameSyntax</span>)access.<span class="t">Name</span>).<span class="t">TypeArgumentList</span>.<span class="t">Arguments</span>[0];
+            <span class="k">if</span> (context.<span class="t">SemanticModel</span>.<span class="t">GetTypeInfo</span>(argument, cancellation).<span class="t">Type</span> <span class="k">is</span> <span class="k">not</span> <span class="t">INamedTypeSymbol</span> type) <span class="k">return</span> <span class="k">null</span>;
+
+            <span class="k">var</span> name = type.<span class="t">ToDisplayString</span>(<span class="t">SymbolDisplayFormat</span>.<span class="t">MinimallyQualifiedFormat</span>);
+            <span class="t">Call</span> <span class="t">Fail</span>(<span class="t">DiagnosticDescriptor</span> rule, <span class="k">params</span> <span class="k">object</span>[] values) =&gt; <span class="k">new</span>() { <span class="t">Problem</span> = <span class="t">Diagnostic</span>.<span class="t">Create</span>(rule, argument.<span class="t">GetLocation</span>(), values) };
+
+            <span class="k">if</span> (type.<span class="t">TypeKind</span> != <span class="t">TypeKind</span>.<span class="t">Class</span> || type.<span class="t">IsAbstract</span>) <span class="k">return</span> <span class="t">Fail</span>(<span class="t">NotConstructible</span>, name);
+            <span class="k">var</span> constructors = type.<span class="t">InstanceConstructors</span>.<span class="t">Where</span>(c =&gt; c.<span class="t">DeclaredAccessibility</span> == <span class="t">Accessibility</span>.<span class="t">Public</span>).<span class="t">ToList</span>();
+            <span class="k">if</span> (constructors.<span class="t">Count</span> == 0) <span class="k">return</span> <span class="t">Fail</span>(<span class="t">NotConstructible</span>, name);
+            <span class="k">if</span> (constructors.<span class="t">Count</span> &gt; 1) <span class="k">return</span> <span class="t">Fail</span>(<span class="t">Ambiguous</span>, name, constructors.<span class="t">Count</span>);
+
+            <span class="k">var</span> parameters = constructors[0].<span class="t">Parameters</span>;
+            <span class="k">if</span> (parameters.<span class="t">Length</span> &gt; <span class="t">MaxParameters</span>) <span class="k">return</span> <span class="t">Fail</span>(<span class="t">TooMany</span>, name, parameters.<span class="t">Length</span>);
+            <span class="k">foreach</span> (<span class="k">var</span> parameter <span class="k">in</span> parameters)
+            {
+                <span class="k">if</span> (parameter.<span class="t">Type</span>.<span class="t">IsReferenceType</span> &amp;&amp; parameter.<span class="t">Type</span>.<span class="t">SpecialType</span> != <span class="t">SpecialType</span>.<span class="t">System_String</span>) <span class="k">continue</span>;
+                <span class="k">return</span> <span class="t">Fail</span>(<span class="t">NotAService</span>, name, parameter.<span class="t">Name</span>, parameter.<span class="t">Type</span>.<span class="t">ToDisplayString</span>());
+            }
+
+            <span class="k">return</span> <span class="k">new</span> <span class="t">Call</span>
+            {
+                <span class="t">Type</span> = type.<span class="t">ToDisplayString</span>(<span class="t">FullName</span>),
+                <span class="t">Arguments</span> = <span class="k">string</span>.<span class="t">Join</span>(<span class="s">", "</span>, parameters.<span class="t">Select</span>((p, i) =&gt; <span class="s">$"({p.Type.ToDisplayString(FullName)})s.At(n[{i}])"</span>)),
+                <span class="t">Needs</span> = <span class="k">string</span>.<span class="t">Concat</span>(parameters.<span class="t">Select</span>(p =&gt; <span class="s">$", ContainerBuilder.IdOf&lt;{p.Type.ToDisplayString(FullName)}&gt;()"</span>)),
+            };
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">SourceProductionContext</span> output, <span class="t">ImmutableArray</span>&lt;<span class="t">Call</span>&gt; calls)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> call <span class="k">in</span> calls.<span class="t">Where</span>(call =&gt; call.<span class="t">Problem</span> != <span class="k">null</span>)) output.<span class="t">ReportDiagnostic</span>(call.<span class="t">Problem</span>);
+            <span class="k">var</span> types = calls.<span class="t">Where</span>(call =&gt; call.<span class="t">Type</span> != <span class="k">null</span>).<span class="t">GroupBy</span>(call =&gt; call.<span class="t">Type</span>).<span class="t">Select</span>(group =&gt; group.<span class="t">First</span>())
+                .<span class="t">OrderBy</span>(call =&gt; call.<span class="t">Type</span>, <span class="t">StringComparer</span>.<span class="t">Ordinal</span>).<span class="t">ToList</span>();
+            <span class="k">if</span> (calls.<span class="t">IsEmpty</span>) <span class="k">return</span>;
+
+            <span class="k">var</span> text = <span class="k">new</span> <span class="t">StringBuilder</span>();
+            text.<span class="t">AppendLine</span>(<span class="s">"// &lt;auto-generated/&gt;"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"namespace OpenWorld.Injection"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"{"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"    internal static class GeneratedWiring"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"    {"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"        private static class Way&lt;T&gt; { public static global::System.Func&lt;ContainerBuilder, Lifetime, Registration&gt; Add; }"</span>);
+            text.<span class="t">AppendLine</span>();
+            text.<span class="t">AppendLine</span>(<span class="s">"        public static Registration Add&lt;T&gt;(this ContainerBuilder builder, Lifetime lifetime) where T : class"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"            =&gt; Way&lt;T&gt;.Add(builder, lifetime);"</span>);
+            text.<span class="t">AppendLine</span>();
+            text.<span class="t">AppendLine</span>(<span class="s">"        static GeneratedWiring()"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"        {"</span>);
+            <span class="k">foreach</span> (<span class="k">var</span> call <span class="k">in</span> types)
+            {
+                text.<span class="t">AppendLine</span>(<span class="s">$"            Way&lt;{call.Type}&gt;.Add = (b, l) =&gt; b.AddMade&lt;{call.Type}&gt;(l, (s, n) =&gt; new {call.Type}({call.Arguments}){call.Needs});"</span>);
+            }
+            text.<span class="t">AppendLine</span>(<span class="s">"        }"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"    }"</span>);
+            text.<span class="t">AppendLine</span>(<span class="s">"}"</span>);
+            output.<span class="t">AddSource</span>(<span class="s">"GeneratedWiring.g.cs"</span>, text.<span class="t">ToString</span>());
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="t">DiagnosticDescriptor</span> <span class="t">Rule</span>(<span class="k">string</span> id, <span class="k">string</span> message)
+        {
+            <span class="k">return</span> <span class="k">new</span> <span class="t">DiagnosticDescriptor</span>(id, <span class="s">"コンテナの登録"</span>, message, <span class="s">"OpenWorld.Injection"</span>, <span class="t">DiagnosticSeverity</span>.<span class="t">Error</span>, <span class="k">true</span>);
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<p>生成器は、Unityの中では動かさず、先にDLLにしておきます。DLLには <code>RoslynAnalyzer</code> というラベルを付け、すべてのプラットフォームのチェックを外します。この2つを忘れると、生成器がゲームに入ってしまうか、まったく動かないかのどちらかになります。</p>
+<h2 id="scope">範囲を開いて、閉じる</h2>
+<figure class="code">
+<figcaption><span>内側の範囲を開き、値を渡す（Scope.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;内側の範囲を開く。閉じると、その範囲で作った物だけが片付く。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">Scope</span> <span class="t">Open</span>(<span class="t">ContainerPlan</span> plan)
+{
+    <span class="k">if</span> (_isClosed) <span class="k">throw</span> <span class="k">new</span> <span class="t">ObjectDisposedException</span>(_plan.<span class="t">Name</span>);
+    <span class="k">if</span> (plan.<span class="t">Outer</span> != _plan) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"「{plan.Name}」は「{_plan.Name}」の内側に作られていません。"</span>);
+    <span class="k">return</span> <span class="k">new</span> <span class="t">Scope</span>(plan, <span class="k">this</span>);
+}
+
+<span class="c">/// &lt;summary&gt;Expect で用意した席に、開くときの値を渡す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">Scope</span> <span class="t">With</span>&lt;<span class="t">T</span>&gt;(<span class="t">T</span> argument) <span class="k">where</span> <span class="t">T</span> : <span class="k">class</span>
+{
+    <span class="k">if</span> (!_plan.<span class="t">TryFind</span>(<span class="t">TypeId</span>&lt;<span class="t">T</span>&gt;.<span class="t">Value</span>, <span class="k">out</span> <span class="k">var</span> link) || link &gt;&gt; <span class="t">ContainerPlan</span>.<span class="t">DepthShift</span> != _plan.<span class="t">Depth</span>
+        || _plan.<span class="t">Entries</span>[link &amp; <span class="t">ContainerPlan</span>.<span class="t">IndexMask</span>].<span class="t">Create</span> != <span class="k">null</span>)
+    {
+        <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"「{_plan.Name}」は {typeof(T).Name} を受け取る用意をしていません。"</span>);
+    }
+    _made[link &amp; <span class="t">ContainerPlan</span>.<span class="t">IndexMask</span>] = argument ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentNullException</span>(<span class="k">typeof</span>(<span class="t">T</span>).<span class="t">Name</span>);
+    <span class="k">return</span> <span class="k">this</span>;
+}
+
+<span class="c">/// &lt;summary&gt;渡し忘れを、部品を作り始める前に全部まとめて知らせる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">Scope</span> <span class="t">CheckArguments</span>()
+{
+    <span class="t">List</span>&lt;<span class="k">string</span>&gt; empty = <span class="k">null</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _made.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (_plan.<span class="t">Entries</span>[i].<span class="t">Create</span> == <span class="k">null</span> &amp;&amp; _made[i] == <span class="k">null</span>) (empty ??= <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;()).<span class="t">Add</span>(<span class="s">$"開くときに渡す {TypeId.NameOf(_plan.Entries[i].Type)} がありません。"</span>);
+    }
+    <span class="k">return</span> empty == <span class="k">null</span> ? <span class="k">this</span> : <span class="k">throw</span> <span class="k">new</span> <span class="t">WiringException</span>(_plan.<span class="t">Name</span>, empty);
+}</code></pre>
+</figure>
+<p>範囲を開くときに作るのは、範囲そのものと、小さな配列が2つだけです。部品は、最初に要るときまで作りません。</p>
+<figure class="code">
+<figcaption><span>新しい物から順に片付ける（Scope.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;内側の範囲、作った部品の順に、新しい物から片付ける。途中で失敗しても最後まで続ける。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+{
+    <span class="k">if</span> (_isClosed) <span class="k">return</span>;
+    _isClosed = <span class="k">true</span>;
+
+    <span class="t">List</span>&lt;<span class="t">Exception</span>&gt; failures = <span class="k">null</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = (_inner?.<span class="t">Count</span> ?? 0) - 1; i &gt;= 0; i--) <span class="t">Close</span>(_inner[i], <span class="k">ref</span> failures);
+    <span class="k">for</span> (<span class="k">var</span> i = (_cleanup?.<span class="t">Count</span> ?? 0) - 1; i &gt;= 0; i--) <span class="t">Close</span>(_cleanup[i], <span class="k">ref</span> failures);
+    <span class="t">Array</span>.<span class="t">Clear</span>(_made, 0, _made.<span class="t">Length</span>);
+    _outer?._inner?.<span class="t">Remove</span>(<span class="k">this</span>);
+
+    <span class="k">if</span> (failures != <span class="k">null</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">AggregateException</span>(<span class="s">$"「{_plan.Name}」の後片付けに失敗しました。"</span>, failures);
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Close</span>(<span class="t">IDisposable</span> target, <span class="k">ref</span> <span class="t">List</span>&lt;<span class="t">Exception</span>&gt; failures)
+{
+    <span class="k">try</span>
+    {
+        target.<span class="t">Dispose</span>();
+    }
+    <span class="k">catch</span> (<span class="t">Exception</span> exception)
+    {
+        (failures ??= <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">Exception</span>&gt;()).<span class="t">Add</span>(exception);
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>逆の順に片付ける</strong>：後から作った部品は、先に作った部品を使っています。先に作った方から片付けると、使っている最中の部品が消えます</li>
+<li><strong>1つ失敗しても、最後まで続ける</strong>：途中で止めると、残りの部品が知らせを受け取り続けます。失敗は集めておき、最後にまとめて投げます</li>
+<li><strong>内側の範囲が先</strong>：内側は外側の部品を使っています。外側を閉じると、内側も必ず閉じます</li>
+</ul>
+<h2 id="cycle">輪を見つける</h2>
+<figure class="code">
+<figcaption><span>依存の輪の検出（ContainerPlan.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;内側から外側へしか依存できないので、輪は同じ範囲の中だけを調べれば足りる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">FindCycles</span>()
+{
+    <span class="k">var</span> state = <span class="k">new</span> <span class="k">byte</span>[<span class="t">Entries</span>.<span class="t">Length</span>]; <span class="c">// 0 = 未訪問、1 = たどっている途中、2 = 確認済み</span>
+    <span class="k">var</span> path = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt;();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Entries</span>.<span class="t">Length</span>; i++) <span class="t">Visit</span>(i);
+
+    <span class="k">void</span> <span class="t">Visit</span>(<span class="k">int</span> index)
+    {
+        <span class="k">if</span> (state[index] == 2) <span class="k">return</span>;
+        <span class="k">if</span> (state[index] == 1)
+        {
+            <span class="k">var</span> loop = path.<span class="t">GetRange</span>(path.<span class="t">IndexOf</span>(index), path.<span class="t">Count</span> - path.<span class="t">IndexOf</span>(index));
+            loop.<span class="t">Add</span>(index);
+            _problems.<span class="t">Add</span>(<span class="s">"依存が輪になっています: "</span> + <span class="k">string</span>.<span class="t">Join</span>(<span class="s">" → "</span>, loop.<span class="t">ConvertAll</span>(i =&gt; <span class="t">NameOf</span>(<span class="t">Pack</span>(<span class="t">Depth</span>, i)))));
+            <span class="k">return</span>;
+        }
+        state[index] = 1;
+        path.<span class="t">Add</span>(index);
+        <span class="k">foreach</span> (<span class="k">var</span> link <span class="k">in</span> <span class="t">Entries</span>[index].<span class="t">Links</span>)
+        {
+            <span class="k">if</span> (link &gt;&gt; <span class="t">DepthShift</span> == <span class="t">Depth</span>) <span class="t">Visit</span>(link &amp; <span class="t">IndexMask</span>);
+        }
+        path.<span class="t">RemoveAt</span>(path.<span class="t">Count</span> - 1);
+        state[index] = 2;
+    }
+}</code></pre>
+</figure>
+<p>「たどっている途中」の部品にもう一度着いたら、輪になっています。道順を覚えているので、<code>GameSettings → SaveFiles → GameSettings</code> のように、どこを切ればよいかが分かる形で出せます。</p>
+<p>内側から外側へは依存できますが、逆はできません。範囲をまたぐ輪は作りようがないので、1つの範囲の中だけを調べれば足ります。</p>
+<h2 id="not-included">作らなかった機能</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">機能</th><th scope="col">作らなかった理由</th><th scope="col">代わりに</th></tr></thead>
+<tbody>
+<tr><td>名前での登録（<code>"mainCamera"</code>）</td><td>書き間違いを、起動するまで見つけられない</td><td>役割ごとの小さなインターフェース</td></tr>
+<tr><td>プロパティやフィールドへの注入</td><td>渡される前に使える時間ができる。何が要るかが見えない</td><td>コンストラクタの引数</td></tr>
+<tr><td>自動登録（全部のクラスを探して登録）</td><td>起動が遅く、何が登録されたか読めない</td><td><code>Add</code> を1行ずつ書く</td></tr>
+<tr><td>後から登録を足す</td><td>検査した後に変わると、検査の意味がなくなる</td><td>内側に範囲を作る</td></tr>
+<tr><td>複数のスレッドからの取り出し</td><td>鍵を掛ける時間が、毎回かかる</td><td>メインスレッドだけで使う。ジョブには渡さない</td></tr>
+<tr><td><code>Lazy&lt;T&gt;</code> や <code>Func&lt;T&gt;</code> の自動の用意</td><td>輪をごまかす道具になりやすい</td><td>輪は、役割を分けて直す</td></tr>
+</tbody>
+</table>
+</div>
+<p>どれも、足せないのではなく、足さないと決めたものです。機能が少ないので、全部を読み通せます。</p>
+<h2 id="how">測り方</h2>
+<p>エディタの中で測ると、IL2CPPとは違う結果になります。必ず、IL2CPPで作ったプレイヤーで測ります。</p>
+<details class="more">
+<summary>計測の全体（Bench.cs） <small>137行</small></summary>
+<figure class="code">
+<figcaption><span>計測の全体（Bench.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Diagnostics</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">IO</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Reflection</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Text</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">Injection</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>.<span class="t">Scripting</span>;
+
+[assembly: <span class="t">Preserve</span>]
+[assembly: <span class="t">AlwaysLinkAssembly</span>]
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Bench</span>
+{
+    <span class="c">/// &lt;summary&gt;比べる相手。型の辞書を引き、ConstructorInfo.Invoke で作る、よくある簡単な作り。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ReflectionContainer</span>
+    {
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">Type</span>, (<span class="t">ConstructorInfo</span> <span class="t">Constructor</span>, <span class="t">Type</span>[] <span class="t">Needs</span>)&gt; _recipes = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">Type</span>, <span class="k">object</span>&gt; _made = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">IDisposable</span>&gt; _cleanup = <span class="k">new</span>();
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Add</span>(<span class="t">Type</span> type)
+        {
+            <span class="k">var</span> constructor = type.<span class="t">GetConstructors</span>()[0];
+            _recipes.<span class="t">Add</span>(type, (constructor, <span class="t">Array</span>.<span class="t">ConvertAll</span>(constructor.<span class="t">GetParameters</span>(), p =&gt; p.<span class="t">ParameterType</span>)));
+        }
+
+        <span class="k">public</span> <span class="k">object</span> <span class="t">Get</span>(<span class="t">Type</span> type)
+        {
+            <span class="k">if</span> (_made.<span class="t">TryGetValue</span>(type, <span class="k">out</span> <span class="k">var</span> found)) <span class="k">return</span> found;
+            <span class="k">var</span> (constructor, needs) = _recipes[type];
+            <span class="k">var</span> arguments = <span class="k">new</span> <span class="k">object</span>[needs.<span class="t">Length</span>];
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; needs.<span class="t">Length</span>; i++) arguments[i] = <span class="t">Get</span>(needs[i]);
+            <span class="k">var</span> made = constructor.<span class="t">Invoke</span>(arguments);
+            <span class="k">if</span> (made <span class="k">is</span> <span class="t">IDisposable</span> disposable) _cleanup.<span class="t">Add</span>(disposable);
+            _made.<span class="t">Add</span>(type, made);
+            <span class="k">return</span> made;
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Clear</span>()
+        {
+            <span class="k">for</span> (<span class="k">var</span> i = _cleanup.<span class="t">Count</span> - 1; i &gt;= 0; i--) _cleanup[i].<span class="t">Dispose</span>();
+            _cleanup.<span class="t">Clear</span>();
+            _made.<span class="t">Clear</span>();
+        }
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">Bench</span>
+    {
+        <span class="k">private</span> <span class="k">static</span> <span class="k">object</span> _sink;
+        <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">StringBuilder</span> <span class="t">Report</span> = <span class="k">new</span>();
+
+        [<span class="t">RuntimeInitializeOnLoadMethod</span>(<span class="t">RuntimeInitializeLoadType</span>.<span class="t">AfterSceneLoad</span>)]
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Run</span>()
+        {
+            <span class="t">Report</span>.<span class="t">AppendLine</span>(<span class="s">$"{Application.unityVersion} / {(Application.isEditor ? "</span><span class="t">Editor</span><span class="s">" : "</span><span class="t">Player</span><span class="s">")} / {SystemInfo.processorType} / IL2CPP={IsIl2Cpp}"</span>);
+
+            <span class="k">var</span> plan = <span class="t">Parts</span>.<span class="t">Plan</span>();
+            <span class="k">var</span> scope = plan.<span class="t">Open</span>();
+            scope.<span class="t">Get</span>&lt;<span class="t">Part20</span>&gt;();
+            <span class="k">var</span> reflection = <span class="k">new</span> <span class="t">ReflectionContainer</span>();
+            <span class="k">foreach</span> (<span class="k">var</span> type <span class="k">in</span> <span class="t">Parts</span>.<span class="t">All</span>) reflection.<span class="t">Add</span>(type);
+            reflection.<span class="t">Get</span>(<span class="k">typeof</span>(<span class="t">Part20</span>));
+            <span class="k">var</span> held = scope.<span class="t">Get</span>&lt;<span class="t">Part20</span>&gt;();
+
+            <span class="t">Measure</span>(<span class="s">"取り出し: 変数を読む"</span>, 2_000_000, () =&gt; _sink = held);
+            <span class="t">Measure</span>(<span class="s">"取り出し: 自作コンテナ"</span>, 2_000_000, () =&gt; _sink = scope.<span class="t">Get</span>&lt;<span class="t">Part20</span>&gt;());
+            <span class="t">Measure</span>(<span class="s">"取り出し: 型の辞書"</span>, 2_000_000, () =&gt; _sink = reflection.<span class="t">Get</span>(<span class="k">typeof</span>(<span class="t">Part20</span>)));
+
+            <span class="t">Measure</span>(<span class="s">"20部品を作る: 手書きの new"</span>, 20_000, () =&gt; _sink = <span class="t">Parts</span>.<span class="t">ByHand</span>());
+            <span class="k">var</span> generated = <span class="t">Parts</span>.<span class="t">GeneratedPlan</span>();
+            <span class="t">Measure</span>(<span class="s">"20部品を作って片付ける: 自作コンテナ（生成器）"</span>, 20_000, () =&gt;
+            {
+                <span class="k">using</span> <span class="k">var</span> opened = generated.<span class="t">Open</span>();
+                _sink = opened.<span class="t">Get</span>&lt;<span class="t">Part20</span>&gt;();
+            });
+            <span class="t">Measure</span>(<span class="s">"20部品を作って片付ける: 自作コンテナ（ラムダ式）"</span>, 20_000, () =&gt;
+            {
+                <span class="k">using</span> <span class="k">var</span> opened = plan.<span class="t">Open</span>();
+                _sink = opened.<span class="t">Get</span>&lt;<span class="t">Part20</span>&gt;();
+            });
+            <span class="t">Measure</span>(<span class="s">"20部品を作って片付ける: リフレクション"</span>, 20_000, () =&gt;
+            {
+                _sink = reflection.<span class="t">Get</span>(<span class="k">typeof</span>(<span class="t">Part20</span>));
+                reflection.<span class="t">Clear</span>();
+            });
+
+            <span class="k">var</span> watch = <span class="t">Stopwatch</span>.<span class="t">StartNew</span>();
+            <span class="t">BigPlan</span>.<span class="t">Build</span>();
+            <span class="t">Report</span>.<span class="t">AppendLine</span>(<span class="s">$"200件の組み立て（1回目）: {watch.Elapsed.TotalMilliseconds:F3} ms"</span>);
+            <span class="t">Measure</span>(<span class="s">"200件の組み立て（2回目以降）"</span>, 200, () =&gt; _sink = <span class="t">BigPlan</span>.<span class="t">Build</span>());
+
+            <span class="t">File</span>.<span class="t">WriteAllText</span>(<span class="t">Argument</span>(<span class="s">"-benchOut"</span>) ?? <span class="s">"bench.txt"</span>, <span class="t">Report</span>.<span class="t">ToString</span>());
+            <span class="t">Application</span>.<span class="t">Quit</span>();
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsIl2Cpp</span> =&gt;
+<span class="k">#if</span> <span class="t">ENABLE_IL2CPP</span>
+            <span class="k">true</span>;
+<span class="k">#else</span>
+            <span class="k">false</span>;
+<span class="k">#endif</span>
+
+        <span class="c">/// &lt;summary&gt;9回測った中央値。確保量は GC を止めて、使用量の増え方から出す。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Measure</span>(<span class="k">string</span> name, <span class="k">int</span> count, <span class="t">Action</span> action)
+        {
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count / 10 + 10; i++) action();
+            <span class="k">var</span> samples = <span class="k">new</span> <span class="k">double</span>[9];
+            <span class="k">for</span> (<span class="k">var</span> s = 0; s &lt; samples.<span class="t">Length</span>; s++)
+            {
+                <span class="t">GC</span>.<span class="t">Collect</span>();
+                <span class="k">var</span> watch = <span class="t">Stopwatch</span>.<span class="t">StartNew</span>();
+                <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++) action();
+                samples[s] = watch.<span class="t">Elapsed</span>.<span class="t">TotalMilliseconds</span> * 1_000_000.0 / count;
+            }
+            <span class="t">Array</span>.<span class="t">Sort</span>(samples);
+
+            <span class="k">var</span> probes = <span class="t">Math</span>.<span class="t">Min</span>(count, 2000);
+            <span class="t">GC</span>.<span class="t">Collect</span>();
+            <span class="t">GarbageCollector</span>.<span class="t">GCMode</span> = <span class="t">GarbageCollector</span>.<span class="t">Mode</span>.<span class="t">Disabled</span>;
+            <span class="k">var</span> before = <span class="t">GC</span>.<span class="t">GetTotalMemory</span>(<span class="k">false</span>);
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; probes; i++) action();
+            <span class="k">var</span> bytes = (<span class="t">GC</span>.<span class="t">GetTotalMemory</span>(<span class="k">false</span>) - before) / (<span class="k">double</span>)probes;
+            <span class="t">GarbageCollector</span>.<span class="t">GCMode</span> = <span class="t">GarbageCollector</span>.<span class="t">Mode</span>.<span class="t">Enabled</span>;
+
+            <span class="t">Report</span>.<span class="t">AppendLine</span>(<span class="s">$"{name}: {samples[4]:F1} ns（最小 {samples[0]:F1}、最大 {samples[8]:F1}）、{bytes:F0} バイト"</span>);
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">string</span> <span class="t">Argument</span>(<span class="k">string</span> name)
+        {
+            <span class="k">var</span> all = <span class="t">Environment</span>.<span class="t">GetCommandLineArgs</span>();
+            <span class="k">var</span> index = <span class="t">Array</span>.<span class="t">IndexOf</span>(all, name);
+            <span class="k">return</span> index &gt;= 0 &amp;&amp; index + 1 &lt; all.<span class="t">Length</span> ? all[index + 1] : <span class="k">null</span>;
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>測る前に空回しする</strong>：初めての呼び出しには、型の準備の時間が入ります。200件の登録が、1回目だけ15倍かかっているのがそれです</li>
+<li><strong>中央値を見る</strong>：平均は、途中で割り込んだほかの処理に引っ張られます</li>
+<li><strong>確保はGCを止めて測る</strong>：止めている間の使用量の増え方が、そのまま確保した量になります</li>
+<li><strong>版を上げたら、必ず測り直す</strong>：IL2CPPの作るコードは、Unityの版で変わります</li>
+</ul>
+<h2 id="mistakes">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">何が起きるか</th><th scope="col">避け方</th></tr></thead>
+<tbody>
+<tr><td><code>Activator.CreateInstance</code> で作る</td><td>呼び先が見えないので、使っていないと判断されて消され、実機だけで落ちる</td><td>直接 <code>new</code> を呼ぶコードにする</td></tr>
+<tr><td>式木（<code>Expression.Compile</code>）で速くする</td><td>iOSでは新しいコードを作れず、遅い解釈実行になる</td><td>ソース生成器にする</td></tr>
+<tr><td>毎フレーム <code>Transient</code> を取り出す</td><td>1回は速くても、GCの割り当てが積もる</td><td>インゲームの数の多い物は、エンティティにする</td></tr>
+<tr><td>エディタの数字だけを見る</td><td>実機での順位が入れ替わる</td><td>IL2CPPのプレイヤーで測る</td></tr>
+<tr><td>生成器のDLLを更新し忘れる</td><td>生成器を直したのに、前の動きのまま</td><td>DLLを作る命令を1つにまとめ、ソースと一緒に置く</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>作り終えた部品の取り出しで、GCの割り当てが0バイト（テストで確認）</span></label></li>
+<li><label><input type="checkbox"><span>登録の検査が、200件で2ミリ秒以内に終わる</span></label></li>
+<li><label><input type="checkbox"><span>コンテナのソースに、<code>Activator</code>、<code>Invoke</code>、<code>GetConstructors</code> が1つも出てこない</span></label></li>
+<li><label><input type="checkbox"><span>使っていないコードの削除を最も強い設定にしても、起動して画面が開く</span></label></li>
+<li><label><input type="checkbox"><span>一番遅い対応機種で測った数字を、この章の表に並べてある</span></label></li>
+</ul>
+<details class="more">
+<summary>起動時の検査と、行き先の計算（ContainerPlan.cs） <small>289行</small></summary>
+<figure class="code">
+<figcaption><span>起動時の検査と、行き先の計算（ContainerPlan.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Text</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>.<span class="t">Tasks</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Injection</span>
+{
+    <span class="c">/// &lt;summary&gt;配線の誤り。見つかった問題を全部まとめて持つ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">WiringException</span> : <span class="t">Exception</span>
+    {
+        <span class="k">public</span> <span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; <span class="t">Problems</span> { <span class="k">get</span>; }
+
+        <span class="k">internal</span> <span class="t">WiringException</span>(<span class="k">string</span> name, <span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; problems)
+            : <span class="k">base</span>(<span class="s">$"「{name}」の配線に問題が {problems.Count} 件あります。\n- {string.Join("</span>\n- <span class="s">", problems)}"</span>)
+        {
+            <span class="t">Problems</span> = problems;
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 検査済みの設計図。1つの範囲につき1回だけ作り、何度でも開く。</span>
+    <span class="c">/// 依存先はすべて「何段目の、何番目」に置き換わっているので、開いた後に型を調べ直さない。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ContainerPlan</span>
+    {
+        <span class="k">internal</span> <span class="k">const</span> <span class="k">int</span> <span class="t">DepthShift</span> = 16;
+        <span class="k">internal</span> <span class="k">const</span> <span class="k">int</span> <span class="t">IndexMask</span> = 0xFFFF;
+
+        <span class="k">internal</span> <span class="k">struct</span> <span class="t">Entry</span>
+        {
+            <span class="k">public</span> <span class="t">Factory</span> <span class="t">Create</span>;
+            <span class="k">public</span> <span class="k">int</span>[] <span class="t">Links</span>;
+            <span class="k">public</span> <span class="t">Lifetime</span> <span class="t">Lifetime</span>;
+            <span class="k">public</span> <span class="k">bool</span> <span class="t">MayNeedCleanup</span>;
+            <span class="k">public</span> <span class="t">Type</span> <span class="t">Type</span>;
+            <span class="k">public</span> <span class="k">int</span>[] <span class="t">Services</span>;
+            <span class="k">public</span> <span class="t">Func</span>&lt;<span class="k">object</span>, <span class="t">CancellationToken</span>, <span class="t">Task</span>&gt; <span class="t">Start</span>;
+        }
+
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="t">ContainerPlan</span> <span class="t">Outer</span>;
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Depth</span>;
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="t">Entry</span>[] <span class="t">Entries</span>;
+
+        <span class="c">/// &lt;summary&gt;型の連番 → 行き先＋1。0は「見えない」。外側の範囲の分も写してあるため、親をたどらない。&lt;/summary&gt;</span>
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="k">int</span>[] <span class="t">Visible</span>;
+
+        <span class="c">/// &lt;summary&gt;始める仕事のある部品。同じ段の物は同時に始めてよい。&lt;/summary&gt;</span>
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="k">int</span>[][] <span class="t">StartSteps</span>;
+
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; _problems = <span class="k">new</span>();
+        <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">MissingPart</span>&gt; _missing = <span class="k">new</span>();
+
+        <span class="k">public</span> <span class="k">string</span> <span class="t">Name</span> { <span class="k">get</span>; }
+
+        <span class="c">/// &lt;summary&gt;この範囲だけを見て分かる問題。足りない部品は &lt;see cref="Missing"/&gt; に分けてある。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; <span class="t">Problems</span> =&gt; _problems;
+        <span class="k">public</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">MissingPart</span>&gt; <span class="t">Missing</span> =&gt; _missing;
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsBroken</span> =&gt; _problems.<span class="t">Count</span> + _missing.<span class="t">Count</span> &gt; 0;
+
+        <span class="k">internal</span> <span class="t">ContainerPlan</span>(<span class="k">string</span> name, <span class="t">ContainerPlan</span> outer, <span class="t">List</span>&lt;<span class="t">Registration</span>&gt; registrations)
+        {
+            <span class="t">Name</span> = name;
+            <span class="t">Outer</span> = outer;
+            <span class="t">Depth</span> = outer == <span class="k">null</span> ? 0 : outer.<span class="t">Depth</span> + 1;
+
+            <span class="k">var</span> lists = <span class="t">CollectLists</span>(registrations);
+            <span class="t">Entries</span> = <span class="k">new</span> <span class="t">Entry</span>[registrations.<span class="t">Count</span> + lists.<span class="t">Count</span>];
+            <span class="t">Visible</span> = <span class="k">new</span> <span class="k">int</span>[<span class="t">TypeId</span>.<span class="t">Count</span>];
+            <span class="k">if</span> (outer != <span class="k">null</span>) <span class="t">Array</span>.<span class="t">Copy</span>(outer.<span class="t">Visible</span>, <span class="t">Visible</span>, outer.<span class="t">Visible</span>.<span class="t">Length</span>);
+
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; registrations.<span class="t">Count</span>; i++)
+            {
+                <span class="k">foreach</span> (<span class="k">var</span> service <span class="k">in</span> registrations[i].<span class="t">Services</span>) <span class="t">Publish</span>(service, i);
+                <span class="t">CheckLifetime</span>(registrations[i]);
+            }
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; lists.<span class="t">Count</span>; i++) <span class="t">Publish</span>(lists[i].<span class="t">Id</span>, registrations.<span class="t">Count</span> + i);
+
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; registrations.<span class="t">Count</span>; i++)
+            {
+                <span class="k">var</span> source = registrations[i];
+                <span class="t">Entries</span>[i] = <span class="k">new</span> <span class="t">Entry</span>
+                {
+                    <span class="t">Create</span> = source.<span class="t">Create</span>,
+                    <span class="t">Lifetime</span> = source.<span class="t">Lifetime</span>,
+                    <span class="t">MayNeedCleanup</span> = source.<span class="t">MayNeedCleanup</span>,
+                    <span class="t">Type</span> = source.<span class="t">Implementation</span>,
+                    <span class="t">Services</span> = source.<span class="t">Services</span>.<span class="t">ToArray</span>(),
+                    <span class="t">Start</span> = source.<span class="t">Start</span>,
+                    <span class="t">Links</span> = <span class="t">Link</span>(source),
+                };
+            }
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; lists.<span class="t">Count</span>; i++)
+            {
+                <span class="t">Entries</span>[registrations.<span class="t">Count</span> + i] = <span class="k">new</span> <span class="t">Entry</span>
+                {
+                    <span class="t">Create</span> = lists[i].<span class="t">Fill</span>,
+                    <span class="t">Type</span> = <span class="t">TypeId</span>.<span class="t">TypeOf</span>(lists[i].<span class="t">Id</span>),
+                    <span class="t">Services</span> = <span class="k">new</span>[] { lists[i].<span class="t">Id</span> },
+                    <span class="t">Links</span> = lists[i].<span class="t">Items</span>.<span class="t">ConvertAll</span>(index =&gt; <span class="t">Pack</span>(<span class="t">Depth</span>, index)).<span class="t">ToArray</span>(),
+                };
+            }
+
+            <span class="t">FindCycles</span>();
+            <span class="t">StartSteps</span> = <span class="t">IsBroken</span> ? <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="k">int</span>[]&gt;() : <span class="t">OrderStarts</span>();
+        }
+
+        <span class="c">/// &lt;summary&gt;一番外側の範囲を開く。内側は、開いた範囲の Open を使う。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">Scope</span> <span class="t">Open</span>()
+        {
+            <span class="k">if</span> (<span class="t">Outer</span> != <span class="k">null</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"「{Name}」は「{Outer.Name}」の内側で開いてください。"</span>);
+            <span class="k">return</span> <span class="k">new</span> <span class="t">Scope</span>(<span class="k">this</span>, <span class="k">null</span>);
+        }
+
+        <span class="k">internal</span> <span class="k">void</span> <span class="t">ThrowIfBroken</span>()
+        {
+            <span class="k">if</span> (!<span class="t">IsBroken</span>) <span class="k">return</span>;
+            <span class="k">var</span> all = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;(_problems);
+            <span class="k">foreach</span> (<span class="k">var</span> missing <span class="k">in</span> _missing) all.<span class="t">Add</span>(missing.<span class="t">ToString</span>());
+            <span class="k">throw</span> <span class="k">new</span> <span class="t">WiringException</span>(<span class="t">Name</span>, all);
+        }
+
+        <span class="c">/// &lt;summary&gt;配線を「部品 ← 必要な物」の形で書き出す。差分の確認や、設計の見直しに使う。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="k">string</span> <span class="t">Describe</span>()
+        {
+            <span class="k">var</span> text = <span class="k">new</span> <span class="t">StringBuilder</span>();
+            <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> <span class="t">Parts</span>)
+            {
+                text.<span class="t">Append</span>(part.<span class="t">Name</span>);
+                <span class="k">if</span> (part.<span class="t">Needs</span>.<span class="t">Count</span> &gt; 0) text.<span class="t">Append</span>(<span class="s">" ← "</span>).<span class="t">Append</span>(<span class="k">string</span>.<span class="t">Join</span>(<span class="s">"、"</span>, part.<span class="t">Needs</span>));
+                text.<span class="t">AppendLine</span>();
+            }
+            <span class="k">return</span> text.<span class="t">ToString</span>();
+        }
+
+        <span class="k">public</span> <span class="t">IEnumerable</span>&lt;<span class="t">PartInfo</span>&gt; <span class="t">Parts</span>
+        {
+            <span class="k">get</span>
+            {
+                <span class="k">foreach</span> (<span class="k">var</span> entry <span class="k">in</span> <span class="t">Entries</span>)
+                {
+                    <span class="k">var</span> needs = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+                    <span class="k">foreach</span> (<span class="k">var</span> link <span class="k">in</span> entry.<span class="t">Links</span>) needs.<span class="t">Add</span>(link &lt; 0 ? <span class="s">"（足りない）"</span> : <span class="t">NameOf</span>(link));
+                    <span class="k">var</span> kind = entry.<span class="t">Create</span> == <span class="k">null</span> ? <span class="s">"開くときに渡す"</span> : entry.<span class="t">Start</span> != <span class="k">null</span> ? <span class="s">"始めるのを待つ"</span> : entry.<span class="t">Lifetime</span> == <span class="t">Lifetime</span>.<span class="t">Transient</span> ? <span class="s">"毎回作る"</span> : <span class="s">"1つ"</span>;
+                    <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">PartInfo</span>(<span class="t">TypeId</span>.<span class="t">NameOf</span>(entry.<span class="t">Type</span>), <span class="k">string</span>.<span class="t">Join</span>(<span class="s">"、"</span>, <span class="t">Array</span>.<span class="t">ConvertAll</span>(entry.<span class="t">Services</span>, <span class="t">TypeId</span>.<span class="t">NameOf</span>)), needs, kind);
+                }
+            }
+        }
+
+        <span class="k">internal</span> <span class="k">bool</span> <span class="t">TryFind</span>(<span class="k">int</span> typeId, <span class="k">out</span> <span class="k">int</span> link)
+        {
+            link = (<span class="k">uint</span>)typeId &lt; (<span class="k">uint</span>)<span class="t">Visible</span>.<span class="t">Length</span> ? <span class="t">Visible</span>[typeId] - 1 : -1;
+            <span class="k">return</span> link &gt;= 0;
+        }
+
+        <span class="k">internal</span> <span class="k">bool</span> <span class="t">Owns</span>(<span class="k">int</span> typeId) =&gt; <span class="t">TryFind</span>(typeId, <span class="k">out</span> <span class="k">var</span> link) &amp;&amp; link &gt;&gt; <span class="t">DepthShift</span> == <span class="t">Depth</span>;
+
+        <span class="k">internal</span> <span class="k">bool</span> <span class="t">IsInside</span>(<span class="t">ContainerPlan</span> plan)
+        {
+            <span class="k">for</span> (<span class="k">var</span> outer = <span class="t">Outer</span>; outer != <span class="k">null</span>; outer = outer.<span class="t">Outer</span>)
+            {
+                <span class="k">if</span> (outer == plan) <span class="k">return</span> <span class="k">true</span>;
+            }
+            <span class="k">return</span> <span class="k">false</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;登録はあるが、As で別の名前になっている物を探す。&lt;/summary&gt;</span>
+        <span class="k">internal</span> <span class="k">bool</span> <span class="t">TryFindHidden</span>(<span class="k">int</span> typeId, <span class="k">out</span> <span class="k">string</span> shownAs)
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> entry <span class="k">in</span> <span class="t">Entries</span>)
+            {
+                <span class="k">if</span> (entry.<span class="t">Type</span> != <span class="t">TypeId</span>.<span class="t">TypeOf</span>(typeId) || entry.<span class="t">Services</span>.<span class="t">Length</span> == 0 || <span class="t">Array</span>.<span class="t">IndexOf</span>(entry.<span class="t">Services</span>, typeId) &gt;= 0) <span class="k">continue</span>;
+                shownAs = <span class="t">TypeId</span>.<span class="t">NameOf</span>(entry.<span class="t">Services</span>[0]);
+                <span class="k">return</span> <span class="k">true</span>;
+            }
+            shownAs = <span class="k">null</span>;
+            <span class="k">return</span> <span class="k">false</span>;
+        }
+
+        <span class="k">internal</span> <span class="k">string</span> <span class="t">NameOf</span>(<span class="k">int</span> link)
+        {
+            <span class="k">var</span> plan = <span class="k">this</span>;
+            <span class="k">while</span> (plan.<span class="t">Depth</span> &gt; link &gt;&gt; <span class="t">DepthShift</span>) plan = plan.<span class="t">Outer</span>;
+            <span class="k">return</span> <span class="t">TypeId</span>.<span class="t">NameOf</span>(plan.<span class="t">Entries</span>[link &amp; <span class="t">IndexMask</span>].<span class="t">Type</span>);
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Pack</span>(<span class="k">int</span> depth, <span class="k">int</span> index) =&gt; (depth &lt;&lt; <span class="t">DepthShift</span>) | index;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Publish</span>(<span class="k">int</span> typeId, <span class="k">int</span> index)
+        {
+            <span class="k">if</span> (<span class="t">Visible</span>[typeId] != 0) _problems.<span class="t">Add</span>(<span class="s">$"{TypeId.NameOf(typeId)} が2回登録されています（外側の範囲も数えます）。"</span>);
+            <span class="k">else</span> <span class="t">Visible</span>[typeId] = <span class="t">Pack</span>(<span class="t">Depth</span>, index) + 1;
+        }
+
+        <span class="k">private</span> <span class="k">int</span>[] <span class="t">Link</span>(<span class="t">Registration</span> source)
+        {
+            <span class="k">var</span> links = <span class="k">new</span> <span class="k">int</span>[source.<span class="t">Needs</span>.<span class="t">Length</span>];
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; links.<span class="t">Length</span>; i++)
+            {
+                <span class="k">if</span> (!<span class="t">TryFind</span>(source.<span class="t">Needs</span>[i], <span class="k">out</span> links[i])) _missing.<span class="t">Add</span>(<span class="k">new</span> <span class="t">MissingPart</span>(source.<span class="t">Implementation</span>, source.<span class="t">Needs</span>[i]));
+            }
+            <span class="k">return</span> links;
+        }
+
+        <span class="c">/// &lt;summary&gt;作るたびに増えて誰も片付けない物を、登録の時点で断る。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">void</span> <span class="t">CheckLifetime</span>(<span class="t">Registration</span> source)
+        {
+            <span class="k">if</span> (source.<span class="t">Lifetime</span> != <span class="t">Lifetime</span>.<span class="t">Transient</span> || !<span class="k">typeof</span>(<span class="t">IDisposable</span>).<span class="t">IsAssignableFrom</span>(source.<span class="t">Implementation</span>)) <span class="k">return</span>;
+            _problems.<span class="t">Add</span>(<span class="s">$"{TypeId.NameOf(source.Implementation)} は後片付けが要るので、Transient にできません。"</span>);
+        }
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ListPlan</span>
+        {
+            <span class="k">public</span> <span class="k">int</span> <span class="t">Id</span>;
+            <span class="k">public</span> <span class="t">Factory</span> <span class="t">Fill</span>;
+            <span class="k">public</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt; <span class="t">Items</span> = <span class="k">new</span>();
+        }
+
+        <span class="k">private</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="t">ListPlan</span>&gt; <span class="t">CollectLists</span>(<span class="t">List</span>&lt;<span class="t">Registration</span>&gt; registrations)
+        {
+            <span class="k">var</span> lists = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">ListPlan</span>&gt;();
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; registrations.<span class="t">Count</span>; i++)
+            {
+                <span class="k">foreach</span> (<span class="k">var</span> (id, fill) <span class="k">in</span> registrations[i].<span class="t">Lists</span>)
+                {
+                    <span class="k">var</span> list = lists.<span class="t">Find</span>(candidate =&gt; candidate.<span class="t">Id</span> == id);
+                    <span class="k">if</span> (list == <span class="k">null</span>) lists.<span class="t">Add</span>(list = <span class="k">new</span> <span class="t">ListPlan</span> { <span class="t">Id</span> = id, <span class="t">Fill</span> = fill });
+                    list.<span class="t">Items</span>.<span class="t">Add</span>(i);
+                }
+            }
+            <span class="k">return</span> lists;
+        }
+
+        <span class="c">/// &lt;summary&gt;内側から外側へしか依存できないので、輪は同じ範囲の中だけを調べれば足りる。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">void</span> <span class="t">FindCycles</span>()
+        {
+            <span class="k">var</span> state = <span class="k">new</span> <span class="k">byte</span>[<span class="t">Entries</span>.<span class="t">Length</span>]; <span class="c">// 0 = 未訪問、1 = たどっている途中、2 = 確認済み</span>
+            <span class="k">var</span> path = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt;();
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Entries</span>.<span class="t">Length</span>; i++) <span class="t">Visit</span>(i);
+
+            <span class="k">void</span> <span class="t">Visit</span>(<span class="k">int</span> index)
+            {
+                <span class="k">if</span> (state[index] == 2) <span class="k">return</span>;
+                <span class="k">if</span> (state[index] == 1)
+                {
+                    <span class="k">var</span> loop = path.<span class="t">GetRange</span>(path.<span class="t">IndexOf</span>(index), path.<span class="t">Count</span> - path.<span class="t">IndexOf</span>(index));
+                    loop.<span class="t">Add</span>(index);
+                    _problems.<span class="t">Add</span>(<span class="s">"依存が輪になっています: "</span> + <span class="k">string</span>.<span class="t">Join</span>(<span class="s">" → "</span>, loop.<span class="t">ConvertAll</span>(i =&gt; <span class="t">NameOf</span>(<span class="t">Pack</span>(<span class="t">Depth</span>, i)))));
+                    <span class="k">return</span>;
+                }
+                state[index] = 1;
+                path.<span class="t">Add</span>(index);
+                <span class="k">foreach</span> (<span class="k">var</span> link <span class="k">in</span> <span class="t">Entries</span>[index].<span class="t">Links</span>)
+                {
+                    <span class="k">if</span> (link &gt;&gt; <span class="t">DepthShift</span> == <span class="t">Depth</span>) <span class="t">Visit</span>(link &amp; <span class="t">IndexMask</span>);
+                }
+                path.<span class="t">RemoveAt</span>(path.<span class="t">Count</span> - 1);
+                state[index] = 2;
+            }
+        }
+
+        <span class="c">/// &lt;summary&gt;「必要とされる側が先」の順に、始める仕事を段へ分ける。輪がないと分かってから呼ぶ。&lt;/summary&gt;</span>
+        <span class="k">private</span> <span class="k">int</span>[][] <span class="t">OrderStarts</span>()
+        {
+            <span class="k">var</span> steps = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">List</span>&lt;<span class="k">int</span>&gt;&gt;();
+            <span class="k">var</span> known = <span class="k">new</span> <span class="k">int</span>[<span class="t">Entries</span>.<span class="t">Length</span>]; <span class="c">// 0 = まだ。それ以外は「自分より後の物が始められる段」＋1</span>
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Entries</span>.<span class="t">Length</span>; i++) <span class="t">StepOf</span>(i);
+            <span class="k">return</span> steps.<span class="t">ConvertAll</span>(step =&gt; step.<span class="t">ToArray</span>()).<span class="t">ToArray</span>();
+
+            <span class="k">int</span> <span class="t">StepOf</span>(<span class="k">int</span> index)
+            {
+                <span class="k">if</span> (known[index] &gt; 0) <span class="k">return</span> known[index] - 1;
+                <span class="k">var</span> step = 0;
+                <span class="k">foreach</span> (<span class="k">var</span> link <span class="k">in</span> <span class="t">Entries</span>[index].<span class="t">Links</span>)
+                {
+                    <span class="k">if</span> (link &gt;&gt; <span class="t">DepthShift</span> == <span class="t">Depth</span>) step = <span class="t">Math</span>.<span class="t">Max</span>(step, <span class="t">StepOf</span>(link &amp; <span class="t">IndexMask</span>));
+                }
+                <span class="k">if</span> (<span class="t">Entries</span>[index].<span class="t">Start</span> != <span class="k">null</span>)
+                {
+                    <span class="k">while</span> (steps.<span class="t">Count</span> &lt;= step) steps.<span class="t">Add</span>(<span class="k">new</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt;());
+                    steps[step].<span class="t">Add</span>(index);
+                    step++;
+                }
+                known[index] = step + 1;
+                <span class="k">return</span> step;
+            }
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>1件の登録（Registration.cs） <small>95行</small></summary>
+<figure class="code">
+<figcaption><span>1件の登録（Registration.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Threading</span>.<span class="t">Tasks</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Injection</span>
+{
+    <span class="c">/// &lt;summary&gt;寿命は2つだけ。「どこで1つか」は、どの範囲に登録したかで決まる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">enum</span> <span class="t">Lifetime</span> : <span class="k">byte</span>
+    {
+        <span class="c">/// &lt;summary&gt;登録した範囲の中で1つ。最初に必要になったときに作る。&lt;/summary&gt;</span>
+        <span class="t">Single</span>,
+
+        <span class="c">/// &lt;summary&gt;必要になるたびに新しく作る。コンテナは後片付けをしない。&lt;/summary&gt;</span>
+        <span class="t">Transient</span>,
+    }
+
+    <span class="c">/// &lt;summary&gt;部品を1つ作る処理。links は、引数の行き先を並び順に入れたもの。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">delegate</span> <span class="k">object</span> <span class="t">Factory</span>(<span class="t">Scope</span> scope, <span class="k">int</span>[] links);
+
+    <span class="c">/// &lt;summary&gt;1件の登録。公開する型を As で決める。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Registration</span>
+    {
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="t">Type</span> <span class="t">Implementation</span>;
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="t">Lifetime</span> <span class="t">Lifetime</span>;
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="t">Factory</span> <span class="t">Create</span>;
+
+        <span class="c">/// &lt;summary&gt;閉じるときに片付けが要るかもしれないか。型を見れば分かる分は、作るたびに調べない。&lt;/summary&gt;</span>
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">MayNeedCleanup</span>;
+
+        <span class="c">/// &lt;summary&gt;コンストラクタが必要とする型の連番。組み立て時の検査に使う。&lt;/summary&gt;</span>
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="k">int</span>[] <span class="t">Needs</span>;
+
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">int</span>&gt; <span class="t">Services</span> = <span class="k">new</span>();
+        <span class="k">internal</span> <span class="k">readonly</span> <span class="t">List</span>&lt;(<span class="k">int</span> <span class="t">ListId</span>, <span class="t">Factory</span> <span class="t">Fill</span>)&gt; <span class="t">Lists</span> = <span class="k">new</span>();
+        <span class="k">internal</span> <span class="t">Func</span>&lt;<span class="k">object</span>, <span class="t">CancellationToken</span>, <span class="t">Task</span>&gt; <span class="t">Start</span>;
+        <span class="k">private</span> <span class="k">bool</span> _isDefault = <span class="k">true</span>;
+
+        <span class="k">internal</span> <span class="t">Registration</span>(<span class="t">Type</span> implementation, <span class="k">int</span> selfId, <span class="t">Lifetime</span> lifetime, <span class="t">Factory</span> create, <span class="k">int</span>[] needs, <span class="k">bool</span> isOwned)
+        {
+            <span class="t">Implementation</span> = implementation;
+            <span class="t">Lifetime</span> = lifetime;
+            <span class="t">Create</span> = create;
+            <span class="t">Needs</span> = needs;
+            <span class="t">MayNeedCleanup</span> = isOwned &amp;&amp; (!implementation.<span class="t">IsSealed</span> || <span class="k">typeof</span>(<span class="t">IDisposable</span>).<span class="t">IsAssignableFrom</span>(implementation));
+            <span class="t">Services</span>.<span class="t">Add</span>(selfId);
+        }
+
+        <span class="c">/// &lt;summary&gt;この型として公開する。元の具象型では取り出せなくなる。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">Registration</span> <span class="t">As</span>&lt;<span class="t">TService</span>&gt;() <span class="k">where</span> <span class="t">TService</span> : <span class="k">class</span>
+        {
+            <span class="t">Require</span>(<span class="k">typeof</span>(<span class="t">TService</span>));
+            <span class="k">if</span> (_isDefault) <span class="t">Services</span>.<span class="t">Clear</span>();
+            _isDefault = <span class="k">false</span>;
+            <span class="t">Services</span>.<span class="t">Add</span>(<span class="t">TypeId</span>&lt;<span class="t">TService</span>&gt;.<span class="t">Value</span>);
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;IReadOnlyList&amp;lt;TItem&amp;gt; の1件に加える。同じ役割の部品を何個でも足せる。&lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">Registration</span> <span class="t">InList</span>&lt;<span class="t">TItem</span>&gt;() <span class="k">where</span> <span class="t">TItem</span> : <span class="k">class</span>
+        {
+            <span class="t">Require</span>(<span class="k">typeof</span>(<span class="t">TItem</span>));
+            <span class="t">Lists</span>.<span class="t">Add</span>((<span class="t">TypeId</span>&lt;<span class="t">IReadOnlyList</span>&lt;<span class="t">TItem</span>&gt;&gt;.<span class="t">Value</span>, <span class="t">Fill</span>&lt;<span class="t">TItem</span>&gt;));
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;</span>
+        <span class="c">/// 使い始める前に、待つ仕事がある部品。範囲の StartAsync が、必要とされる側から順に呼ぶ。</span>
+        <span class="c">/// 部品の側に決まった型を実装させないので、コンテナのことを知らないままでいられる。</span>
+        <span class="c">/// &lt;/summary&gt;</span>
+        <span class="k">public</span> <span class="t">Registration</span> <span class="t">Starts</span>&lt;<span class="t">TPart</span>&gt;(<span class="t">Func</span>&lt;<span class="t">TPart</span>, <span class="t">CancellationToken</span>, <span class="t">Task</span>&gt; start) <span class="k">where</span> <span class="t">TPart</span> : <span class="k">class</span>
+        {
+            <span class="t">Require</span>(<span class="k">typeof</span>(<span class="t">TPart</span>));
+            <span class="k">if</span> (<span class="t">Lifetime</span> == <span class="t">Lifetime</span>.<span class="t">Transient</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentException</span>(<span class="s">$"{TypeId.NameOf(Implementation)} は毎回作り直すので、始める仕事を持てません。"</span>);
+            <span class="t">Start</span> = (part, stop) =&gt; start((<span class="t">TPart</span>)part, stop);
+            <span class="k">return</span> <span class="k">this</span>;
+        }
+
+        <span class="c">/// &lt;summary&gt;1つの役割だけを、差し替えた物に譲る。&lt;/summary&gt;</span>
+        <span class="k">internal</span> <span class="k">void</span> <span class="t">Yield</span>(<span class="k">int</span> serviceId) =&gt; <span class="t">Services</span>.<span class="t">Remove</span>(serviceId);
+
+        <span class="k">private</span> <span class="k">static</span> <span class="k">object</span> <span class="t">Fill</span>&lt;<span class="t">TItem</span>&gt;(<span class="t">Scope</span> scope, <span class="k">int</span>[] links)
+        {
+            <span class="k">var</span> items = <span class="k">new</span> <span class="t">TItem</span>[links.<span class="t">Length</span>];
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; items.<span class="t">Length</span>; i++) items[i] = (<span class="t">TItem</span>)scope.<span class="t">At</span>(links[i]);
+            <span class="k">return</span> items;
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Require</span>(<span class="t">Type</span> service)
+        {
+            <span class="k">if</span> (service.<span class="t">IsAssignableFrom</span>(<span class="t">Implementation</span>)) <span class="k">return</span>;
+            <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentException</span>(<span class="s">$"{TypeId.NameOf(Implementation)} は {TypeId.NameOf(service)} を実装していません。"</span>);
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>コンテナのテスト（InjectionTests.cs） <small>235行</small></summary>
+<figure class="code">
+<figcaption><span>コンテナのテスト（InjectionTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Collections</span>.<span class="t">Generic</span>;
+<span class="k">using</span> <span class="t">NUnit</span>.<span class="t">Framework</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">Injection</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Tests</span>
+{
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">InjectionTests</span>
+    {
+        <span class="k">private</span> <span class="k">interface</span> <span class="t">IClock</span> { }
+        <span class="k">private</span> <span class="k">interface</span> <span class="t">IPart</span> { }
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Clock</span> : <span class="t">IClock</span> { }
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">PartA</span> : <span class="t">IPart</span> { }
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">PartB</span> : <span class="t">IPart</span> { }
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Engine</span>
+        {
+            <span class="k">public</span> <span class="k">readonly</span> <span class="t">IClock</span> <span class="t">Clock</span>;
+            <span class="k">public</span> <span class="t">Engine</span>(<span class="t">IClock</span> clock) =&gt; <span class="t">Clock</span> = clock;
+        }
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Car</span>
+        {
+            <span class="k">public</span> <span class="k">readonly</span> <span class="t">Engine</span> <span class="t">Engine</span>;
+            <span class="k">public</span> <span class="k">readonly</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">IPart</span>&gt; <span class="t">Parts</span>;
+
+            <span class="k">public</span> <span class="t">Car</span>(<span class="t">Engine</span> engine, <span class="t">IReadOnlyList</span>&lt;<span class="t">IPart</span>&gt; parts)
+            {
+                <span class="t">Engine</span> = engine;
+                <span class="t">Parts</span> = parts;
+            }
+        }
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Recorder</span> : <span class="t">IDisposable</span>
+        {
+            <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; _log;
+            <span class="k">private</span> <span class="k">readonly</span> <span class="k">string</span> _name;
+
+            <span class="k">public</span> <span class="t">Recorder</span>(<span class="t">List</span>&lt;<span class="k">string</span>&gt; log, <span class="k">string</span> name)
+            {
+                _log = log;
+                _name = name;
+            }
+
+            <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _log.<span class="t">Add</span>(_name);
+        }
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Loop1</span> { <span class="k">public</span> <span class="t">Loop1</span>(<span class="t">Loop2</span> other) { } }
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Loop2</span> { <span class="k">public</span> <span class="t">Loop2</span>(<span class="t">Loop1</span> other) { } }
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">First</span> : <span class="t">IDisposable</span> { <span class="k">public</span> <span class="t">First</span>(<span class="t">List</span>&lt;<span class="k">string</span>&gt; log) =&gt; _log = log; <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; _log; <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _log.<span class="t">Add</span>(<span class="s">"First"</span>); }
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Second</span> : <span class="t">IDisposable</span> { <span class="k">public</span> <span class="t">Second</span>(<span class="t">First</span> first, <span class="t">List</span>&lt;<span class="k">string</span>&gt; log) =&gt; _log = log; <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; _log; <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _log.<span class="t">Add</span>(<span class="s">"Second"</span>); }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Single</span>は範囲の中で1つだけ作られる()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">Clock</span>()).<span class="t">As</span>&lt;<span class="t">IClock</span>&gt;();
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">IClock</span> clock) =&gt; <span class="k">new</span> <span class="t">Engine</span>(clock));
+            <span class="k">using</span> <span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>();
+
+            <span class="t">Assert</span>.<span class="t">AreSame</span>(scope.<span class="t">Get</span>&lt;<span class="t">Engine</span>&gt;(), scope.<span class="t">Get</span>&lt;<span class="t">Engine</span>&gt;());
+            <span class="t">Assert</span>.<span class="t">AreSame</span>(scope.<span class="t">Get</span>&lt;<span class="t">IClock</span>&gt;(), scope.<span class="t">Get</span>&lt;<span class="t">Engine</span>&gt;().<span class="t">Clock</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Transient</span>は毎回新しく作られる()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Transient</span>, () =&gt; <span class="k">new</span> <span class="t">Clock</span>()).<span class="t">As</span>&lt;<span class="t">IClock</span>&gt;();
+            <span class="k">using</span> <span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>();
+
+            <span class="t">Assert</span>.<span class="t">AreNotSame</span>(scope.<span class="t">Get</span>&lt;<span class="t">IClock</span>&gt;(), scope.<span class="t">Get</span>&lt;<span class="t">IClock</span>&gt;());
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 同じ役割の部品は登録した順に一覧で届く()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">Clock</span>()).<span class="t">As</span>&lt;<span class="t">IClock</span>&gt;();
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">IClock</span> clock) =&gt; <span class="k">new</span> <span class="t">Engine</span>(clock));
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">PartA</span>()).<span class="t">InList</span>&lt;<span class="t">IPart</span>&gt;();
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">PartB</span>()).<span class="t">InList</span>&lt;<span class="t">IPart</span>&gt;();
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">Engine</span> engine, <span class="t">IReadOnlyList</span>&lt;<span class="t">IPart</span>&gt; parts) =&gt; <span class="k">new</span> <span class="t">Car</span>(engine, parts));
+            <span class="k">using</span> <span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>();
+
+            <span class="k">var</span> parts = scope.<span class="t">Get</span>&lt;<span class="t">Car</span>&gt;().<span class="t">Parts</span>;
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(2, parts.<span class="t">Count</span>);
+            <span class="t">Assert</span>.<span class="t">IsInstanceOf</span>&lt;<span class="t">PartA</span>&gt;(parts[0]);
+            <span class="t">Assert</span>.<span class="t">IsInstanceOf</span>&lt;<span class="t">PartB</span>&gt;(parts[1]);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 内側の範囲から外側の部品が見え_閉じても外側は残る()
+        {
+            <span class="k">var</span> log = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+            <span class="k">var</span> app = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            app.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">Clock</span>()).<span class="t">As</span>&lt;<span class="t">IClock</span>&gt;();
+            <span class="k">var</span> appPlan = app.<span class="t">Build</span>();
+            <span class="k">var</span> screen = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"Title"</span>, appPlan);
+            screen.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">IClock</span> clock) =&gt; <span class="k">new</span> <span class="t">Engine</span>(clock));
+            screen.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">Recorder</span>(log, <span class="s">"画面の部品"</span>));
+            <span class="k">var</span> screenPlan = screen.<span class="t">Build</span>();
+
+            <span class="k">using</span> <span class="k">var</span> root = appPlan.<span class="t">Open</span>();
+            <span class="k">var</span> first = root.<span class="t">Open</span>(screenPlan);
+            <span class="k">var</span> firstEngine = first.<span class="t">Get</span>&lt;<span class="t">Engine</span>&gt;();
+            first.<span class="t">Get</span>&lt;<span class="t">Recorder</span>&gt;();
+            first.<span class="t">Dispose</span>();
+
+            <span class="k">using</span> <span class="k">var</span> second = root.<span class="t">Open</span>(screenPlan);
+            <span class="t">Assert</span>.<span class="t">AreNotSame</span>(firstEngine, second.<span class="t">Get</span>&lt;<span class="t">Engine</span>&gt;());
+            <span class="t">Assert</span>.<span class="t">AreSame</span>(root.<span class="t">Get</span>&lt;<span class="t">IClock</span>&gt;(), second.<span class="t">Get</span>&lt;<span class="t">Engine</span>&gt;().<span class="t">Clock</span>);
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="s">"画面の部品"</span> }, log);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 片付けは作った順と逆に進む()
+        {
+            <span class="k">var</span> log = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Give</span>(log);
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">First</span> first, <span class="t">List</span>&lt;<span class="k">string</span>&gt; l) =&gt; <span class="k">new</span> <span class="t">Second</span>(first, l));
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">List</span>&lt;<span class="k">string</span>&gt; l) =&gt; <span class="k">new</span> <span class="t">First</span>(l));
+            <span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>();
+            scope.<span class="t">Get</span>&lt;<span class="t">Second</span>&gt;();
+            scope.<span class="t">Dispose</span>();
+            scope.<span class="t">Dispose</span>();
+
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="s">"Second"</span>, <span class="s">"First"</span> }, log);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 外側を閉じると_内側が先に片付く()
+        {
+            <span class="k">var</span> log = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+            <span class="k">var</span> app = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            app.<span class="t">Give</span>(log);
+            app.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">List</span>&lt;<span class="k">string</span>&gt; l) =&gt; <span class="k">new</span> <span class="t">First</span>(l));
+            <span class="k">var</span> plan = app.<span class="t">Build</span>();
+            <span class="k">var</span> inner = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"Title"</span>, plan);
+            inner.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">First</span> first, <span class="t">List</span>&lt;<span class="k">string</span>&gt; l) =&gt; <span class="k">new</span> <span class="t">Second</span>(first, l));
+            <span class="k">var</span> root = plan.<span class="t">Open</span>();
+            root.<span class="t">Open</span>(inner.<span class="t">Build</span>()).<span class="t">Get</span>&lt;<span class="t">Second</span>&gt;();
+            root.<span class="t">Dispose</span>();
+
+            <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(<span class="k">new</span>[] { <span class="s">"Second"</span>, <span class="s">"First"</span> }, log);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 配線の問題は_まとめて全部報告される()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">IClock</span> clock) =&gt; <span class="k">new</span> <span class="t">Engine</span>(clock));
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">Engine</span> engine, <span class="t">IReadOnlyList</span>&lt;<span class="t">IPart</span>&gt; parts) =&gt; <span class="k">new</span> <span class="t">Car</span>(engine, parts));
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Transient</span>, () =&gt; <span class="k">new</span> <span class="t">Recorder</span>(<span class="k">null</span>, <span class="s">""</span>));
+            <span class="k">var</span> problems = <span class="t">Assert</span>.<span class="t">Throws</span>&lt;<span class="t">WiringException</span>&gt;(() =&gt; builder.<span class="t">Build</span>()).<span class="t">Problems</span>;
+
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(3, problems.<span class="t">Count</span>, <span class="k">string</span>.<span class="t">Join</span>(<span class="s">"\n"</span>, problems));
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"Engine に必要な IClock が登録されていません"</span>, problems[1]);
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"IReadOnlyList&lt;IPart&gt;"</span>, problems[2]);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 輪になった依存は_経路つきで報告される()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">Loop2</span> other) =&gt; <span class="k">new</span> <span class="t">Loop1</span>(other));
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, (<span class="t">Loop1</span> other) =&gt; <span class="k">new</span> <span class="t">Loop2</span>(other));
+            <span class="k">var</span> problem = <span class="t">Assert</span>.<span class="t">Throws</span>&lt;<span class="t">WiringException</span>&gt;(() =&gt; builder.<span class="t">Build</span>()).<span class="t">Problems</span>[0];
+
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"Loop1 → Loop2 → Loop1"</span>, problem);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 外側に登録済みの型は_内側で重ねて登録できない()
+        {
+            <span class="k">var</span> app = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            app.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">Clock</span>()).<span class="t">As</span>&lt;<span class="t">IClock</span>&gt;();
+            <span class="k">var</span> inner = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"Title"</span>, app.<span class="t">Build</span>());
+            inner.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">Clock</span>()).<span class="t">As</span>&lt;<span class="t">IClock</span>&gt;();
+
+            <span class="t">Assert</span>.<span class="t">Throws</span>&lt;<span class="t">WiringException</span>&gt;(() =&gt; inner.<span class="t">Build</span>());
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 実装していない役割は_登録した行で断られる()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            <span class="t">Assert</span>.<span class="t">Throws</span>&lt;<span class="t">ArgumentException</span>&gt;(() =&gt; builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">Clock</span>()).<span class="t">As</span>&lt;<span class="t">IPart</span>&gt;());
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 開くときに渡す値は_席があるときだけ受け取れる()
+        {
+            <span class="k">var</span> app = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            <span class="k">var</span> plan = app.<span class="t">Build</span>();
+            <span class="k">var</span> inner = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"InGame"</span>, plan);
+            inner.<span class="t">Expect</span>&lt;<span class="t">Clock</span>&gt;();
+            <span class="k">var</span> innerPlan = inner.<span class="t">Build</span>();
+            <span class="k">using</span> <span class="k">var</span> root = plan.<span class="t">Open</span>();
+            <span class="k">var</span> clock = <span class="k">new</span> <span class="t">Clock</span>();
+
+            <span class="t">Assert</span>.<span class="t">AreSame</span>(clock, root.<span class="t">Open</span>(innerPlan).<span class="t">With</span>(clock).<span class="t">Get</span>&lt;<span class="t">Clock</span>&gt;());
+            <span class="t">Assert</span>.<span class="t">Throws</span>&lt;<span class="t">InvalidOperationException</span>&gt;(() =&gt; root.<span class="t">Open</span>(innerPlan).<span class="t">Get</span>&lt;<span class="t">Clock</span>&gt;());
+            <span class="t">Assert</span>.<span class="t">Throws</span>&lt;<span class="t">InvalidOperationException</span>&gt;(() =&gt; root.<span class="t">Open</span>(innerPlan).<span class="t">With</span>(<span class="s">"文字列"</span>));
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 渡された物は_コンテナが片付けない()
+        {
+            <span class="k">var</span> log = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Give</span>(<span class="k">new</span> <span class="t">Recorder</span>(log, <span class="s">"外の物"</span>));
+            <span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>();
+            scope.<span class="t">Get</span>&lt;<span class="t">Recorder</span>&gt;();
+            scope.<span class="t">Dispose</span>();
+
+            <span class="t">Assert</span>.<span class="t">IsEmpty</span>(log);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 作り終えた部品の取り出しは_メモリを使わない()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; <span class="k">new</span> <span class="t">Clock</span>()).<span class="t">As</span>&lt;<span class="t">IClock</span>&gt;();
+            <span class="k">using</span> <span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>();
+            scope.<span class="t">Get</span>&lt;<span class="t">IClock</span>&gt;();
+
+            <span class="k">var</span> before = <span class="t">GC</span>.<span class="t">GetAllocatedBytesForCurrentThread</span>();
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 1000; i++) scope.<span class="t">Get</span>&lt;<span class="t">IClock</span>&gt;();
+            <span class="k">var</span> used = <span class="t">GC</span>.<span class="t">GetAllocatedBytesForCurrentThread</span>() - before; <span class="c">// Assert 自身の分を数えないよう、先に測り終える</span>
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, used);
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>生成器を通した登録のテスト（GeneratedWiringTests.cs） <small>70行</small></summary>
+<figure class="code">
+<figcaption><span>生成器を通した登録のテスト（GeneratedWiringTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">NUnit</span>.<span class="t">Framework</span>;
+<span class="k">using</span> <span class="t">OpenWorld</span>.<span class="t">Injection</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Tests</span>
+{
+    <span class="k">public</span> <span class="k">interface</span> <span class="t">IClock</span> { <span class="k">int</span> <span class="t">Now</span> { <span class="k">get</span>; } }
+
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FixedClock</span> : <span class="t">IClock</span>
+    {
+        <span class="k">public</span> <span class="k">int</span> <span class="t">Now</span> =&gt; 7;
+    }
+
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Alarm</span> : <span class="t">IDisposable</span>
+    {
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">IClock</span> <span class="t">Clock</span>;
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">FixedClock</span> <span class="t">Second</span>;
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsClosed</span>;
+
+        <span class="k">public</span> <span class="t">Alarm</span>(<span class="t">IClock</span> clock, <span class="t">FixedClock</span> second)
+        {
+            <span class="t">Clock</span> = clock;
+            <span class="t">Second</span> = second;
+        }
+
+        <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; <span class="t">IsClosed</span> = <span class="k">true</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;ラムダ式を書かない Add。中身はソース生成器が作る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">GeneratedWiringTests</span>
+    {
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 型だけを書いた登録で_コンストラクタの引数がそろう()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>&lt;<span class="t">FixedClock</span>&gt;(<span class="t">Lifetime</span>.<span class="t">Single</span>).<span class="t">As</span>&lt;<span class="t">FixedClock</span>&gt;().<span class="t">As</span>&lt;<span class="t">IClock</span>&gt;();
+            builder.<span class="t">Add</span>&lt;<span class="t">Alarm</span>&gt;(<span class="t">Lifetime</span>.<span class="t">Single</span>);
+
+            <span class="t">Alarm</span> alarm;
+            <span class="k">using</span> (<span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>())
+            {
+                alarm = scope.<span class="t">Get</span>&lt;<span class="t">Alarm</span>&gt;();
+                <span class="t">Assert</span>.<span class="t">AreEqual</span>(7, alarm.<span class="t">Clock</span>.<span class="t">Now</span>);
+                <span class="t">Assert</span>.<span class="t">AreSame</span>(alarm.<span class="t">Clock</span>, alarm.<span class="t">Second</span>);
+                <span class="t">Assert</span>.<span class="t">IsFalse</span>(alarm.<span class="t">IsClosed</span>);
+            }
+            <span class="t">Assert</span>.<span class="t">IsTrue</span>(alarm.<span class="t">IsClosed</span>);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 生成した登録も_足りない部品を組み立て時に見つける()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>&lt;<span class="t">Alarm</span>&gt;(<span class="t">Lifetime</span>.<span class="t">Single</span>);
+
+            <span class="k">var</span> error = <span class="t">Assert</span>.<span class="t">Throws</span>&lt;<span class="t">WiringException</span>&gt;(() =&gt; builder.<span class="t">Build</span>());
+            <span class="t">Assert</span>.<span class="t">AreEqual</span>(2, error.<span class="t">Problems</span>.<span class="t">Count</span>);
+            <span class="t">StringAssert</span>.<span class="t">Contains</span>(<span class="s">"Alarm に必要な IClock"</span>, error.<span class="t">Problems</span>[0]);
+        }
+
+        [<span class="t">Test</span>]
+        <span class="k">public</span> <span class="k">void</span> 作り方が<span class="k">null</span>を返したら_使う前に止める()
+        {
+            <span class="k">var</span> builder = <span class="k">new</span> <span class="t">ContainerBuilder</span>(<span class="s">"App"</span>);
+            builder.<span class="t">Add</span>(<span class="t">Lifetime</span>.<span class="t">Single</span>, () =&gt; (<span class="t">IClock</span>)<span class="k">null</span>);
+            <span class="k">using</span> <span class="k">var</span> scope = builder.<span class="t">Build</span>().<span class="t">Open</span>();
+            <span class="t">Assert</span>.<span class="t">Throws</span>&lt;<span class="t">InvalidOperationException</span>&gt;(() =&gt; scope.<span class="t">Get</span>&lt;<span class="t">IClock</span>&gt;());
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<nav class="pager" aria-label="前後のページ">
+<a href="di-container.html" rel="prev">前: 自作DIコンテナ</a>
+<a href="streaming.html" rel="next">次: ストリーミング</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

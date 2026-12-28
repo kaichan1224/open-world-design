@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>壊れた世界を保つ</title>
+<meta name="claude:search" content="壊した建物を数十バイトで保存し、離れて戻っても同じ形で見せます。遠景、道、住人、クエスト、閉じ込められた人の救い方、直り方、スマートフォンの上限、通信への備え、全部の建物を順に壊す自動の検査までをつなぎ込みます。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="destruction-world">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html" aria-current="page">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html" aria-current="page">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>壊れた世界を保つ</h1>
+<p class="lead">壊れ方がどれだけ良くても、振り返ったら元に戻っていれば、遊ぶ人は「壊した意味がなかった」と感じます。この章では、壊した結果を、保存、道、住人、クエストへ伝えます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#cycle">壊れてから、戻るまで</a>
+<a href="#record">何を、何バイトで残すか</a>
+<a href="#far">遠くから見たとき</a>
+<a href="#nav">当たり判定と道</a>
+<a href="#npc">住人の反応</a>
+<a href="#quest">クエストに伝える</a>
+<a href="#rider">上に乗っている人とカメラ</a>
+<a href="#rescue">閉じ込められた人を救う</a>
+<a href="#repair">直す</a>
+<a href="#limits">上限と、落とし方</a>
+<a href="#network">通信に備える</a>
+<a href="#debug">不具合を追う</a>
+<a href="#rehearsal">全部の建物を、順に壊す</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#done">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>覚えるのは、番号だけ。</strong> 無くなった部品と、切れたつながりの番号を書きます。穴のあいた家が、数十バイトで済みます。</li>
+<li><strong>戻ったときは、壊れた形で現れる。</strong> 崩れる場面はもう見せません。がれきも、片付いたものとして出しません。</li>
+<li><strong>直るのは、見ていない間だけ。</strong> 目の前で壁が生えると、世界が嘘に見えます。</li>
+<li><strong>周りの全員に知らせる。</strong> 道、住人、クエストは、同じ「壊れた事実」を読んで、それぞれに動きます。</li>
+</ul>
+<script src="assets/demo-figure.js"></script>
+<script src="demo/destruction-core.js"></script>
+<figure class="demo" id="demo-destruction-world">
+<figcaption>「壊す」「離れる」「戻る」の順に押してください。右の升目が、保存される記録です。塗られた升目が無くなった部品で、下にバイト数が出ます</figcaption>
+</figure>
+<p>「離れたら直す」に変えてから離れると、記録そのものが消えます。直すのに、壊す処理の逆は要りません。記録を捨てて、最初の形を読み込むだけです。</p>
+<h2 id="cycle">壊れてから、戻るまで</h2>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 300" role="img" aria-label="壊れた建物の一生。壊れる、落ち着く、番号を記録する、離れるとセルごと消える、戻ると読み込む、記録を重ねる、壊れた形で現れる。離れている間に直る条件を満たすと、記録を捨て、最初の形で現れる。">
+<defs><marker id="dw1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="28" class="sub">近くにいる間</text>
+<rect x="20" y="40" width="170" height="66" rx="6" class="warm"/><text x="105" y="69" text-anchor="middle" class="strong">壊れる</text><text x="105" y="91" text-anchor="middle" class="sub">崩れている間は書かない</text>
+<rect x="250" y="40" width="170" height="66" rx="6" class="box"/><text x="335" y="69" text-anchor="middle" class="strong">落ち着く</text><text x="335" y="91" text-anchor="middle" class="sub">計算が止まった</text>
+<rect x="480" y="40" width="170" height="66" rx="6" class="box"/><text x="565" y="69" text-anchor="middle" class="strong">番号を記録</text><text x="565" y="91" text-anchor="middle" class="sub">数十バイト</text>
+<rect x="710" y="40" width="170" height="66" rx="6" class="soft"/><text x="795" y="69" text-anchor="middle" class="strong">離れる</text><text x="795" y="91" text-anchor="middle" class="sub">セルごと消える</text>
+<path d="M190 73 L246 73" class="rule" marker-end="url(#dw1)"/><path d="M420 73 L476 73" class="rule" marker-end="url(#dw1)"/><path d="M650 73 L706 73" class="rule" marker-end="url(#dw1)"/>
+<text x="20" y="176" class="sub">戻ってきたとき</text>
+<rect x="710" y="190" width="170" height="66" rx="6" class="box"/><text x="795" y="219" text-anchor="middle" class="strong">無傷で読み込む</text><text x="795" y="241" text-anchor="middle" class="sub">まだ画面に出さない</text>
+<rect x="480" y="190" width="170" height="66" rx="6" class="box"/><text x="565" y="219" text-anchor="middle" class="strong">記録を重ねる</text><text x="565" y="241" text-anchor="middle" class="sub">番号の所を 0 にする</text>
+<rect x="250" y="190" width="170" height="66" rx="6" class="warm"/><text x="335" y="219" text-anchor="middle" class="strong">壊れた形で出る</text><text x="335" y="241" text-anchor="middle" class="sub">崩れる演出はしない</text>
+<path d="M795 106 L795 186" class="rule" marker-end="url(#dw1)"/><path d="M710 223 L654 223" class="rule" marker-end="url(#dw1)"/><path d="M480 223 L424 223" class="rule" marker-end="url(#dw1)"/>
+<path d="M565 106 L565 186" class="faint" marker-end="url(#dw1)"/><text x="575" y="150" class="sub">記録を読む</text>
+<rect x="20" y="190" width="170" height="66" rx="6" class="soft"/><text x="105" y="219" text-anchor="middle" class="strong">最初の形で出る</text><text x="105" y="241" text-anchor="middle" class="sub">直っていた</text>
+<path d="M795 256 L795 282 L105 282 L105 260" class="hot" marker-end="url(#dw1)"/><text x="450" y="276" text-anchor="middle" class="sub">離れている間に直る条件を満たしたら、記録を捨てる</text>
+</svg></div><figcaption>記録するのは、崩れ終わった形だけです。途中の姿を保存しないので、途中から再開する処理も要りません。</figcaption></figure>
+<h2 id="record">何を、何バイトで残すか</h2>
+<p>物の大きさで、2つの方法を使い分けます。共通の記録は、世界の状態を番号と整数で持つ <code>WorldStateStore</code> です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">物</th><th scope="col">残す所</th><th scope="col">1つの大きさ</th><th scope="col">中身</th></tr></thead>
+<tbody>
+<tr><td>壺、木箱、柵、岩</td><td><a href="world-state.html#s1">共通の記録</a>の整数1つ</td><td>8 バイト</td><td>0 は無傷。壊れたら「壊れた日 + 1」</td></tr>
+<tr><td>家、壁、橋、塔</td><td>専用の区画</td><td>14 バイト + 中身</td><td>無くなった部品と、切れたつながりの番号</td></tr>
+<tr><td>保存しない物</td><td>どこにも残さない</td><td>0</td><td>戻ったら元どおり</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>小さい物は、整数1つで足りる（<code>StructureSave.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 壺や木箱のような小さい物は、WorldStateStore の整数1つに収める。</span>
+<span class="c">/// 0 は無傷。壊れたら「壊れた日 + 1」を入れるので、直る日もこの値から分かる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SmallBreakState</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Intact</span> = 0;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Broken</span>(<span class="k">int</span> day) =&gt; day + 1;
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsBroken</span>(<span class="k">int</span> state) =&gt; state &gt; <span class="t">Intact</span>;
+    <span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">BrokenDay</span>(<span class="k">int</span> state) =&gt; state - 1;
+}</code></pre>
+</figure>
+<p>建物の番号の並びは、数が少なければそのまま、多くなれば1部品1ビットの並びに、自動で切り替わります。</p>
+<details class="more">
+<summary>短いほうの書き方を選ぶ（<code>StructureSave.cs</code>） <small>71行</small></summary>
+<figure class="code">
+<figcaption><span>短いほうの書き方を選ぶ（<code>StructureSave.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 「無くなった部品」と「切れたつながり」の番号だけを書く。</span>
+<span class="c">/// 少ないうちは番号の並び、多くなったらビット列のほうが小さいので、短いほうを自動で選ぶ。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">BrokenCodec</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">byte</span> <span class="t">Empty</span> = 0;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">byte</span> <span class="t">List</span> = 1;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">byte</span> <span class="t">Bits</span> = 2;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">BinaryWriter</span> writer, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; health)
+    {
+        <span class="k">var</span> broken = 0;
+        <span class="k">foreach</span> (<span class="k">var</span> value <span class="k">in</span> health) broken += value &lt;= 0 ? 1 : 0;
+        <span class="k">if</span> (broken == 0)
+        {
+            writer.<span class="t">Write</span>(<span class="t">Empty</span>);
+            <span class="k">return</span>;
+        }
+
+        <span class="k">var</span> bitBytes = (health.<span class="t">Length</span> + 7) / 8;
+        <span class="k">if</span> (broken * <span class="k">sizeof</span>(<span class="k">ushort</span>) + <span class="k">sizeof</span>(<span class="k">ushort</span>) &lt; bitBytes) <span class="t">WriteList</span>(writer, health, broken);
+        <span class="k">else</span> <span class="t">WriteBits</span>(writer, health, bitBytes);
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">WriteList</span>(<span class="t">BinaryWriter</span> writer, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; health, <span class="k">int</span> broken)
+    {
+        writer.<span class="t">Write</span>(<span class="t">List</span>);
+        writer.<span class="t">Write</span>((<span class="k">ushort</span>)broken);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; health.<span class="t">Length</span>; i++)
+        {
+            <span class="k">if</span> (health[i] &lt;= 0) writer.<span class="t">Write</span>((<span class="k">ushort</span>)i);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">WriteBits</span>(<span class="t">BinaryWriter</span> writer, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; health, <span class="k">int</span> byteCount)
+    {
+        writer.<span class="t">Write</span>(<span class="t">Bits</span>);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; byteCount; i++)
+        {
+            <span class="k">var</span> value = 0;
+            <span class="k">for</span> (<span class="k">var</span> bit = 0; bit &lt; 8 &amp;&amp; i * 8 + bit &lt; health.<span class="t">Length</span>; bit++)
+            {
+                <span class="k">if</span> (health[i * 8 + bit] &lt;= 0) value |= 1 &lt;&lt; bit;
+            }
+            writer.<span class="t">Write</span>((<span class="k">byte</span>)value);
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;傷のない耐久の表に、壊れた印だけを重ねる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; health)
+    {
+        <span class="k">switch</span> (reader.<span class="t">ReadByte</span>())
+        {
+            <span class="k">case</span> <span class="t">List</span>:
+                <span class="k">var</span> count = reader.<span class="t">ReadUInt16</span>();
+                <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++) health[reader.<span class="t">ReadUInt16</span>()] = 0;
+                <span class="k">break</span>;
+            <span class="k">case</span> <span class="t">Bits</span>:
+                <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; (health.<span class="t">Length</span> + 7) / 8; i++)
+                {
+                    <span class="k">var</span> value = reader.<span class="t">ReadByte</span>();
+                    <span class="k">for</span> (<span class="k">var</span> bit = 0; bit &lt; 8 &amp;&amp; i * 8 + bit &lt; health.<span class="t">Length</span>; bit++)
+                    {
+                        <span class="k">if</span> ((value &amp; (1 &lt;&lt; bit)) != 0) health[i * 8 + bit] = 0;
+                    }
+                }
+                <span class="k">break</span>;
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">建物の大きさ</th><th scope="col">壊れ方</th><th scope="col">記録の大きさ（実測）</th></tr></thead>
+<tbody>
+<tr><td>256 部品 / 640 つながり</td><td>小さな穴（7部品）</td><td>32 バイト</td></tr>
+<tr><td>256 / 640</td><td>大きな穴（37部品）</td><td>74 バイト</td></tr>
+<tr><td>1,024 / 2,752</td><td>小さな穴（7部品）</td><td>32 バイト</td></tr>
+<tr><td>1,024 / 2,752</td><td>大きな穴（35部品）</td><td>130 バイト</td></tr>
+<tr><td>1,024 / 2,752</td><td>半分がばらばらに壊れた</td><td>442 バイト</td></tr>
+<tr><td>4,096 / 11,520</td><td>大きく壊れた</td><td>528 バイト</td></tr>
+</tbody>
+</table>
+</div>
+<p>壊した建物が200軒あり、どれも130バイトだとすると、合計は約26KBです。無傷の建物は1バイトも使いません。</p>
+<ul>
+<li><strong>無くなった部品のつながりは書かない。</strong> 部品が無ければ、つながりも切れています。計算すれば分かることは、保存しません。</li>
+<li><strong>残りの耐久は書かない。</strong> 「半分傷んだつながり」は、戻ると元の強さに戻ります。記録が数倍に増えるわりに、遊ぶ人は気付きません。</li>
+<li><strong>分け方の番号（<code>LayoutHash</code>）を付ける。</strong> 更新で家を割り直すと、部品の番号がずれます。古い記録と合わなければ、無傷に戻します。間違った場所に穴があくより、直っているほうが自然です。</li>
+</ul>
+<details class="more">
+<summary>1軒の記録を作り、元に戻す（<code>StructureSave.cs</code>） <small>131行</small></summary>
+<figure class="code">
+<figcaption><span>1軒の記録を作り、元に戻す（<code>StructureSave.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;建物1軒の記録。部品の分け方が変わったときに、古い番号を読み違えないための値も持つ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">StructureRecord</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">uint</span> <span class="t">LayoutHash</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">BrokenDay</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">byte</span>[] <span class="t">Data</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsUnfinished</span>; <span class="c">// 崩れている途中の形。読み込んだら、続きを見せずに終わらせる</span>
+
+    <span class="k">public</span> <span class="t">StructureRecord</span>(<span class="k">uint</span> layoutHash, <span class="k">int</span> brokenDay, <span class="k">byte</span>[] data, <span class="k">bool</span> isUnfinished = <span class="k">false</span>)
+    {
+        <span class="t">LayoutHash</span> = layoutHash;
+        <span class="t">BrokenDay</span> = brokenDay;
+        <span class="t">Data</span> = data;
+        <span class="t">IsUnfinished</span> = isUnfinished;
+    }
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">StructureSnapshot</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="t">StructureRecord</span> <span class="t">Capture</span>(
+        <span class="k">ref</span> <span class="t">StructureBlob</span> blob, <span class="k">int</span> day, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; chunkHealth, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; bondHealth, <span class="k">bool</span> isUnfinished = <span class="k">false</span>)
+    {
+        <span class="k">var</span> chunks = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(chunkHealth, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">var</span> bonds = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(bondHealth, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">if</span> (isUnfinished) <span class="t">RemoveUnsupported</span>(<span class="k">ref</span> blob, chunks, bonds); <span class="c">// 遠景がこの記録を読んでも、宙に浮いた部品が見えないようにする</span>
+        <span class="c">// 無くなった部品のつながりは、部品の番号から分かる。書かずに済ませて小さくする</span>
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; bonds.<span class="t">Length</span>; i++)
+        {
+            <span class="k">if</span> (chunks[blob.<span class="t">Bonds</span>[i].<span class="t">A</span>] &lt;= 0 || chunks[blob.<span class="t">Bonds</span>[i].<span class="t">B</span>] &lt;= 0) bonds[i] = 1;
+        }
+
+        <span class="k">using</span> <span class="k">var</span> stream = <span class="k">new</span> <span class="t">MemoryStream</span>();
+        <span class="k">using</span> (<span class="k">var</span> writer = <span class="k">new</span> <span class="t">BinaryWriter</span>(stream))
+        {
+            <span class="t">BrokenCodec</span>.<span class="t">Write</span>(writer, chunks);
+            <span class="t">BrokenCodec</span>.<span class="t">Write</span>(writer, bonds);
+        }
+        <span class="k">return</span> <span class="k">new</span> <span class="t">StructureRecord</span>(blob.<span class="t">LayoutHash</span>, day, stream.<span class="t">ToArray</span>(), isUnfinished);
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 壊れた後の形を、途中の崩れを見せずに一度で作る。</span>
+    <span class="c">/// 支えのない部品は、もう落ちて片付いたものとして取り除く。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="c">/// &lt;returns&gt;分け方が変わり、番号の直し方も残っていない記録なら false。そのときは傷のない形にする。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">Restore</span>(
+        <span class="k">in</span> <span class="t">StructureRecord</span> <span class="k">record</span>, <span class="k">ref</span> <span class="t">StructureBlob</span> blob, <span class="k">in</span> <span class="t">MaterialTable</span> materials, <span class="k">float</span> toughness,
+        <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; chunkHealth, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; bondHealth)
+    {
+        <span class="t">StructureBuilder</span>.<span class="t">Fill</span>(<span class="k">ref</span> blob, materials, toughness, chunkHealth, bondHealth);
+        <span class="k">try</span>
+        {
+            <span class="k">using</span> <span class="k">var</span> reader = <span class="k">new</span> <span class="t">BinaryReader</span>(<span class="k">new</span> <span class="t">MemoryStream</span>(<span class="k">record</span>.<span class="t">Data</span>));
+            <span class="k">if</span> (<span class="k">record</span>.<span class="t">LayoutHash</span> == blob.<span class="t">LayoutHash</span>)
+            {
+                <span class="t">BrokenCodec</span>.<span class="t">Read</span>(reader, chunkHealth);
+                <span class="t">BrokenCodec</span>.<span class="t">Read</span>(reader, bondHealth);
+            }
+            <span class="k">else</span> <span class="k">if</span> (!<span class="t">ReadOldLayout</span>(reader, <span class="k">record</span>.<span class="t">LayoutHash</span>, <span class="k">ref</span> blob, chunkHealth)) <span class="k">return</span> <span class="k">false</span>;
+        }
+        <span class="k">catch</span> (<span class="t">Exception</span> exception) <span class="k">when</span> (exception <span class="k">is</span> <span class="t">IOException</span> <span class="k">or</span> <span class="t">IndexOutOfRangeException</span> <span class="k">or</span> <span class="t">ArgumentException</span>)
+        {
+            <span class="c">// 壊れたデータで遊べなくなるより、この1軒だけ傷のない形に戻すほうがよい</span>
+            <span class="t">StructureBuilder</span>.<span class="t">Fill</span>(<span class="k">ref</span> blob, materials, toughness, chunkHealth, bondHealth);
+            <span class="k">return</span> <span class="k">false</span>;
+        }
+        <span class="t">RemoveUnsupported</span>(<span class="k">ref</span> blob, chunkHealth, bondHealth);
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;部品が残っているかだけを読む。建物を読み込んでいない遠景から使う。&lt;/summary&gt;</span>
+    <span class="c">/// &lt;param name="history"&gt;前の版の番号の直し方。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="chunkHealth"&gt;今の版の部品の数。残っていれば 1、無ければ 0 が入る。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">ReadChunks</span>(<span class="k">in</span> <span class="t">StructureRecord</span> <span class="k">record</span>, <span class="k">uint</span> layoutHash, <span class="t">IReadOnlyList</span>&lt;<span class="t">LayoutHistory</span>&gt; history, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; chunkHealth)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; chunkHealth.<span class="t">Length</span>; i++) chunkHealth[i] = 1;
+        <span class="k">try</span>
+        {
+            <span class="k">using</span> <span class="k">var</span> reader = <span class="k">new</span> <span class="t">BinaryReader</span>(<span class="k">new</span> <span class="t">MemoryStream</span>(<span class="k">record</span>.<span class="t">Data</span>));
+            <span class="k">if</span> (<span class="k">record</span>.<span class="t">LayoutHash</span> == layoutHash)
+            {
+                <span class="t">BrokenCodec</span>.<span class="t">Read</span>(reader, chunkHealth);
+                <span class="k">return</span> <span class="k">true</span>;
+            }
+            <span class="k">foreach</span> (<span class="k">var</span> old <span class="k">in</span> history)
+            {
+                <span class="k">if</span> (old.<span class="t">LayoutHash</span> != <span class="k">record</span>.<span class="t">LayoutHash</span>) <span class="k">continue</span>;
+                <span class="k">var</span> before = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(old.<span class="t">ToCurrent</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+                <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; before.<span class="t">Length</span>; i++) before[i] = 1;
+                <span class="t">BrokenCodec</span>.<span class="t">Read</span>(reader, before);
+                <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; before.<span class="t">Length</span>; i++)
+                {
+                    <span class="k">if</span> (before[i] &lt;= 0 &amp;&amp; old.<span class="t">ToCurrent</span>[i] &gt;= 0) chunkHealth[old.<span class="t">ToCurrent</span>[i]] = 0;
+                }
+                <span class="k">return</span> <span class="k">true</span>;
+            }
+        }
+        <span class="k">catch</span> (<span class="t">Exception</span> exception) <span class="k">when</span> (exception <span class="k">is</span> <span class="t">IOException</span> <span class="k">or</span> <span class="t">IndexOutOfRangeException</span> <span class="k">or</span> <span class="t">ArgumentException</span>)
+        {
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; chunkHealth.<span class="t">Length</span>; i++) chunkHealth[i] = 1;
+        }
+        <span class="k">return</span> <span class="k">false</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;前の版の建物の記録。無くなった部品の番号だけを、今の番号へ直して使う。切れ目だけの傷は残らない。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">ReadOldLayout</span>(<span class="t">BinaryReader</span> reader, <span class="k">uint</span> layoutHash, <span class="k">ref</span> <span class="t">StructureBlob</span> blob, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; chunkHealth)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; blob.<span class="t">Remaps</span>.<span class="t">Length</span>; i++)
+        {
+            <span class="k">if</span> (blob.<span class="t">Remaps</span>[i].<span class="t">OldLayout</span> != layoutHash) <span class="k">continue</span>;
+            <span class="k">ref</span> <span class="k">var</span> toCurrent = <span class="k">ref</span> blob.<span class="t">Remaps</span>[i].<span class="t">ToCurrent</span>;
+            <span class="k">var</span> old = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(toCurrent.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+            <span class="k">for</span> (<span class="k">var</span> k = 0; k &lt; old.<span class="t">Length</span>; k++) old[k] = 1;
+            <span class="t">BrokenCodec</span>.<span class="t">Read</span>(reader, old);
+            <span class="k">for</span> (<span class="k">var</span> k = 0; k &lt; old.<span class="t">Length</span>; k++)
+            {
+                <span class="k">if</span> (old[k] &lt;= 0 &amp;&amp; toCurrent[k] &gt;= 0) chunkHealth[toCurrent[k]] = 0;
+            }
+            <span class="k">return</span> <span class="k">true</span>;
+        }
+        <span class="k">return</span> <span class="k">false</span>;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">RemoveUnsupported</span>(<span class="k">ref</span> <span class="t">StructureBlob</span> blob, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; chunkHealth, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; bondHealth)
+    {
+        <span class="k">var</span> islands = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(blob.<span class="t">Chunks</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">var</span> queue = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(blob.<span class="t">Chunks</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="t">IslandFinder</span>.<span class="t">Label</span>(<span class="k">ref</span> blob, chunkHealth, bondHealth, islands, queue, <span class="k">out</span> _);
+        <span class="t">StructureStep</span>.<span class="t">RemoveIslands</span>(<span class="k">ref</span> blob, islands, chunkHealth, bondHealth);
+    }
+}</code></pre>
+</figure>
+</details>
+<figure class="code">
+<figcaption><span>壊れた建物だけを書く、セーブデータの区画（<code>StructureSave.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;壊れた建物だけを書く区画。傷のない建物は1バイトも使わない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StructureSaveSection</span> : <span class="t">ISaveSection</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="k">uint</span>, <span class="t">StructureRecord</span>&gt; _records = <span class="k">new</span>();
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Key</span> =&gt; <span class="s">"structures"</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Version</span> =&gt; 2;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Count</span> =&gt; _records.<span class="t">Count</span>;
+
+    <span class="c">/// &lt;summary&gt;記録が変わるたびに増える数。遠景は、これが増えたときだけ調べ直す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">uint</span> <span class="t">Revision</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="c">/// &lt;summary&gt;最近変わった建物の名前。最後の1つが、今の Revision に当たる。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Queue</span>&lt;<span class="k">uint</span>&gt; _changes = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">KeptChanges</span> = 512;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Set</span>(<span class="t">StableId</span> id, <span class="k">in</span> <span class="t">StructureRecord</span> <span class="k">record</span>)
+    {
+        _records[id.<span class="t">Value</span>] = <span class="k">record</span>;
+        <span class="t">Note</span>(id.<span class="t">Value</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Note</span>(<span class="k">uint</span> id)
+    {
+        <span class="t">Revision</span>++;
+        _changes.<span class="t">Enqueue</span>(id);
+        <span class="k">if</span> (_changes.<span class="t">Count</span> &gt; <span class="t">KeptChanges</span>) _changes.<span class="t">Dequeue</span>();
+    }
+
+    <span class="c">/// &lt;summary&gt;前に見たときから変わった建物を並べる。&lt;/summary&gt;</span>
+    <span class="c">/// &lt;returns&gt;変化が多すぎて覚えていないか、セーブデータを読み直したなら false。全部を調べ直す。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">TryChangesSince</span>(<span class="k">uint</span> revision, <span class="t">List</span>&lt;<span class="k">uint</span>&gt; ids)
+    {
+        <span class="k">var</span> missed = <span class="t">Revision</span> - revision;
+        <span class="k">if</span> (missed &gt; _changes.<span class="t">Count</span>) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">var</span> skip = _changes.<span class="t">Count</span> - (<span class="k">int</span>)missed;
+        <span class="k">foreach</span> (<span class="k">var</span> id <span class="k">in</span> _changes)
+        {
+            <span class="k">if</span> (skip-- &lt;= 0) ids.<span class="t">Add</span>(id);
+        }
+        <span class="k">return</span> <span class="k">true</span>;
+    }
+
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">TryGet</span>(<span class="t">StableId</span> id, <span class="k">out</span> <span class="t">StructureRecord</span> <span class="k">record</span>) =&gt; _records.<span class="t">TryGetValue</span>(id.<span class="t">Value</span>, <span class="k">out</span> <span class="k">record</span>);
+
+    <span class="c">/// &lt;summary&gt;直った建物の記録を消す。セーブデータは、壊れている数より大きくならない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Forget</span>(<span class="t">StableId</span> id)
+    {
+        <span class="k">if</span> (_records.<span class="t">Remove</span>(id.<span class="t">Value</span>)) <span class="t">Note</span>(id.<span class="t">Value</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">BinaryWriter</span> writer)
+    {
+        writer.<span class="t">Write</span>(_records.<span class="t">Count</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> pair <span class="k">in</span> _records)
+        {
+            writer.<span class="t">Write</span>(pair.<span class="t">Key</span>);
+            writer.<span class="t">Write</span>(pair.<span class="t">Value</span>.<span class="t">LayoutHash</span>);
+            writer.<span class="t">Write</span>(pair.<span class="t">Value</span>.<span class="t">BrokenDay</span>);
+            writer.<span class="t">Write</span>(pair.<span class="t">Value</span>.<span class="t">IsUnfinished</span>);
+            writer.<span class="t">Write</span>((<span class="k">ushort</span>)pair.<span class="t">Value</span>.<span class="t">Data</span>.<span class="t">Length</span>);
+            writer.<span class="t">Write</span>(pair.<span class="t">Value</span>.<span class="t">Data</span>);
+        }
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="k">int</span> version)
+    {
+        _records.<span class="t">Clear</span>();
+        _changes.<span class="t">Clear</span>();
+        <span class="t">Revision</span>++; <span class="c">// 変化の並びは空なので、見ている側は全部を調べ直す</span>
+        <span class="k">var</span> count = reader.<span class="t">ReadInt32</span>();
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++)
+        {
+            <span class="k">var</span> id = reader.<span class="t">ReadUInt32</span>();
+            <span class="k">var</span> layout = reader.<span class="t">ReadUInt32</span>();
+            <span class="k">var</span> day = reader.<span class="t">ReadInt32</span>();
+            <span class="k">var</span> isUnfinished = version &gt;= 2 &amp;&amp; reader.<span class="t">ReadBoolean</span>(); <span class="c">// 1版には、途中の形の記録がない</span>
+            _records[id] = <span class="k">new</span> <span class="t">StructureRecord</span>(layout, day, reader.<span class="t">ReadBytes</span>(reader.<span class="t">ReadUInt16</span>()), isUnfinished);
+        }
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>保存して読み直すと、同じ形になることを確かめる（<code>StructureSaveTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 保存して読み直すと残っている部品がすべて同じになる()
+{
+    <span class="k">using</span> <span class="k">var</span> tower = <span class="t">BrokenTower</span>(<span class="k">new</span> <span class="k">int3</span>(8, 16, 8), 1.6f);
+    <span class="k">var</span> id = <span class="t">StableId</span>.<span class="t">From</span>(<span class="s">"village-tower-01"</span>);
+    <span class="k">var</span> section = <span class="k">new</span> <span class="t">StructureSaveSection</span>();
+    section.<span class="t">Set</span>(id, <span class="t">StructureSnapshot</span>.<span class="t">Capture</span>(<span class="k">ref</span> tower.<span class="t">Blob</span>.<span class="t">Value</span>, day: 4, tower.<span class="t">Chunks</span>, tower.<span class="t">Bonds</span>));
+    <span class="k">using</span> <span class="k">var</span> file = <span class="k">new</span> <span class="t">MemoryStream</span>();
+    <span class="k">new</span> <span class="t">SaveService</span>(<span class="k">new</span> <span class="t">ISaveSection</span>[] { section }).<span class="t">Write</span>(file);
+
+    file.<span class="t">Position</span> = 0;
+    <span class="k">var</span> loaded = <span class="k">new</span> <span class="t">StructureSaveSection</span>();
+    <span class="k">new</span> <span class="t">SaveService</span>(<span class="k">new</span> <span class="t">ISaveSection</span>[] { loaded }).<span class="t">Read</span>(file);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(loaded.<span class="t">TryGet</span>(id, <span class="k">out</span> <span class="k">var</span> <span class="k">record</span>));
+
+    <span class="k">using</span> <span class="k">var</span> chunks = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(tower.<span class="t">Chunks</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="k">using</span> <span class="k">var</span> bonds = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(tower.<span class="t">Bonds</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(<span class="t">StructureSnapshot</span>.<span class="t">Restore</span>(<span class="k">record</span>, <span class="k">ref</span> tower.<span class="t">Blob</span>.<span class="t">Value</span>, tower.<span class="t">Materials</span>, 1f, chunks, bonds));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(4, <span class="k">record</span>.<span class="t">BrokenDay</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; chunks.<span class="t">Length</span>; i++) <span class="t">Assert</span>.<span class="t">AreEqual</span>(tower.<span class="t">Chunks</span>[i] &gt; 0, chunks[i] &gt; 0, <span class="s">$"部品 {i}"</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; bonds.<span class="t">Length</span>; i++) <span class="t">Assert</span>.<span class="t">AreEqual</span>(tower.<span class="t">Bonds</span>[i] &gt; 0, bonds[i] &gt; 0, <span class="s">$"つながり {i}"</span>);
+}</code></pre>
+</figure>
+<h3 id="streaming">読み込みとのつなぎ</h3>
+<p><a href="streaming.html#s3">セルの読み込み</a>は、破壊のことを知りません。セルが届いたら、新しく現れた建物を破壊の側が見つけ、記録を重ねます。</p>
+<details class="more">
+<summary>読み込んだ建物に記録を重ね、変わった建物を記録する（<code>StructurePersistence.cs</code>） <small>100行</small></summary>
+<figure class="code">
+<figcaption><span>読み込んだ建物に記録を重ね、変わった建物を記録する（<code>StructurePersistence.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 読み込んだ建物に記録を重ね、変わった建物を記録する。計算はせず、値を写すだけ。</span>
+<span class="c">/// 保存の窓口は外から渡す。渡されない間は、傷のない建物として動く。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">DestructionSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">BlobCleanupSystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">StructurePersistenceSystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">FillsPerFrame</span> = 12;             <span class="c">// 200軒を一度に読み込んでも、17フレームに分けて入れる</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">double</span> <span class="t">UnfinishedInterval</span> = 1.0;    <span class="c">// 崩れている間に書き直す間隔（秒）</span>
+    <span class="k">private</span> <span class="t">StructureSaveSection</span> _section;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Initialize</span>(<span class="t">StructureSaveSection</span> section) =&gt; _section = section;
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnCreate</span>() =&gt; <span class="t">RequireForUpdate</span>&lt;<span class="t">MaterialTable</span>&gt;();
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+    {
+        <span class="t">Restore</span>();
+        <span class="t">Capture</span>(force: <span class="k">false</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Restore</span>()
+    {
+        <span class="c">// 壊れた建物を先にする。後回しにすると、読み込んだ直後の数フレームだけ、直って見える</span>
+        <span class="k">var</span> left = <span class="t">FillsPerFrame</span>;
+        <span class="k">if</span> (_section <span class="k">is</span> { <span class="t">Count</span>: &gt; 0 }) <span class="t">Restore</span>(<span class="k">ref</span> left, onlyBroken: <span class="k">true</span>);
+        <span class="t">Restore</span>(<span class="k">ref</span> left, onlyBroken: <span class="k">false</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Restore</span>(<span class="k">ref</span> <span class="k">int</span> left, <span class="k">bool</span> onlyBroken)
+    {
+        <span class="k">var</span> materials = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">MaterialTable</span>&gt;();
+        <span class="k">foreach</span> (<span class="k">var</span> (structure, settings, chunks, bonds, shape, dirty, saved, entity) <span class="k">in</span> <span class="t">SystemAPI</span>
+                     .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">Structure</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">Destructible</span>&gt;, <span class="t">DynamicBuffer</span>&lt;<span class="t">ChunkHealth</span>&gt;, <span class="t">DynamicBuffer</span>&lt;<span class="t">BondHealth</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">ShapeChanged</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">StructureDirty</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">SavedShape</span>&gt;&gt;()
+                     .<span class="t">WithAll</span>&lt;<span class="t">NeedsFill</span>&gt;().<span class="t">WithPresent</span>&lt;<span class="t">ShapeChanged</span>, <span class="t">StructureDirty</span>&gt;().<span class="t">WithEntityAccess</span>())
+        {
+            <span class="t">StructureRecord</span> <span class="k">record</span> = <span class="k">default</span>;
+            <span class="k">var</span> hasRecord = _section != <span class="k">null</span> &amp;&amp; _section.<span class="t">TryGet</span>(<span class="k">new</span> <span class="t">StableId</span>(structure.<span class="t">ValueRO</span>.<span class="t">Id</span>), <span class="k">out</span> <span class="k">record</span>);
+            <span class="k">if</span> (onlyBroken &amp;&amp; !hasRecord) <span class="k">continue</span>;
+            <span class="k">if</span> (left-- &lt;= 0) <span class="k">return</span>;
+            <span class="k">ref</span> <span class="k">var</span> blob = <span class="k">ref</span> structure.<span class="t">ValueRO</span>.<span class="t">Blob</span>.<span class="t">Value</span>;
+            <span class="k">var</span> chunkHealth = chunks.<span class="t">Reinterpret</span>&lt;<span class="k">int</span>&gt;().<span class="t">AsNativeArray</span>();
+            <span class="k">var</span> bondHealth = bonds.<span class="t">Reinterpret</span>&lt;<span class="k">int</span>&gt;().<span class="t">AsNativeArray</span>();
+            <span class="t">StructureBuilder</span>.<span class="t">Fill</span>(<span class="k">ref</span> blob, materials, settings.<span class="t">ValueRO</span>.<span class="t">Toughness</span>, chunkHealth, bondHealth);
+
+            <span class="k">if</span> (hasRecord &amp;&amp; <span class="t">StructureSnapshot</span>.<span class="t">Restore</span>(<span class="k">record</span>, <span class="k">ref</span> blob, materials, settings.<span class="t">ValueRO</span>.<span class="t">Toughness</span>, chunkHealth, bondHealth))
+            {
+                <span class="c">// 当たり判定と見た目だけを作り直す。崩れる演出は起きない</span>
+                shape.<span class="t">ValueRW</span>.<span class="t">Version</span>++;
+                <span class="t">SystemAPI</span>.<span class="t">SetComponentEnabled</span>&lt;<span class="t">ShapeChanged</span>&gt;(entity, <span class="k">true</span>);
+                <span class="k">if</span> (<span class="k">record</span>.<span class="t">IsUnfinished</span>) <span class="t">FinishQuietly</span>(entity, dirty);
+            }
+            <span class="t">SystemAPI</span>.<span class="t">SetComponentEnabled</span>&lt;<span class="t">NeedsFill</span>&gt;(entity, <span class="k">false</span>);
+            saved.<span class="t">ValueRW</span> = <span class="k">new</span> <span class="t">SavedShape</span> { <span class="t">Version</span> = shape.<span class="t">ValueRO</span>.<span class="t">Version</span> };
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;途中で消えた建物の続きは、見せずに終わらせる。戻ってきたら突然崩れ始めた、とならないように。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> <span class="t">FinishQuietly</span>(<span class="t">Entity</span> entity, <span class="t">RefRW</span>&lt;<span class="t">StructureDirty</span>&gt; dirty)
+    {
+        <span class="k">var</span> now = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>;
+        (dirty.<span class="t">ValueRW</span>.<span class="t">Since</span>, dirty.<span class="t">ValueRW</span>.<span class="t">StartedAt</span>, dirty.<span class="t">ValueRW</span>.<span class="t">NextSolve</span>) = (now, now, now);
+        dirty.<span class="t">ValueRW</span>.<span class="t">Breaks</span>++;
+        <span class="t">SystemAPI</span>.<span class="t">SetComponentEnabled</span>&lt;<span class="t">StructureDirty</span>&gt;(entity, <span class="k">true</span>);
+        <span class="t">SystemAPI</span>.<span class="t">SetComponentEnabled</span>&lt;<span class="t">QuietCollapse</span>&gt;(entity, <span class="k">true</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;セーブファイルを書く直前に呼ぶ。崩れている途中の建物も、今の形で記録する。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">CaptureNow</span>()
+    {
+        <span class="t">CompleteDependency</span>();
+        <span class="t">Capture</span>(force: <span class="k">true</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 落ち着いた形を記録する。崩れている間は、途中の形を1秒に1回だけ「途中」の印を付けて書く。</span>
+    <span class="c">/// こうすると、いつセーブしても、いつセルが消えても、穴が戻ることはない。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Capture</span>(<span class="k">bool</span> force)
+    {
+        <span class="k">if</span> (_section == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">var</span> day = <span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">WorldClock</span>&gt;(<span class="k">out</span> <span class="k">var</span> clock) ? clock.<span class="t">Day</span> : 0;
+        <span class="k">var</span> now = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> (structure, settings, chunks, bonds, shape, dirty, saved) <span class="k">in</span> <span class="t">SystemAPI</span>
+                     .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">Structure</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">Destructible</span>&gt;, <span class="t">DynamicBuffer</span>&lt;<span class="t">ChunkHealth</span>&gt;, <span class="t">DynamicBuffer</span>&lt;<span class="t">BondHealth</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">ShapeChanged</span>&gt;, <span class="t">EnabledRefRO</span>&lt;<span class="t">StructureDirty</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">SavedShape</span>&gt;&gt;()
+                     .<span class="t">WithPresent</span>&lt;<span class="t">ShapeChanged</span>, <span class="t">StructureDirty</span>&gt;().<span class="t">WithDisabled</span>&lt;<span class="t">NeedsFill</span>&gt;())
+        {
+            <span class="k">if</span> (settings.<span class="t">ValueRO</span>.<span class="t">Save</span> != <span class="t">SaveRule</span>.<span class="t">Structure</span>) <span class="k">continue</span>;
+            <span class="k">var</span> isUnfinished = dirty.<span class="t">ValueRO</span>;
+            <span class="k">var</span> isChanged = saved.<span class="t">ValueRO</span>.<span class="t">Version</span> != shape.<span class="t">ValueRO</span>.<span class="t">Version</span> || (saved.<span class="t">ValueRO</span>.<span class="t">IsUnfinished</span> &amp;&amp; !isUnfinished);
+            <span class="k">if</span> (!isChanged || (isUnfinished &amp;&amp; !force &amp;&amp; saved.<span class="t">ValueRO</span>.<span class="t">NextWrite</span> &gt; now)) <span class="k">continue</span>;
+
+            saved.<span class="t">ValueRW</span> = <span class="k">new</span> <span class="t">SavedShape</span> { <span class="t">Version</span> = shape.<span class="t">ValueRO</span>.<span class="t">Version</span>, <span class="t">IsUnfinished</span> = isUnfinished, <span class="t">NextWrite</span> = now + <span class="t">UnfinishedInterval</span> };
+            _section.<span class="t">Set</span>(<span class="k">new</span> <span class="t">StableId</span>(structure.<span class="t">ValueRO</span>.<span class="t">Id</span>), <span class="t">StructureSnapshot</span>.<span class="t">Capture</span>(
+                <span class="k">ref</span> structure.<span class="t">ValueRO</span>.<span class="t">Blob</span>.<span class="t">Value</span>, day,
+                chunks.<span class="t">Reinterpret</span>&lt;<span class="k">int</span>&gt;().<span class="t">AsNativeArray</span>(), bonds.<span class="t">Reinterpret</span>&lt;<span class="k">int</span>&gt;().<span class="t">AsNativeArray</span>(), isUnfinished));
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>計算の印（<code>StructureDirty</code>）を立てない。</strong> 立てると、読み込むたびに家がもう一度崩れます。形と当たり判定だけを作り直します。</li>
+<li><strong>支えのない部品は、最初から消しておく。</strong> 落ちた破片は保存しません。復元のときに島を探し、残っていれば取り除きます。</li>
+<li><strong>破片は、元の建物と一緒に消える。</strong> 建物のセルが消えたのに、がれきだけが宙に残ることを防ぎます。</li>
+<li><strong>崩れている途中でセルが消えると、記録は前の形のまま。</strong> 歩いて離れる速さでは起きませんが、瞬間移動では起きます。移動の前に、近くの建物が落ち着くまで最大3秒待ってください。この待ちは、載せたコードには入っていません。</li>
+</ul>
+<figure class="code">
+<figcaption><span>離れて戻っても壊れたままで、崩れ直さないことを確かめる（<code>StructureWorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 離れて戻っても壊れた形のまま現れ崩れ直さない()
+{
+    <span class="t">Install</span>(<span class="t">DestructionBudget</span>.<span class="t">Mobile</span>);
+    <span class="t">AddGround</span>();
+    <span class="k">var</span> section = <span class="k">new</span> <span class="t">StructureSaveSection</span>();
+    <span class="t">System</span>&lt;<span class="t">StructurePersistenceSystem</span>&gt;().<span class="t">Initialize</span>(section);
+    <span class="k">var</span> first = <span class="t">Build</span>(<span class="t">Column</span>(6f), <span class="k">float3</span>.zero, id: 7);
+    <span class="t">Tick</span>(2);
+    _entities.<span class="t">GetBuffer</span>&lt;<span class="t">StructureDamage</span>&gt;(first).<span class="t">Add</span>(<span class="k">new</span> <span class="t">StructureDamage</span> { <span class="t">Position</span> = <span class="k">new</span> <span class="k">float3</span>(0f, 2.5f, 0f), <span class="t">Radius</span> = 1f, <span class="t">Amount</span> = 20000f });
+    <span class="t">Tick</span>(120);
+    <span class="k">var</span> left = <span class="t">Alive</span>(_entities.<span class="t">GetBuffer</span>&lt;<span class="t">ChunkHealth</span>&gt;(first));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, section.<span class="t">Count</span>);
+
+    _entities.<span class="t">DestroyEntity</span>(first); <span class="c">// セルが読み捨てられた</span>
+    <span class="t">Tick</span>(5);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, <span class="t">Count</span>&lt;<span class="t">Debris</span>&gt;(), <span class="s">"建物と一緒に破片も消える"</span>);
+
+    <span class="k">var</span> second = <span class="t">Build</span>(<span class="t">Column</span>(6f), <span class="k">float3</span>.zero, id: 7);
+    <span class="t">Tick</span>(1);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(left, <span class="t">Alive</span>(_entities.<span class="t">GetBuffer</span>&lt;<span class="t">ChunkHealth</span>&gt;(second)));
+    <span class="t">Tick</span>(60);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, <span class="t">Count</span>&lt;<span class="t">Debris</span>&gt;(), <span class="s">"読み込んだときに、もう一度崩れない"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(left, <span class="t">Alive</span>(_entities.<span class="t">GetBuffer</span>&lt;<span class="t">ChunkHealth</span>&gt;(second)));
+}</code></pre>
+</figure>
+<h2 id="far">遠くから見たとき</h2>
+<p>倒した塔が、離れると遠景の中で立っている。オープンワールドでいちばん目立つ嘘です。<a href="streaming.html#s4">遠景</a>は1枚に焼いた絵なので、壊れた形を知りません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">距離</th><th scope="col">描く物</th><th scope="col">壊れた建物では</th></tr></thead>
+<tbody>
+<tr><td>〜80m</td><td>本物。残っている部品のメッシュ</td><td>そのまま</td></tr>
+<tr><td>80〜250m</td><td>HLOD（セルを1つにまとめたメッシュ）</td><td>建物ごとに隠せるように焼き、代わりに「壊れた形の簡単なメッシュ」を出す</td></tr>
+<tr><td>250m〜</td><td>インポスター（板に貼った絵）</td><td>目印になる塔や橋だけ、壊れた後の絵をもう1枚用意する</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>HLOD の頂点に、建物の番号を入れておく。</strong> シェーダーが番号の表を読み、壊れた建物の頂点を1点に縮めて消します。焼き直しは要りません。</li>
+<li><strong>壊れた形の簡単なメッシュは、2種類で足りる。</strong> 「半分残った」「根元だけ残った」を建物の種類ごとに作り、残っている体積で選びます。遠くでは、穴の位置までは見えません。</li>
+<li><strong>目印は特別に扱う。</strong> どこからでも見える塔は、壊れたことが物語になります。煙を1本立てると、遠くからでも「自分が倒した」と分かります。</li>
+</ul>
+<p>この節は設計だけです。載せたコードには、遠景の切り替えは入っていません。</p>
+<h2 id="nav">当たり判定と道</h2>
+<p>当たり判定は、島が落ちた瞬間に作り直します。道（ナビメッシュ）は、重いので後からまとめて直します。</p>
+<figure class="code">
+<figcaption><span>壊れた範囲をためて、静かになってから1回だけ頼む（<code>StructurePersistence.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;道の作り直しが要る範囲。続けて壊れても、まとめて1回だけ頼むためにためておく。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">NavRebuildArea</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Low</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">High</span>;
+    <span class="k">public</span> <span class="k">double</span> <span class="t">QuietAt</span>;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsEmpty</span> =&gt; math.any(<span class="t">Low</span> &gt; <span class="t">High</span>);
+    <span class="k">public</span> <span class="k">static</span> <span class="t">NavRebuildArea</span> <span class="t">Nothing</span> =&gt; <span class="k">new</span>() { <span class="t">Low</span> = <span class="k">float</span>.<span class="t">MaxValue</span>, <span class="t">High</span> = <span class="k">float</span>.<span class="t">MinValue</span> };
+
+    <span class="c">/// &lt;summary&gt;壊れた場所を含むように広げ、「最後に壊れてから1秒」を待ち直す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Include</span>(<span class="k">float3</span> position, <span class="k">float</span> radius, <span class="k">double</span> now)
+    {
+        <span class="k">const</span> <span class="k">double</span> <span class="t">QuietSeconds</span> = 1.0;
+        <span class="t">Low</span> = math.min(<span class="t">Low</span>, position - radius);
+        <span class="t">High</span> = math.max(<span class="t">High</span>, position + radius);
+        <span class="t">QuietAt</span> = now + <span class="t">QuietSeconds</span>;
+    }
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsDue</span>(<span class="k">double</span> now) =&gt; !<span class="t">IsEmpty</span> &amp;&amp; now &gt;= <span class="t">QuietAt</span>;
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きたこと</th><th scope="col">道への反映</th><th scope="col">それまでの間</th></tr></thead>
+<tbody>
+<tr><td>壁に穴があいた</td><td>1秒静かになったら、その範囲だけ作り直す</td><td>人は通れるが、NPC は回り道をする</td></tr>
+<tr><td>がれきが道をふさいだ</td><td>作り直さない。数秒で消えるから</td><td>近い NPC だけ、横へよける</td></tr>
+<tr><td>橋が落ちた</td><td>橋の道を、すぐに「通れない」にする</td><td>落ちた橋へ歩かせない</td></tr>
+<tr><td>直った</td><td>読み込んだときに、記録と一緒に決まる</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>橋だけを特別に扱うのは、間違えたときの結果が違うからです。遠回りは変に見えるだけですが、無い橋を渡ると落ちます。焼き込みのときに「この建物が無くなったら切る道」を1本ずつ登録しておくと、作り直しを待たずに切れます。</p>
+<p>範囲をためる部分は載せたコードにあり、テスト済みです。実際の作り直しは、<a href="npc-ai.html#s5">道を探す</a>で使うナビメッシュの仕組みに合わせて書いてください。</p>
+<h2 id="npc">住人の反応</h2>
+<p>家が崩れても誰も振り向かない街は、書き割りに見えます。住人は、壊れた事実から4つの動きを選びます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">事実</th><th scope="col">近さ</th><th scope="col">動き</th></tr></thead>
+<tbody>
+<tr><td>きしんでいる</td><td>12m 以内</td><td>見上げて、2〜3歩下がる</td></tr>
+<tr><td>大きな島が落ち始めた</td><td>破片の大きさの2倍 + 4m 以内</td><td>横へ走って逃げる</td></tr>
+<tr><td>何かが壊れた</td><td>30m 以内</td><td>音のほうを見る。店の人は店の前へ出る</td></tr>
+<tr><td>それより遠い</td><td>—</td><td>何もしない</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>住人がどう動くかを決める関数（<code>StructureReactions.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">DangerReaction</span> : <span class="k">byte</span> { <span class="t">None</span>, <span class="t">Look</span>, <span class="t">StepBack</span>, <span class="t">Flee</span> }
+
+<span class="c">/// &lt;summary&gt;壊れた事実から、近くの住人がどう動くかを決める。考える処理は住人の側にあり、ここは答えを返すだけ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">DangerRule</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LookDistance</span> = 30f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StrainDistance</span> = 12f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SafeMargin</span> = 4f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">HeavyVolume</span> = 0.5f; <span class="c">// m³。これより小さい破片が落ちても、走って逃げはしない</span>
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">DangerReaction</span> <span class="t">Decide</span>(<span class="k">in</span> <span class="t">StructureEvent</span> message, <span class="k">float3</span> position)
+    {
+        <span class="k">var</span> distance = math.distance(message.<span class="t">Position</span>.xz, position.xz);
+        <span class="k">if</span> (distance &gt; <span class="t">LookDistance</span>) <span class="k">return</span> <span class="t">DangerReaction</span>.<span class="t">None</span>;
+        <span class="k">if</span> (message.<span class="t">Kind</span> == <span class="t">StructureEventKind</span>.<span class="t">Strained</span>)
+            <span class="k">return</span> distance &lt; <span class="t">StrainDistance</span> ? <span class="t">DangerReaction</span>.<span class="t">StepBack</span> : <span class="t">DangerReaction</span>.<span class="t">Look</span>;
+
+        <span class="k">var</span> reach = message.<span class="t">Radius</span> * 2f + <span class="t">SafeMargin</span>;
+        <span class="k">return</span> message.<span class="t">Volume</span> &gt;= <span class="t">HeavyVolume</span> &amp;&amp; distance &lt; reach ? <span class="t">DangerReaction</span>.<span class="t">Flee</span> : <span class="t">DangerReaction</span>.<span class="t">Look</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;逃げる向き。倒れてくる物の正面へ走ると追い付かれるので、倒れる向きに対して横へよける。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">FleeDirection</span>(<span class="k">in</span> <span class="t">StructureEvent</span> message, <span class="k">float3</span> position)
+    {
+        <span class="k">var</span> away = (position - message.<span class="t">Position</span>) * <span class="k">new</span> <span class="k">float3</span>(1f, 0f, 1f);
+        <span class="k">var</span> fall = math.normalizesafe(message.<span class="t">Direction</span> * <span class="k">new</span> <span class="k">float3</span>(1f, 0f, 1f));
+        <span class="k">var</span> isInFront = math.dot(away, fall) &gt; 0f;
+        <span class="k">if</span> (!isInFront) <span class="k">return</span> math.normalizesafe(away, math.forward());
+
+        <span class="k">var</span> side = math.cross(math.up(), fall);
+        <span class="k">return</span> math.dot(away, side) &gt;= 0f ? side : -side;
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>倒れてくる向きには走らないことを確かめる（<code>StructureReactionTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> きしめば下がり重い物が落ちれば横へ逃げる()
+{
+    <span class="k">var</span> strain = <span class="k">new</span> <span class="t">StructureEvent</span> { <span class="t">Kind</span> = <span class="t">StructureEventKind</span>.<span class="t">Strained</span> };
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">DangerReaction</span>.<span class="t">StepBack</span>, <span class="t">DangerRule</span>.<span class="t">Decide</span>(strain, <span class="k">new</span> <span class="k">float3</span>(6f, 0f, 0f)));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">DangerReaction</span>.<span class="t">Look</span>, <span class="t">DangerRule</span>.<span class="t">Decide</span>(strain, <span class="k">new</span> <span class="k">float3</span>(20f, 0f, 0f)));
+
+    <span class="k">var</span> fall = <span class="k">new</span> <span class="t">StructureEvent</span>
+    {
+        <span class="t">Kind</span> = <span class="t">StructureEventKind</span>.<span class="t">Released</span>, <span class="t">Volume</span> = 6f, <span class="t">Radius</span> = 3f, <span class="t">Direction</span> = <span class="k">new</span> <span class="k">float3</span>(1f, 0f, 0f),
+    };
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">DangerReaction</span>.<span class="t">Flee</span>, <span class="t">DangerRule</span>.<span class="t">Decide</span>(fall, <span class="k">new</span> <span class="k">float3</span>(8f, 0f, 1f)));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">DangerReaction</span>.<span class="t">None</span>, <span class="t">DangerRule</span>.<span class="t">Decide</span>(fall, <span class="k">new</span> <span class="k">float3</span>(60f, 0f, 0f)));
+
+    <span class="k">var</span> sideways = <span class="t">DangerRule</span>.<span class="t">FleeDirection</span>(fall, <span class="k">new</span> <span class="k">float3</span>(8f, 0f, 1f));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0f, math.dot(sideways, fall.<span class="t">Direction</span>), 1e-4f, <span class="s">"倒れてくる向きには走らない"</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(sideways.z, 0.9f, <span class="s">"もともと寄っていた側へよける"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(<span class="t">DangerRule</span>.<span class="t">FleeDirection</span>(fall, <span class="k">new</span> <span class="k">float3</span>(-5f, 0f, 0f)).x, -0.9f);
+}</code></pre>
+</figure>
+<ul>
+<li><strong>横へ逃げる。</strong> 倒れる塔から、倒れる向きへ走る人は助かりません。横へよける姿は、賢く見えます。倒れる向きは、落ち始めの速さから取ります。真下に落ちるときは向きが出ないので、まっすぐ離れます。</li>
+<li><strong>きしみで先に動く。</strong> 住人が見上げると、遊ぶ人もつられて見上げます。壊れる予告を、画面の矢印より自然に伝えられます。</li>
+<li><strong>中にいる人は、先に外へ出す。</strong> 家の耐久が8割を切ったら、中の NPC は出口へ走ります。間に合わなければ、がれきの外に「助かった」姿で出します。店の人と物語の人は、家を<a href="destruction-overview.html#tell">殻だけ</a>にして守ります。</li>
+<li><strong>考えるのは住人の側。</strong> この関数は答えを1つ返すだけです。<a href="npc-ai.html#s3">点数で行動を選ぶ</a>仕組みに、「危険」の点として足してください。</li>
+</ul>
+<h2 id="quest">クエストに伝える</h2>
+<p>クエストは、壊れた建物を見に行きません。<a href="quest.html#s1">事実を流す</a>仕組みに、「壊された」を1回だけ流します。</p>
+<figure class="code">
+<figcaption><span>どこからを「壊した」とみなすか（<code>StructureReactions.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;「この建物は壊された」とみなす境目。穴を1つあけただけでは、壊したことにしない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">DestroyedRule</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LostRatio</span> = 0.5f;
+
+    <span class="c">/// &lt;summary&gt;数ではなく体積で比べる。細かい部品がたくさん抜けても、建物の大半が残っていれば数えない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsDestroyed</span>(<span class="k">ref</span> <span class="t">StructureBlob</span> blob, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; chunkHealth)
+    {
+        <span class="k">var</span> whole = 0f;
+        <span class="k">var</span> lost = 0f;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; blob.<span class="t">Chunks</span>.<span class="t">Length</span>; i++)
+        {
+            whole += blob.<span class="t">Chunks</span>[i].<span class="t">Volume</span>;
+            <span class="k">if</span> (chunkHealth[i] &lt;= 0) lost += blob.<span class="t">Chunks</span>[i].<span class="t">Volume</span>;
+        }
+        <span class="k">return</span> lost &gt; whole * <span class="t">LostRatio</span>;
+    }
+}</code></pre>
+</figure>
+<details class="more">
+<summary>壊されたことを、1回だけ外へ知らせる（<code>StructureReactions.cs</code>） <small>69行</small></summary>
+<figure class="code">
+<figcaption><span>壊されたことを、1回だけ外へ知らせる（<code>StructureReactions.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;建物が壊されたという事実。名前は、設定の「数える名前」から来る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">StructureDestroyed</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">StableId</span> <span class="t">Subject</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float3</span> <span class="t">Position</span>;
+
+    <span class="k">public</span> <span class="t">StructureDestroyed</span>(<span class="t">StableId</span> subject, <span class="k">float3</span> position)
+    {
+        <span class="t">Subject</span> = subject;
+        <span class="t">Position</span> = position;
+    }
+}
+
+<span class="c">/// &lt;summary&gt;前に見た形の番号と、そのとき壊れていたか。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">DestroyedMark</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">uint</span> <span class="t">Version</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsDestroyed</span>;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 壊されたことを、1回だけ外へ知らせる。クエストの型は知らない。</span>
+<span class="c">/// 記録から復元した建物は、最初に見たときの状態を覚えるだけなので、入り直しても二重に数えない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">DestructionSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">StructurePersistenceSystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">StructureFactSystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="k">private</span> <span class="t">IEventPublisher</span>&lt;<span class="t">StructureDestroyed</span>&gt; _facts;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Initialize</span>(<span class="t">IEventPublisher</span>&lt;<span class="t">StructureDestroyed</span>&gt; facts) =&gt; _facts = facts;
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+    {
+        <span class="k">if</span> (_facts == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> (structure, settings, shape, chunks, transform, mark) <span class="k">in</span> <span class="t">SystemAPI</span>
+                     .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">Structure</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">Destructible</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">ShapeChanged</span>&gt;, <span class="t">DynamicBuffer</span>&lt;<span class="t">ChunkHealth</span>&gt;,
+                         <span class="t">RefRO</span>&lt;<span class="t">LocalToWorld</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">DestroyedMark</span>&gt;&gt;()
+                     .<span class="t">WithPresent</span>&lt;<span class="t">ShapeChanged</span>&gt;().<span class="t">WithDisabled</span>&lt;<span class="t">NeedsFill</span>&gt;())
+        {
+            <span class="k">if</span> (mark.<span class="t">ValueRO</span>.<span class="t">Version</span> == shape.<span class="t">ValueRO</span>.<span class="t">Version</span>) <span class="k">continue</span>;
+            <span class="k">var</span> isDestroyed = <span class="t">DestroyedRule</span>.<span class="t">IsDestroyed</span>(
+                <span class="k">ref</span> structure.<span class="t">ValueRO</span>.<span class="t">Blob</span>.<span class="t">Value</span>, chunks.<span class="t">Reinterpret</span>&lt;<span class="k">int</span>&gt;().<span class="t">AsNativeArray</span>());
+            <span class="k">if</span> (isDestroyed &amp;&amp; !mark.<span class="t">ValueRO</span>.<span class="t">IsDestroyed</span>)
+                _facts.<span class="t">Publish</span>(<span class="k">new</span> <span class="t">StructureDestroyed</span>(settings.<span class="t">ValueRO</span>.<span class="t">FactSubject</span>, transform.<span class="t">ValueRO</span>.<span class="t">Position</span>));
+            mark.<span class="t">ValueRW</span> = <span class="k">new</span> <span class="t">DestroyedMark</span> { <span class="t">Version</span> = shape.<span class="t">ValueRO</span>.<span class="t">Version</span>, <span class="t">IsDestroyed</span> = isDestroyed };
+        }
+        <span class="t">AddMarks</span>();
+    }
+
+    <span class="c">/// &lt;summary&gt;数える名前を持つ建物だけに印を付ける。壺や、名前のない家には何も足さない。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> <span class="t">AddMarks</span>()
+    {
+        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> (structure, settings, shape, chunks, entity) <span class="k">in</span> <span class="t">SystemAPI</span>
+                     .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">Structure</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">Destructible</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">ShapeChanged</span>&gt;, <span class="t">DynamicBuffer</span>&lt;<span class="t">ChunkHealth</span>&gt;&gt;()
+                     .<span class="t">WithPresent</span>&lt;<span class="t">ShapeChanged</span>&gt;().<span class="t">WithDisabled</span>&lt;<span class="t">NeedsFill</span>&gt;().<span class="t">WithNone</span>&lt;<span class="t">DestroyedMark</span>, <span class="t">Debris</span>&gt;().<span class="t">WithEntityAccess</span>())
+        {
+            <span class="k">if</span> (!settings.<span class="t">ValueRO</span>.<span class="t">FactSubject</span>.<span class="t">IsValid</span>) <span class="k">continue</span>;
+            commands.<span class="t">AddComponent</span>(entity, <span class="k">new</span> <span class="t">DestroyedMark</span>
+            {
+                <span class="t">Version</span> = shape.<span class="t">ValueRO</span>.<span class="t">Version</span>,
+                <span class="t">IsDestroyed</span> = <span class="t">DestroyedRule</span>.<span class="t">IsDestroyed</span>(
+                    <span class="k">ref</span> structure.<span class="t">ValueRO</span>.<span class="t">Blob</span>.<span class="t">Value</span>, chunks.<span class="t">Reinterpret</span>&lt;<span class="k">int</span>&gt;().<span class="t">AsNativeArray</span>()),
+            });
+        }
+        commands.<span class="t">Playback</span>(<span class="t">EntityManager</span>);
+    }
+}</code></pre>
+</figure>
+</details>
+<p>この通知を受け取った所で、<code>new WorldFact("object.destroyed", 名前, 1)</code> に当たる事実へ直して流します。破壊のコードはクエストを知らず、クエストは建物を知りません。</p>
+<ul>
+<li><strong>体積の半分を境目にする。</strong> 部品の数で数えると、細かい飾りを壊しただけで達成してしまいます。</li>
+<li><strong>読み込んだ建物は数えない。</strong> 壊れた形で復元した建物を「いま壊された」と数えると、街に入るたびにクエストが進みます。テストで確かめてあります。</li>
+<li><strong>達成の前に、もう壊れていることがある。</strong> クエストを受けた時点で、記録を1回だけ調べます。事実を待つだけにすると、二度と達成できません。</li>
+<li><strong>壊すと困る物を、クエストの外で守る。</strong> 「壊すな」と書くより、<a href="destruction-overview.html#tell">壊れない設定</a>にするほうが確実です。</li>
+</ul>
+<h2 id="rider">上に乗っている人とカメラ</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">起きること</th><th scope="col">決めたこと</th></tr></thead>
+<tbody>
+<tr><td>床が抜けた</td><td>足元の当たり判定が消える</td><td>ふつうの落下に入る。0.2秒だけ、縁につかまれる</td></tr>
+<tr><td>落ちる床に乗っている</td><td>床と一緒に動く</td><td>床の速さを足す。床が 45度より傾いたら滑り落とす</td></tr>
+<tr><td>破片が当たった</td><td>重い物だけ、倒れる</td><td>損傷は控えめ。1回の崩落で、体力の半分より多くは減らさない</td></tr>
+<tr><td>下敷きになった</td><td>動けなくなる</td><td>0.5秒で、いちばん近い空いた場所へ押し出す</td></tr>
+<tr><td>カメラとの間に壁が落ちた</td><td>画面がふさがる</td><td>近い破片は点々に抜いて描く。カメラは急に寄せない</td></tr>
+<tr><td>塔が画面の外で倒れた</td><td>気付かない</td><td>音の向きと、画面の端の矢印で知らせる。カメラは勝手に向けない</td></tr>
+</tbody>
+</table>
+</div>
+<p>「1回の崩落で半分まで」の上限が大事です。破片は続けて何個も当たるので、1つずつは弱くても、足すと即死になります。縁につかまる動きは<a href="motion-parkour.html">パルクール</a>、カメラは<a href="character.html">キャラクター</a>の仕組みを使います。</p>
+<h2 id="rescue">閉じ込められた人を救う</h2>
+<p>壊せる世界では、作り手が考えなかった場所に人が入ります。『ドンキーコング バナンザ』の<a href="https://gamemakers.jp/article/2026_07_28_142063/">レベルデザインの講演</a>でも、好きに掘れるからこそ、迷わせない工夫と、戻れる手段を用意したと語られています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">困ること</th><th scope="col">バナンザで語られた工夫</th><th scope="col">この資料での形</th></tr></thead>
+<tbody>
+<tr><td>戻る道が無くなった</td><td>掘り進んでも戻れる大砲</td><td>落ちた先に、必ず登れるつたか、はしごを1つ置く。はしごは壊れない</td></tr>
+<tr><td>目当ての物が見えない</td><td>埋まった物を、音の波で一瞬だけ見せる</td><td>相棒の呼び声で、がれきの下の宝箱を0.8秒光らせる</td></tr>
+<tr><td>地中で周りが見えない</td><td>霧と半透明で、近くだけを見せる</td><td>建物の中では、カメラと人の間の壁だけを抜いて描く</td></tr>
+<tr><td>壊すだけで終わる</td><td>壊すほど、一時的に強くなる</td><td>続けて壊すと、次の一撃の範囲が少し広がる（上限あり）</td></tr>
+</tbody>
+</table>
+</div>
+<p>最後の砦として、30秒間どこへも動けないときに「最後に立っていた安全な場所へ戻る」を出します。横持ちなら、画面の上の中央に小さく出します。</p>
+<h3 id="hazard">危ない物は、消さずに置き直す</h3>
+<p>床を壊したとき、上に載っていた物をどうするか。バナンザの<a href="https://www.famitsu.com/article/202607/82786">アートの講演</a>では、花は一緒に消し、トゲは削られた面に置き直すと語られています。消すと「ここは安全になった」と誤解されるからです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">載っている物</th><th scope="col">支えの部品が無くなったら</th></tr></thead>
+<tbody>
+<tr><td>草、花、落ち葉</td><td>粉と一緒に消す</td></tr>
+<tr><td>本、皿、小物</td><td>見た目だけの小片にして落とす</td></tr>
+<tr><td>宝箱、鍵、拾う物</td><td>真下の床まで落として、必ず残す</td></tr>
+<tr><td>トゲ、火、毒の池</td><td>残っている一番近い面へ置き直す。置けなければ、壊れる音と光を見せて消す</td></tr>
+<tr><td>敵</td><td>落下させる。落ちた敵は、転んだ状態から始まる</td></tr>
+</tbody>
+</table>
+</div>
+<p>置く物ごとに「どの部品に載っているか」を焼き込みで番号にしておくと、部品が無くなった瞬間に分かります。この置き直しは、載せたコードには入っていません。</p>
+<h3 id="opening">音も、開いた壁に合わせる</h3>
+<p>吹雪の日に家の壁を壊すと、外の風の音が入ってきます。バナンザの<a href="https://cgworld.jp/article/202609-cedec-bananza02.html">技術の講演</a>では、周りがどれだけ囲まれているかを6方向で調べ、壁が無くなると外の音が戻ると語られています。</p>
+<p>部品方式でも同じことができます。1秒に2回、人の位置から上下左右前後へ当たり判定の線を伸ばし、ふさがれた向きの数で、外の音の大きさとこもり方を決めます。6本なので、費用はほとんどかかりません。</p>
+<h2 id="repair">直す</h2>
+<figure class="code">
+<figcaption><span>直してよいかを決める（<code>StructureSave.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;直してよいかを決める。目の前で直さないことが、どの直し方にも共通の約束になる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">RepairRules</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">AwayDistance</span> = 80f;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsDue</span>(<span class="t">RepairRule</span> rule, <span class="k">int</span> repairDays, <span class="k">int</span> brokenDay, <span class="k">int</span> today, <span class="k">float</span> distance, <span class="k">bool</span> isVisible)
+    {
+        <span class="k">if</span> (rule == <span class="t">RepairRule</span>.<span class="t">Never</span> || isVisible || distance &lt; <span class="t">AwayDistance</span>) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">return</span> rule == <span class="t">RepairRule</span>.<span class="t">WhenAway</span> || today - brokenDay &gt;= repairDays;
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>離れた建物を直す（<code>StructurePersistence.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;離れた建物を直す。直すのは記録を消して耐久を入れ直すだけなので、壊す処理の逆は要らない。&lt;/summary&gt;</span>
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">DestructionSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+[<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">StructurePersistenceSystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">StructureRepairSystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CheckSeconds</span> = 2f; <span class="c">// 急ぐ処理ではないので、毎フレームは調べない</span>
+    <span class="k">private</span> <span class="t">StructureSaveSection</span> _section;
+    <span class="k">private</span> <span class="k">double</span> _nextCheck;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Initialize</span>(<span class="t">StructureSaveSection</span> section) =&gt; _section = section;
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnCreate</span>() =&gt; <span class="t">RequireForUpdate</span>&lt;<span class="t">StreamingFocus</span>&gt;();
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+    {
+        <span class="k">if</span> (_section == <span class="k">null</span> || <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span> &lt; _nextCheck) <span class="k">return</span>;
+        _nextCheck = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span> + <span class="t">CheckSeconds</span>;
+
+        <span class="k">var</span> focus = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">StreamingFocus</span>&gt;().<span class="t">Position</span>;
+        <span class="k">var</span> today = <span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">WorldClock</span>&gt;(<span class="k">out</span> <span class="k">var</span> clock) ? clock.<span class="t">Day</span> : 0;
+        <span class="k">foreach</span> (<span class="k">var</span> (structure, settings, transform, shape, entity) <span class="k">in</span> <span class="t">SystemAPI</span>
+                     .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">Structure</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">Destructible</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">LocalToWorld</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">ShapeChanged</span>&gt;&gt;()
+                     .<span class="t">WithPresent</span>&lt;<span class="t">ShapeChanged</span>, <span class="t">NeedsFill</span>&gt;().<span class="t">WithNone</span>&lt;<span class="t">Debris</span>&gt;().<span class="t">WithEntityAccess</span>())
+        {
+            <span class="k">var</span> id = <span class="k">new</span> <span class="t">StableId</span>(structure.<span class="t">ValueRO</span>.<span class="t">Id</span>);
+            <span class="k">if</span> (!_section.<span class="t">TryGet</span>(id, <span class="k">out</span> <span class="k">var</span> <span class="k">record</span>)) <span class="k">continue</span>;
+
+            <span class="c">// 80m より遠くて見えている場合は、遠景の絵に切り替わっている。ここでは距離だけで決める</span>
+            <span class="k">var</span> distance = math.distance(focus, transform.<span class="t">ValueRO</span>.<span class="t">Position</span>);
+            <span class="k">if</span> (!<span class="t">RepairRules</span>.<span class="t">IsDue</span>(settings.<span class="t">ValueRO</span>.<span class="t">Repair</span>, settings.<span class="t">ValueRO</span>.<span class="t">RepairDays</span>, <span class="k">record</span>.<span class="t">BrokenDay</span>, today, distance, isVisible: <span class="k">false</span>)) <span class="k">continue</span>;
+
+            _section.<span class="t">Forget</span>(id);
+            <span class="t">SystemAPI</span>.<span class="t">GetBuffer</span>&lt;<span class="t">StructureMark</span>&gt;(entity).<span class="t">Clear</span>();
+            <span class="t">PutOut</span>(entity);
+            shape.<span class="t">ValueRW</span>.<span class="t">Version</span>++;
+            <span class="t">SystemAPI</span>.<span class="t">SetComponentEnabled</span>&lt;<span class="t">ShapeChanged</span>&gt;(entity, <span class="k">true</span>);
+            <span class="t">SystemAPI</span>.<span class="t">SetComponentEnabled</span>&lt;<span class="t">NeedsFill</span>&gt;(entity, <span class="k">true</span>);
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;焦げも元に戻す。残すと、直した直後にまた弱くなる。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">void</span> <span class="t">PutOut</span>(<span class="t">Entity</span> structure)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> (burn, heat) <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRW</span>&lt;<span class="t">BurnGroup</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">HeatState</span>&gt;&gt;())
+        {
+            <span class="k">if</span> (burn.<span class="t">ValueRO</span>.<span class="t">Structure</span> != structure) <span class="k">continue</span>;
+            heat.<span class="t">ValueRW</span> = <span class="k">default</span>;
+            burn.<span class="t">ValueRW</span>.<span class="t">Applied</span> = 0;
+            <span class="t">SystemAPI</span>.<span class="t">GetBuffer</span>&lt;<span class="t">StructureChar</span>&gt;(structure).<span class="t">ElementAt</span>(burn.<span class="t">ValueRO</span>.<span class="t">Group</span>).<span class="t">Value</span> = 0;
+        }
+    }
+}</code></pre>
+</figure>
+<p>載せたシステムは、距離だけで決めています。80m より遠い建物は遠景の絵に切り替わっているので、直っても目に入りません。遠景に壊れた形を出すようにした場合は、遠景の絵も同じ日に戻してください。</p>
+<ul>
+<li><strong>日数で直すなら、途中も見せる。</strong> 1日目は足場、2日目は半分、3日目に完成。足場のメッシュを1つ置くだけで、住人が直したように見えます。</li>
+<li><strong>直った物は、また壊せる。</strong> 橋を落とす遊びを何度もできるように、記録を捨てて最初の強さに戻します。</li>
+</ul>
+<h2 id="limits">上限と、落とし方</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">スマートフォン</th><th scope="col">PC</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>動く破片</td><td>60</td><td>300</td><td>物理と描画の両方に効く</td></tr>
+<tr><td>1フレームに計算するつながり</td><td>6,000</td><td>24,000</td><td>1,024 部品の家で約2軒</td></tr>
+<tr><td>1フレームに落とす島</td><td>4</td><td>12</td><td>剛体と当たり判定を作る時間</td></tr>
+<tr><td>1軒が1回に落とす島</td><td>3</td><td>5</td><td>段々に崩れて見せる</td></tr>
+<tr><td>連鎖の深さ</td><td>2</td><td>3</td><td>終わらない連鎖を防ぐ</td></tr>
+<tr><td>小片</td><td>400</td><td>2,000</td><td>まとめて描くので、画面の塗りが上限</td></tr>
+<tr><td>使ってよい時間</td><td>平常 0.3ms、最大 2ms</td><td>平常 0.3ms、最大 2ms</td><td>崩れている数フレームだけ、最大まで使う</td></tr>
+</tbody>
+</table>
+</div>
+<p>これらは<strong>目安</strong>です。Mac（M2）の実測では、つながり 2,752 本の家1軒の計算が約0.22ms でした。スマートフォンで3〜5倍かかると見込むと、6,000 本で約1.4〜2.4ms です。上限の2ms に近いので、実機で測ってから 4,000〜8,000 の間で決めてください。</p>
+<figure class="code">
+<figcaption><span>柱を6本同時に壊しても、上限を超えないことを確かめる（<code>StructureWorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 破片は1フレームの数も全体の数も上限を超えない()
+{
+    <span class="k">var</span> budget = <span class="t">DestructionBudget</span>.<span class="t">Mobile</span>;
+    budget.<span class="t">MaxMovingBodies</span> = 12;
+    <span class="t">Install</span>(budget);
+    <span class="t">AddGround</span>();
+    <span class="k">var</span> towers = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">Entity</span>&gt;();
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 6; i++) towers.<span class="t">Add</span>(<span class="t">Build</span>(<span class="t">Column</span>(5f), <span class="k">new</span> <span class="k">float3</span>(i * 6f, 0f, 0f), id: (<span class="k">uint</span>)i + 1));
+    <span class="t">Tick</span>(2);
+
+    <span class="k">foreach</span> (<span class="k">var</span> tower <span class="k">in</span> towers)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 4; i++)
+            _entities.<span class="t">GetBuffer</span>&lt;<span class="t">StructureDamage</span>&gt;(tower).<span class="t">Add</span>(<span class="k">new</span> <span class="t">StructureDamage</span> { <span class="t">Position</span> = <span class="k">new</span> <span class="k">float3</span>(0f, 0.8f + i, 0f), <span class="t">Radius</span> = 0.9f, <span class="t">Amount</span> = 9000f });
+    }
+
+    <span class="k">var</span> previous = 0;
+    <span class="k">var</span> most = 0;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 150; i++)
+    {
+        <span class="t">Tick</span>(1);
+        <span class="k">var</span> now = <span class="t">Count</span>&lt;<span class="t">Debris</span>&gt;();
+        <span class="t">Assert</span>.<span class="t">LessOrEqual</span>(now - previous, budget.<span class="t">IslandsPerFrame</span>);
+        <span class="t">Assert</span>.<span class="t">LessOrEqual</span>(now, budget.<span class="t">MaxMovingBodies</span>);
+        previous = now;
+        most = math.max(most, now);
+    }
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"6本の柱を同時に壊して、動く破片は最大 {most} 個（上限 {budget.MaxMovingBodies}）"</span>);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(most, 4);
+}</code></pre>
+</figure>
+<p>重くなったら、見た目への影響が小さい順に減らします。</p>
+<ol>
+<li>小片を半分にする。</li>
+<li>破片が止まってから消えるまでの時間を、8秒から3秒にする。</li>
+<li>遠い建物の荷重を省き、島の検出だけにする。</li>
+<li>動く破片を 60 から 30 にする。軽い物から消えるので、大きな壁は残ります。</li>
+<li>計算の間隔を 0.1秒から 0.2秒にする。</li>
+</ol>
+<p>いちばん最後まで残すのは、<strong>撃った所に穴があくこと</strong>です。ここを遅らせると、手応えそのものが無くなります。</p>
+<p>端末ごとの上限は、起動のときに1回だけ渡します。外から値を渡す形なので、画質の設定画面からも変えられます。</p>
+<figure class="code">
+<figcaption><span>上限と素材の表を、起動時に置く（<code>StructurePersistence.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;破壊に要る共有の値を、起動時に1回だけ置く。端末に合わせた上限は外から渡す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">DestructionInstaller</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Entity</span> <span class="t">Install</span>(
+        <span class="t">EntityManager</span> entityManager, <span class="k">in</span> <span class="t">DestructionBudget</span> budget, <span class="t">BlobAssetReference</span>&lt;<span class="t">MaterialTableBlob</span>&gt; materials)
+    {
+        <span class="k">var</span> entity = entityManager.<span class="t">CreateEntity</span>();
+        entityManager.<span class="t">SetName</span>(entity, <span class="s">"破壊の設定"</span>);
+        entityManager.<span class="t">AddComponentData</span>(entity, budget);
+        entityManager.<span class="t">AddComponentData</span>(entity, <span class="k">new</span> <span class="t">MaterialTable</span> { <span class="t">Blob</span> = materials });
+        entityManager.<span class="t">AddComponentData</span>(entity, <span class="k">new</span> <span class="t">MovingBodies</span>());
+        entityManager.<span class="t">AddBuffer</span>&lt;<span class="t">StructureEvent</span>&gt;(entity);
+        entityManager.<span class="t">AddBuffer</span>&lt;<span class="t">PassageEvent</span>&gt;(entity);
+        <span class="k">return</span> entity;
+    }
+}</code></pre>
+</figure>
+<h2 id="network">通信に備える</h2>
+<p>協力プレイを後から足すとき、いちばん困るのは「画面ごとに壊れ方が違う」ことです。いまのうちに、送る物の境目だけを決めておきます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">送る物</th><th scope="col">良い所</th><th scope="col">困る所</th></tr></thead>
+<tbody>
+<tr><td>攻撃（どこを撃ったか）</td><td>小さい</td><td>端末ごとに小数の計算がずれ、切れる場所が変わることがある</td></tr>
+<tr><td>破片の位置</td><td>見た目が完全にそろう</td><td>60個を毎フレーム送ることになる</td></tr>
+<tr><td><strong>切れたつながり（採用）</strong></td><td>小さく、答えがそろう</td><td>部屋の親だけが計算する</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>切れたつながりと、無くなった部品だけを送る（<code>StructureSave.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 通信で送る1件。落ちた破片の位置ではなく、切れたつながりを送る。</span>
+<span class="c">/// 整数で計算しているので、受け取った側も同じ島を見つける。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">struct</span> <span class="t">BrokenBondsMessage</span>
+{
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">uint</span> <span class="t">StructureId</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">uint</span> <span class="t">Step</span>;      <span class="c">// 何回目の計算か。順番が入れ替わって届いても並べ直せる</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">ushort</span>[] <span class="t">Bonds</span>;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">ushort</span>[] <span class="t">Chunks</span>;
+
+    <span class="k">public</span> <span class="t">BrokenBondsMessage</span>(<span class="k">uint</span> structureId, <span class="k">uint</span> step, <span class="k">ushort</span>[] bonds, <span class="k">ushort</span>[] chunks)
+    {
+        <span class="t">StructureId</span> = structureId;
+        <span class="t">Step</span> = step;
+        <span class="t">Bonds</span> = bonds;
+        <span class="t">Chunks</span> = chunks;
+    }
+
+    <span class="k">public</span> <span class="k">int</span> <span class="t">ByteCount</span> =&gt; 12 + (<span class="t">Bonds</span>.<span class="t">Length</span> + <span class="t">Chunks</span>.<span class="t">Length</span>) * <span class="k">sizeof</span>(<span class="k">ushort</span>);
+
+    <span class="c">/// &lt;summary&gt;計算の前と後を比べ、新しく壊れたものだけを取り出す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BrokenBondsMessage</span> <span class="t">Difference</span>(
+        <span class="k">uint</span> structureId, <span class="k">uint</span> step, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; chunksBefore, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; chunksAfter,
+        <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; bondsBefore, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; bondsAfter)
+        =&gt; <span class="k">new</span>(structureId, step, <span class="t">NewlyBroken</span>(bondsBefore, bondsAfter), <span class="t">NewlyBroken</span>(chunksBefore, chunksAfter));
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">ushort</span>[] <span class="t">NewlyBroken</span>(<span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; before, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; after)
+    {
+        <span class="k">var</span> result = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">ushort</span>&gt;();
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; before.<span class="t">Length</span>; i++)
+        {
+            <span class="k">if</span> (before[i] &gt; 0 &amp;&amp; after[i] &lt;= 0) result.<span class="t">Add</span>((<span class="k">ushort</span>)i);
+        }
+        <span class="k">return</span> result.<span class="t">ToArray</span>();
+    }
+}</code></pre>
+</figure>
+<p>つながりが 320 本切れる大きな崩落でも、1回分は 652 バイトでした（実測）。受け取った側は、同じつながりを切って島を探すので、同じ島が落ちます。落ちた破片の細かい動きは端末ごとに違いますが、遊びには影響しません。</p>
+<figure class="code">
+<figcaption><span>切れたつながりを送るだけで、受け取った側も同じ形になる（<code>StructureSaveTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 切れたつながりだけを送れば受け取った側も同じ島になる()
+{
+    <span class="k">using</span> <span class="k">var</span> host = <span class="t">StructureSample</span>.<span class="t">Grid</span>(<span class="k">new</span> <span class="k">int3</span>(8, 16, 8), 0.5f, <span class="t">SurfaceMaterial</span>.<span class="t">Stone</span>, cell =&gt; cell.y == 0);
+    <span class="k">using</span> <span class="k">var</span> guest = <span class="t">StructureSample</span>.<span class="t">Grid</span>(<span class="k">new</span> <span class="k">int3</span>(8, 16, 8), 0.5f, <span class="t">SurfaceMaterial</span>.<span class="t">Stone</span>, cell =&gt; cell.y == 0);
+    <span class="k">var</span> chunksBefore = host.<span class="t">Chunks</span>.<span class="t">ToArray</span>();
+    <span class="k">var</span> bondsBefore = host.<span class="t">Bonds</span>.<span class="t">ToArray</span>();
+    host.<span class="t">Hit</span>(<span class="k">new</span> <span class="k">float3</span>(1f, 3f, 1f), 1.8f, 20000f);
+
+    <span class="k">var</span> message = <span class="t">BrokenBondsMessage</span>.<span class="t">Difference</span>(
+        1, 0, <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(chunksBefore, <span class="t">Allocator</span>.<span class="t">Temp</span>), host.<span class="t">Chunks</span>,
+        <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(bondsBefore, <span class="t">Allocator</span>.<span class="t">Temp</span>), host.<span class="t">Bonds</span>);
+    <span class="k">foreach</span> (<span class="k">var</span> bond <span class="k">in</span> message.<span class="t">Bonds</span>) guest.<span class="t">Bonds</span>[bond] = 0;
+    <span class="k">foreach</span> (<span class="k">var</span> chunk <span class="k">in</span> message.<span class="t">Chunks</span>) guest.<span class="t">Chunks</span>[chunk] = 0;
+
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(host.<span class="t">Label</span>(), guest.<span class="t">Label</span>());
+    <span class="t">CollectionAssert</span>.<span class="t">AreEqual</span>(host.<span class="t">Islands</span>.<span class="t">ToArray</span>(), guest.<span class="t">Islands</span>.<span class="t">ToArray</span>());
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"切れたつながり {message.Bonds.Length}、粉になった部品 {message.Chunks.Length}: {message.ByteCount} バイト"</span>);
+}</code></pre>
+</figure>
+<ul>
+<li>人をつぶす損傷は、部屋の親だけが決めます。破片の位置がずれていても、判定は1つです。</li>
+<li>途中から入った人には、保存と同じ記録を送ります。新しい形式は要りません。</li>
+</ul>
+<p>ここまでは、同じ端末の中で2つの World を並べて確かめた段階です。実際の通信では試していません。</p>
+<h2 id="debug">不具合を追う</h2>
+<p>破壊の不具合は、「さっき塔が宙に浮いた」のように、二度と起きない形で報告されます。</p>
+<ul>
+<li><strong>損傷の列を記録する。</strong> <code>StructureDamage</code> は、場所、半径、強さ、向きだけの値です。直近の200件を、建物の番号、時刻と一緒に残しておくと、同じ順で当て直せます。</li>
+<li><strong>1軒だけを取り出して再生する。</strong> 計算は、建物の中だけで終わります。場面を丸ごと再現する必要がありません。</li>
+<li><strong>重ねて見る。</strong> つながりは無理の強さで色を変え、根元は四角、島は番号ごとの色で示します。<a href="destruction-structure.html">デモ</a>の図と同じ見え方を、エディタの Scene ビューに出します。</li>
+<li><strong>不具合が起きた記録を、テストに足す。</strong> 直した後も残しておくと、同じ壊れ方が戻ってきたときに気付けます。</li>
+</ul>
+<p>この記録と、Scene ビューの表示は、載せたコードには入っていません。</p>
+<h2 id="rehearsal">全部の建物を、順に壊す</h2>
+<p>建物が100種類になると、人が全部を撃って確かめることはできません。エディタの道具に、画面も物理も使わずに壊させます。</p>
+<details class="more">
+<summary>1軒を24発撃ち、立っていられるか、崩れ終わるかを調べる（<code>StructureRehearsal.cs</code>） <small>108行</small></summary>
+<figure class="code">
+<figcaption><span>1軒を24発撃ち、立っていられるか、崩れ終わるかを調べる（<code>StructureRehearsal.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 1軒の建物を、画面も物理も使わずに壊してみる。遊びの中と同じ関数を呼ぶので、</span>
+<span class="c">/// ここで崩れ続ける建物は、遊びの中でも崩れ続ける。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StructureRehearsal</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">StructureBlob</span>&gt; _blob;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">MaterialTable</span> _materials;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">float</span> _toughness;
+    <span class="k">private</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; _chunks, _bonds, _islands;
+    <span class="k">private</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; _stress;
+
+    <span class="k">public</span> <span class="t">StructureRehearsal</span>(<span class="t">BlobAssetReference</span>&lt;<span class="t">StructureBlob</span>&gt; blob, <span class="t">MaterialTable</span> materials, <span class="k">float</span> toughness = 1f)
+    {
+        _blob = blob;
+        _materials = materials;
+        _toughness = toughness;
+        _chunks = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(blob.<span class="t">Value</span>.<span class="t">Chunks</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
+        _bonds = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(blob.<span class="t">Value</span>.<span class="t">Bonds</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
+        _islands = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(blob.<span class="t">Value</span>.<span class="t">Chunks</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
+        _stress = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt;(blob.<span class="t">Value</span>.<span class="t">Bonds</span>.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
+        <span class="t">Repair</span>();
+    }
+
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; <span class="t">Chunks</span> =&gt; _chunks;
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; <span class="t">Bonds</span> =&gt; _bonds;
+    <span class="c">/// &lt;summary&gt;つながりごとの無理。1 で限界。Measure を呼んだ後に読む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Stress</span> =&gt; _stress;
+    <span class="c">/// &lt;summary&gt;部品ごとの島の番号。0 が根元につながった島。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; <span class="t">Islands</span> =&gt; _islands;
+    <span class="c">/// &lt;summary&gt;つながり1本の、残りの耐久の割合。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">HealthOf</span>(<span class="k">int</span> bond) =&gt; math.saturate(
+        _bonds[bond] / (<span class="k">float</span>)math.max(<span class="t">StructureBuilder</span>.<span class="t">BondMax</span>(<span class="k">ref</span> _blob.<span class="t">Value</span>, bond, _materials, _toughness), 1));
+
+    <span class="k">public</span> <span class="k">int</span> <span class="t">AliveChunks</span> =&gt; _chunks.<span class="t">Count</span>(health =&gt; health &gt; 0);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Repair</span>() =&gt; <span class="t">StructureBuilder</span>.<span class="t">Fill</span>(<span class="k">ref</span> _blob.<span class="t">Value</span>, _materials, _toughness, _chunks, _bonds);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Hit</span>(<span class="k">in</span> <span class="t">StructureDamage</span> damage) =&gt; <span class="t">DamageSpread</span>.<span class="t">Apply</span>(<span class="k">ref</span> _blob.<span class="t">Value</span>, _materials, damage, _chunks, _bonds);
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Hit</span>(<span class="k">float3</span> position, <span class="k">float</span> radius, <span class="k">float</span> amount)
+        =&gt; <span class="t">Hit</span>(<span class="k">new</span> <span class="t">StructureDamage</span> { <span class="t">Position</span> = position, <span class="t">Radius</span> = radius, <span class="t">Amount</span> = amount });
+
+    <span class="c">/// &lt;returns&gt;落ち着くまでの計算の回数。-1 なら、上限まで回しても終わらなかった。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Settle</span>(<span class="k">int</span> maxSteps = 300) =&gt; <span class="t">Step</span>.<span class="t">Settle</span>(<span class="k">ref</span> _blob.<span class="t">Value</span>, _chunks, _bonds, maxSteps);
+
+    <span class="c">/// &lt;summary&gt;壊さずに、島と無理だけを求める。画面に色で出すときに使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Measure</span>()
+    {
+        <span class="k">var</span> queue = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt;(_chunks.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="t">IslandFinder</span>.<span class="t">Label</span>(<span class="k">ref</span> _blob.<span class="t">Value</span>, _chunks, _bonds, _islands, queue, <span class="k">out</span> _);
+        <span class="t">LoadWork</span>.<span class="t">Measure</span>(<span class="k">ref</span> _blob.<span class="t">Value</span>, _materials, _chunks, _bonds, _islands, _stress);
+    }
+
+    <span class="k">private</span> <span class="t">StructureStep</span> <span class="t">Step</span> =&gt; <span class="k">new</span>() { <span class="t">Materials</span> = _materials, <span class="t">Toughness</span> = _toughness, <span class="t">IslandsPerStep</span> = 100 };
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        _chunks.<span class="t">Dispose</span>();
+        _bonds.<span class="t">Dispose</span>();
+        _islands.<span class="t">Dispose</span>();
+        _stress.<span class="t">Dispose</span>();
+    }
+}
+
+<span class="c">/// &lt;summary&gt;全部の建物を順に壊す。夜の自動実行から呼び、朝に「おかしい建物」の一覧を受け取る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">BreakEverything</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">HitsPerBuilding</span> = 24;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">SlowSteps</span> = 100; <span class="c">// 10秒崩れ続ける建物は、終わっても長すぎる</span>
+
+    [<span class="t">MenuItem</span>(<span class="s">"OpenWorld/破壊/全部の建物を順に壊す"</span>)]
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Run</span>()
+    {
+        <span class="k">var</span> problems = <span class="t">AssetDatabase</span>.<span class="t">FindAssets</span>(<span class="s">$"t:{nameof(StructureAsset)}"</span>)
+            .<span class="t">Select</span>(guid =&gt; <span class="t">AssetDatabase</span>.<span class="t">LoadAssetAtPath</span>&lt;<span class="t">StructureAsset</span>&gt;(<span class="t">AssetDatabase</span>.<span class="t">GUIDToAssetPath</span>(guid)))
+            .<span class="t">SelectMany</span>(asset =&gt; <span class="t">Try</span>(asset, seed: 1).<span class="t">Select</span>(message =&gt; <span class="s">$"{asset.name}: {message}"</span>)).<span class="t">ToList</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> problem <span class="k">in</span> problems) <span class="t">Debug</span>.<span class="t">LogWarning</span>(problem);
+        <span class="t">Debug</span>.<span class="t">Log</span>(<span class="s">$"試し撃ちが終わりました。問題 {problems.Count} 件"</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;立っていられるか、1か所の穴で全壊しないか、撃ち続ければ壊れるか、崩れが終わるかを見る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; <span class="t">Try</span>(<span class="t">StructureAsset</span> asset, <span class="k">uint</span> seed)
+    {
+        <span class="k">var</span> problems = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt;();
+        <span class="k">using</span> <span class="k">var</span> blob = asset.<span class="t">CreateBlob</span>(<span class="t">Allocator</span>.<span class="t">Persistent</span>);
+        <span class="k">var</span> materials = <span class="k">new</span> <span class="t">MaterialTable</span> { <span class="t">Blob</span> = <span class="t">DefaultMaterials</span>.<span class="t">Create</span>(<span class="t">Allocator</span>.<span class="t">Persistent</span>) };
+        <span class="k">using</span> <span class="k">var</span> rehearsal = <span class="k">new</span> <span class="t">StructureRehearsal</span>(blob, materials);
+        <span class="k">var</span> total = blob.<span class="t">Value</span>.<span class="t">Chunks</span>.<span class="t">Length</span>;
+
+        rehearsal.<span class="t">Settle</span>();
+        <span class="k">if</span> (rehearsal.<span class="t">AliveChunks</span> &lt; total) problems.<span class="t">Add</span>(<span class="s">$"何もしないのに {total - rehearsal.AliveChunks} 個の部品が落ちます"</span>);
+
+        <span class="k">var</span> random = <span class="k">new</span> <span class="t">Random</span>(seed);
+        <span class="k">for</span> (<span class="k">var</span> hit = 0; hit &lt; <span class="t">HitsPerBuilding</span>; hit++)
+        {
+            <span class="k">var</span> before = rehearsal.<span class="t">AliveChunks</span>;
+            rehearsal.<span class="t">Hit</span>(blob.<span class="t">Value</span>.<span class="t">Chunks</span>[random.<span class="t">NextInt</span>(total)].<span class="t">Center</span>, 0.8f, 4000f);
+            <span class="k">var</span> steps = rehearsal.<span class="t">Settle</span>();
+            <span class="k">if</span> (steps &lt; 0) problems.<span class="t">Add</span>(<span class="s">$"{hit + 1} 発目の後、崩れが終わりません（seed {seed}）"</span>);
+            <span class="k">if</span> (steps &gt; <span class="t">SlowSteps</span>) problems.<span class="t">Add</span>(<span class="s">$"{hit + 1} 発目の後、{steps * 0.1f:0.0} 秒も崩れ続けます（seed {seed}）"</span>);
+            <span class="k">if</span> (hit == 0 &amp;&amp; rehearsal.<span class="t">AliveChunks</span> &lt; before / 2) problems.<span class="t">Add</span>(<span class="s">"1発で半分より多くの部品が落ちます。支えが1か所に集まっています"</span>);
+        }
+        <span class="k">if</span> (rehearsal.<span class="t">AliveChunks</span> == total) problems.<span class="t">Add</span>(<span class="s">$"{HitsPerBuilding} 発撃っても壊れません"</span>);
+        materials.<span class="t">Blob</span>.<span class="t">Dispose</span>();
+        <span class="k">return</span> problems;
+    }
+}</code></pre>
+</figure>
+</details>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">調べること</th><th scope="col">合格の条件</th><th scope="col">見つかる間違い</th></tr></thead>
+<tbody>
+<tr><td>何もしない</td><td>1つも落ちない</td><td>箱が離れている、柱が細すぎる</td></tr>
+<tr><td>でたらめな場所へ1発</td><td>半分より多くは落ちない</td><td>支えが1か所に集まっている</td></tr>
+<tr><td>続けて24発</td><td>毎回、崩れが10秒以内に終わる</td><td>終わらない崩れ</td></tr>
+<tr><td>24発の後</td><td>1つは壊れている</td><td>倍率が高すぎて、壊せない</td></tr>
+</tbody>
+</table>
+</div>
+<p>撃つ場所は、決まった種の値から作ります。問題が出たら、同じ種で同じ壊れ方を再現できます。</p>
+<p>毎晩これを全部の建物に走らせ、落ちた建物の名前だけを朝に見ます。</p>
+<h2 id="mistakes">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">起きること</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>破片の位置まで保存する</td><td>1軒で数KB。戻ると、がれきが宙で震える</td><td>残った部品だけを保存する</td></tr>
+<tr><td>復元のときに計算の印を立てる</td><td>街に入るたびに、家が崩れる</td><td>形だけを作り直す</td></tr>
+<tr><td>壊れた瞬間に毎回ナビメッシュを直す</td><td>崩れている間、ずっと重い</td><td>1秒静かになってから1回</td></tr>
+<tr><td>遠景を忘れる</td><td>倒した塔が、遠くで立っている</td><td>番号で隠し、簡単な形を出す</td></tr>
+<tr><td>壊した数を、読み込むたびに数える</td><td>クエストが勝手に進む</td><td>最初に見たときの状態を覚える</td></tr>
+<tr><td>直る条件に距離を入れない</td><td>目の前で壁が生える</td><td>80m 離れていることを、必ず条件にする</td></tr>
+<tr><td>上限を小片から決めない</td><td>撃った手応えが先に消える</td><td>小片、寿命、荷重の順に減らす</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="done">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>家に穴をあけ、300m 離れて戻ると、同じ場所に穴がある</span></label></li>
+<li><label><input type="checkbox"><span>戻ったときに、崩れる音も粉も出ない</span></label></li>
+<li><label><input type="checkbox"><span>倒した塔が、遠景でも倒れている</span></label></li>
+<li><label><input type="checkbox"><span>橋を落とした後、NPC が落ちた橋へ歩いていかない</span></label></li>
+<li><label><input type="checkbox"><span>塔が倒れるとき、近くの住人が横へよける</span></label></li>
+<li><label><input type="checkbox"><span>200軒を壊した後のセーブデータの増え方が、50KB より小さい</span></label></li>
+<li><label><input type="checkbox"><span>家を割り直して更新しても、古いセーブデータが読め、無傷で現れる</span></label></li>
+<li><label><input type="checkbox"><span>横持ちの実機で、塔を3本続けて倒しても、30fps を下回らない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="destruction-fracture.html" rel="prev">前: 割れ方と破片</a>
+<a href="creator-overview.html" rel="next">次: 全体像と項目</a>
+</nav>
+</main>
+</div>
+<script src="demo/destruction-world.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

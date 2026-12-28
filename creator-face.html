@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>顔と体の変形</title>
+<meta name="claude:search" content="頂点の並びをそろえた顔に、9つの形から2つを混ぜ、30本の骨のつまみで整えます。眉と目がぶつからない制約、左右対称、表情やまばたきとの両立、FaceLitの影画像と輪郭線、体形と寸法の測り直し、編集後の焼き込みまで。頂点の動きが見える図とBurstのJob、テストつき。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="creator-face">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html" aria-current="page">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html" aria-current="page">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>顔と体の変形</h1>
+<p class="lead">9つの目から2つを選んで混ぜると、間の目がなめらかに作れます。どちらも作り手が整えた形なので、混ぜた形も崩れにくいからです。この章では、顔の頂点がどう動くかを順番に分け、極端な値でも壊れない顔を作ります。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#order">顔ができるまでの順番</a>
+<a href="#topology">頂点の並びをそろえる</a>
+<a href="#mix">9つの形から2つを混ぜる</a>
+<a href="#bones">骨のつまみで量を整える</a>
+<a href="#limits">眉と目がぶつからないようにする</a>
+<a href="#expression">表情と両立させる</a>
+<a href="#toon">アニメ調の描き方と合わせる</a>
+<a href="#body">体形を変える</a>
+<a href="#bake">作り終えたら焼く</a>
+<a href="#contract">作り手への約束</a>
+<a href="#photo">写真から顔を作る機能</a>
+<a href="#s12">よくある失敗</a>
+<a href="#s13">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>すべての顔で、頂点の数と並びを同じにする。</strong>これが守られていれば、混ぜるのも、化粧を貼るのも、表情を付けるのも同じ仕組みで済みます。</li>
+<li><strong>雰囲気は形、量は骨。</strong>9つの形を混ぜてから、30本の骨で位置と大きさを整えます。</li>
+<li><strong>範囲を狭めず、ぶつかるときだけ押し戻す。</strong>つまみの自由を残したまま、眉が目に刺さる顔を防ぎます。</li>
+<li><strong>作り終えたら焼く。</strong>ゲーム中に残す変形は、表情とまばたきだけです。</li>
+</ul>
+<script src="assets/demo-face.js"></script>
+<figure class="demo" id="demo-creator-face">
+<figcaption>「目の形2」を細目にして100%まで混ぜ、「目を閉じる」を上げてください。「弱める」を切ると、上まぶたが下まぶたを突き抜けます。</figcaption>
+</figure>
+<h2 id="order">顔ができるまでの順番</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 250" role="img" aria-label="標準の顔に、形、骨、制約、表情の順に手を加える流れ"><defs><marker id="cfa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="378" y="26" text-anchor="middle" class="sub">編集中に毎回計算し、決定で1つのメッシュに焼く</text><path d="M16 40 L740 40" class="faint"/>
+<rect x="16" y="62" width="150" height="112" rx="6" class="box"/><text x="91" y="104" text-anchor="middle" class="strong">標準の顔</text><text x="91" y="128" text-anchor="middle" class="sub">12,000頂点</text><text x="91" y="148" text-anchor="middle" class="sub">並びは全員同じ</text>
+<rect x="206" y="62" width="150" height="112" rx="6" class="warm"/><text x="281" y="104" text-anchor="middle" class="strong">形を混ぜる</text><text x="281" y="128" text-anchor="middle" class="sub">4つの部位で</text><text x="281" y="148" text-anchor="middle" class="sub">2つずつ、計8回</text>
+<rect x="396" y="62" width="150" height="112" rx="6" class="warm"/><text x="471" y="104" text-anchor="middle" class="strong">すき間を守る</text><text x="471" y="128" text-anchor="middle" class="sub">目、眉、口、鼻の</text><text x="471" y="148" text-anchor="middle" class="sub">位置を押し戻す</text>
+<rect x="586" y="62" width="150" height="112" rx="6" class="warm"/><text x="661" y="104" text-anchor="middle" class="strong">骨を動かす</text><text x="661" y="128" text-anchor="middle" class="sub">30本の位置、</text><text x="661" y="148" text-anchor="middle" class="sub">大きさ、傾き</text>
+<rect x="776" y="62" width="112" height="112" rx="6" class="soft"/><text x="832" y="104" text-anchor="middle" class="strong">表情</text><text x="832" y="128" text-anchor="middle" class="sub">強さを</text><text x="832" y="148" text-anchor="middle" class="sub">顔に合わせる</text>
+<path d="M166 118 L200 118" class="rule" marker-end="url(#cfa-a)"/><path d="M356 118 L390 118" class="rule" marker-end="url(#cfa-a)"/><path d="M546 118 L580 118" class="rule" marker-end="url(#cfa-a)"/><path d="M736 118 L770 118" class="rule" marker-end="url(#cfa-a)"/>
+<text x="832" y="26" text-anchor="middle" class="sub">ゲーム中も動く</text><path d="M776 40 L888 40" class="faint"/>
+<text x="16" y="214">順番は変えない。骨で目を3mm上げた後に形を足すと、上げる前の位置に合わせた差が、ずれた頂点に足されて歪む。</text>
+</svg>
+</div>
+<figcaption>前の3つは作るときだけの計算。決定した後は、表情の変形だけが残る。</figcaption>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">順番</th><th scope="col">すること</th><th scope="col">使うデータ</th><th scope="col">決まるもの</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>標準の顔を写す</td><td>頂点の位置と法線</td><td>出発点</td></tr>
+<tr><td>2</td><td>部位ごとに2つの形の差を足す</td><td>形36個分の差</td><td>顔の雰囲気</td></tr>
+<tr><td>3</td><td>部位の置き場所を決め、近すぎれば離す</td><td>部位の寸法</td><td>目、眉、口、鼻の位置</td></tr>
+<tr><td>4</td><td>骨の行列を掛ける</td><td>骨30本と、頂点ごとの重み</td><td>位置、大きさ、傾き</td></tr>
+<tr><td>5</td><td>表情の変形を足す</td><td>表情の差と、顔ごとの強さ</td><td>まばたき、口の動き</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="topology">頂点の並びをそろえる</h2>
+<p>「並びが同じ」とは、12,000個ある頂点の5,021番が、どの顔でも左の目頭を指すということです。丸顔でも細面でも変わりません。</p>
+<p>そろっていると、次のことが全部できるようになります。</p>
+<ul>
+<li><strong>混ぜられる</strong>：同じ番号どうしを足して割るだけです。番号の意味が違えば、目頭と頬を混ぜてしまいます</li>
+<li><strong>同じ画像を使える</strong>：化粧の柄、しわ、FaceLitの影の画像を、1組だけ用意すれば済みます</li>
+<li><strong>同じ表情を使える</strong>：まばたきや「あ」の口の変形を、顔ごとに作り直しません</li>
+<li><strong>同じ重みを使える</strong>：骨の影響の割り当ても1回で済みます</li>
+</ul>
+<p>代わりに、作り手は形を作るとき、頂点を足したり消したりできません。動かすだけです。この約束は取り込みの検査で守ります。数が違うモデル、並びが変わったモデルは、その場で止めます。</p>
+<h2 id="mix">9つの形から2つを混ぜる</h2>
+<p>輪郭、目、鼻、口に、それぞれ9つの形を用意します。遊ぶ人は2つを選び、混ぜる割合を決めます。</p>
+<figure class="code">
+<figcaption><span>混ぜる形と重みを決める（FaceMorph.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;1つの形と、その重み。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ShapeWeight</span>
+{
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Shape</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Weight</span>;
+}
+
+<span class="c">/// &lt;summary&gt;9つの形から2つを選んで混ぜる。重みの合計は必ず1になる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ShapeMix</span>
+{
+    <span class="c">/// &lt;summary&gt;形を持つ部位。それぞれに9つの形がある。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Feature</span>[] <span class="t">Groups</span> = { <span class="t">Feature</span>.<span class="t">OutlineA</span>, <span class="t">Feature</span>.<span class="t">EyeA</span>, <span class="t">Feature</span>.<span class="t">NoseA</span>, <span class="t">Feature</span>.<span class="t">MouthA</span> };
+
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">GroupCount</span> = 4;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">ShapesPerGroup</span> = <span class="t">AppearanceSchema</span>.<span class="t">ShapeCount</span>;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">TotalShapes</span> = <span class="t">GroupCount</span> * <span class="t">ShapesPerGroup</span>;
+
+    <span class="c">/// &lt;summary&gt;1つの顔で実際に足すのは、4部位 × 2 = 8つだけ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">ActiveShapes</span> = <span class="t">GroupCount</span> * 2;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Build</span>(<span class="t">AppearanceRecipe</span> recipe, <span class="t">NativeArray</span>&lt;<span class="t">ShapeWeight</span>&gt; weights)
+    {
+        <span class="k">const</span> <span class="k">float</span> last = <span class="t">AppearanceSchema</span>.<span class="t">SliderSteps</span> - 1;
+        <span class="k">for</span> (<span class="k">var</span> group = 0; group &lt; <span class="t">GroupCount</span>; group++)
+        {
+            <span class="k">var</span> first = <span class="t">Groups</span>[group];
+            <span class="k">var</span> blend = recipe[first + 2] / last;
+            <span class="k">var</span> offset = group * <span class="t">ShapesPerGroup</span>;
+            weights[group * 2] = <span class="k">new</span> <span class="t">ShapeWeight</span> { <span class="t">Shape</span> = offset + recipe[first], <span class="t">Weight</span> = 1f - blend };
+            weights[group * 2 + 1] = <span class="k">new</span> <span class="t">ShapeWeight</span> { <span class="t">Shape</span> = offset + recipe[first + 1], <span class="t">Weight</span> = blend };
+        }
+    }
+}</code></pre>
+</figure>
+<p>「2つまで」という制限が、質と軽さの両方を守っています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">作れる形</th><th scope="col">崩れやすさ</th><th scope="col">足す回数</th></tr></thead>
+<tbody>
+<tr><td>1つを選ぶだけ</td><td>9</td><td>崩れない</td><td>4</td></tr>
+<tr><td>2つを選んで混ぜる</td><td>36組 × 101段</td><td>崩れにくい。必ず2つの形の間に収まる</td><td>8</td></tr>
+<tr><td>9つ全部に重みを付ける</td><td>ほぼ無限</td><td>平均的でぼやけた顔になりやすい</td><td>36</td></tr>
+<tr><td>項目ごとに独立した変形を足す</td><td>ほぼ無限</td><td>足しすぎて壊れる。制限が大量に要る</td><td>項目の数</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>重みの合計を1に保つ</strong>：混ぜた頂点は、2つの形を結ぶ線分の上にしか来ません。作り手が用意した範囲の外へ出ないので、制限を書かなくても壊れません</li>
+<li><strong>同じ形を2回選んでもよい</strong>：形1と形2が同じなら、割合を変えても何も変わらないだけです。特別扱いは要りません</li>
+<li><strong>9つは、はっきり違う形にする</strong>：似た形を並べると、混ぜても差が出ません。端に近い形を作り、普通の形は混ぜて作ってもらいます</li>
+</ul>
+<p>混ぜる計算は、頂点の差に重みを掛けて足すだけです。</p>
+<figure class="code">
+<figcaption><span>差を足すJob（FaceMorph.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 標準の顔に、選んだ形の差を足す。頂点を細かく分けず、まとめて1区間ずつ処理する。</span>
+<span class="c">/// 形ごとに同じ並びの配列を順に読むだけなので、Burst が SIMD（複数の数をまとめて計算する命令）に変えやすい。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ApplyShapesJob</span> : <span class="t">IJobParallelForBatch</span>
+{
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Neutral</span>;
+
+    <span class="c">/// &lt;summary&gt;差の並び: 形0の全頂点、形1の全頂点、…。&lt;/summary&gt;</span>
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Deltas</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">ShapeWeight</span>&gt; <span class="t">Weights</span>;
+    [<span class="t">WriteOnly</span>, <span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Result</span>;
+
+    <span class="k">public</span> <span class="k">unsafe</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">int</span> start, <span class="k">int</span> count)
+    {
+        <span class="k">var</span> output = (<span class="k">float</span>*)((<span class="k">float3</span>*)<span class="t">Result</span>.<span class="t">GetUnsafePtr</span>() + start);
+        <span class="k">var</span> neutral = (<span class="k">float3</span>*)<span class="t">Neutral</span>.<span class="t">GetUnsafeReadOnlyPtr</span>() + start;
+        <span class="t">UnsafeUtility</span>.<span class="t">MemCpy</span>(output, neutral, count * (<span class="k">long</span>)<span class="k">sizeof</span>(<span class="k">float3</span>));
+
+        <span class="k">foreach</span> (<span class="k">var</span> active <span class="k">in</span> <span class="t">Weights</span>)
+        {
+            <span class="k">if</span> (active.<span class="t">Weight</span> == 0f) <span class="k">continue</span>;
+            <span class="k">var</span> delta = (<span class="k">float</span>*)((<span class="k">float3</span>*)<span class="t">Deltas</span>.<span class="t">GetUnsafeReadOnlyPtr</span>() + active.<span class="t">Shape</span> * <span class="t">Neutral</span>.<span class="t">Length</span> + start);
+            <span class="t">Add</span>(output, delta, active.<span class="t">Weight</span>, count * 3);
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;2つの配列が重ならないと約束すると、まとめて計算する命令に変わる。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="k">unsafe</span> <span class="k">void</span> <span class="t">Add</span>([<span class="t">NoAlias</span>] <span class="k">float</span>* output, [<span class="t">NoAlias</span>] <span class="k">float</span>* delta, <span class="k">float</span> weight, <span class="k">int</span> length)
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; length; i++) output[i] += delta[i] * weight;
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">計算</th><th scope="col">時間の中央値</th></tr></thead>
+<tbody>
+<tr><td>形を8個混ぜる（実際に使う数）</td><td>0.036ミリ秒</td></tr>
+<tr><td>形を20個混ぜる</td><td>0.086ミリ秒</td></tr>
+<tr><td>骨のつまみを掛ける（影響4本まで）</td><td>0.140ミリ秒</td></tr>
+<tr><td>形8個と骨を、複数のスレッドで続けて</td><td>0.071ミリ秒</td></tr>
+</tbody>
+</table>
+</div>
+<p>12,000頂点、Burstあり、M2のMacで100回測った値です。スマートフォンの値ではありません。スマートフォンがこの5倍遅いとしても0.4ミリ秒ほどなので、つまみを動かしている間も毎フレーム計算できます。5倍という数は目安で、実機で測って置き換えます。</p>
+<h2 id="bones">骨のつまみで量を整える</h2>
+<p>位置や大きさは骨で動かします。骨といっても、体の骨とは別の、顔の調整だけに使う30本です。左右の対が12組、中央に6本あります。</p>
+<details class="more">
+<summary>骨の一覧と、つまみとの対応の1行（FaceSliders.cs） <small>58行</small></summary>
+<figure class="code">
+<figcaption><span>骨の一覧と、つまみとの対応の1行（FaceSliders.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;つまみが動かす顔の骨。Pair の付く骨は左右1本ずつあり、左の番号の次が右。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">FaceBone</span> : <span class="k">byte</span>
+{
+    <span class="t">EyePair</span> = 0, <span class="t">EyeInnerPair</span> = 2, <span class="t">EyeOuterPair</span> = 4, <span class="t">LidUpperPair</span> = 6, <span class="t">LidLowerPair</span> = 8,
+    <span class="t">BrowPair</span> = 10, <span class="t">BrowInnerPair</span> = 12, <span class="t">BrowOuterPair</span> = 14, <span class="t">CheekPair</span> = 16, <span class="t">JawPair</span> = 18,
+    <span class="t">NostrilPair</span> = 20, <span class="t">MouthCornerPair</span> = 22,
+    <span class="t">Nose</span> = 24, <span class="t">NoseTip</span>, <span class="t">Mouth</span>, <span class="t">LipUpper</span>, <span class="t">LipLower</span>, <span class="t">Chin</span>,
+    <span class="t">Count</span> = 30,
+}
+
+<span class="k">public</span> <span class="k">enum</span> <span class="t">BoneChannel</span> : <span class="k">byte</span> { <span class="t">MoveX</span>, <span class="t">MoveY</span>, <span class="t">MoveZ</span>, <span class="t">ScaleX</span>, <span class="t">ScaleY</span>, <span class="t">ScaleZ</span>, <span class="t">RotateZ</span> }
+
+<span class="c">/// &lt;summary&gt;「このつまみを端まで動かすと、この骨がこれだけ動く」という表の1行。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SliderBinding</span>
+{
+    <span class="k">public</span> <span class="t">Feature</span> <span class="t">Feature</span>;
+    <span class="k">public</span> <span class="t">FaceBone</span> <span class="t">Bone</span>;
+    <span class="k">public</span> <span class="t">BoneChannel</span> <span class="t">Channel</span>;
+
+    <span class="c">/// &lt;summary&gt;端まで動かしたときの量。移動はメートル、回転はラジアン、大きさは倍率の増減。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Amount</span>;
+
+    <span class="k">public</span> <span class="t">SliderBinding</span>(<span class="t">Feature</span> feature, <span class="t">FaceBone</span> bone, <span class="t">BoneChannel</span> channel, <span class="k">float</span> amount)
+    {
+        <span class="t">Feature</span> = feature;
+        <span class="t">Bone</span> = bone;
+        <span class="t">Channel</span> = channel;
+        <span class="t">Amount</span> = amount;
+    }
+}
+
+<span class="c">/// &lt;summary&gt;骨1本の、標準の顔からの差。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">BoneOffset</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Move</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Scale</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">RotateZ</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BoneOffset</span> <span class="t">Identity</span> =&gt; <span class="k">new</span>() { <span class="t">Scale</span> = 1f };
+
+    <span class="c">/// &lt;summary&gt;根元 pivot を中心に大きさと回転を掛けてから、動かす。&lt;/summary&gt;</span>
+    <span class="k">public</span> float3x4 <span class="t">ToMatrix</span>(<span class="k">float3</span> pivot)
+    {
+        <span class="k">var</span> linear = math.mul(<span class="k">float3x3</span>.<span class="t">RotateZ</span>(<span class="t">RotateZ</span>), <span class="k">float3x3</span>.<span class="t">Scale</span>(<span class="t">Scale</span>));
+        <span class="k">return</span> <span class="k">new</span> float3x4(linear.c0, linear.c1, linear.c2, pivot + <span class="t">Move</span> - math.mul(linear, pivot));
+    }
+
+    <span class="k">internal</span> <span class="k">void</span> <span class="t">Add</span>(<span class="t">BoneChannel</span> channel, <span class="k">float</span> amount)
+    {
+        <span class="k">switch</span> (channel)
+        {
+            <span class="k">case</span> &lt;= <span class="t">BoneChannel</span>.<span class="t">MoveZ</span>: <span class="t">Move</span>[(<span class="k">int</span>)channel] += amount; <span class="k">break</span>;
+            <span class="k">case</span> &lt;= <span class="t">BoneChannel</span>.<span class="t">ScaleZ</span>: <span class="t">Scale</span>[channel - <span class="t">BoneChannel</span>.<span class="t">ScaleX</span>] += amount; <span class="k">break</span>;
+            <span class="k">default</span>: <span class="t">RotateZ</span> += amount; <span class="k">break</span>;
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<p>「このつまみを端まで動かすと、この骨がどれだけ動くか」を表に書きます。1本のつまみが複数の骨を動かしてもかまいません。「顔の長さ」は、あごの骨とえらの骨を一緒に下げます。</p>
+<figure class="code">
+<figcaption><span>つまみから骨の差を作る（FaceSliders.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;レシピのつまみから、30本の骨の差を作る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">FaceRig</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">PairedBones</span> = (<span class="k">int</span>)<span class="t">FaceBone</span>.<span class="t">Nose</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Build</span>(<span class="t">AppearanceRecipe</span> recipe, <span class="t">ReadOnlySpan</span>&lt;<span class="t">SliderBinding</span>&gt; bindings, <span class="t">Span</span>&lt;<span class="t">BoneOffset</span>&gt; offsets)
+    {
+        offsets.<span class="t">Fill</span>(<span class="t">BoneOffset</span>.<span class="t">Identity</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> binding <span class="k">in</span> bindings)
+        {
+            <span class="k">var</span> amount = recipe.<span class="t">Signed</span>(binding.<span class="t">Feature</span>) * binding.<span class="t">Amount</span>;
+            <span class="k">var</span> bone = (<span class="k">int</span>)binding.<span class="t">Bone</span>;
+            offsets[bone].<span class="t">Add</span>(binding.<span class="t">Channel</span>, amount);
+            <span class="k">if</span> (bone &lt; <span class="t">PairedBones</span>) offsets[bone + 1].<span class="t">Add</span>(binding.<span class="t">Channel</span>, <span class="t">Mirror</span>(binding.<span class="t">Channel</span>, amount));
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;左右の対称は、横の移動と回転の符号を反転するだけで作れる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Mirror</span>(<span class="t">BoneChannel</span> channel, <span class="k">float</span> amount)
+    {
+        <span class="k">return</span> channel <span class="k">is</span> <span class="t">BoneChannel</span>.<span class="t">MoveX</span> <span class="k">or</span> <span class="t">BoneChannel</span>.<span class="t">RotateZ</span> ? -amount : amount;
+    }</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>骨の差を頂点に掛けるJob（FaceMorph.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;形を混ぜ終えた顔に、つまみの骨を掛ける。順番を逆にすると、動かした位置に合わない差が足される。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ApplyBonesJob</span> : <span class="t">IJobParallelFor</span>
+{
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">FaceBoneWeight</span>&gt; <span class="t">Weights</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;float3x4&gt; <span class="t">Bones</span>;
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Positions</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">int</span> vertex)
+    {
+        <span class="k">var</span> influence = <span class="t">Weights</span>[vertex];
+        <span class="k">var</span> position = <span class="t">Positions</span>[vertex];
+        <span class="k">var</span> moved = position;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 4; i++)
+        {
+            <span class="k">if</span> (influence.<span class="t">Weights</span>[i] == 0f) <span class="k">continue</span>;
+            <span class="k">var</span> target = math.mul(<span class="t">Bones</span>[influence.<span class="t">Bones</span>[i]], <span class="k">new</span> <span class="k">float4</span>(position, 1f));
+            moved += (target - position) * influence.<span class="t">Weights</span>[i];
+        }
+
+        <span class="t">Positions</span>[vertex] = moved;
+    }
+}</code></pre>
+</figure>
+<h3>つまみの曲線</h3>
+<p>段の番号を、そのまま動く量にはしません。</p>
+<figure class="code">
+<figcaption><span>中央の近くほど細かく動く曲線（FaceSliders.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;つまみの段を、動かす量に直す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SliderCurve</span>
+{
+    <span class="c">/// &lt;summary&gt;1より大きいと、中央の近くほど細かく動く。よく触るのは中央の近くだから。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Exponent</span> = 1.35f;
+
+    <span class="c">/// &lt;returns&gt;-1〜1。標準の段（50）で 0。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">ToSigned</span>(<span class="k">int</span> step)
+    {
+        <span class="k">var</span> ratio = (step - <span class="t">AppearanceSchema</span>.<span class="t">SliderCenter</span>) / (<span class="k">float</span>)<span class="t">AppearanceSchema</span>.<span class="t">SliderCenter</span>;
+        <span class="k">return</span> math.sign(ratio) * math.pow(math.abs(ratio), <span class="t">Exponent</span>);
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Signed</span>(<span class="k">this</span> <span class="t">AppearanceRecipe</span> recipe, <span class="t">Feature</span> feature) =&gt; <span class="t">ToSigned</span>(recipe[feature]);
+}</code></pre>
+</figure>
+<p>標準の近くでは1段で全体の0.5%、端の近くでは2.7%動きます。 多くの人は標準の近くで長く迷い、端は一度で動かします。1.35 という指数は、触りながら決める値です。大きくするほど中央が細かくなり、端が粗くなります。</p>
+<h3>左右を対称にする</h3>
+<p>左の骨だけに量を書き、右は符号を変えて作ります。対称の顔では、横の移動と、傾きだけが逆になります。</p>
+<figure class="code">
+<figcaption><span>左右対称を確かめるテスト（FaceTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> つまみだけで作った骨の差は左右対称になる()
+{
+    <span class="k">var</span> recipe = <span class="k">new</span> <span class="t">AppearanceRecipe</span>();
+    <span class="k">for</span> (<span class="k">var</span> feature = <span class="t">Feature</span>.<span class="t">FaceLength</span>; feature &lt;= <span class="t">Feature</span>.<span class="t">MouthCorner</span>; feature++) recipe[feature] = 83;
+    <span class="k">var</span> offsets = <span class="k">new</span> <span class="t">BoneOffset</span>[(<span class="k">int</span>)<span class="t">FaceBone</span>.<span class="t">Count</span>];
+    <span class="t">FaceRig</span>.<span class="t">Build</span>(recipe, <span class="t">FaceRig</span>.<span class="t">CreateDefaultBindings</span>(), offsets);
+
+    <span class="k">for</span> (<span class="k">var</span> left = 0; left &lt; (<span class="k">int</span>)<span class="t">FaceBone</span>.<span class="t">Nose</span>; left += 2)
+    {
+        <span class="k">var</span> a = offsets[left];
+        <span class="k">var</span> b = offsets[left + 1];
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="k">new</span> <span class="k">float3</span>(-a.<span class="t">Move</span>.x, a.<span class="t">Move</span>.y, a.<span class="t">Move</span>.z), b.<span class="t">Move</span>);
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(a.<span class="t">Scale</span>, b.<span class="t">Scale</span>);
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(-a.<span class="t">RotateZ</span>, b.<span class="t">RotateZ</span>);
+    }
+}</code></pre>
+</figure>
+<p>左右を別々に動かす項目を足したくなったら、増やすのは眉と目だけにします。全部を2倍にすると、画面のつまみも2倍になり、少しずれた顔が量産されます。ワイルズの資料でも、左右別が確認できたのは瞳でした。この設計でも、最初は瞳だけを別にします。</p>
+<h2 id="limits">眉と目がぶつからないようにする</h2>
+<p>目を大きくし、眉を下げると、眉が目に刺さります。よくある直し方は、つまみの範囲を狭めることです。しかしそれでは、細い目の人が眉を下げることもできなくなります。</p>
+<p>そこで、範囲は広いままにし、ぶつかる組み合わせのときだけ押し戻します。</p>
+<details class="more">
+<summary>部位の置き場所と、押し戻しの計算（FaceConstraints.cs） <small>60行</small></summary>
+<figure class="code">
+<figcaption><span>部位の置き場所と、押し戻しの計算（FaceConstraints.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 顔の部位の置き場所（メートル）。標準の目の高さを原点にし、上と外側を正とする。</span>
+<span class="c">/// 左右の片側だけを持つ。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FaceLayout</span>
+{
+    <span class="c">/// &lt;summary&gt;目の高さでの、顔の横幅の半分。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">FaceHalfWidth</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">ChinY</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">EyeX</span>;
+    <span class="c">/// &lt;summary&gt;目の中心から、目頭、目尻、上まぶた、下まぶたまでの距離。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">EyeInner</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">EyeOuter</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">EyeTop</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">EyeBottom</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">BrowY</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">NoseY</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">MouthY</span>;
+}
+
+[<span class="t">Flags</span>]
+<span class="k">public</span> <span class="k">enum</span> <span class="t">FaceLimit</span> : <span class="k">byte</span> { <span class="t">None</span> = 0, <span class="t">EyeSpacing</span> = 1, <span class="t">BrowHeight</span> = 2, <span class="t">MouthHeight</span> = 4, <span class="t">NoseHeight</span> = 8 }
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 部位どうしの最低限のすき間を守る。つまみの範囲を狭めるのではなく、</span>
+<span class="c">/// ぶつかる組み合わせのときだけ押し戻すため、普段の自由度は減らない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">FaceConstraints</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">EyeInnerGap</span> = 0.009f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">EyeOuterGap</span> = 0.005f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">BrowGap</span> = 0.007f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">BrowMax</span> = 0.078f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ChinGap</span> = 0.016f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MouthMin</span> = 0.040f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">NoseEyeGap</span> = 0.006f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">NoseMouthGap</span> = 0.013f;
+
+    <span class="c">/// &lt;summary&gt;動かしにくい部位から順に決める。目 → 眉 → 口 → 鼻。鼻は最後に、残ったすき間へ収める。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">FaceLayout</span> <span class="t">Resolve</span>(<span class="t">FaceLayout</span> face, <span class="k">out</span> <span class="t">FaceLimit</span> limits)
+    {
+        limits = <span class="t">FaceLimit</span>.<span class="t">None</span>;
+        face.<span class="t">EyeX</span> = <span class="t">Hold</span>(face.<span class="t">EyeX</span>, face.<span class="t">EyeInner</span> + <span class="t">EyeInnerGap</span>, face.<span class="t">FaceHalfWidth</span> - face.<span class="t">EyeOuter</span> - <span class="t">EyeOuterGap</span>,
+            <span class="t">FaceLimit</span>.<span class="t">EyeSpacing</span>, <span class="k">ref</span> limits);
+        face.<span class="t">BrowY</span> = <span class="t">Hold</span>(face.<span class="t">BrowY</span>, face.<span class="t">EyeTop</span> + <span class="t">BrowGap</span>, <span class="t">BrowMax</span>, <span class="t">FaceLimit</span>.<span class="t">BrowHeight</span>, <span class="k">ref</span> limits);
+        face.<span class="t">MouthY</span> = <span class="t">Hold</span>(face.<span class="t">MouthY</span>, face.<span class="t">ChinY</span> + <span class="t">ChinGap</span>, -<span class="t">MouthMin</span>, <span class="t">FaceLimit</span>.<span class="t">MouthHeight</span>, <span class="k">ref</span> limits);
+        face.<span class="t">NoseY</span> = <span class="t">Hold</span>(face.<span class="t">NoseY</span>, face.<span class="t">MouthY</span> + <span class="t">NoseMouthGap</span>, -face.<span class="t">EyeBottom</span> - <span class="t">NoseEyeGap</span>,
+            <span class="t">FaceLimit</span>.<span class="t">NoseHeight</span>, <span class="k">ref</span> limits);
+        <span class="k">return</span> face;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Hold</span>(<span class="k">float</span> value, <span class="k">float</span> low, <span class="k">float</span> high, <span class="t">FaceLimit</span> limit, <span class="k">ref</span> <span class="t">FaceLimit</span> limits)
+    {
+        <span class="k">var</span> held = math.clamp(value, low, math.max(low, high));
+        <span class="k">if</span> (math.abs(held - value) &gt; 1e-5f) limits |= limit;
+        <span class="k">return</span> held;
+    }</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>順番を決めて片方だけ動かす</strong>：目と眉の両方を動かすと、直した結果が次の部位とぶつかり、計算が終わりません。印象を決める目を先に決め、眉が譲ります</li>
+<li><strong>メートルで考える</strong>：「眉と上まぶたの間は7mm以上」と書けば、作り手と話が通じます</li>
+<li><strong>値は変えない</strong>：押し戻すのは計算の結果だけで、レシピの数字はそのままです。目を小さくすれば、眉は元の位置へ戻ります</li>
+<li><strong>止めたことを知らせる</strong>：どの制限が働いたかを返します。画面では、つまみの横に「目に近いため止めています」と出します</li>
+</ul>
+<p>端の値を多く混ぜた2万通りの顔で確かめると、7,127通りで押し戻しが働き、最低限のすき間を割った顔はありませんでした。3回に1回は、無理のある組み合わせが選ばれるということです。標準の顔では、どの制限も働きません。</p>
+<details class="more">
+<summary>2万通りの顔で確かめるテスト（FaceTests.cs） <small>39行</small></summary>
+<figure class="code">
+<figcaption><span>2万通りの顔で確かめるテスト（FaceTests.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> どのつまみをどう動かしても部位はぶつからない()
+{
+    <span class="k">var</span> random = <span class="k">new</span> <span class="t">Random</span>(77);
+    <span class="k">var</span> heldFaces = 0;
+    <span class="k">const</span> <span class="k">int</span> faces = 20000;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; faces; i++)
+    {
+        <span class="k">var</span> recipe = <span class="k">new</span> <span class="t">AppearanceRecipe</span>();
+        <span class="k">for</span> (<span class="k">var</span> feature = <span class="t">Feature</span>.<span class="t">FaceLength</span>; feature &lt;= <span class="t">Feature</span>.<span class="t">MouthCorner</span>; feature++)
+        {
+            <span class="k">if</span> (<span class="t">AppearanceSchema</span>.<span class="t">StepsOf</span>(feature) == <span class="t">AppearanceSchema</span>.<span class="t">SliderSteps</span>)
+            {
+                <span class="c">// 端の値ほど危ないので、3回に1回は両端のどちらかにする</span>
+                recipe[feature] = random.<span class="t">NextInt</span>(3) == 0 ? random.<span class="t">NextInt</span>(2) * 100 : random.<span class="t">NextInt</span>(101);
+            }
+        }
+
+        <span class="k">var</span> face = <span class="t">FaceConstraints</span>.<span class="t">Resolve</span>(
+            <span class="t">FaceConstraints</span>.<span class="t">FromRecipe</span>(recipe, <span class="t">FaceConstraints</span>.<span class="t">Standard</span>), <span class="k">out</span> <span class="k">var</span> limits);
+        <span class="k">if</span> (limits != <span class="t">FaceLimit</span>.<span class="t">None</span>) heldFaces++;
+
+        <span class="t">Assert</span>.<span class="t">Greater</span>(face.<span class="t">BrowY</span> - face.<span class="t">EyeTop</span>, 0.0069f, <span class="s">"眉と上まぶた"</span>);
+        <span class="t">Assert</span>.<span class="t">Greater</span>(face.<span class="t">EyeX</span> - face.<span class="t">EyeInner</span>, 0.0089f, <span class="s">"左右の目"</span>);
+        <span class="t">Assert</span>.<span class="t">Greater</span>(face.<span class="t">MouthY</span> - face.<span class="t">ChinY</span>, 0.0159f, <span class="s">"口とあご"</span>);
+        <span class="t">Assert</span>.<span class="t">Greater</span>(face.<span class="t">NoseY</span> - face.<span class="t">MouthY</span>, 0.0129f, <span class="s">"鼻と口"</span>);
+    }
+
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"端の値を多く混ぜた {faces} 通りのうち、押し戻しが働いたのは {heldFaces} 通り"</span>);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 標準の顔には制約が働かない()
+{
+    <span class="k">var</span> standard = <span class="t">FaceConstraints</span>.<span class="t">Standard</span>;
+    <span class="k">var</span> face = <span class="t">FaceConstraints</span>.<span class="t">Resolve</span>(<span class="t">FaceConstraints</span>.<span class="t">FromRecipe</span>(<span class="k">new</span> <span class="t">AppearanceRecipe</span>(), standard), <span class="k">out</span> <span class="k">var</span> limits);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">FaceLimit</span>.<span class="t">None</span>, limits);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(standard.<span class="t">BrowY</span>, face.<span class="t">BrowY</span>, 1e-6f);
+}</code></pre>
+</figure>
+</details>
+<h2 id="expression">表情と両立させる</h2>
+<p>ゲーム中に残る変形は、まばたき、口の形、眉の動きです。これらは「標準の顔から、どれだけ動かすか」で作ってあります。作り込んだ顔にそのまま足すと、次のことが起きます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">顔</th><th scope="col">そのまま足すと</th><th scope="col">合わせ方</th></tr></thead>
+<tbody>
+<tr><td>細い目</td><td>上まぶたが下まぶたを突き抜ける</td><td>目の開きに比例して弱める</td></tr>
+<tr><td>大きな目</td><td>目が閉じ切らず、すき間が残る</td><td>目の開きに比例して強める</td></tr>
+<tr><td>大きな口</td><td>笑うと口が頬まで裂ける</td><td>口の幅に反比例して弱める</td></tr>
+<tr><td>つり目</td><td>閉じた線が標準の傾きのままになる</td><td>閉じ目の形も、9つの目それぞれに用意する</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>表情の強さを顔に合わせる（FaceConstraints.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;作った顔に、表情の強さを合わせる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ExpressionFit</span>
+{
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// まばたきの変形は「標準の目を閉じる量」で作ってある。</span>
+    <span class="c">/// 細い目にそのまま足すと上まぶたが下まぶたを突き抜けるので、今の目の開き具合で強さを決める。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">BlinkScale</span>(<span class="k">in</span> <span class="t">FaceLayout</span> standard, <span class="k">in</span> <span class="t">FaceLayout</span> face)
+    {
+        <span class="k">return</span> (face.<span class="t">EyeTop</span> + face.<span class="t">EyeBottom</span>) / (standard.<span class="t">EyeTop</span> + standard.<span class="t">EyeBottom</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;口の大きい顔ほど、同じ変形が大きく見える。広げた分だけ弱めて、笑顔の印象をそろえる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">MouthScale</span>(<span class="k">float</span> mouthWidthScale) =&gt; 1f / math.max(mouthWidthScale, 0.5f);
+}</code></pre>
+</figure>
+<p>最後の行だけは、計算では解決できません。閉じた目の線は顔の印象を大きく左右するからです。目の9形には、開いた形と一緒に閉じた形も作ります。焼くときに同じ重みで混ぜ、その人のまばたきを1つ作ります。</p>
+<p><strong>表情の数は、形だけで増やしません。</strong> 『ファイナルファンタジーXVI』は、<a href="https://gamemakers.jp/article/2023_12_12_57060/">変形差分を使わず、100本を少し超える顔の骨だけで約200種の表情を作り、しわは画像で足しました</a>。全員の顔を同じ頂点の並びにそろえたので、1人で作った表情を全員に配れます。逆に学園アイドルマスターは、<a href="https://www.4gamer.net/games/778/G077853/20240822037/">1人に100を超える変形差分</a>を持たせ、見る角度に合わせて顔の形まで直しています。</p>
+<p>この資料は、間を取ります。作るときは変形差分、遠い人と通行人は骨だけです。顔を作り替えられるゲームでは、人数分の差分を焼いて持つため、100個は多過ぎます。</p>
+<p>目が閉じる割合は、その人の目の形から前もって計算できます。焼くときに1回計算し、表情の係数として保存します。ゲーム中に余分な計算は増えません。</p>
+<p>体のしわは、顔とは別に考えます。肘や膝、袖のしわは<a href="ml-deform.html">機械学習の変形</a>で角度から作れますが、顔は、作り手が決めた形を優先します。</p>
+<h2 id="toon">アニメ調の描き方と合わせる</h2>
+<p>顔の形が変わると、<a href="anime-character.html">アニメ調の描画</a>の約束にも影響します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">描画の部品</th><th scope="col">形を変えると起きること</th><th scope="col">対応</th></tr></thead>
+<tbody>
+<tr><td>FaceLitの影の画像</td><td>画像の上の鼻の影が、動かした鼻とずれる</td><td>影の画像は顔のUVに貼ってあるので、頂点と一緒に動く。大きく動く鼻だけ、影を弱めた画像にする</td></tr>
+<tr><td>輪郭線</td><td>頂点を広げた場所で線が太く見える</td><td>太さは画面の大きさで決めているので変わらない。向きの法線だけ、形と一緒に混ぜる</td></tr>
+<tr><td>前髪の影</td><td>額の高さが変わり、影が目にかかる</td><td>顔の長さは、目より下だけを動かす。額は動かさない</td></tr>
+<tr><td>まつげ</td><td>目の形に付いてこない</td><td>まつげを顔と同じメッシュにし、9つの目の形に含める</td></tr>
+<tr><td>瞳</td><td>目を広げると瞳が横長になる</td><td>瞳は別の部品にし、骨の位置だけを受ける。大きさは画像の側で変える</td></tr>
+<tr><td>顔の向き</td><td>顔の骨を回すと影の計算が狂う</td><td>影の計算に使う頭の骨は、つまみでは動かさない</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>額と頭の骨は動かさない</strong>：髪、帽子、影の計算の3つが、頭の位置を基準にしています。ここを動かすと、髪型45種の全部を直すことになります</li>
+<li><strong>法線は計算し直さず、混ぜる</strong>：アニメ調の顔の法線は、影がきれいに出るように手で整えてあります。位置から計算し直すと、その調整が消えます</li>
+</ul>
+<h2 id="body">体形を変える</h2>
+<p>体は、身長、頭の大きさ、脚の長さ、太さ、筋肉の5つで決めます。</p>
+<details class="more">
+<summary>レシピから体つきを決める（BodyShape.cs） <small>53行</small></summary>
+<figure class="code">
+<figcaption><span>レシピから体つきを決める（BodyShape.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;レシピから決まる体つき。長さはメートル。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">BodyShape</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Height</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">HeadHeight</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LegLength</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Girth</span>;
+
+    <span class="c">/// &lt;summary&gt;0〜1。骨の太さではなく、筋肉の変形差分の強さに使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Muscle</span>;
+
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MinHeight</span> = 1.42f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MaxHeight</span> = 1.90f;
+
+    <span class="c">/// &lt;summary&gt;頭身。6〜7.5に収まると、同じ服と同じ動きを使い回しやすい。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">HeadCount</span> =&gt; <span class="t">Height</span> / <span class="t">HeadHeight</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BodyShape</span> <span class="t">FromRecipe</span>(<span class="t">AppearanceRecipe</span> recipe)
+    {
+        <span class="k">var</span> lastHeight = <span class="t">AppearanceSchema</span>.<span class="t">StepsOf</span>(<span class="t">Feature</span>.<span class="t">BodyHeight</span>) - 1f;
+        <span class="k">var</span> lastMuscle = <span class="t">AppearanceSchema</span>.<span class="t">StepsOf</span>(<span class="t">Feature</span>.<span class="t">Muscle</span>) - 1f;
+        <span class="k">var</span> height = math.lerp(<span class="t">MinHeight</span>, <span class="t">MaxHeight</span>, recipe[<span class="t">Feature</span>.<span class="t">BodyHeight</span>] / lastHeight);
+        <span class="k">return</span> <span class="k">new</span> <span class="t">BodyShape</span>
+        {
+            <span class="t">Height</span> = height,
+            <span class="c">// 背が伸びても頭は同じ割合では大きくならない。0.45乗にすると、背の高い人ほど頭身が上がる</span>
+            <span class="t">HeadHeight</span> = 0.25f * math.pow(height / 1.6f, 0.45f) * (1f + 0.14f * recipe.<span class="t">Signed</span>(<span class="t">Feature</span>.<span class="t">HeadSize</span>)),
+            <span class="t">LegLength</span> = height * 0.51f * (1f + 0.07f * recipe.<span class="t">Signed</span>(<span class="t">Feature</span>.<span class="t">LegLength</span>)),
+            <span class="t">Girth</span> = 1f + 0.2f * recipe.<span class="t">Signed</span>(<span class="t">Feature</span>.<span class="t">BodyGirth</span>),
+            <span class="t">Muscle</span> = recipe[<span class="t">Feature</span>.<span class="t">Muscle</span>] / lastMuscle,
+        };
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 動き、IK、揺れもの、パルクールが読む寸法に直す。</span>
+    <span class="c">/// 最終的な値は骨格から測り直し、この予測との差が大きければ体のデータの不備として知らせる。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">BodyMeasure</span> <span class="t">ToMeasure</span>()
+    {
+        <span class="k">var</span> standard = <span class="t">BodyMeasure</span>.<span class="t">Standard</span>;
+        <span class="k">var</span> scale = <span class="t">Height</span> / standard.<span class="t">Height</span>;
+        <span class="k">var</span> shoulder = math.lerp(1f, <span class="t">Girth</span>, 0.4f) + 0.16f * <span class="t">Muscle</span>;
+        <span class="k">return</span> <span class="k">new</span> <span class="t">BodyMeasure</span>
+        {
+            <span class="t">Height</span> = <span class="t">Height</span>,
+            <span class="t">LegLength</span> = <span class="t">LegLength</span>,
+            <span class="t">ArmLength</span> = standard.<span class="t">ArmLength</span> * scale,
+            <span class="t">ShoulderWidth</span> = standard.<span class="t">ShoulderWidth</span> * scale * shoulder,
+            <span class="t">HipWidth</span> = standard.<span class="t">HipWidth</span> * scale * math.lerp(1f, <span class="t">Girth</span>, 0.5f),
+            <span class="t">Girth</span> = <span class="t">Girth</span> * (1f + 0.12f * <span class="t">Muscle</span>),
+        };
+    }
+}</code></pre>
+</figure>
+</details>
+<p>身長は142cmから190cm、頭身は6.0から7.0になります。頭の大きさのつまみを動かさないときの値です。 頭身は、服や動きを使い回せるかどうかの目安になります。頭が大きすぎると帽子が入らず、小さすぎると手が顔に届く動きがずれます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">作り方</th><th scope="col">動きへの影響</th></tr></thead>
+<tbody>
+<tr><td>身長</td><td>全身の骨の長さ</td><td>歩幅、つかめる高さ、カメラの高さ</td></tr>
+<tr><td>頭の大きさ</td><td>首から上の倍率</td><td>帽子、顔に手をやる動き</td></tr>
+<tr><td>脚の長さ</td><td>太ももとすねの骨の長さ</td><td>足のIK、歩く速さと足運びのずれ</td></tr>
+<tr><td>太さ</td><td>骨の太さ方向の倍率</td><td>腕と胴のめり込み、揺れものの当たり</td></tr>
+<tr><td>筋肉</td><td>体の変形差分</td><td>見た目だけ。骨は動かさない</td></tr>
+</tbody>
+</table>
+</div>
+<h3>寸法を測り直して、動きへ渡す</h3>
+<p>体形が決まったら、骨格から寸法を測り、<code>BodyMeasure</code> を埋め直します。<a href="motion-ik.html">足のIK</a>、パルクール、泳ぎ、<a href="secondary-overview.html">揺れもの</a>は、この寸法だけを読みます。体形の作り方を知る必要はありません。</p>
+<figure class="code">
+<figcaption><span>骨格から寸法を測る（BodyMeasurer.cs）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;体形を決めた後の骨格から、寸法を測り直す。立った姿勢で1回だけ呼ぶ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">BodyMeasurer</span>
+{
+    <span class="c">/// &lt;param name="girth"&gt;太さは骨から測れないので、レシピの値を渡す。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="headToCrown"&gt;頭の骨から頭頂までの距離。頭の大きさで変わるため、体のデータから渡す。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">BodyMeasure</span> <span class="t">Measure</span>(<span class="t">Animator</span> animator, <span class="k">float</span> girth, <span class="k">float</span> headToCrown)
+    {
+        <span class="k">var</span> hip = <span class="t">Position</span>(animator, <span class="t">HumanBodyBones</span>.<span class="t">LeftUpperLeg</span>);
+        <span class="k">var</span> shoulder = <span class="t">Position</span>(animator, <span class="t">HumanBodyBones</span>.<span class="t">LeftUpperArm</span>);
+        <span class="k">var</span> elbow = <span class="t">Position</span>(animator, <span class="t">HumanBodyBones</span>.<span class="t">LeftLowerArm</span>);
+        <span class="k">var</span> hand = <span class="t">Position</span>(animator, <span class="t">HumanBodyBones</span>.<span class="t">LeftHand</span>);
+        <span class="k">var</span> ground = animator.transform.position.y;
+        <span class="k">return</span> <span class="k">new</span> <span class="t">BodyMeasure</span>
+        {
+            <span class="t">Height</span> = <span class="t">Position</span>(animator, <span class="t">HumanBodyBones</span>.<span class="t">Head</span>).y + headToCrown - ground,
+            <span class="t">LegLength</span> = hip.y - ground,
+            <span class="t">ArmLength</span> = <span class="t">Vector3</span>.<span class="t">Distance</span>(shoulder, elbow) + <span class="t">Vector3</span>.<span class="t">Distance</span>(elbow, hand),
+            <span class="t">ShoulderWidth</span> = <span class="t">Vector3</span>.<span class="t">Distance</span>(shoulder, <span class="t">Position</span>(animator, <span class="t">HumanBodyBones</span>.<span class="t">RightUpperArm</span>)),
+            <span class="t">HipWidth</span> = <span class="t">Vector3</span>.<span class="t">Distance</span>(hip, <span class="t">Position</span>(animator, <span class="t">HumanBodyBones</span>.<span class="t">RightUpperLeg</span>)),
+            <span class="t">Girth</span> = girth,
+        };
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Vector3</span> <span class="t">Position</span>(<span class="t">Animator</span> animator, <span class="t">HumanBodyBones</span> bone)
+    {
+        <span class="k">return</span> animator.<span class="t">GetBoneTransform</span>(bone).position;
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>当たり判定は変えない</strong>：キャラクターの移動に使うカプセルの大きさは、体形で変えません。背の低い人だけが通れる穴ができると、見た目の好みが有利不利になります</li>
+<li><strong>歩く速さも変えない</strong>：速さは同じにして、足の回転で合わせます。<a href="motion-locomotion.html">移動の動き</a>は、脚の長さで歩幅を割ります</li>
+<li><strong>手をつく高さは変える</strong>：崖の縁は、腕の長さに合わせて体の位置をずらします。手の位置を変えると、縁から離れて見えます</li>
+</ul>
+<h2 id="bake">作り終えたら焼く</h2>
+<p>編集中は、変えるたびに計算します。決定したら、結果を1つのメッシュにして、元の36個の形を手放します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">編集中</th><th scope="col">決定した後</th></tr></thead>
+<tbody>
+<tr><td>頂点の計算</td><td>値が変わるたび</td><td>なし</td></tr>
+<tr><td>持っている形の差</td><td>36個</td><td>0個</td></tr>
+<tr><td>残す表情の差</td><td>全部</td><td>近くで見る人は約20、遠い人は2</td></tr>
+<tr><td>顔の調整用の骨</td><td>30本</td><td>0本</td></tr>
+</tbody>
+</table>
+</div>
+<p>焼き方は2つあります。</p>
+<ul>
+<li><strong><code>SkinnedMeshRenderer.BakeMesh</code></strong>：Unityが今の見た目をメッシュに書き出します。簡単ですが、体の骨の姿勢まで焼き込まれるので、基準の姿勢で呼びます</li>
+<li><strong>自作のJobの結果を書き込む</strong>：この章のJobは、骨の姿勢を掛ける前の頂点を作ります。結果をそのままメッシュの頂点に書けば済み、姿勢を気にしなくてよくなります。こちらを使います</li>
+</ul>
+<aside class="note">
+<strong>表情の差も、同じ骨で動かしておく</strong>
+<p>焼いた後の表情の差は、標準の顔に合わせた向きと長さのままです。目を15度傾けた顔では、まばたきの向きも15度回す必要があります。焼くときに、表情の差にも骨の回転と大きさだけを掛け、移動は掛けません。</p>
+</aside>
+<p>残す表情は、口の形5つ、まばたき左右2つ、眉4つ、感情6つ、予備3つで、合計20を目安にします。変形差分は、動かしていない間も容量を使います。遠くの人とNPCには、まばたきと口の開きの2つだけを残します。</p>
+<h2 id="contract">作り手への約束</h2>
+<ul>
+<li>標準の顔に頂点を足さない、消さない、並べ替えない</li>
+<li>9つの形は、同じファイルの中に変形差分として並べ、名前を <code>Eye_0</code> から <code>Eye_8</code> のようにそろえる</li>
+<li>目の形には、同じ番号の閉じ目を <code>EyeClosed_0</code> のように付ける</li>
+<li>口の中と歯は、口の9形と一緒に動かす</li>
+<li>目の形を作るとき、鼻や口の頂点を動かさない。部位の境目の外は、差を0にする</li>
+<li>骨の重みは、部位の中心で1、境目で0へなめらかに落とす</li>
+<li>眉、まつげ、瞳の頂点は顔のメッシュに含め、化粧の画像と重ならないUVに置く</li>
+</ul>
+<p>確かめ方は1つです。9×9の組み合わせを50%で混ぜた81個の顔を、並べて1枚の画像に書き出します。壊れた形は、数字を見なくても目に入ります。</p>
+<h2 id="photo">写真から顔を作る機能</h2>
+<p>写真を読み込んで似た顔を作る機能は、追加の案です。最初の版には入れません。</p>
+<ul>
+<li><strong>できること</strong>：NetEaseの<a href="https://arxiv.org/abs/1909.01064">論文</a>は、骨で動かす顔の係数を、写真に近づくように求めています。この章の形と骨にも、考え方は使えます</li>
+<li><strong>難しいこと</strong>：アニメ調の顔は、写真と目の大きさがまるで違います。似ているかどうかを測る基準を、自分たちで作る必要があります</li>
+<li><strong>守ること</strong>：写真は端末の中だけで処理し、保存も送信もしません。本人以外の写真を使うことへの注意を出し、有名人の顔を配る使い方には通報の窓口を用意します</li>
+</ul>
+<p>先に「おまかせ」を良くする方が、少ない手間で同じ満足に近づきます。</p>
+<h2 id="s12">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">起きること</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>混ぜると目の周りが溶ける</td><td>2つの形で頂点の並びが違う</td><td>取り込むときに、頂点の数とUVの一致を調べる</td></tr>
+<tr><td>つまみを端まで動かすと、骨の周りだけ角ばる</td><td>重みが急に0になっている</td><td>境目をなめらかにし、つまみの量を減らす</td></tr>
+<tr><td>まばたきで目が裏返る</td><td>細い目に、標準のまばたきを足している</td><td>目の開きで強さを決める</td></tr>
+<tr><td>目を大きくしただけで、眉が勝手に動く</td><td>制約の余白が広すぎる</td><td>すき間を減らし、止めたことを画面に出す</td></tr>
+<tr><td>背を高くすると、足が地面に埋まる</td><td>寸法を測り直していない</td><td>体形を決めた後に、必ず測って渡す</td></tr>
+<tr><td>顔を作った後、影が鼻からずれる</td><td>影の計算に使う頭の骨を動かしている</td><td>頭の骨はつまみから外す</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s13">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>9×9を50%で混ぜた目、鼻、口、輪郭に、裏返りと突き抜けがない</span></label></li>
+<li><label><input type="checkbox"><span>全部のつまみを端にした顔でも、眉、目、鼻、口が重ならない</span></label></li>
+<li><label><input type="checkbox"><span>いちばん細い目といちばん大きい目で、まばたきがちょうど閉じる</span></label></li>
+<li><label><input type="checkbox"><span>笑顔、驚き、怒りの表情が、見本24人の全員で壊れない</span></label></li>
+<li><label><input type="checkbox"><span>昼と夜、左右からの光で、顔の影が自然に動く</span></label></li>
+<li><label><input type="checkbox"><span>いちばん低い身長と高い身長で、足が地面に着き、崖の縁に手が届く</span></label></li>
+<li><label><input type="checkbox"><span>決定した後、36個の形のデータがメモリから消えている</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="creator-overview.html" rel="prev">前: 全体像と項目</a>
+<a href="creator-texture.html" rel="next">次: 肌・化粧・髪の色</a>
+</nav>
+</main>
+</div>
+<script src="demo/creator-face.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

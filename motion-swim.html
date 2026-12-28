@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>泳ぎ</title>
+<meta name="claude:search" content="泳ぐ 水泳 潜水 ダイブ 水面 浮力 抵抗 流れ 川 海 波 水位 深さ 足首 腰 胸 溺れる 息 酸素 スタミナ 飛び込み 岸へ上がる 濡れ 乾き 波紋 泡 しぶき 水中カメラ 水中戦闘 荷物 重さ 復帰 WaterVolume">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="motion-swim">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html" aria-current="page">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html" aria-current="page">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>泳ぎ</h1>
+<p class="lead">泳ぎは、新しい移動を1つ足すだけでは終わりません。浅い所で歩く、深くなって浮く、潜る、流される、岸へ上がる、濡れて乾く。この全部がつながって、初めて水に見えます。この章では、水の持ち方から順に、力と状態に分けて作ります。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#volume">水の持ち方</a>
+<a href="#stage">深さの段階</a>
+<a href="#forces">浮力と抵抗</a>
+<a href="#swim">泳ぐ、潜る</a>
+<a href="#breath">息、溺れる、戻る</a>
+<a href="#flow">流れと荷物</a>
+<a href="#wetness">濡れと乾き</a>
+<a href="#look">見た目、音、カメラ</a>
+<a href="#combat">水中の戦い</a>
+<a href="#npc">NPCが水に入るとき</a>
+<a href="#mobile">スマートフォンの操作</a>
+<a href="#failures">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>切り替えの境目は、体格から決めます。</strong>背の低い人は、同じ川で先に泳ぎ始めます。</li>
+<li><strong>入る深さと、出る深さを変えます。</strong>同じにすると、波が来るたびに立ったり泳いだりします。</li>
+<li><strong>浮く高さは、式に任せます。</strong>水面に貼り付けず、浮力と重力がつり合う所で止めます。</li>
+<li><strong>溺れても、失うのは体力の2割だけ。</strong>最後に立っていた岸へ戻します。</li>
+</ul>
+<script src="assets/demo-figure.js"></script>
+<figure class="demo" id="demo-motion-swim">
+<figcaption>「水の深さ」を動かすと、歩き、かき分け、泳ぎが切り替わります。2m以上にして「潜る」を入れると、息が減ります</figcaption>
+</figure>
+<h2 id="volume">水の持ち方</h2>
+<p>海も、湖も、川の一区間も、回転した箱1つで表します。水面の形をメッシュから調べる方法は使いません。遅いうえに、読み込みの途中で水面が消えると、体が落ちるためです。</p>
+<figure class="code">
+<figcaption><span>水の範囲と、ある場所の水の様子（<code>WaterVolume.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 水のある範囲。海、湖、川の区間を、どれも回転した箱1つで表す。</span>
+<span class="c">/// 川は流れの向きが変わる所で箱を分ける。1つの箱の中では、流れは一定とみなす。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">WaterVolume</span> : <span class="t">IComponentData</span>
+{
+    <span class="c">/// &lt;summary&gt;波がないときの水面の高さ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SurfaceHeight</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Center</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">HalfSize</span>;
+
+    <span class="c">/// &lt;summary&gt;水平の回転（ラジアン）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Yaw</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Depth</span>;
+
+    <span class="c">/// &lt;summary&gt;流れの速度（m/秒）。海は 0、川は 0.5〜3 が目安。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Flow</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">WaveHeight</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">WaveLength</span>;
+
+    <span class="c">/// &lt;summary&gt;重なったときは大きい方を使う。川が海へ注ぐ所では、海を大きくする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">byte</span> <span class="t">Priority</span>;
+}
+
+<span class="c">/// &lt;summary&gt;風で波が立つ水。無風と強風の波の高さを決め、間は風の速さから出す。付いていない水は、置いた値のまま。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">WindWaves</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Calm</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Storm</span>;
+
+    <span class="c">/// &lt;summary&gt;この速さ（m/秒）の風で、Storm の高さになる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StormWind</span>;
+}
+
+<span class="c">/// &lt;summary&gt;ある場所の水の様子。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">WaterSample</span>
+{
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsWater</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SurfaceHeight</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Flow</span>;
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">水の種類</th><th scope="col">箱の置き方</th><th scope="col">流れ</th><th scope="col">波の高さ</th></tr></thead>
+<tbody>
+<tr><td>海</td><td>大きな箱を1つ</td><td>0</td><td>0.3〜1.0m</td></tr>
+<tr><td>湖、池</td><td>1つ</td><td>0</td><td>0〜0.1m</td></tr>
+<tr><td>川</td><td>曲がり角ごとに区切り、20〜40mずつ</td><td>0.5〜3m/秒。箱の前の向き</td><td>0.05〜0.15m</td></tr>
+<tr><td>滝つぼ</td><td>滝の下に1つ</td><td>外向きに1m/秒</td><td>0.2m</td></tr>
+</tbody>
+</table>
+</div>
+<p>高さの問い合わせは、水面の箱と波の式だけで答えます。</p>
+<figure class="code">
+<figcaption><span>水面の高さと、流れの問い合わせ（<code>WaterVolume.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">static</span> <span class="t">WaterSample</span> <span class="t">Sample</span>(<span class="t">NativeArray</span>&lt;<span class="t">WaterVolume</span>&gt;.<span class="t">ReadOnly</span> volumes, <span class="k">float3</span> position, <span class="k">float</span> time)
+{
+    <span class="k">var</span> best = -1;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; volumes.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (!<span class="t">Contains</span>(volumes[i], position)) <span class="k">continue</span>;
+        <span class="k">if</span> (best &lt; 0 || volumes[i].<span class="t">Priority</span> &gt; volumes[best].<span class="t">Priority</span>) best = i;
+    }
+    <span class="k">if</span> (best &lt; 0) <span class="k">return</span> <span class="k">default</span>;
+
+    <span class="k">var</span> volume = volumes[best];
+    <span class="k">return</span> <span class="k">new</span> <span class="t">WaterSample</span>
+    {
+        <span class="t">IsWater</span> = <span class="k">true</span>,
+        <span class="t">SurfaceHeight</span> = volume.<span class="t">SurfaceHeight</span> + <span class="t">WaveOffset</span>(volume, position.xz, time),
+        <span class="t">Flow</span> = volume.<span class="t">Flow</span>,
+    };
+}
+
+<span class="c">/// &lt;summary&gt;真下の水面までの高さ。体が底に着かない深さがある水だけを返す。無ければ負。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">DropTo</span>(<span class="t">NativeArray</span>&lt;<span class="t">WaterVolume</span>&gt;.<span class="t">ReadOnly</span> volumes, <span class="k">float3</span> position, <span class="k">float</span> neededDepth)
+{
+    <span class="k">var</span> nearest = 0f; <span class="c">// 水が無い場面では泳ぎのシステムが休み、部品は初めの値のままになる。0 を「無い」にそろえる</span>
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; volumes.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> drop = position.y - volumes[i].<span class="t">SurfaceHeight</span>;
+        <span class="k">if</span> (drop &lt;= 0f || volumes[i].<span class="t">Depth</span> &lt; neededDepth) <span class="k">continue</span>;
+        <span class="k">if</span> (!<span class="t">Contains</span>(volumes[i], <span class="k">new</span> <span class="k">float3</span>(position.x, volumes[i].<span class="t">SurfaceHeight</span> - 0.1f, position.z))) <span class="k">continue</span>;
+        <span class="k">if</span> (nearest &lt;= 0f || drop &lt; nearest) nearest = drop;
+    }
+    <span class="k">return</span> nearest;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 波による水面の上下。向きと長さの違う2つの波を足す。</span>
+<span class="c">/// 進む速さは深い水の波の式（波長が長いほど速い）から決め、指定させない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">WaveOffset</span>(<span class="k">in</span> <span class="t">WaterVolume</span> volume, <span class="k">float2</span> position, <span class="k">float</span> time)
+{
+    <span class="k">if</span> (volume.<span class="t">WaveHeight</span> &lt;= 0f) <span class="k">return</span> 0f;
+    <span class="k">var</span> main = <span class="t">Wave</span>(position, <span class="k">new</span> <span class="k">float2</span>(0.8f, 0.6f), volume.<span class="t">WaveLength</span>, time);
+    <span class="k">var</span> cross = <span class="t">Wave</span>(position, <span class="k">new</span> <span class="k">float2</span>(-0.45f, 0.89f), volume.<span class="t">WaveLength</span> * 0.61f, time);
+    <span class="k">return</span> volume.<span class="t">WaveHeight</span> * 0.5f * (main * 0.65f + cross * 0.35f);
+}</code></pre>
+</figure>
+<ul>
+<li><strong>波の式は、描画のシェーダーと同じものを使います。</strong> 別々に作ると、体が水面から浮いたり沈んだりします。波長と高さは同じ <code>WaterVolume</code> から渡します。水面の描き方は<a href="anime-world.html">アニメ調の景色</a>にあります。</li>
+<li><strong>波の進む速さは、指定させません。</strong> 波長から決まる物理の式を使います。長い波ほど速く進むので、それだけで海らしく見えます。</li>
+<li><strong>時刻は、ゲームの時計を1つだけ使います。</strong> シェーダーの時計を使うと、一時停止で体だけが止まります。</li>
+<li><strong>箱が重なったら、優先度の高い方を使います。</strong> 川が海へ注ぐ所では、海を高くします。</li>
+</ul>
+<h2 id="stage">深さの段階</h2>
+<p>足元から水面までの高さで、5つの段階に分けます。境目は、身長と脚の長さから計算します。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 300" role="img" aria-label="身長1.6mの人の、水の深さの段階。0.41mまで足首、0.86mまで腰、1.31mまで胸、それより深いと頭まで">
+<rect x="60" y="20" width="560" height="68" class="soft"/><rect x="60" y="88" width="560" height="68" class="soft"/><rect x="60" y="156" width="560" height="64" class="soft"/><rect x="60" y="220" width="560" height="60" class="soft"/>
+<path d="M60 280 H620" class="rule"/>
+<path d="M60 220 H620" class="faint"/><path d="M60 156 H620" class="faint"/><path d="M60 88 H620" class="faint"/>
+<text x="636" y="225">0.41m</text><text x="636" y="161">0.86m</text><text x="636" y="93">1.31m</text>
+<text x="80" y="255" class="strong">足首</text><text x="150" y="255">水音としぶき。速さはほぼ同じ</text>
+<text x="80" y="193" class="strong">腰</text><text x="150" y="193">かき分けて歩く。走れない</text>
+<text x="80" y="127" class="strong">胸</text><text x="150" y="127">0.98mを超えると、泳ぎに入る</text>
+<text x="80" y="59" class="strong">頭まで</text><text x="150" y="59">浮いて泳ぐ。潜れる。息が減る</text>
+<path d="M500 168 H519 L516 226 L514 279 H500 L502 226 Z" class="box"/><path d="M521 168 H540 L538 226 L540 279 H526 L524 226 Z" class="box"/><path d="M505 93 L492 132 L487 162 L496 164 L503 136 L510 108 Z" class="box"/><path d="M535 93 L548 132 L553 162 L544 164 L537 136 L530 108 Z" class="box"/><path d="M504 92 C512 86 528 86 536 92 L540 172 H500 Z" class="box"/><circle cx="520" cy="67" r="18" class="box"/><path d="M500 74 C494 40 546 40 540 74 C536 62 530 58 520 60 C510 58 504 62 500 74 Z" class="head"/><path d="M509 88 C516 93 524 93 531 88 L531 95 C524 99 516 99 509 95 Z" class="hot-fill"/>
+<path d="M700 137 H744" class="hot"/><text x="754" y="142">泳ぎ始める 0.98m</text>
+<path d="M700 166 H744" class="hot"/><text x="754" y="171">歩きに戻る 0.78m</text>
+<text x="754" y="198" class="sub">20cmの差が、</text><text x="754" y="216" class="sub">波の揺れを吸い取る</text>
+</svg></div><figcaption>身長1.6m、脚0.82mの人の例。体格が違えば、境目も同じ割合で変わります。</figcaption></figure>
+<figure class="code">
+<figcaption><span>段階、歩く速さ、泳ぎに入る深さ（<code>SwimRules.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;水の深さの段階。境目は体格から決める。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">WaterStage</span> : <span class="k">byte</span> { <span class="t">Dry</span>, <span class="t">Ankle</span>, <span class="t">Waist</span>, <span class="t">Chest</span>, <span class="t">Head</span> }
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">WaterStages</span>
+{
+    <span class="c">/// &lt;param name="depth"&gt;足元から水面までの高さ。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">WaterStage</span> <span class="t">Of</span>(<span class="k">float</span> depth, <span class="k">in</span> <span class="t">BodyMeasure</span> body)
+    {
+        <span class="k">if</span> (depth &lt;= 0.02f) <span class="k">return</span> <span class="t">WaterStage</span>.<span class="t">Dry</span>;
+        <span class="k">if</span> (depth &lt; body.<span class="t">LegLength</span> * 0.5f) <span class="k">return</span> <span class="t">WaterStage</span>.<span class="t">Ankle</span>;
+        <span class="k">if</span> (depth &lt; body.<span class="t">LegLength</span> * 1.05f) <span class="k">return</span> <span class="t">WaterStage</span>.<span class="t">Waist</span>;
+        <span class="k">return</span> depth &lt; body.<span class="t">Height</span> * 0.82f ? <span class="t">WaterStage</span>.<span class="t">Chest</span> : <span class="t">WaterStage</span>.<span class="t">Head</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;水をかき分けて歩く速さの倍率。段階ではなく深さから決め、境目で速さが飛ばないようにする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">WadeSpeed</span>(<span class="k">float</span> depth, <span class="k">in</span> <span class="t">BodyMeasure</span> body)
+    {
+        <span class="k">var</span> share = math.saturate(depth / (body.<span class="t">LegLength</span> * 1.1f));
+        <span class="k">return</span> math.lerp(1f, 0.45f, share * share);
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 泳ぎへ入る深さと、歩きへ戻る深さ。同じ値にすると、波が来るたびに立ったり泳いだりする。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">ShouldSwim</span>(<span class="k">float</span> depth, <span class="k">bool</span> isSwimming, <span class="k">in</span> <span class="t">BodyMeasure</span> body)
+    {
+        <span class="k">return</span> depth &gt; body.<span class="t">LegLength</span> * (isSwimming ? 0.95f : 1.2f);
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>速さは、段階ではなく深さから決めます。</strong> 段階で決めると、境目をまたいだ瞬間に速さが飛びます。腰の深さで約0.5倍まで、なめらかに遅くなります。</li>
+<li><strong>段階は、見た目と音のためのものです。</strong> 足音の種類、しぶきの量、服の濡れる高さが、この値を読みます。</li>
+</ul>
+<figure class="code">
+<figcaption><span>波で水面が上下しても、行き来しないことを確かめる（<code>SwimTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 同じ深さでも_背の低い人が先に泳ぎ始める()
+{
+    <span class="k">const</span> <span class="k">float</span> depth = 0.95f;
+    <span class="t">Assert</span>.<span class="t">IsTrue</span>(<span class="t">WaterStages</span>.<span class="t">ShouldSwim</span>(depth, <span class="k">false</span>, <span class="t">IkTests</span>.<span class="t">Scaled</span>(1.4f)));
+    <span class="t">Assert</span>.<span class="t">IsFalse</span>(<span class="t">WaterStages</span>.<span class="t">ShouldSwim</span>(depth, <span class="k">false</span>, <span class="t">IkTests</span>.<span class="t">Scaled</span>(1.9f)));
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 波で水面が上下しても_泳ぎと歩きを行き来しない()
+{
+    <span class="k">var</span> body = <span class="t">BodyMeasure</span>.<span class="t">Standard</span>;
+    <span class="k">var</span> isSwimming = <span class="k">false</span>;
+    <span class="k">var</span> changes = 0;
+    <span class="k">for</span> (<span class="k">var</span> t = 0f; t &lt; 20f; t += 1f / 60f)
+    {
+        <span class="k">var</span> depth = body.<span class="t">LegLength</span> * 1.15f + math.sin(t * 2f) * 0.08f;
+        <span class="k">var</span> next = <span class="t">WaterStages</span>.<span class="t">ShouldSwim</span>(depth, isSwimming, body);
+        <span class="k">if</span> (next != isSwimming) changes++;
+        isSwimming = next;
+    }
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, changes);
+}</code></pre>
+</figure>
+<h2 id="forces">浮力と抵抗</h2>
+<p>水の中では、4つの力を足します。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">力</th><th scope="col">式</th><th scope="col">標準の値</th><th scope="col">変えると</th></tr></thead>
+<tbody>
+<tr><td>重力</td><td>一定</td><td>12m/秒²</td><td>地上の27より弱くする。同じにすると、飛び込みで深く沈みすぎる</td></tr>
+<tr><td>浮力</td><td>重力 × 1.25 × 沈んだ割合</td><td>1.25</td><td>大きいほど、体が高く浮く</td></tr>
+<tr><td>抵抗</td><td>速さに比例＋速さの2乗</td><td>7</td><td>大きいほど、早く落ち着く</td></tr>
+<tr><td>流れ</td><td>流れに乗った座標で考える</td><td>水ごと</td><td>何も押さなければ、流れと同じ速さになる</td></tr>
+</tbody>
+</table>
+</div>
+<p>つり合う深さは、計算で先に分かります。浮力が1.25なら、体の 1 ÷ 1.25 = 80% が沈んだ所で止まります。身長1.6mなら1.28mで、ちょうど首から上が水面に出ます。</p>
+<details class="more">
+<summary>水の中の力（<code>SwimRules.cs</code>） <small>68行</small></summary>
+<figure class="code">
+<figcaption><span>水の中の力（<code>SwimRules.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">struct</span> <span class="t">SwimTuning</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SurfaceSpeed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SprintSpeed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">DiveSpeed</span>;
+
+    <span class="c">/// &lt;summary&gt;水平の追い付く鋭さ。地上の 15 に対して 3 前後。小さいほど、水の重さが出る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Sharpness</span>;
+
+    <span class="c">/// &lt;summary&gt;全身が沈んだときの、重力に対する浮力の比。1.25 なら、体の8割が沈んだ所で止まる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Buoyancy</span>;
+
+    <span class="c">/// &lt;summary&gt;縦の抵抗。大きいほど、飛び込んだあとに早く落ち着く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">VerticalDrag</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Gravity</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">BreathSeconds</span>;
+
+    <span class="c">/// &lt;summary&gt;速く泳ぐ間に、1秒に減るがんばり。上限100なら、8で約12秒続く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SprintStamina</span>;
+
+    <span class="c">/// &lt;summary&gt;荷物と鎧の重さ。0 で身軽、1 で沈む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Load</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SwimTuning</span> <span class="t">Standard</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">SurfaceSpeed</span> = 2.4f, <span class="t">SprintSpeed</span> = 3.8f, <span class="t">DiveSpeed</span> = 2.2f, <span class="t">Sharpness</span> = 3f,
+        <span class="t">Buoyancy</span> = 1.25f, <span class="t">VerticalDrag</span> = 7f, <span class="t">Gravity</span> = 12f, <span class="t">BreathSeconds</span> = 40f, <span class="t">SprintStamina</span> = 8f, <span class="t">Load</span> = 0f,
+    };
+}
+
+<span class="c">/// &lt;summary&gt;水の中の力。どれも、経過時間が違っても同じ結果になる形で書く。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SwimForces</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SinkingBuoyancy</span> = 0.95f;
+
+    <span class="c">/// &lt;summary&gt;体のうち、水に入っている割合。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Submerged</span>(<span class="k">float</span> depth, <span class="k">in</span> <span class="t">BodyMeasure</span> body) =&gt; math.saturate(depth / body.<span class="t">Height</span>);
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 縦の速度を1ステップ進める。重力と浮力の差で加速し、速さの2乗と1乗の抵抗で落ち着く。</span>
+    <span class="c">/// 抵抗は「速さ ÷ (1 + 抵抗 × 時間)」の形にする。引き算で書くと、30fps で向きが逆になって震える。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">StepVertical</span>(<span class="k">float</span> velocity, <span class="k">float</span> depth, <span class="k">in</span> <span class="t">BodyMeasure</span> body, <span class="k">in</span> <span class="t">SwimTuning</span> tuning, <span class="k">float</span> deltaTime)
+    {
+        <span class="k">var</span> submerged = <span class="t">Submerged</span>(depth, body);
+        <span class="k">var</span> ratio = math.lerp(tuning.<span class="t">Buoyancy</span>, <span class="t">SinkingBuoyancy</span>, math.saturate(tuning.<span class="t">Load</span>));
+        velocity += tuning.<span class="t">Gravity</span> * (ratio * submerged - 1f) * deltaTime;
+
+        <span class="k">var</span> drag = (tuning.<span class="t">VerticalDrag</span> + math.abs(velocity)) * submerged;
+        <span class="k">return</span> velocity / (1f + drag * deltaTime);
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 泳ぐ向きの速度。流れに乗った座標で目標の速さへ近づける。</span>
+    <span class="c">/// 何も押さなければ流れと同じ速さになり、流れより遅い泳ぎでは、川を上れない。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">StepSwim</span>(<span class="k">float3</span> velocity, <span class="k">float3</span> wanted, <span class="k">float3</span> flow, <span class="k">float</span> sharpness, <span class="k">float</span> deltaTime)
+    {
+        <span class="k">return</span> flow + <span class="t">MotionMath</span>.<span class="t">Approach</span>(velocity - flow, wanted, sharpness, deltaTime);
+    }
+
+    <span class="c">/// &lt;summary&gt;つり合って浮いているときの、足元から水面までの深さ。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">FloatDepth</span>(<span class="k">in</span> <span class="t">BodyMeasure</span> body, <span class="k">in</span> <span class="t">SwimTuning</span> tuning)
+    {
+        <span class="k">return</span> body.<span class="t">Height</span> / math.max(tuning.<span class="t">Buoyancy</span>, 1f);
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>抵抗は、割り算で書きます。</strong> 「速さ − 抵抗 × 時間」と書くと、30fpsでは引きすぎて向きが逆になり、体が震えます。「速さ ÷（1 + 抵抗 × 時間）」なら、何fpsでも0を通り過ぎません。</li>
+<li><strong>水面に貼り付けません。</strong> 高さを直接書き換えると、波の上で体が固まって見えます。力で追わせると、波に少し遅れて揺れます。</li>
+<li><strong>荷物の重さは、浮力を減らすだけにします。</strong> 1に近づくと、浮力が0.95倍になって沈みます。</li>
+</ul>
+<p>3mの高さから飛び込ませて、確かめました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">刻み</th><th scope="col">最も深い所</th><th scope="col">3秒後の深さ</th><th scope="col">計算の答え</th></tr></thead>
+<tbody>
+<tr><td>30fps</td><td>1.64m</td><td>1.28m</td><td>1.28m</td></tr>
+<tr><td>60fps</td><td>1.61m</td><td>1.28m</td><td>1.28m</td></tr>
+<tr><td>120fps</td><td>1.60m</td><td>1.28m</td><td>1.28m</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>計算どおりの深さで浮くことを確かめる（<code>SwimTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCase</span>(30)]
+[<span class="t">TestCase</span>(60)]
+[<span class="t">TestCase</span>(120)]
+<span class="k">public</span> <span class="k">void</span> 飛び込んでも_3秒以内に_計算どおりの深さで浮く(<span class="k">int</span> fps)
+{
+    <span class="k">var</span> (depth, deepest) = <span class="t">Drop</span>(<span class="t">Tuning</span>, fps, 3f);
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"{fps}fps: 最も深い所 {deepest:F2}m、落ち着いた深さ {depth:F2}m"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">SwimForces</span>.<span class="t">FloatDepth</span>(<span class="t">BodyMeasure</span>.<span class="t">Standard</span>, <span class="t">Tuning</span>), depth, 0.03f);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 沈む深さは_30fps_と_120fps_で_5cm_も違わない()
+{
+    <span class="t">Assert</span>.<span class="t">Less</span>(math.abs(<span class="t">Drop</span>(<span class="t">Tuning</span>, 30, 3f).<span class="t">Deepest</span> - <span class="t">Drop</span>(<span class="t">Tuning</span>, 120, 3f).<span class="t">Deepest</span>), 0.05f);
+}
+
+[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 重い荷物を持つと_浮かずに沈んでいく()
+{
+    <span class="k">var</span> heavy = <span class="t">Tuning</span>;
+    heavy.<span class="t">Load</span> = 1f;
+    <span class="t">Assert</span>.<span class="t">Greater</span>(<span class="t">Drop</span>(heavy, 60, 4f).<span class="t">Depth</span>, <span class="t">BodyMeasure</span>.<span class="t">Standard</span>.<span class="t">Height</span>);
+}</code></pre>
+</figure>
+<h2 id="swim">泳ぐ、潜る</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">状態</th><th scope="col">入る条件</th><th scope="col">速さ</th><th scope="col">縦の動き</th></tr></thead>
+<tbody>
+<tr><td>水面を泳ぐ</td><td>深さが0.98mを超えた</td><td>2.4m/秒</td><td>力に任せる</td></tr>
+<tr><td>速く泳ぐ</td><td>走るボタンを押している</td><td>3.8m/秒。スタミナを使う</td><td>力に任せる</td></tr>
+<tr><td>潜水</td><td>下へ向けて進む</td><td>2.2m/秒</td><td>押している間だけ、操作で決める</td></tr>
+<tr><td>浮き上がる</td><td>潜水中に手を離す</td><td>流れと同じ</td><td>浮力でゆっくり上がる</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>水面と潜水の切り替え（<code>SwimSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">void</span> <span class="t">Swim</span>(
+    <span class="k">ref</span> <span class="t">CharacterModeState</span> mode, <span class="k">ref</span> <span class="t">ModeVelocity</span> output, <span class="k">ref</span> <span class="t">Stamina</span> stamina, <span class="k">float3</span> velocity, <span class="k">in</span> <span class="t">SwimState</span> swim,
+    <span class="k">in</span> <span class="t">CharacterIntent</span> intent, <span class="k">quaternion</span> rotation, <span class="k">in</span> <span class="t">BodyMeasure</span> measure, <span class="k">in</span> <span class="t">SwimTuning</span> tuning)
+{
+    <span class="k">var</span> floatDepth = <span class="t">SwimForces</span>.<span class="t">FloatDepth</span>(measure, tuning);
+    <span class="k">var</span> isAtSurface = swim.<span class="t">Depth</span> &lt;= floatDepth + <span class="t">HeadClear</span>;
+
+    <span class="c">// 水面で下を向いて進むか、すでに深い所にいれば潜水。水面まで戻ると自然に浮く</span>
+    <span class="k">var</span> wantsDown = intent.<span class="t">MoveDirection</span>.y &lt; <span class="t">DiveInput</span>;
+    <span class="k">var</span> isDiving = mode.<span class="t">Current</span> == <span class="t">CharacterMode</span>.<span class="t">Dive</span>
+        ? wantsDown || !isAtSurface
+        : wantsDown;
+    mode.<span class="t">Enter</span>(isDiving ? <span class="t">CharacterMode</span>.<span class="t">Dive</span> : <span class="t">CharacterMode</span>.<span class="t">Swim</span>);
+
+    <span class="c">// 進んでいるときだけ減らす。使い切ったら、ふつうの速さに落ちるだけで、溺れはしない</span>
+    <span class="k">var</span> isFast = !isDiving &amp;&amp; intent.<span class="t">WantsSprint</span> &amp;&amp; math.lengthsq(intent.<span class="t">MoveDirection</span>.xz) &gt; 0.1f
+        &amp;&amp; <span class="t">StaminaRules</span>.<span class="t">TryUse</span>(<span class="k">ref</span> stamina, tuning.<span class="t">SprintStamina</span> * <span class="t">DeltaTime</span>);
+    <span class="k">var</span> speed = isDiving ? tuning.<span class="t">DiveSpeed</span> : isFast ? tuning.<span class="t">SprintSpeed</span> : tuning.<span class="t">SurfaceSpeed</span>;
+    <span class="k">var</span> wanted = intent.<span class="t">MoveDirection</span> * speed;
+    <span class="k">var</span> next = <span class="t">SwimForces</span>.<span class="t">StepSwim</span>(velocity, wanted, swim.<span class="t">Flow</span>, tuning.<span class="t">Sharpness</span>, <span class="t">DeltaTime</span>);
+
+    <span class="c">// 水面では縦を力に任せる。潜水中は、押している間だけ操作で決め、離すとゆっくり浮く</span>
+    <span class="k">var</span> isSteeringVertically = isDiving &amp;&amp; math.abs(intent.<span class="t">MoveDirection</span>.y) &gt; 0.1f;
+    next.y = isSteeringVertically
+        ? next.y
+        : <span class="t">SwimForces</span>.<span class="t">StepVertical</span>(velocity.y, swim.<span class="t">Depth</span>, measure, tuning, <span class="t">DeltaTime</span>);
+
+    output.<span class="t">Velocity</span> = next;
+    output.<span class="t">IgnoresCollisions</span> = <span class="k">false</span>;
+    output.<span class="t">Rotation</span> = <span class="t">FaceMove</span>(rotation, intent.<span class="t">MoveDirection</span>);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>1人分の、毎ステップの流れ（<code>SwimSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+    <span class="k">ref</span> <span class="t">SwimState</span> swim,
+    <span class="k">ref</span> <span class="t">CharacterModeState</span> mode,
+    <span class="k">ref</span> <span class="t">CharacterIntent</span> intent,
+    <span class="k">ref</span> <span class="t">Breath</span> breath,
+    <span class="k">ref</span> <span class="t">BodyWetness</span> wetness,
+    <span class="k">ref</span> <span class="t">Stamina</span> stamina,
+    <span class="k">ref</span> <span class="t">ModeVelocity</span> output,
+    <span class="t">EnabledRefRW</span>&lt;<span class="t">ModeVelocity</span>&gt; isOverridden,
+    <span class="t">EnabledRefRW</span>&lt;<span class="t">Drowned</span>&gt; drowned,
+    <span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body,
+    <span class="k">in</span> <span class="t">LocalTransform</span> transform,
+    <span class="k">in</span> <span class="t">BodyMeasure</span> measure,
+    <span class="k">in</span> <span class="t">SwimTuning</span> tuning)
+{
+    <span class="t">Look</span>(<span class="k">ref</span> swim, transform.<span class="t">Position</span>, body.<span class="t">RelativeVelocity</span>, measure);
+    <span class="k">var</span> submerged = <span class="t">SwimForces</span>.<span class="t">Submerged</span>(swim.<span class="t">Depth</span>, measure);
+    wetness.<span class="t">Value</span> = <span class="t">WetnessRules</span>.<span class="t">Step</span>(wetness.<span class="t">Value</span>, submerged, 0f, 0f, <span class="t">DeltaTime</span>);
+
+    <span class="k">var</span> isUnder = swim.<span class="t">Depth</span> &gt; measure.<span class="t">Height</span> * 0.93f;
+    <span class="c">// 溺れたあとは、頭が水面に出ても息を戻さない。戻すと復帰の条件を外れ、暗い画面のまま止まる</span>
+    <span class="k">if</span> (drowned.<span class="t">ValueRO</span>) breath.<span class="t">EmptySeconds</span> += <span class="t">DeltaTime</span>;
+    <span class="k">else</span> <span class="t">BreathRules</span>.<span class="t">Step</span>(<span class="k">ref</span> breath, isUnder, tuning.<span class="t">BreathSeconds</span>, <span class="t">DeltaTime</span>);
+    <span class="k">if</span> (<span class="t">BreathRules</span>.<span class="t">HasDrowned</span>(breath)) drowned.<span class="t">ValueRW</span> = <span class="k">true</span>;
+
+    <span class="c">// 岸へ上がる途中は、パルクールの側が、はしごの途中は登りの側が、体を動かしている</span>
+    <span class="k">if</span> (mode.<span class="t">Current</span> <span class="k">is</span> <span class="t">CharacterMode</span>.<span class="t">Traverse</span> <span class="k">or</span> <span class="t">CharacterMode</span>.<span class="t">Climb</span>) <span class="k">return</span>;
+
+    <span class="k">var</span> isSwimming = mode.<span class="t">Current</span> <span class="k">is</span> <span class="t">CharacterMode</span>.<span class="t">Swim</span> <span class="k">or</span> <span class="t">CharacterMode</span>.<span class="t">Dive</span>;
+    <span class="k">if</span> (!<span class="t">WaterStages</span>.<span class="t">ShouldSwim</span>(swim.<span class="t">Depth</span>, isSwimming, measure))
+    {
+        <span class="k">if</span> (isSwimming)
+        {
+            isOverridden.<span class="t">ValueRW</span> = <span class="k">false</span>;
+            mode.<span class="t">Enter</span>(<span class="t">CharacterMode</span>.<span class="t">Ground</span>);
+        }
+        intent.<span class="t">MoveDirection</span> *= <span class="t">WaterStages</span>.<span class="t">WadeSpeed</span>(swim.<span class="t">Depth</span>, measure);
+        <span class="k">return</span>;
+    }
+    <span class="t">Swim</span>(<span class="k">ref</span> mode, <span class="k">ref</span> output, <span class="k">ref</span> stamina, body.<span class="t">RelativeVelocity</span>, swim, intent, transform.<span class="t">Rotation</span>, measure, tuning);
+    isOverridden.<span class="t">ValueRW</span> = <span class="k">true</span>;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>水平の追い付きは3にします。</strong> 地上の15に対して、5分の1の鋭さです。この遅れが、水の重さに見えます。</li>
+<li><strong>上へは、いつでも戻れます。</strong> 手を離すだけでゆっくり浮きます（1秒に約0.4m）。浅い所なら、浮き方が分からない人も自然に顔が出ます。</li>
+<li><strong>下を向く操作は、少し深く倒したときだけ効きます。</strong> 0.35より浅い角度では潜りません。水面を泳いでいるつもりで沈むのを防ぎます。</li>
+</ul>
+<ul>
+<li><strong>速く泳げるのは、約12秒です。</strong> 1秒にスタミナを8使います（上限は100）。使い切ると、3割戻るまで普通の速さに落ちます。沈みはしません。</li>
+</ul>
+<h3 id="dive">飛び込み</h3>
+<p>高い所から水に落ちると、飛び込みになります。水に入った瞬間の速さから、強さを1つの値で出します。</p>
+<figure class="code">
+<figcaption><span>しぶき、音、画面の揺れが同じ値を使う（<code>SwimRules.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;水に入った瞬間の強さ。しぶきの大きさ、音、カメラの揺れが、同じ値を使う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SplashRules</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LoudSpeed</span> = 12f;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Strength</span>(<span class="k">float</span> verticalSpeed, <span class="k">float</span> horizontalSpeed)
+    {
+        <span class="k">var</span> speed = math.abs(verticalSpeed) + horizontalSpeed * 0.3f;
+        <span class="k">return</span> math.saturate(speed / <span class="t">LoudSpeed</span>);
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">強さ</th><th scope="col">落ちた高さの目安</th><th scope="col">見せ方</th></tr></thead>
+<tbody>
+<tr><td>0.3まで</td><td>〜0.25m</td><td>小さな波紋</td></tr>
+<tr><td>0.3〜0.7</td><td>0.25〜1.3m</td><td>しぶきと泡</td></tr>
+<tr><td>0.7以上</td><td>1.3m以上</td><td>大きなしぶき、低い音、画面の小さな揺れ</td></tr>
+</tbody>
+</table>
+</div>
+<p>構えは、2m以上の高さから水へ落ちると分かったときに入ります。下に水があるかは、水面から3m上まで箱に含めて調べます。<strong>水に落ちたときは、落下のダメージを0にします。</strong> 高い所から川へ飛び込む楽しさを、数字で止めないためです。</p>
+<h3 id="exit">岸へ上がる</h3>
+<p>岸へ上がる動きは、新しく作りません。<a href="motion-parkour.html">パルクール</a>の「よじ登る」をそのまま使います。岸へ向かって進みながらジャンプを押すと、同じ測り方で縁を見つけ、同じ手順で登ります。</p>
+<figure class="code">
+<figcaption><span>落ちて、浮いて、岸へ上がるまでを、本物の物理で通して確かめる（<code>MotionWorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 岸から水に落ちると浮き_岸へ向かって押すと上がれる()
+{
+    <span class="t">Build</span>(60);
+    <span class="t">AddBox</span>(<span class="k">new</span> <span class="k">float3</span>(0f, -5.5f, 0f), <span class="k">new</span> <span class="k">float3</span>(40f, 1f, 40f));
+    <span class="t">AddBox</span>(<span class="k">new</span> <span class="k">float3</span>(0f, -2.5f, -10f), <span class="k">new</span> <span class="k">float3</span>(20f, 5f, 20f));
+    <span class="t">Manager</span>.<span class="t">AddComponentData</span>(<span class="t">Manager</span>.<span class="t">CreateEntity</span>(), <span class="k">new</span> <span class="t">WaterVolume</span>
+    {
+        <span class="t">SurfaceHeight</span> = -0.4f, <span class="t">Center</span> = <span class="k">new</span> <span class="k">float2</span>(0f, 10f), <span class="t">HalfSize</span> = 10f, <span class="t">Depth</span> = 5f,
+    });
+    <span class="t">Spawn</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 0.05f, -1f));
+
+    <span class="k">for</span> (<span class="k">var</span> t = 0f; t &lt; 1.2f; t += _step)
+    {
+        <span class="t">Press</span>(math.forward());
+        <span class="t">Tick</span>();
+    }
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 180; i++) <span class="t">Tick</span>();
+    <span class="k">var</span> depth = <span class="t">Manager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">SwimState</span>&gt;(_hero).<span class="t">Depth</span>;
+    <span class="k">var</span> wetness = <span class="t">Manager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">BodyWetness</span>&gt;(_hero).<span class="t">Value</span>;
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"浮いた深さ {depth:F2}m、濡れ {wetness:F2}"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">CharacterMode</span>.<span class="t">Swim</span>, <span class="t">Mode</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(1.28f, depth, 0.06f);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(wetness, 0.75f);
+
+    <span class="k">for</span> (<span class="k">var</span> t = 0f; t &lt; 6f &amp;&amp; <span class="t">Feet</span>.y &lt; -0.1f; t += _step)
+    {
+        <span class="t">Press</span>(-math.forward(), jump: <span class="k">true</span>);
+        <span class="t">Tick</span>();
+    }
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 40; i++) <span class="t">Tick</span>();
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0f, <span class="t">Feet</span>.y, 0.06f, <span class="s">"岸の上に立っている"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(<span class="t">CharacterMode</span>.<span class="t">Ground</span>, <span class="t">Mode</span>);
+}</code></pre>
+</figure>
+<p>身長1.6mの人が浮いているとき、足元は水面の1.28m下にあります。だから、縁が水面から約0.6mまでならよじ登り、約1.3mまでならぶら下がってから登れます。それより高い岸壁には、50mごとに上がれる場所（はしご、坂、岩）を置きます。これは配置の決まりとして、<a href="terrain-vegetation.html">地形と植生</a>の作業に入れてください。</p>
+<h2 id="breath">息、溺れる、戻る</h2>
+<figure class="code">
+<figcaption><span>息は40秒。頭が出ると4倍の速さで戻る（<code>SwimRules.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;息。頭が水に入っている間だけ減り、出ると4倍の速さで戻る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">Breath</span> : <span class="t">IComponentData</span>
+{
+    <span class="c">/// &lt;summary&gt;1 で満ち、0 で苦しくなる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Remaining</span>;
+
+    <span class="c">/// &lt;summary&gt;息が切れてからの時間。これが限界を超えたら溺れる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">EmptySeconds</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Breath</span> <span class="t">Full</span> =&gt; <span class="k">new</span>() { <span class="t">Remaining</span> = 1f };
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">BreathRules</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">float</span> <span class="t">DrownSeconds</span> = 5f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">RecoverRate</span> = 4f;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Step</span>(<span class="k">ref</span> <span class="t">Breath</span> breath, <span class="k">bool</span> isHeadUnder, <span class="k">float</span> breathSeconds, <span class="k">float</span> deltaTime)
+    {
+        <span class="k">var</span> rate = (isHeadUnder ? -1f : <span class="t">RecoverRate</span>) / math.max(breathSeconds, 1f);
+        breath.<span class="t">Remaining</span> = math.saturate(breath.<span class="t">Remaining</span> + rate * deltaTime);
+        breath.<span class="t">EmptySeconds</span> = isHeadUnder &amp;&amp; breath.<span class="t">Remaining</span> &lt;= 0f ? breath.<span class="t">EmptySeconds</span> + deltaTime : 0f;
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">HasDrowned</span>(<span class="k">in</span> <span class="t">Breath</span> breath) =&gt; breath.<span class="t">EmptySeconds</span> &gt;= <span class="t">DrownSeconds</span>;
+}</code></pre>
+</figure>
+<p>息が切れてから溺れるまでに、5秒の猶予を置きます。上へ泳げば、その間に約10m上がれます。手を離しただけでは、浮力で1秒に約0.4mずつしか上がりません。</p>
+<p>溺れたら、最後に安全に立っていた場所へ戻します。その場所は、歩いている間に自動で覚えておきます。</p>
+<figure class="code">
+<figcaption><span>安全な場所を覚える（<code>SwimSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;平らで動かない地面に 0.5 秒立っていたら、そこを戻る場所として覚える。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">SafeGroundSystem</span> : <span class="t">ISystem</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">RequiredSeconds</span> = 0.5f;
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">RememberJob</span> { <span class="t">DeltaTime</span> = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span> }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">RememberJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">DeltaTime</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="k">ref</span> <span class="t">SafeGround</span> safe, <span class="k">in</span> <span class="t">KinematicCharacterBody</span> body, <span class="k">in</span> <span class="t">SwimState</span> swim, <span class="k">in</span> <span class="t">LocalTransform</span> transform)
+        {
+            <span class="c">// 動く台は ParentEntity が入る。戻ったときに台がないので、覚えない</span>
+            <span class="k">var</span> isStable = body.<span class="t">IsGrounded</span>
+                &amp;&amp; body.<span class="t">ParentEntity</span> == <span class="t">Entity</span>.<span class="t">Null</span>
+                &amp;&amp; swim.<span class="t">Stage</span> &lt;= <span class="t">WaterStage</span>.<span class="t">Ankle</span>
+                &amp;&amp; body.<span class="t">GroundHit</span>.<span class="t">Normal</span>.y &gt; 0.9f;
+            safe.<span class="t">StableSeconds</span> = isStable ? safe.<span class="t">StableSeconds</span> + <span class="t">DeltaTime</span> : 0f;
+            <span class="k">if</span> (safe.<span class="t">StableSeconds</span> &gt;= <span class="t">RequiredSeconds</span>) safe.<span class="t">Position</span> = transform.<span class="t">Position</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>画面が暗くなってから、岸へ戻す（<code>DrownRecoverySystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 溺れたら、画面が暗くなるのを待ってから、最後に立っていた岸へ戻す。</span>
+<span class="c">/// 体の状態を1つずつ直すのではなく、陸に立った初めの値で丸ごと書き直す。直し忘れが起きない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">DrownRecoverySystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; <span class="k">new</span> <span class="t">RecoverJob</span>().<span class="t">ScheduleParallel</span>();
+
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">WithPresent</span>(<span class="k">typeof</span>(<span class="t">ModeVelocity</span>))]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">RecoverJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FadeSeconds</span> = 0.8f;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">HealthCost</span> = 0.2f;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="k">ref</span> <span class="t">Breath</span> breath,
+            <span class="k">ref</span> <span class="t">CharacterModeState</span> mode,
+            <span class="k">ref</span> <span class="t">Health</span> health,
+            <span class="k">ref</span> <span class="t">LocalTransform</span> transform,
+            <span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body,
+            <span class="k">in</span> <span class="t">SafeGround</span> safe,
+            <span class="t">EnabledRefRW</span>&lt;<span class="t">Drowned</span>&gt; drowned,
+            <span class="t">EnabledRefRW</span>&lt;<span class="t">ModeVelocity</span>&gt; isOverridden)
+        {
+            <span class="k">if</span> (breath.<span class="t">EmptySeconds</span> &lt; <span class="t">BreathRules</span>.<span class="t">DrownSeconds</span> + <span class="t">FadeSeconds</span>) <span class="k">return</span>;
+
+            transform.<span class="t">Position</span> = safe.<span class="t">Position</span>;
+            body.<span class="t">RelativeVelocity</span> = <span class="k">float3</span>.zero;
+            breath = <span class="t">Breath</span>.<span class="t">Full</span>;
+            mode.<span class="t">Enter</span>(<span class="t">CharacterMode</span>.<span class="t">Ground</span>);
+            health.<span class="t">Current</span> = math.max(health.<span class="t">Current</span> - health.<span class="t">Max</span> * <span class="t">HealthCost</span>, 1f);
+            isOverridden.<span class="t">ValueRW</span> = <span class="k">false</span>;
+            drowned.<span class="t">ValueRW</span> = <span class="k">false</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>暗くなる途中で顔が水面に出ても、必ず戻れることを確かめる（<code>MotionWorldTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 溺れて暗くなる間に顔が出ても_必ず岸へ戻り_息も戻る()
+{
+    <span class="t">Build</span>(60);
+    <span class="t">AddBox</span>(<span class="k">new</span> <span class="k">float3</span>(0f, -5.5f, 0f), <span class="k">new</span> <span class="k">float3</span>(40f, 1f, 40f));
+    <span class="t">Manager</span>.<span class="t">AddComponentData</span>(<span class="t">Manager</span>.<span class="t">CreateEntity</span>(), <span class="k">new</span> <span class="t">WaterVolume</span>
+    {
+        <span class="t">SurfaceHeight</span> = 0f, <span class="t">Center</span> = <span class="k">float2</span>.zero, <span class="t">HalfSize</span> = 10f, <span class="t">Depth</span> = 5f,
+    });
+    <span class="k">var</span> shore = <span class="k">new</span> <span class="k">float3</span>(15f, 0f, 0f);
+    <span class="t">AddBox</span>(shore - <span class="k">new</span> <span class="k">float3</span>(0f, 0.5f, 0f), <span class="k">new</span> <span class="k">float3</span>(4f, 1f, 4f));
+    <span class="t">Spawn</span>(<span class="k">new</span> <span class="k">float3</span>(0f, -1.6f, 0f));
+    <span class="t">Manager</span>.<span class="t">SetComponentData</span>(_hero, <span class="k">new</span> <span class="t">SafeGround</span> { <span class="t">Position</span> = shore });
+    <span class="t">Manager</span>.<span class="t">SetComponentData</span>(_hero, <span class="k">new</span> <span class="t">Breath</span> { <span class="t">Remaining</span> = 0f, <span class="t">EmptySeconds</span> = <span class="t">BreathRules</span>.<span class="t">DrownSeconds</span> - 0.05f });
+
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; 90; i++) <span class="t">Tick</span>();
+    <span class="t">Assert</span>.<span class="t">IsFalse</span>(<span class="t">Manager</span>.<span class="t">IsComponentEnabled</span>&lt;<span class="t">Drowned</span>&gt;(_hero));
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(shore.x, <span class="t">Feet</span>.x, 0.1f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(1f, <span class="t">Manager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">Breath</span>&gt;(_hero).<span class="t">Remaining</span>, 0.01f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(80f, <span class="t">Manager</span>.<span class="t">GetComponentData</span>&lt;<span class="t">Health</span>&gt;(_hero).<span class="t">Current</span>, 0.01f);
+}</code></pre>
+</figure>
+<ul>
+<li><strong>覚えるのは、平らで動かない地面だけです。</strong> 船の上や、崩れかけた橋を覚えると、戻った先に床がありません。</li>
+<li><strong>失うのは体力の2割だけで、0にはしません。</strong> 荷物も失いません。泳いだことを後悔させないためです。</li>
+<li><strong>溺れたと決まったら、取り消しません。</strong> 画面が暗くなる0.8秒の間に顔が出て息が戻ると、復帰の条件から外れ、暗いまま止まります。最初の版で起きた間違いで、上のテストで守っています。</li>
+<li><strong>同じ場所を、谷に落ちたときにも使います。</strong> 覚える場所は1つで足ります。</li>
+</ul>
+<figure class="code">
+<figcaption><span>下に床も水も無いときだけ、谷に落ちたと決める（<code>DrownRecoverySystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;落ちて戻るまでの途中経過。画面を暗くする演出が Fade を読む。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FallRecovery</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Bottomless</span>;
+
+    <span class="c">/// &lt;summary&gt;0 で見えている、1 で真っ暗。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Fade</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsReturning</span>;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 谷に落ちたと決め、最後に立っていた場所へ戻す。決め手は高さの数字ではなく「下に、床も、飛び込める水も無い」こと。</span>
+<span class="c">/// 高さで決めると、崖の下の町へ下りる遊びまで、途中で止めてしまう。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>))]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">FixedStepSimulationSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">FallRecoverySystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnCreate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">PhysicsWorldSingleton</span>&gt;();
+        state.<span class="t">RequireForUpdate</span>&lt;<span class="t">FallRecovery</span>&gt;();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; <span class="k">new</span> <span class="t">FallJob</span>
+    {
+        <span class="t">World</span> = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">PhysicsWorldSingleton</span>&gt;().<span class="t">CollisionWorld</span>, <span class="t">DeltaTime</span> = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>,
+    }.<span class="t">ScheduleParallel</span>();
+
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">WithPresent</span>(<span class="k">typeof</span>(<span class="t">ModeVelocity</span>))]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">FallJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">LookDown</span> = 250f;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SureSeconds</span> = 0.6f;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FadeSeconds</span> = 0.5f;
+        <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">HealthCost</span> = 0.1f;
+
+        [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">CollisionWorld</span> <span class="t">World</span>;
+        <span class="k">public</span> <span class="k">float</span> <span class="t">DeltaTime</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="k">ref</span> <span class="t">FallRecovery</span> fall, <span class="k">ref</span> <span class="t">CharacterModeState</span> mode, <span class="k">ref</span> <span class="t">Health</span> health, <span class="k">ref</span> <span class="t">LocalTransform</span> transform, <span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body,
+            <span class="k">in</span> <span class="t">SafeGround</span> safe, <span class="k">in</span> <span class="t">SwimState</span> swim, <span class="k">in</span> <span class="t">TraversalTuning</span> tuning)
+        {
+            <span class="k">if</span> (fall.<span class="t">IsReturning</span>)
+            {
+                fall.<span class="t">Fade</span> = math.min(fall.<span class="t">Fade</span> + <span class="t">DeltaTime</span> / <span class="t">FadeSeconds</span>, 1f);
+                <span class="k">if</span> (fall.<span class="t">Fade</span> &lt; 1f) <span class="k">return</span>;
+                transform.<span class="t">Position</span> = safe.<span class="t">Position</span>;
+                body.<span class="t">RelativeVelocity</span> = <span class="k">float3</span>.zero;
+                mode.<span class="t">Enter</span>(<span class="t">CharacterMode</span>.<span class="t">Ground</span>);
+                health.<span class="t">Current</span> = math.max(health.<span class="t">Current</span> - health.<span class="t">Max</span> * <span class="t">HealthCost</span>, 1f);
+                fall = <span class="k">new</span> <span class="t">FallRecovery</span> { <span class="t">Fade</span> = 1f };
+                <span class="k">return</span>;
+            }
+            fall.<span class="t">Fade</span> = math.max(fall.<span class="t">Fade</span> - <span class="t">DeltaTime</span> / <span class="t">FadeSeconds</span>, 0f);
+            <span class="k">var</span> isFalling = mode.<span class="t">Current</span> == <span class="t">CharacterMode</span>.<span class="t">Air</span> &amp;&amp; body.<span class="t">RelativeVelocity</span>.y &lt; -4f &amp;&amp; swim.<span class="t">DropToWater</span> &lt;= 0f;
+            <span class="k">var</span> filter = <span class="k">new</span> <span class="t">CollisionFilter</span> { <span class="t">BelongsTo</span> = tuning.<span class="t">BelongsTo</span>, <span class="t">CollidesWith</span> = tuning.<span class="t">CollidesWith</span> };
+            <span class="k">var</span> isBottomless = isFalling &amp;&amp; !<span class="t">World</span>.<span class="t">CastRay</span>(<span class="k">new</span> <span class="t">RaycastInput</span> { <span class="t">Start</span> = transform.<span class="t">Position</span>, <span class="t">End</span> = transform.<span class="t">Position</span> - math.up() * <span class="t">LookDown</span>, <span class="t">Filter</span> = filter });
+            <span class="c">// 読み込みの途中で、床がまだ無いだけのこともある。0.6秒続いたときだけ決める</span>
+            fall.<span class="t">Bottomless</span> = isBottomless ? fall.<span class="t">Bottomless</span> + <span class="t">DeltaTime</span> : 0f;
+            fall.<span class="t">IsReturning</span> = fall.<span class="t">Bottomless</span> &gt;= <span class="t">SureSeconds</span>;
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>高さの数字では決めません。</strong> 「50m落ちたら戻す」と決めると、崖の下の町へ飛び下りる遊びまで止めてしまいます。真下の250mに、床も、飛び込める水もないときだけ戻します。</li>
+<li><strong>0.6秒続いたときだけ決めます。</strong> 読み込みの途中で、床がまだ無いだけのこともあるためです。</li>
+</ul>
+<h2 id="flow">流れと荷物</h2>
+<figure class="code">
+<figcaption><span>押さなければ流され、流れより遅いと上れない（<code>SwimTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 何も押さなければ流され_流れより遅い泳ぎでは上れない()
+{
+    <span class="k">var</span> flow = <span class="k">new</span> <span class="k">float3</span>(0f, 0f, 3f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(3f, <span class="t">Swim</span>(<span class="k">float3</span>.zero, flow).z, 0.05f);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(<span class="t">Swim</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 0f, -<span class="t">Tuning</span>.<span class="t">SurfaceSpeed</span>), flow).z, 0f, <span class="s">"普通の泳ぎでは流される"</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(<span class="t">Swim</span>(<span class="k">new</span> <span class="k">float3</span>(0f, 0f, -<span class="t">Tuning</span>.<span class="t">SprintSpeed</span>), flow).z, 0f, <span class="s">"速く泳げば上れる"</span>);
+}</code></pre>
+</figure>
+<ul>
+<li><strong>流れの速さで、川の難しさを作ります。</strong> 1m/秒なら簡単に渡れます。2.4m/秒を超えると、ふつうの泳ぎでは上れません。3.8m/秒を超えると、速い泳ぎでも流されます。</li>
+<li><strong>見て分かるようにします。</strong> 流れが2m/秒以上の川には、白い筋と、流れる葉を必ず置きます。</li>
+<li><strong>鎧の重さは、段階で知らせます。</strong> 荷物の値が0.5を超えたら「泳ぎにくい」、0.8を超えたら「沈む」と、水に入る前に表示します。</li>
+</ul>
+<h2 id="wetness">濡れと乾き</h2>
+<p>体の濡れは、0〜1の1つの値 <code>BodyWetness</code> で持ちます。泳ぎと雨が書き、髪、服、肌の見た目が読みます。</p>
+<figure class="code">
+<figcaption><span>濡れるのは速く、乾くのは遅い（<code>SwimRules.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;濡れと乾き。濡れるのは速く、乾くのは遅い。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">WetnessRules</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SoakSharpness</span> = 4f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">RainPerSecond</span> = 0.08f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">DryPerSecond</span> = 0.015f;
+
+    <span class="c">/// &lt;param name="submerged"&gt;水に入っている割合。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="rain"&gt;雨の強さ。屋根の下では 0 を渡す。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="warmth"&gt;乾きやすさ。1 が普段、焚き火のそばや晴れた昼は 3〜5。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Step</span>(<span class="k">float</span> wetness, <span class="k">float</span> submerged, <span class="k">float</span> rain, <span class="k">float</span> warmth, <span class="k">float</span> deltaTime)
+    {
+        <span class="k">if</span> (submerged &gt; wetness) <span class="k">return</span> <span class="t">MotionMath</span>.<span class="t">Approach</span>(wetness, submerged, <span class="t">SoakSharpness</span>, deltaTime);
+        <span class="k">if</span> (submerged &gt; 0f) <span class="k">return</span> wetness;
+
+        <span class="k">var</span> change = rain &gt; 0.05f ? <span class="t">RainPerSecond</span> * rain : -<span class="t">DryPerSecond</span> * warmth;
+        <span class="k">return</span> math.saturate(wetness + change * deltaTime);
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">読む側</th><th scope="col">濡れると変わること</th></tr></thead>
+<tbody>
+<tr><td>髪、裾（<a href="secondary-overview.html">揺れもの</a>）</td><td>重くなり、揺れが小さくなる</td></tr>
+<tr><td>服の色</td><td>0.7倍に暗くし、つやを足す</td></tr>
+<tr><td>肌</td><td>細い反射を足す。色は変えない</td></tr>
+<tr><td>足元</td><td>水滴を落とす。濡れた足跡を10歩分だけ残す</td></tr>
+<tr><td>属性の反応（<a href="combat.html">戦闘と属性</a>）</td><td>水の付着として扱い、雷が通りやすくなる</td></tr>
+</tbody>
+</table>
+</div>
+<p>ずぶ濡れから乾くまでは、テストで66秒でした。焚き火のそばでは乾きやすさを3〜5にし、約13〜22秒にします。乾くまでの時間は、見た目を楽しめて、次の冒険の邪魔にならない長さとして決めました。</p>
+<h2 id="look">見た目、音、カメラ</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">要素</th><th scope="col">作り方</th><th scope="col">スマートフォン</th></tr></thead>
+<tbody>
+<tr><td>波紋</td><td>体が水面を割る場所に、輪の絵を0.3秒ごとに1枚</td><td>同時に8枚まで</td></tr>
+<tr><td>航跡</td><td>泳ぐ速さに比例した長さの、白い帯</td><td>主人公だけ</td></tr>
+<tr><td>泡</td><td>潜った瞬間に30粒、その後は1秒に6粒</td><td>半分にする</td></tr>
+<tr><td>水中の色</td><td>深さに応じて、青と霧を足す</td><td>霧だけにする</td></tr>
+<tr><td>水中の光の筋</td><td>太陽の向きの板を数枚</td><td>使わない</td></tr>
+<tr><td>水面を下から見た絵</td><td>明るい丸い窓と、暗い周り</td><td>明るい円の絵1枚</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>カメラは、水面をまたがせません。</strong> 半分だけ水に入った画面は、アニメ調では作るのが難しく、見づらくなります。水面から上下0.2mの範囲を避け、どちらかへ素早く寄せます。</li>
+<li><strong>音は、水中で高い音を消します。</strong> 潜った瞬間に0.15秒で切り替えます。息が残り25%を切ったら、心臓の音を足します。</li>
+<li><strong>泡と波紋の粒の描き方</strong>は、<a href="vfx-post.html">エフェクトとポスト</a>の予算の中で作ります。</li>
+</ul>
+<h2 id="combat">水中の戦い</h2>
+<p>水中の本格的な戦いは作りません。上下にも動く戦いは、敵の動き、カメラ、当たり判定の全部を作り直すことになるためです。次のように絞ります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場所</th><th scope="col">できること</th><th scope="col">できないこと</th></tr></thead>
+<tbody>
+<tr><td>腰まで</td><td>ふつうに戦う。回避は短くなる</td><td>滑り込み</td></tr>
+<tr><td>水面</td><td>弱い一撃、物を投げる</td><td>連続の攻撃、必殺技</td></tr>
+<tr><td>潜水</td><td>拾う、よける、逃げる</td><td>攻撃</td></tr>
+</tbody>
+</table>
+</div>
+<p>水中の敵は、触れると息が減る、流れを作る、道をふさぐ、の3種類で考えます。攻撃しなくても、かわして進める相手にします。</p>
+<h2 id="npc">NPCが水に入るとき</h2>
+<ul>
+<li><strong>ふだんは避けます。</strong> 道を探すときの費用を、腰の深さで3倍、泳ぐ深さで10倍にします。</li>
+<li><strong>落ちたら、一番近い岸へ泳ぎます。</strong> 使う部品は主人公と同じです。意図（<code>CharacterIntent</code>）を書くのがAIに替わるだけで、コードは増えません。</li>
+<li><strong>遠いNPCは、泳ぎの力を計算しません。</strong> 水面の高さに置くだけにします。</li>
+<li><strong>溺れさせません。</strong> 息は減らしますが、0になる前に浮かせます。</li>
+</ul>
+<h2 id="mobile">スマートフォンの操作</h2>
+<p>横に両手で持ちます。右下のボタンは、泳いでいる間だけ中身が替わります。画面のボタンは増やしません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">操作</th><th scope="col">触る所</th></tr></thead>
+<tbody>
+<tr><td>進む</td><td>左の親指のスティック。歩くときと同じ</td></tr>
+<tr><td>速く泳ぐ</td><td>スティックを外側まで倒す</td></tr>
+<tr><td>潜る</td><td>右の「しゃがむ」の位置。押している間だけ</td></tr>
+<tr><td>浮く</td><td>手を離す</td></tr>
+<tr><td>岸へ上がる</td><td>右の「跳ぶ」の位置。岸のそばでだけ出る</td></tr>
+<tr><td>見回す</td><td>右側の、ボタンのない所をなぞる</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>攻撃、回避、技は消します。</strong> 水中で使えない物が残っていると、押しても何も起きないボタンになります。</li>
+<li><strong>潜りながら見回せます。</strong> 潜るボタンを押したまま、同じ親指を2mm以上なぞるとカメラが回ります。</li>
+<li><strong>息の残りは、主人公の横に出します。</strong> 左下に置くと、スティックを持つ手で隠れます。</li>
+<li><strong>潜る向きは、カメラの上下で決めません。</strong> 見回しただけで沈むと、景色を見られなくなります。</li>
+</ul>
+<p>場所と大きさは<a href="landscape-ui.html#context">横持ちの画面と操作</a>で決めています。</p>
+<h2 id="failures">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>水際で立ったり泳いだりを繰り返す</td><td>入る深さと出る深さが同じ</td><td>20cmの差を付ける</td></tr>
+<tr><td>水底の近くで動けなくなる</td><td>足元の床に吸い付いている</td><td>泳ぎの間は、床への吸い付けを切る</td></tr>
+<tr><td>30fpsの機種だけ体が震える</td><td>抵抗を引き算で書いている</td><td>割り算の形にする</td></tr>
+<tr><td>川の境目で体が跳ねる</td><td>隣の箱と水面の高さが違う</td><td>箱を2m重ね、優先度を付ける</td></tr>
+<tr><td>滝を泳いで登れる</td><td>流れが横向きだけ</td><td>滝には箱を置かない。滝つぼだけにする</td></tr>
+<tr><td>屋内でも雨で濡れる</td><td>屋根を調べていない</td><td>屋根の下では、雨の強さを0で渡す</td></tr>
+</tbody>
+</table>
+</div>
+<p>最後の行は、この資料のコードにも当てはまります。<code>WetnessSystem</code> は天気の雨量をそのまま使っています。屋根の判定は、<a href="environment.html">時間・天候・空</a>の仕組みができてから足してください。</p>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>浅瀬から深い所へまっすぐ進み、歩き、かき分け、泳ぎが1回ずつだけ切り替わる</span></label></li>
+<li><label><input type="checkbox"><span>波のある海の水際に立ち、30秒間、状態が行き来しない</span></label></li>
+<li><label><input type="checkbox"><span>飛び込んで手を離すと、3秒以内に顔が水面から出る</span></label></li>
+<li><label><input type="checkbox"><span>流れ3m/秒の川で、ふつうに泳いでも上れない</span></label></li>
+<li><label><input type="checkbox"><span>船の上から落ちて溺れても、船の上には戻らない</span></label></li>
+<li><label><input type="checkbox"><span>身長1.4mと1.9mの2人が、同じ川の違う場所で泳ぎ始める</span></label></li>
+<li><label><input type="checkbox"><span>30fpsと120fpsで、同じ場所に浮く</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="motion-locomotion.html" rel="prev">前: 歩く・走る・跳ぶ</a>
+<a href="motion-parkour.html" rel="next">次: パルクール</a>
+</nav>
+</main>
+</div>
+<script src="demo/motion-swim.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

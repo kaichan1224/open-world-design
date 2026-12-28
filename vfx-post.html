@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>エフェクトとポスト</title>
+<meta name="claude:search" content="アニメ調エフェクトの作り方とURPのポストプロセス設定。コマ送り、フリップブック、VFX Graphの使い分け、塗り重ねの負荷、ブルーム、AgXトーンマップ、カラーグレーディング、集中線。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="vfx-post">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html" aria-current="page">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html" aria-current="page">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>エフェクトとポスト</h1>
+<p class="lead">手描きのエフェクトは、なめらかさではなく、形と間で強さを伝えます。最後に色調とブルームで画面をまとめ、作り込んだ色を壊さずに届けます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">アニメのエフェクトの特徴</a>
+<a href="#s2">1つの攻撃を組み立てる</a>
+<a href="#s3">道具の使い分け</a>
+<a href="#s4">塗り重ねを抑える</a>
+<a href="#s5">ポストプロセス</a>
+<a href="#s6">画面全体の演出</a>
+<a href="#s7">できたかを確かめる</a>
+</nav>
+<h2 id="s1">アニメのエフェクトの特徴</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">特徴</th><th scope="col">写実的なエフェクト</th><th scope="col">アニメのエフェクト</th></tr></thead>
+<tbody>
+<tr><td>動き</td><td>毎フレームなめらかに変わる</td><td>2〜3コマ同じ絵を見せる</td></tr>
+<tr><td>形</td><td>細かい粒の集まり</td><td>輪郭のはっきりしたかたまり</td></tr>
+<tr><td>消え方</td><td>だんだん透明になる</td><td>ちぎれて小さくなる</td></tr>
+<tr><td>色</td><td>温度に応じて変わる</td><td>2〜3色の面で塗る</td></tr>
+<tr><td>広がり</td><td>一定の速さ</td><td>最初の2コマで一気に広がり、残りはゆっくり</td></tr>
+</tbody>
+</table>
+</div>
+<p>最も効果が大きいのは、<strong>消え方</strong>です。透明度を下げる代わりに、しきい値で端から削ります。</p>
+<figure class="code">
+<figcaption><span>アニメ調の消え方（考え方）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">// noise は端ほど大きい値を描いた画像。dissolve を 0 から 1 へ動かすと、端からちぎれて消える</span>
+<span class="k">half</span> shape = <span class="t">SAMPLE_TEXTURE2D</span>(_Shape, sampler_Shape, uv).r;
+<span class="k">half</span> noise = <span class="t">SAMPLE_TEXTURE2D</span>(_Noise, sampler_Noise, uv).r;
+clip(shape - max(noise, <span class="s">0.01</span>) * dissolve - <span class="s">0.01</span>);
+
+<span class="c">// 消える縁だけを明るくすると、燃えるような表情が出る</span>
+<span class="k">half</span> edge = step(shape - noise * dissolve, <span class="s">0.08</span>);
+<span class="k">half3</span> color = lerp(_MainColor.rgb, _EdgeColor.rgb, edge);</code></pre>
+</figure>
+<h2 id="s2">1つの攻撃を組み立てる</h2>
+<p>剣の一撃を例に、時間の配分を示します。1コマは24分の1秒です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">コマ</th><th scope="col">見せるもの</th><th scope="col">役割</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>剣の軌跡（太い三日月）</td><td>動きの方向を伝える</td></tr>
+<tr><td>2</td><td>当たった場所の白い光、画面の揺れ</td><td>当たった瞬間を強調する</td></tr>
+<tr><td>3〜4</td><td>放射状の火花。ここで止める</td><td><a href="combat.html">ヒットストップ</a>と重ねる</td></tr>
+<tr><td>5〜8</td><td>火花がちぎれて消える</td><td>余韻</td></tr>
+<tr><td>5〜14</td><td>煙が2〜3個のかたまりで残る</td><td>重さを伝える</td></tr>
+</tbody>
+</table>
+</div>
+<p>要素を足すより、<strong>1コマ目と2コマ目の差</strong>を大きくする方が強く見えます。</p>
+<h2 id="s3">道具の使い分け</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">道具</th><th scope="col">向いているもの</th><th scope="col">注意</th></tr></thead>
+<tbody>
+<tr><td>手描きの連番画像</td><td>爆発、火花、煙のかたまり</td><td>容量が増える。1枚に64コマまで</td></tr>
+<tr><td>メッシュと動くUV</td><td>剣の軌跡、竜巻、盾</td><td>形がはっきりし、塗る面積も小さい</td></tr>
+<tr><td>VFX Graph</td><td>大量の花びら、雪、光の粒</td><td>GPUで動く。当たり判定には使えない</td></tr>
+<tr><td>Particle System</td><td>少量で、ゲームとやり取りするもの</td><td>数百個までが目安</td></tr>
+</tbody>
+</table>
+</div>
+<p>戦闘中のエフェクトは、必ずプールで使い回します。最初の1回だけ引っかかる場合は、<a href="rendering-pipeline.html">シェーダーの準備</a>が足りていません。</p>
+<h2 id="s4">塗り重ねを抑える</h2>
+<p>エフェクトの負荷は、粒の数ではなく<strong>塗る面積の合計</strong>で決まります。</p>
+<ul>
+<li>画面いっぱいの半透明の板を3枚以上重ねない</li>
+<li>透明な余白を減らす。四角い板ではなく、形に沿った多角形にする</li>
+<li>煙は大きく1つ描く。小さい煙を30個重ねない</li>
+<li>カメラに近づき過ぎた粒は消す。画面全体を塗ってしまうため</li>
+<li>遠くの敵のエフェクトは、粒を減らし、光源を付けない</li>
+</ul>
+<p>1つの画面に同時に出る大技の数にも、上限を決めます。上限を超えたら、遠いものや弱いものから省きます。</p>
+<h2 id="s5">ポストプロセス</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">効果</th><th scope="col">設定の始め方</th><th scope="col">かけ過ぎの兆候</th></tr></thead>
+<tbody>
+<tr><td>ブルーム</td><td>しきい値1.0以上、強さ0.3</td><td>白い服や雲まで光る</td></tr>
+<tr><td>色調変換</td><td>AgXとNeutralを見比べて選ぶ</td><td>決めた肌の色が変わる</td></tr>
+<tr><td>色の調整</td><td>影を青紫、明部を少し黄色に</td><td>地域ごとの色の違いがなくなる</td></tr>
+<tr><td>被写界深度</td><td>会話と写真機能だけ</td><td>操作中に行き先がぼやける</td></tr>
+<tr><td>周辺減光</td><td>0.15まで</td><td>四隅が暗く、狭く感じる</td></tr>
+<tr><td>動きのぼけ</td><td>使わない</td><td>輪郭線がにじむ</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>色調変換は、最初に決めてください。</strong> 後で変えると、作った色がすべて変わります。アニメ調では、ACESのように彩度と階調を大きく変えるものは避け、テクスチャの色がそのまま出るものを選びます。</p>
+<p>ブルームで光らせたい物は、発光の値を1より大きくします。しきい値を1以上にしておけば、普通の白は光りません。「光る物」と「明るい物」を分けることが、上品に見せるコツです。</p>
+<h2 id="s6">画面全体の演出</h2>
+<ul>
+<li><strong>集中線</strong>：画面の端から中心へ向かう線。大技の2〜3コマだけに使う</li>
+<li><strong>白黒の反転</strong>：とどめの1コマ。続けて使うと目に負担がかかる</li>
+<li><strong>背景を暗くする</strong>：必殺技の間、背景だけを暗くして人物を浮かせる</li>
+<li><strong>色を抜く</strong>：時間が止まる場面で、背景の彩度だけを下げる</li>
+</ul>
+<aside class="note">
+<strong>note 光の点滅に注意する</strong>
+<p>強い点滅は、発作を引き起こすおそれがあります。1秒間に3回を超える点滅、特に赤い点滅を避け、点滅を弱める設定を用意してください。公開する前に、専用の検査ツールで確かめることをおすすめします。</p>
+</aside>
+<h2 id="s7">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>エフェクトを1コマずつ止めて見ても、どのコマも絵として成り立つ</span></label></li>
+<li><label><input type="checkbox"><span>大技が3つ重なっても、敵の前触れが見える</span></label></li>
+<li><label><input type="checkbox"><span>ポストプロセスをすべて切っても、絵柄が崩れない</span></label></li>
+<li><label><input type="checkbox"><span>塗り重ねを色で表示したとき、画面の大部分が4回以下になっている</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="anime-world.html" rel="prev">前: アニメ調の背景</a>
+<a href="production-bar.html" rel="next">次: 作り込みの深さ</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

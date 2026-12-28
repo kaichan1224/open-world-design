@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>揺れの計算</title>
+<meta name="claude:search" content="髪と布の揺れを、発散せず、伸びず、フレームレートに左右されずに計算します。ばね、重力、風、当たり判定、骨への書き戻しを順に分解し、Burstのジョブで並べて解きます。実測した時間と誤差も載せます。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="secondary-solver">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html" aria-current="page">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html" aria-current="page">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>揺れの計算</h1>
+<p class="lead">髪を揺らす計算は、たった3つの仕事の繰り返しです。動きの勢いで進める。元の形へ引き戻す。骨の長さと体の形を守らせる。難しいのは、どんな設定でも暴れず、どの端末でも同じ揺れ方にすることです。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#flow">1フレームの流れ</a>
+<a href="#elements">要素に分ける</a>
+<a href="#state">状態の並べ方</a>
+<a href="#steps">1フレームを刻む</a>
+<a href="#carry">体の動きを渡す</a>
+<a href="#forces">重力、風、空気の抵抗</a>
+<a href="#spring">元の形へ戻す</a>
+<a href="#constraints">角度と長さを守らせる</a>
+<a href="#collision">体に当てる</a>
+<a href="#links">横につなぐ</a>
+<a href="#output">骨へ戻す</a>
+<a href="#jobs">ジョブの組み立て</a>
+<a href="#wind">風を草とそろえる</a>
+<a href="#wet">濡れたとき</a>
+<a href="#cases">特別な場面</a>
+<a href="#compare">計算の方法を選んだ理由</a>
+<a href="#measured">実測</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+<a href="#sources">出典</a>
+</nav>
+<ul class="key">
+<li><strong>暴れない。</strong> どれだけ硬くしても行き過ぎない式を使います。設定を間違えても、画面が壊れません。</li>
+<li><strong>伸びない。</strong> 骨には回転だけを書きます。計算に誤差があっても、髪の長さは変わりません。</li>
+<li><strong>言葉で調整する。</strong> ばね定数ではなく「1秒に何回揺れるか」と「収まりやすさ」で決めます。</li>
+<li><strong>軽い。</strong> 400点で0.15ms、2,000点で1.24ms（M2 の Mac で測った、全ワーカーの合計）。</li>
+</ul>
+<script src="demo/secondary-core.js"></script>
+<figure class="demo" id="demo-secondary-solver">
+<figcaption>頭をつかんで振ると、髪が遅れて付いてきます。「壊れる設定にする」を押すと、よくある式が暴れる様子を見られます</figcaption>
+</figure>
+<p>壊れる設定では、硬いばねを粗い刻みで解いています。そのまま「この章の式」に切り替えると、同じ数値なのに静かに収まります。この違いが、章の中心です。</p>
+<h2 id="flow">1フレームの流れ</h2>
+<p>揺れものは、体の動きが全部決まった後に計算します。先に計算すると、1フレーム前の頭に髪が付いていきます。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 300" role="img" aria-label="1フレームの流れ。アニメーションとIKで体が決まり、骨を読み、体の当たり判定を置き、部品ごとに解き、骨へ書いて、描画する。">
+<defs><marker id="ss1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="30" class="sub">メインスレッド</text><text x="20" y="166" class="sub">ワーカー</text><path d="M20 142 L880 142" class="faint"/>
+<rect x="20" y="44" width="130" height="62" rx="6" class="box"/><text x="85" y="70" text-anchor="middle" class="strong">体を決める</text><text x="85" y="91" text-anchor="middle" class="sub">アニメーション、IK</text>
+<rect x="180" y="44" width="120" height="62" rx="6" class="warm"/><text x="240" y="70" text-anchor="middle" class="strong">予約</text><text x="240" y="91" text-anchor="middle" class="sub">0.005〜0.013ms</text>
+<rect x="330" y="44" width="330" height="62" rx="6" class="soft"/><text x="495" y="70" text-anchor="middle" class="strong">別の仕事を進める</text><text x="495" y="91" text-anchor="middle" class="sub">UI、音、描画の準備</text>
+<rect x="690" y="44" width="80" height="62" rx="6" class="warm"/><text x="730" y="80" text-anchor="middle" class="strong">受取</text>
+<rect x="800" y="44" width="80" height="62" rx="6" class="box"/><text x="840" y="80" text-anchor="middle" class="strong">描画</text>
+<path d="M150 75 L176 75" class="rule" marker-end="url(#ss1)"/><path d="M300 75 L326 75" class="rule" marker-end="url(#ss1)"/><path d="M660 75 L686 75" class="rule" marker-end="url(#ss1)"/><path d="M770 75 L796 75" class="rule" marker-end="url(#ss1)"/>
+<path d="M240 106 L240 184" class="hot" marker-end="url(#ss1)"/><path d="M716 184 L716 110" class="hot" marker-end="url(#ss1)"/>
+<rect x="190" y="188" width="116" height="70" rx="6" class="box"/><text x="248" y="216" text-anchor="middle" class="strong">骨を読む</text><text x="248" y="239" text-anchor="middle" class="sub">付け根と体だけ</text>
+<rect x="330" y="188" width="116" height="70" rx="6" class="box"/><text x="388" y="216" text-anchor="middle" class="strong">体を置く</text><text x="388" y="239" text-anchor="middle" class="sub">カプセル</text>
+<rect x="470" y="188" width="140" height="70" rx="6" class="warm"/><text x="540" y="216" text-anchor="middle" class="strong">部品ごとに解く</text><text x="540" y="239" text-anchor="middle" class="sub">刻み×点の数</text>
+<rect x="634" y="188" width="136" height="70" rx="6" class="box"/><text x="702" y="216" text-anchor="middle" class="strong">骨へ書く</text><text x="702" y="239" text-anchor="middle" class="sub">ローカル回転だけ</text>
+<path d="M306 223 L326 223" class="rule" marker-end="url(#ss1)"/><path d="M446 223 L466 223" class="rule" marker-end="url(#ss1)"/><path d="M610 223 L630 223" class="rule" marker-end="url(#ss1)"/>
+</svg></div><figcaption>メインスレッドがするのは、予約と受け取りだけです。長さは時間に比例していません。</figcaption></figure>
+<p>「部品ごとに解く」の中では、1フレームを数回に刻み、点を根元から順に進めます。1つの点の1刻みは、次の順です。</p>
+<ol>
+<li><strong>進む:</strong> 今の速さ、重力、風で、次の位置を予想する</li>
+<li><strong>戻す:</strong> 元の形へ引き寄せ、揺れを収める</li>
+<li><strong>角度を抑える:</strong> 曲がり過ぎた分を戻す</li>
+<li><strong>体から出す:</strong> カプセルに入った点を、表面へ押し出す</li>
+<li><strong>長さを戻す:</strong> 親からの距離を、骨の長さに合わせる</li>
+<li><strong>速さを決め直す:</strong> 実際に動いた距離から、次の刻みの速さを作る</li>
+</ol>
+<p>6が大切です。押し出しや長さで位置を直すと、速さも自動で直ります。位置だけを正しくすれば、残りが付いてくる考え方です。</p>
+<h2 id="elements">要素に分ける</h2>
+<p>揺れものが「なんとなく変」に見える原因は、次のどれかが抜けていることです。1つずつ答えを決めておきます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">要素</th><th scope="col">抜けると見えること</th><th scope="col">この資料の答え</th></tr></thead>
+<tbody>
+<tr><td>刻みの回数</td><td>端末ごとに揺れ方が違う</td><td><a href="#steps">1フレームを必ず割り切る</a></td></tr>
+<tr><td>余り時間</td><td>髪だけが細かく震える</td><td>持ち越さない</td></tr>
+<tr><td>体の動きの取り込み</td><td>走ると髪が水平に張り付く</td><td><a href="#carry">割合と上限を決めて渡す</a></td></tr>
+<tr><td>重力</td><td>作った形が崩れて垂れる</td><td><a href="#forces">作った形からの差だけ引く</a></td></tr>
+<tr><td>風と空気の抵抗</td><td>風が強いほど加速し続ける</td><td>風と同じ速さへ近づける</td></tr>
+<tr><td>元の形へ戻す力</td><td>硬くすると暴れる</td><td><a href="#spring">行き過ぎない式</a></td></tr>
+<tr><td>長さ</td><td>速く動くと髪が伸びる</td><td><a href="#constraints">最後に必ず合わせる</a></td></tr>
+<tr><td>角度の上限</td><td>髪が裏返る、折れる</td><td>外側と内側で別に決める</td></tr>
+<tr><td>当たり判定</td><td>頭や脚が突き抜ける</td><td><a href="#collision">カプセルと床</a></td></tr>
+<tr><td>触れた後の速さ</td><td>体の上で跳ね続ける</td><td>面から離れる速さを消す</td></tr>
+<tr><td>骨への書き戻し</td><td>骨がねじれる、伸びる</td><td><a href="#output">ローカル回転だけ</a></td></tr>
+<tr><td>瞬間移動</td><td>髪が元の場所から伸びてくる</td><td><a href="#cases">形ごと運ぶ</a></td></tr>
+<tr><td>一時停止</td><td>止めた画面で髪だけ動く</td><td>進める時間を0にする</td></tr>
+<tr><td>最初の数フレーム</td><td>登場した瞬間に髪が落ちる</td><td>見せる前に落ち着かせる</td></tr>
+<tr><td>拡縮</td><td>子どもの体で髪が伸びる</td><td>骨の拡縮を長さに掛ける</td></tr>
+<tr><td>重みの出し入れ</td><td>近づいた瞬間に髪が跳ねる</td><td>0.25秒で混ぜる</td></tr>
+<tr><td>世界の端</td><td>遠くへ行くほど震える</td><td>頭や腰を原点にする</td></tr>
+<tr><td>濡れ</td><td>水から出ても、さらさら</td><td><a href="#wet">重さから3つの値を変える</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="state">状態の並べ方</h2>
+<p>毎刻み変わる値は、種類ごとに別の配列へ分けます。この並べ方を SoA（Structure of Arrays）と呼びます。位置だけを使う処理が、速さや向きまで運ばずに済みます。</p>
+<figure class="code">
+<figcaption><span>動く値と、変わらない値（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">// 動く値は、種類ごとに別の配列に分ける（SoA）。</span>
+<span class="c">// 位置だけを読む処理が、速さや向きまでメモリから運んでこなくて済む</span>
+<span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Positions</span>;
+<span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Velocities</span>;
+<span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Targets</span>;      <span class="c">// 前の刻みでの「元の形」の位置</span>
+<span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt; <span class="t">Frames</span>;   <span class="c">// 曲がる前の、骨の向き</span>
+
+<span class="c">// 作りの情報は変わらず、いつも一緒に読む。こちらは点ごとにまとめておく</span>
+<span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SpringPoint</span>&gt; <span class="t">Points</span>;
+<span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SpringLink</span>&gt; <span class="t">Links</span>;</code></pre>
+</figure>
+<p>点の作り（親の番号、長さ、向き）は、いつも一緒に読みます。こちらは1つの構造体にまとめます。</p>
+<details class="more">
+<summary>点の作り（<code>SpringLayout.cs</code>） <small>35行</small></summary>
+<figure class="code">
+<figcaption><span>点の作り（<code>SpringLayout.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 点の作り。登録したあとは変わらない。骨の根元が1点で、鎖の先端にだけ骨のない点を1つ足す。</span>
+<span class="c">/// 鎖ごとにまとまり、必ず親が子より前に並ぶ。前から順に解くだけで、親の結果を使って子を決められる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SpringPoint</span>
+{
+    <span class="c">/// &lt;summary&gt;同じ部品の中での親の番号。-1 なら鎖の付け根で、体の骨に固定される。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Parent</span>;
+
+    <span class="c">/// &lt;summary&gt;付け根が固定される体の骨。Samples の番号。付け根以外は使わない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Anchor</span>;
+
+    <span class="c">/// &lt;summary&gt;この骨自身。手付けの動きに従う部品だけが読む。Samples の番号。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Self</span>;
+
+    <span class="c">/// &lt;summary&gt;付け根が 0、先端が 1。先端ほど柔らかくするのに使う。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Depth</span>;
+
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">RestPosition</span>;
+    <span class="k">public</span> <span class="k">quaternion</span> <span class="t">RestRotation</span>;
+
+    <span class="c">/// &lt;summary&gt;体の外側。親の骨から見た向き。向きで上限を変えない部品では 0。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Outward</span>;
+
+    <span class="c">/// &lt;summary&gt;作った姿勢での真下。付け根だけが持ち、体の骨から見た向き。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">RestDown</span>;
+}
+
+<span class="c">/// &lt;summary&gt;横に並ぶ2点のつながり。スカートやマントを、ばらばらの紐ではなく1枚の布に見せる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SpringLink</span>
+{
+    <span class="k">public</span> <span class="k">int</span> <span class="t">First</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Second</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Rest</span>;
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>親が必ず先に並ぶ:</strong> 前から順に解くだけで、「根元が動いた後の位置」を使って先を決められます。並べ替えや待ち合わせは要りません</li>
+<li><strong>部品ごとに続けて並べる:</strong> 髪型1つ、スカート1枚が、配列の1区間になります。区間は重ならないので、別々のワーカーで同時に書けます</li>
+<li><strong>原点は運ぶ骨:</strong> 位置は、頭や腰からの距離で持ちます。8km先の座標では、小数（float）の細かさが約0.5mmまで粗くなり、そのまま使うと震えます。頭からの距離なら、8km先でも向きの揺らぎは0.0000度でした</li>
+</ul>
+<h2 id="steps">1フレームを刻む</h2>
+<p>1フレームをそのまま1回で解くと、速い動きで粗くなります。そこで、1秒あたりの刻みを決め、フレームの長さに合わせて回数を変えます。</p>
+<figure class="code">
+<figcaption><span>何回に刻むか（<code>SpringMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 1フレームを何回に刻むか。必ずちょうど割り切るので、余り時間を持ち越さない。</span>
+<span class="c">/// 持ち越すと、頭は今の位置、髪は少し前の位置になり、細かく震えて見える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">StepCount</span>(<span class="k">float</span> deltaTime, <span class="k">float</span> stepsPerSecond, <span class="k">int</span> maxSteps)
+{
+    <span class="k">if</span> (deltaTime &lt;= 0f) <span class="k">return</span> 0;
+    <span class="k">return</span> math.clamp((<span class="k">int</span>)math.round(deltaTime * stepsPerSecond), 1, maxSteps);
+}</code></pre>
+</figure>
+<p>よくある方法は「1/60秒ずつ進めて、余りは次のフレームへ持ち越す」です。物理エンジンでは正しい方法ですが、揺れものには合いません。頭は今の位置、髪は少し前の位置になり、その差がフレームごとに変わって震えます。</p>
+<p>代わりに、フレームの長さをちょうど割り切ります。60fps で1秒120刻みなら2回、30fps なら4回です。刻み幅が少し変わりますが、どの式も刻み幅を受け取って計算するので、揺れ方はほとんど変わりません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">比べた物</th><th scope="col">結果</th><th scope="col">測り方</th></tr></thead>
+<tbody>
+<tr><td>落ち着いた後の形</td><td>差は最大 0.001mm</td><td>30、60、120fps で頭を振り、4秒待つ</td></tr>
+<tr><td>揺れている途中（60fps）</td><td>120fps との差は最大 8.2mm</td><td>体に当たらない条件。1.2秒後の毛先</td></tr>
+<tr><td>揺れている途中（30fps）</td><td>120fps との差は最大 19.8mm</td><td>同じ</td></tr>
+</tbody>
+</table>
+</div>
+<p>体に触れると、束が肩の右へ流れるか左へ流れるかが、わずかな差で分かれます。どちらも正しい揺れなので、途中の形を1mm単位でそろえることは目標にしません。通信で揺れの形を送らないのも、同じ理由です。</p>
+<details class="more">
+<summary>刻みながら進める（<code>SpringSolver.cs</code>） <small>35行</small></summary>
+<figure class="code">
+<figcaption><span>刻みながら進める（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;1フレームぶんを、steps 回に刻んで進める。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Advance</span>(<span class="k">float</span> deltaTime, <span class="k">int</span> steps)
+{
+    <span class="k">if</span> (steps == 0) <span class="k">return</span>;
+    <span class="t">PrepareStep</span>(deltaTime / steps);
+    <span class="k">for</span> (<span class="k">var</span> step = 0; step &lt; steps; step++)
+    {
+        <span class="c">// 付け根と体を、いきなり今の位置へ飛ばさず、刻みごとに近づける</span>
+        <span class="k">var</span> blend = 1f / (steps - step);
+        <span class="t">MoveCapsules</span>(blend);
+        <span class="t">Step</span>(blend, isReversed: (step &amp; 1) == 1);
+    }
+}
+
+<span class="k">private</span> <span class="k">void</span> <span class="t">Step</span>(<span class="k">float</span> blend, <span class="k">bool</span> isReversed)
+{
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Points</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (<span class="t">Points</span>[i].<span class="t">Parent</span> &lt; 0)
+        {
+            <span class="t">MoveRoot</span>(i, blend);
+            <span class="k">continue</span>;
+        }
+        <span class="t">Predict</span>(i);
+        <span class="k">if</span> (!<span class="t">HasLinks</span>) <span class="t">Settle</span>(i);
+    }
+    <span class="k">if</span> (!<span class="t">HasLinks</span>) <span class="k">return</span>;
+
+    <span class="c">// 横のつながりは、全部の点が動いてから直す。順番を毎回逆にして、布が片側へねじれるのを防ぐ</span>
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Links</span>.<span class="t">Length</span>; i++) <span class="t">SolveLink</span>(<span class="t">Links</span>[isReversed ? <span class="t">Links</span>.<span class="t">Length</span> - 1 - i : i]);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Points</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (<span class="t">Points</span>[i].<span class="t">Parent</span> &gt;= 0) <span class="t">Settle</span>(i);
+    }
+}</code></pre>
+</figure>
+</details>
+<p>付け根と体のカプセルも、刻みごとに少しずつ動かします。いきなり今の位置へ置くと、振り上げた脚が、布を飛び越えて反対側に現れます。</p>
+<h2 id="carry">体の動きを渡す</h2>
+<p>体が前へ動いたら、髪は後ろへ置いていかれます。この「置いていかれる分」を全部渡すと、走っただけで髪が水平になります。ゲームのキャラクターは、人よりずっと急に動くからです。</p>
+<ul>
+<li><strong>割合:</strong> 体が動いた分の8割を遅れとして渡し、残り2割は一緒に運ぶ（髪の初期値）</li>
+<li><strong>速さの上限:</strong> 秒速6mより速い分は渡さない。ダッシュでも、髪は歩きの延長に見える</li>
+<li><strong>回る速さの上限:</strong> 1秒に12ラジアン（約690度）まで。1フレームで振り向いたとき、髪が顔を通り抜けて反対側から出てくるのを防ぐ</li>
+</ul>
+<figure class="code">
+<figcaption><span>遅れとして渡す分を決める（<code>SpringMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;体が動いた分のうち、髪や布が置いていかれる分。残りは体と一緒に運ぶ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">DelayedMove</span>(<span class="k">float3</span> move, <span class="k">float</span> inertia, <span class="k">float</span> maxSpeed, <span class="k">float</span> deltaTime)
+{
+    <span class="k">var</span> delayed = move * inertia;
+    <span class="k">var</span> limit = maxSpeed * deltaTime;
+    <span class="k">var</span> length = math.length(delayed);
+    <span class="k">return</span> length &gt; limit ? delayed * (limit / length) : delayed;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 体が回った分のうち、一緒に運ぶ分。</span>
+<span class="c">/// 振り向きは1フレームで終わることも多い。遅れる角度に上限がないと、髪が顔を通り抜けて反対側から回ってくる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">quaternion</span> <span class="t">CarriedTurn</span>(<span class="k">quaternion</span> turn, <span class="k">float</span> inertia, <span class="k">float</span> maxTurnSpeed, <span class="k">float</span> deltaTime)
+{
+    <span class="k">var</span> w = math.abs(turn.value.w);
+    <span class="k">var</span> angle = 2f * math.acos(math.min(w, 1f));
+    <span class="k">if</span> (angle &lt; 1e-4f) <span class="k">return</span> turn;
+    <span class="k">var</span> delayed = math.min(angle * inertia, maxTurnSpeed * deltaTime);
+    <span class="k">return</span> math.slerp(<span class="k">quaternion</span>.identity, turn, 1f - delayed / angle);
+}</code></pre>
+</figure>
+<p>渡し方は、点の側を動かします。体が前へ10cm動いて8割を渡すなら、点を後ろへ8cmずらします。原点が頭なので、これで「頭は進み、髪は残る」になります。</p>
+<details class="more">
+<summary>点をまとめて運ぶ（<code>SpringSolver.cs</code>） <small>11行</small></summary>
+<figure class="code">
+<figcaption><span>点をまとめて運ぶ（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;体が動いた分を点に渡す。delayed が 0 で turn が体の回転そのものなら、形を保って丸ごと運ぶ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Carry</span>(<span class="k">quaternion</span> turn, <span class="k">float3</span> delayed)
+{
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Points</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="t">Positions</span>[i] = math.rotate(turn, <span class="t">Positions</span>[i]) - delayed;
+        <span class="t">Targets</span>[i] = math.rotate(turn, <span class="t">Targets</span>[i]) - delayed;
+        <span class="t">Velocities</span>[i] = math.rotate(turn, <span class="t">Velocities</span>[i]);
+        <span class="t">Frames</span>[i] = math.mul(turn, <span class="t">Frames</span>[i]);
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="forces">重力、風、空気の抵抗</h2>
+<p>空気の抵抗は「止める力」と考えがちですが、本当は「風と同じ速さへ近づける力」です。無風なら風の速さが0なので、ただの減速になります。1つの式で、抵抗と風の両方を扱えます。</p>
+<figure class="code">
+<figcaption><span>勢いで進む（<code>SpringMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 重力と空気だけを受けたときの、次の位置。</span>
+<span class="c">/// 空気の抵抗は「止める力」ではなく「風と同じ速さへ近づける力」。無風なら、ただの減速になる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="keep"&gt;1刻みで残る速さの割合。exp(-抵抗×時間) なので、刻み方で結果が変わらない。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">Predict</span>(<span class="k">float3</span> position, <span class="k">float3</span> velocity, <span class="k">float3</span> gravity, <span class="k">float3</span> wind, <span class="k">float</span> keep, <span class="k">float</span> dt)
+{
+    <span class="k">return</span> position + math.lerp(wind, velocity + gravity * dt, keep) * dt;
+}</code></pre>
+</figure>
+<p><code>keep</code> は、1刻みの後に残る速さの割合です。<code>exp(-抵抗×時間)</code> で求めると、2回に分けても4回に分けても、掛け合わせた結果が同じになります。<code>速さ × 0.98</code> のように決め打つと、フレームレートが高いほど早く止まります。</p>
+<p>重力には、もう1つ工夫が要ります。モデルの髪は、重力で垂れた後の形で描いてあります。そこへ重力をそのまま足すと、二重に垂れます。</p>
+<figure class="code">
+<figcaption><span>付け根を置き、重力の残りを求める（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;付け根を体に付ける。鎖ごとの重力と風も、ここで1回だけ求める。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">MoveRoot</span>(<span class="k">int</span> index, <span class="k">float</span> blend)
+{
+    <span class="t">PlaceRoot</span>(index, <span class="k">out</span> <span class="k">var</span> position, <span class="k">out</span> <span class="k">var</span> frame);
+    <span class="t">Positions</span>[index] = math.lerp(<span class="t">Positions</span>[index], position, blend);
+    <span class="t">Frames</span>[index] = math.nlerp(<span class="t">Frames</span>[index], frame, blend);
+
+    <span class="c">// 作った形は、重力を受けた結果として描いてある。もう一度重力をかけると垂れ過ぎる。</span>
+    <span class="c">// 作ったときの真下を体と一緒に回して引くと、頭を傾けたときだけ、傾けた分の重力が残る</span>
+    <span class="k">var</span> bakedDown = math.rotate(<span class="t">Samples</span>[<span class="t">Points</span>[index].<span class="t">Anchor</span>].<span class="t">Rotation</span>, <span class="t">Points</span>[index].<span class="t">RestDown</span>);
+    _gravity = (math.down() - bakedDown * <span class="t">Settings</span>.<span class="t">ShapeHold</span>) * (<span class="t">GravityAcceleration</span> * <span class="t">Settings</span>.<span class="t">Gravity</span>);
+    _wind = <span class="t">Wind</span>.<span class="t">Sample</span>(<span class="t">Positions</span>[index] + <span class="t">Origin</span>, <span class="t">Phase</span> + index) + <span class="t">StagedWind</span>;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>まっすぐ立つとき:</strong> 作ったときの真下と、今の真下が同じ。引き算で0になり、作った形のまま止まる</li>
+<li><strong>うつむいたとき:</strong> 2つの向きがずれ、差の分だけ髪が前へ流れる</li>
+<li><strong>逆さのとき:</strong> 差が2倍になり、髪は頭の下へ垂れる</li>
+<li><strong><code>ShapeHold</code> を0にした部品:</strong> 差し引かないので、いつも重力で垂れる。紐や首飾りに使う</li>
+</ul>
+<h2 id="spring">元の形へ戻す</h2>
+<p>多くの実装は、力を足して速さを変え、位置を進めます。この方法では、ばねが硬いか刻みが粗いと、戻る力が行き過ぎます。次の刻みでは反対側へもっと大きく行き過ぎ、数回で画面の外へ飛びます。減衰がなければ、1秒60刻みでは「1秒に約19回」より硬いばねで必ず起きます。</p>
+<p>この章では「引き戻した後の位置で、力がつり合う」ように位置を直接決めます。陰的な方法と呼ばれ、分母に強さそのものが入ります。</p>
+<figure class="code">
+<figcaption><span>行き過ぎないばね（<code>SpringMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;1刻みぶんの、ばねの強さ。x が元の形へ戻す強さ、y が揺れを収める強さ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float2</span> <span class="t">SpringStrength</span>(<span class="k">float</span> frequency, <span class="k">float</span> dampingRatio, <span class="k">float</span> dt)
+{
+    <span class="k">var</span> angle = math.<span class="t">PI2</span> * frequency * dt;
+    <span class="k">return</span> <span class="k">new</span> <span class="k">float2</span>(angle * angle, 2f * dampingRatio * angle);
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 元の形へ引き戻す。分母に強さそのものが入るため、どれだけ硬くしても行き過ぎず、発散しない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="carried"&gt;元の形と一緒に動いたとしたら、いるはずの位置。ここへ寄せる力が、揺れだけを収める。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">Spring</span>(<span class="k">float3</span> predicted, <span class="k">float3</span> carried, <span class="k">float3</span> target, <span class="k">float2</span> strength)
+{
+    <span class="k">var</span> pull = strength.x * (target - predicted) + strength.y * (carried - predicted);
+    <span class="k">return</span> predicted + pull / (1f + strength.x + strength.y);
+}</code></pre>
+</figure>
+<p>式の意味を、極端な場合で確かめます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">強さ</th><th scope="col">分母</th><th scope="col">動く先</th></tr></thead>
+<tbody>
+<tr><td>とても弱い（0に近い）</td><td>ほぼ1</td><td>予想した位置のまま。自由に揺れる</td></tr>
+<tr><td>1</td><td>2</td><td>予想と元の形の、ちょうど真ん中</td></tr>
+<tr><td>とても強い</td><td>強さとほぼ同じ</td><td>元の形ちょうど。超えることはない</td></tr>
+</tbody>
+</table>
+</div>
+<p>試験では、1秒に500回という極端な硬さでも発散しませんでした。調整する人が、つまみをどこへ動かしても安全です。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 290" role="img" aria-label="収まりやすさを0.08、0.35、1にしたときの揺れ方。小さいと何度も揺れ、1では行き過ぎずに戻る。">
+<path d="M110 150 L670 150" class="faint"/><path d="M110 40 L110 240" class="rule"/>
+<text x="96" y="60" text-anchor="end" class="sub">曲がった所</text><text x="96" y="155" text-anchor="end" class="sub">元の形</text>
+<path d="M110 55 L122 67 L133 93 L145 127 L157 162 L168 190 L180 207 L192 211 L203 203 L215 186 L227 163 L238 141 L250 123 L262 112 L273 110 L285 116 L297 128 L308 142 L320 157 L332 168 L343 175 L355 176 L367 172 L378 164 L390 154 L402 145 L413 138 L425 134 L437 133 L448 136 L460 141 L472 148 L483 154 L495 158 L507 161 L518 161 L530 159 L542 155 L553 151 L565 147 L577 145 L588 143 L600 143 L612 144 L623 147 L635 149 L647 152 L658 154 L670 155" class="rule"/>
+<path d="M110 55 L122 65 L133 87 L145 112 L157 137 L168 156 L180 168 L192 174 L203 174 L215 170 L227 164 L238 157 L250 151 L262 147 L273 145 L285 144 L297 144 L308 146 L320 147 L332 149 L343 150 L367 152 L390 151 L425 150 L670 150" class="hot"/>
+<path d="M110 55 L122 63 L133 77 L145 92 L157 106 L168 117 L180 126 L192 133 L203 138 L215 141 L227 144 L238 146 L250 147 L273 149 L308 150 L670 150" class="faint"/>
+<path d="M690 68 L724 68" class="rule"/><text x="736" y="73" class="strong">0.08</text><text x="736" y="93" class="sub">何度も揺れる。飾り</text>
+<path d="M690 130 L724 130" class="hot"/><text x="736" y="135" class="strong">0.35</text><text x="736" y="155" class="sub">1回だけ行き過ぎる。髪</text>
+<path d="M690 192 L724 192" class="faint"/><text x="736" y="197" class="strong">1</text><text x="736" y="217" class="sub">行き過ぎない。重い布</text>
+<text x="390" y="272" text-anchor="middle" class="sub">時間（全体で1.6秒。1秒に2.2回、1秒120刻みで計算）</text>
+</svg></div><figcaption>この章の式で実際に計算した曲線です。アニメ調の髪は、1回だけ行き過ぎて止まる0.3〜0.4が出発点です。</figcaption></figure>
+<p><strong>この式の弱点</strong>も知っておきます。行き過ぎない代わりに、設定より少し早く収まります。刻みが粗いほど差が出ます。1つの点だけで計算した結果です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">設定（1秒の回数、収まりやすさ）</th><th scope="col">30刻み</th><th scope="col">60刻み</th><th scope="col">120刻み</th></tr></thead>
+<tbody>
+<tr><td>髪（2.2回、0.35）</td><td>1.94回、0.51</td><td>2.09回、0.44</td><td>2.18回、0.40</td></tr>
+<tr><td>スカート（2.8回、0.45）</td><td>2.40回、0.62</td><td>2.57回、0.55</td><td>2.67回、0.50</td></tr>
+</tbody>
+</table>
+</div>
+<p>PC（120刻み）とスマートフォン（60刻み）で、収まり方が1割ほど違います。並べなければ気付かない差なので、直しません。絵の調整は PC で行い、最後にスマートフォンの刻みで見直します。</p>
+<p><code>carried</code> の役割も大切です。揺れを収める力を「止まれ」と書くと、走る体に付いていく動きまで止めてしまいます。「元の形と一緒に動いたら、いるはずの位置へ」と書くと、揺れだけが収まります。</p>
+<details class="more">
+<summary>揺れ方の設定（<code>SpringSettings.cs</code>） <small>59行</small></summary>
+<figure class="code">
+<figcaption><span>揺れ方の設定（<code>SpringSettings.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 揺れ方の設定。ばね定数ではなく「1秒に何回揺れるか」と「収まりやすさ」で決める。</span>
+<span class="c">/// 見たままの言葉なので美術担当が調整でき、フレームレートが変わっても同じ揺れ方になる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SpringSettings</span>
+{
+    [<span class="t">Tooltip</span>(<span class="s">"元の形へ戻る速さ。1秒に揺れる回数。0 なら戻らず、ぶら下がるだけになる。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Frequency</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"先端での戻る速さの倍率。1 で根元と同じ。小さいほど、毛先が遅れて柔らかく見える。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">TipFrequency</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"収まりやすさ。0 で揺れ続け、1 で行き過ぎずに止まる。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">DampingRatio</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"空気の抵抗（1秒あたり）。風もこの値を通して効く。軽い物ほど大きくする。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Drag</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"重力の倍率。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Gravity</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"1 なら、作った形のまま静止する。0 なら、重力の分だけ垂れ下がる。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">ShapeHold</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"体の移動と回転を、どれだけ遅れとして受け取るか。0 なら体に貼り付いて動く。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Inertia</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"遅れとして受け取る速さの上限（m/秒）。急な突進で髪が後ろに張り付くのを防ぐ。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">MaxSpeed</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"元の形から曲がってよい角度（度）。体から離れる側。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">OuterAngle</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"元の形から曲がってよい角度（度）。体へ近づく側。スカートで小さくする。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">InnerAngle</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"点の太さ（m）。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Radius</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"体に触れたときの滑りにくさ。0 で滑り、1 で止まる。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Friction</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"横のつながりの硬さ。1秒に揺れる回数。0 なら、つながない。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LinkFrequency</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SpringSettings</span> <span class="t">Hair</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Frequency</span> = 2.2f, <span class="t">TipFrequency</span> = 0.7f, <span class="t">DampingRatio</span> = 0.35f, <span class="t">Drag</span> = 1.2f, <span class="t">Gravity</span> = 1f, <span class="t">ShapeHold</span> = 1f,
+        <span class="t">Inertia</span> = 0.8f, <span class="t">MaxSpeed</span> = 6f, <span class="t">OuterAngle</span> = 60f, <span class="t">InnerAngle</span> = 60f, <span class="t">Radius</span> = 0.015f, <span class="t">Friction</span> = 0.2f,
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SpringSettings</span> <span class="t">Skirt</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Frequency</span> = 2.8f, <span class="t">TipFrequency</span> = 0.8f, <span class="t">DampingRatio</span> = 0.45f, <span class="t">Drag</span> = 2f, <span class="t">Gravity</span> = 1f, <span class="t">ShapeHold</span> = 1f,
+        <span class="t">Inertia</span> = 0.7f, <span class="t">MaxSpeed</span> = 5f, <span class="t">OuterAngle</span> = 70f, <span class="t">InnerAngle</span> = 15f, <span class="t">Radius</span> = 0.02f, <span class="t">Friction</span> = 0.1f,
+        <span class="t">LinkFrequency</span> = 14f,
+    };
+}</code></pre>
+</figure>
+</details>
+<h2 id="constraints">角度と長さを守らせる</h2>
+<p>曲がる角度には上限を付けます。髪は60度まで、スカートの外側は70度、内側は15度が初期値です。内側を小さくすると、布が脚の間へ入りにくくなります。</p>
+<details class="more">
+<summary>角度の上限（<code>SpringMath.cs</code>） <small>21行</small></summary>
+<figure class="code">
+<figcaption><span>角度の上限（<code>SpringMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;軸からの角度を上限までに抑える。向きは変えず、開き過ぎた分だけ戻す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">LimitAngle</span>(<span class="k">float3</span> direction, <span class="k">float3</span> axis, <span class="k">float</span> maxRadians)
+{
+    <span class="k">var</span> cosine = math.dot(direction, axis);
+    <span class="k">if</span> (cosine &gt;= math.cos(maxRadians)) <span class="k">return</span> direction;
+
+    <span class="k">var</span> side = math.normalizesafe(direction - axis * cosine, <span class="t">Perpendicular</span>(axis));
+    math.sincos(maxRadians, <span class="k">out</span> <span class="k">var</span> sine, <span class="k">out</span> cosine);
+    <span class="k">return</span> axis * cosine + side * sine;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 曲がる向きで上限を変える。体の外側へは大きく、内側へは小さくしか曲げない。</span>
+<span class="c">/// 外側が決まらない物（髪など）は 0 ベクトルを渡し、どの向きにも同じ上限を使う。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">AngleLimit</span>(<span class="k">float3</span> direction, <span class="k">float3</span> axis, <span class="k">float3</span> outward, <span class="k">float</span> inner, <span class="k">float</span> outer)
+{
+    <span class="k">if</span> (math.lengthsq(outward) &lt; <span class="t">Epsilon</span>) <span class="k">return</span> outer;
+    <span class="k">var</span> bend = math.normalizesafe(direction - axis * math.dot(direction, axis));
+    <span class="k">return</span> math.lerp(inner, outer, math.saturate(math.dot(bend, outward) * 0.5f + 0.5f));
+}</code></pre>
+</figure>
+</details>
+<p>長さは最後に、親からの向きだけを残して合わせ直します。骨は伸びないので、柔らかくする必要はありません。根元から順に確定するため、1回で全部の骨が正しい長さになります。</p>
+<figure class="code">
+<figcaption><span>角度、体、長さを守らせる（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;角度、体、長さを守らせて、位置と速さを確定する。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">Settle</span>(<span class="k">int</span> index)
+{
+    <span class="c">// 向きを作る前に見る。後の normalizesafe は NaN を「元の形」に直すので、髪が黙って棒のように固まる</span>
+    <span class="k">if</span> (!(math.lengthsq(<span class="t">Positions</span>[index]) &lt; <span class="t">SaneReach</span> * <span class="t">SaneReach</span>)) _isBroken = <span class="k">true</span>;
+
+    <span class="k">var</span> parent = <span class="t">Positions</span>[<span class="t">Points</span>[index].<span class="t">Parent</span>];
+    <span class="k">var</span> rest = <span class="t">RestPosition</span>(index) - parent;
+    <span class="k">var</span> length = math.length(rest);
+    <span class="k">var</span> axis = math.normalizesafe(rest, math.down());
+
+    <span class="k">var</span> direction = math.normalizesafe(<span class="t">Positions</span>[index] - parent, axis);
+    <span class="k">var</span> outward = math.rotate(<span class="t">Frames</span>[<span class="t">Points</span>[index].<span class="t">Parent</span>], <span class="t">Points</span>[index].<span class="t">Outward</span>);
+    <span class="k">var</span> limit = <span class="t">SpringMath</span>.<span class="t">AngleLimit</span>(direction, axis, outward, _step.<span class="t">InnerAngle</span>, _step.<span class="t">OuterAngle</span>);
+    direction = <span class="t">SpringMath</span>.<span class="t">LimitAngle</span>(direction, axis, limit);
+
+    <span class="k">var</span> position = parent + direction * length;
+    <span class="k">var</span> contact = <span class="k">new</span> <span class="t">Contact</span>();
+    <span class="k">var</span> isTouching = <span class="k">false</span>;
+    <span class="k">for</span> (<span class="k">var</span> pass = 0; pass &lt; <span class="t">CollisionPasses</span>; pass++)
+    {
+        <span class="k">if</span> (!<span class="t">Collide</span>(<span class="k">ref</span> position, <span class="k">ref</span> contact)) <span class="k">break</span>;
+        isTouching = <span class="k">true</span>;
+
+        <span class="c">// 押し出すと骨が伸びる。向きだけを使って長さを戻すと、また少し入ることがあるので、確かめ直す</span>
+        direction = math.normalizesafe(position - parent, axis);
+        position = parent + direction * length;
+    }
+
+    <span class="k">var</span> velocity = (position - <span class="t">StepStarts</span>[index]) / _step.<span class="t">Delta</span>;
+    <span class="k">if</span> (isTouching)
+    {
+        velocity = <span class="t">SpringMath</span>.<span class="t">StopAtSurface</span>(velocity, contact.<span class="t">Velocity</span>, contact.<span class="t">Normal</span>, _step.<span class="t">Slide</span>);
+    }
+    <span class="t">Velocities</span>[index] = velocity * math.min(1f, <span class="t">MaxVelocity</span> / math.max(math.length(velocity), <span class="t">Tiny</span>));
+    <span class="t">Positions</span>[index] = position;
+    <span class="t">TurnFrame</span>(index);
+}</code></pre>
+</figure>
+<p>秒速8mで走りながら頭を振る試験で、長さの誤差は最大0.0030%でした。</p>
+<p>根元から先へ一方通行で決める方法には、先が根元を引っ張らないという弱点があります。鎖の先に鉄球を付けても、根元は重さを感じません。髪と服では困りませんが、振り回す鎖の武器には向きません。</p>
+<h2 id="collision">体に当てる</h2>
+<p>カプセルの芯からの距離が半径より短ければ、点は中にいます。芯から遠ざかる向きへ、表面まで動かします。</p>
+<figure class="code">
+<figcaption><span>押し出しと、触れた後の速さ（<code>SpringMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;カプセルの中に入った点を、表面まで押し出す。両端を同じ位置にすれば球になる。&lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="along"&gt;軸のどこで触れたか。0 が始点、1 が終点。動く体の速さを求めるのに使う。&lt;/param&gt;</span>
+<span class="c">/// &lt;returns&gt;触れていれば true。normal は押し出した向き。&lt;/returns&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">PushOut</span>(
+    <span class="k">ref</span> <span class="k">float3</span> position, <span class="k">float3</span> start, <span class="k">float3</span> end, <span class="k">float</span> radius, <span class="k">out</span> <span class="k">float3</span> normal, <span class="k">out</span> <span class="k">float</span> along)
+{
+    <span class="k">var</span> axis = end - start;
+    along = math.saturate(math.dot(position - start, axis) / math.max(math.lengthsq(axis), <span class="t">Epsilon</span>));
+    <span class="k">var</span> nearest = start + axis * along;
+    <span class="k">var</span> offset = position - nearest;
+    <span class="k">var</span> distanceSquared = math.lengthsq(offset);
+    normal = <span class="k">default</span>;
+    <span class="k">if</span> (distanceSquared &gt;= radius * radius) <span class="k">return</span> <span class="k">false</span>;
+
+    <span class="c">// 芯の真上にある点は押し出す向きが決まらない。軸に垂直な、決まった向きへ逃がす</span>
+    normal = distanceSquared &gt; <span class="t">Epsilon</span>
+        ? offset / math.sqrt(distanceSquared)
+        : <span class="t">Perpendicular</span>(math.normalizesafe(axis, math.up()));
+    position = nearest + normal * radius;
+    <span class="k">return</span> <span class="k">true</span>;
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 体に触れた点の速さを直す。面から離れる速さを消し、面に沿う速さを摩擦で減らす。</span>
+<span class="c">/// 押し出した距離がそのまま「外へ飛ぶ速さ」になるのを防ぐ。これがないと、毎フレーム跳ねて震える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">StopAtSurface</span>(<span class="k">float3</span> velocity, <span class="k">float3</span> surfaceVelocity, <span class="k">float3</span> normal, <span class="k">float</span> slide)
+{
+    <span class="k">var</span> relative = velocity - surfaceVelocity;
+    <span class="k">var</span> along = relative - normal * math.dot(relative, normal);
+    <span class="k">return</span> surfaceVelocity + along * slide;
+}</code></pre>
+</figure>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 270" role="img" aria-label="当たり判定の3つの手順。体の中に入る。表面へ押し出すと骨が伸びる。親からの向きを残して長さを戻す。">
+<defs><marker id="ss2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<circle cx="120" cy="150" r="70" class="soft"/><path d="M200 50 L150 140" class="hot"/><circle cx="200" cy="50" r="7" class="hot-fill"/><circle cx="150" cy="140" r="7" class="hot-fill"/>
+<text x="140" y="250" text-anchor="middle" class="strong">1. 体の中に入った</text>
+<circle cx="420" cy="150" r="70" class="soft"/><circle cx="450" cy="140" r="6" class="box"/><path d="M456 138 L480 130" class="rule" marker-end="url(#ss2)"/><path d="M500 50 L487 128" class="hot"/><circle cx="500" cy="50" r="7" class="hot-fill"/><circle cx="487" cy="128" r="7" class="hot-fill"/>
+<text x="440" y="250" text-anchor="middle" class="strong">2. 表面へ出す</text><text x="520" y="100" class="sub">長さが変わる</text>
+<circle cx="720" cy="150" r="70" class="soft"/><path d="M800 50 L784 151" class="hot"/><circle cx="800" cy="50" r="7" class="hot-fill"/><circle cx="784" cy="151" r="7" class="hot-fill"/>
+<text x="740" y="250" text-anchor="middle" class="strong">3. 長さを戻し、もう一度調べる</text>
+</svg></div><figcaption>3で少しだけ体に戻ることがあるため、最大3回くり返します。触れていない点は、1回目で終わります。</figcaption></figure>
+<ul>
+<li><strong>触れた後の速さを直す:</strong> 押し出した距離は、そのままだと「外へ飛ぶ速さ」になります。面から離れる速さを消し、面に沿う速さだけを残します。これがないと、肩の上の髪が毎フレーム跳ねます</li>
+<li><strong>動く体の速さを引く:</strong> 脚が前へ動いていれば、布も一緒に前へ押されます。止まった体として計算すると、布が脚の表面を滑って見えます</li>
+<li><strong>届く物だけを集める:</strong> 部品ごとに、点の広がりとカプセルの距離を先に調べます。頭の後ろの髪が、太ももを毎回調べることはありません</li>
+<li><strong>芯の真上も扱う:</strong> 押し出す向きが決まらず、0で割る場所です。軸に垂直な決まった向きへ逃がします</li>
+</ul>
+<p>床は、足元の水平な面1枚だけです。長い裾が沈まなければ足りるので、坂や段差の形は追いません。</p>
+<details class="more">
+<summary>カプセルと床に当てる（<code>SpringSolver.cs</code>） <small>22行</small></summary>
+<figure class="code">
+<figcaption><span>カプセルと床に当てる（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">Collide</span>(<span class="k">ref</span> <span class="k">float3</span> position, <span class="k">ref</span> <span class="t">Contact</span> contact)
+{
+    <span class="k">var</span> thickness = <span class="t">Settings</span>.<span class="t">Radius</span> * <span class="t">Scale</span>;
+    <span class="k">var</span> isTouching = <span class="k">false</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Capsules</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">var</span> capsule = <span class="t">Capsules</span>[i];
+        <span class="k">if</span> (!capsule.<span class="t">IsSolid</span>) <span class="k">continue</span>;
+        <span class="k">if</span> (!<span class="t">SpringMath</span>.<span class="t">PushOut</span>(<span class="k">ref</span> position, capsule.<span class="t">Start</span>, capsule.<span class="t">End</span>, capsule.<span class="t">Radius</span> + thickness,
+                <span class="k">out</span> <span class="k">var</span> normal, <span class="k">out</span> <span class="k">var</span> along)) <span class="k">continue</span>;
+        contact.<span class="t">Normal</span> = normal;
+        contact.<span class="t">Velocity</span> = math.lerp(capsule.<span class="t">StartVelocity</span>, capsule.<span class="t">EndVelocity</span>, along);
+        isTouching = <span class="k">true</span>;
+    }
+
+    <span class="k">var</span> height = math.dot(position, <span class="t">Floor</span>.xyz) - <span class="t">Floor</span>.w - thickness;
+    <span class="k">if</span> (height &gt;= 0f || math.lengthsq(<span class="t">Floor</span>.xyz) &lt; <span class="t">Tiny</span>) <span class="k">return</span> isTouching;
+    position -= <span class="t">Floor</span>.xyz * height;
+    contact.<span class="t">Normal</span> = <span class="t">Floor</span>.xyz;
+    contact.<span class="t">Velocity</span> = <span class="k">float3</span>.zero;
+    <span class="k">return</span> <span class="k">true</span>;
+}</code></pre>
+</figure>
+</details>
+<p>頭を左右に振り続ける試験では、髪が頭と体に入った深さは0.00mmでした。スカートは条件で変わるので、<a href="secondary-cloth.html#skirt">スカートの実測</a>に分けて載せます。</p>
+<h2 id="links">横につなぐ</h2>
+<p>スカートでは、隣の鎖との間隔も保ちます。伸びには抵抗し、縮みは折り目になるだけなので、間隔の6割までは何もしません。</p>
+<figure class="code">
+<figcaption><span>横の間隔を保つ（<code>SpringMath.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 横に並ぶ2点の間隔を保つ（XPBD の距離の拘束）。</span>
+<span class="c">/// 伸びには抵抗し、縮みは折り目になるだけなので、間隔の6割までは何もしない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="c">/// &lt;param name="softness"&gt;柔らかさ。0 なら、まったく伸びない。&lt;/param&gt;</span>
+<span class="c">/// &lt;returns&gt;2点目を動かす量。1点目は逆向きに同じ量だけ動かす。&lt;/returns&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">LinkCorrection</span>(
+    <span class="k">float3</span> first, <span class="k">float3</span> second, <span class="k">float</span> rest, <span class="k">float</span> firstMobility, <span class="k">float</span> secondMobility, <span class="k">float</span> softness)
+{
+    <span class="k">const</span> <span class="k">float</span> foldRatio = 0.6f;
+    <span class="k">var</span> offset = second - first;
+    <span class="k">var</span> length = math.length(offset);
+    <span class="k">var</span> wanted = math.clamp(length, rest * foldRatio, rest);
+    <span class="k">var</span> mobility = firstMobility + secondMobility;
+    <span class="k">if</span> (length &lt; <span class="t">Epsilon</span> || length == wanted || mobility &lt;= 0f) <span class="k">return</span> <span class="k">float3</span>.zero;
+    <span class="k">return</span> offset / length * ((wanted - length) / (mobility + softness));
+}</code></pre>
+</figure>
+<p>縦の骨と違って、横は少し伸びても構いません。硬さを「1秒に14回」のように決めると、刻みの回数が変わっても同じ柔らかさになります。これが XPBD という方法の利点です。</p>
+<details class="more">
+<summary>横の間隔と、間の当たり判定（<code>SpringSolver.cs</code>） <small>21行</small></summary>
+<figure class="code">
+<figcaption><span>横の間隔と、間の当たり判定（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;横の間隔を直す。点と点の間から太ももが出ないよう、真ん中も体に当てる。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">SolveLink</span>(<span class="k">in</span> <span class="t">SpringLink</span> link)
+{
+    <span class="k">var</span> firstMobility = <span class="t">Points</span>[link.<span class="t">First</span>].<span class="t">Parent</span> &lt; 0 ? 0f : 1f;
+    <span class="k">var</span> secondMobility = <span class="t">Points</span>[link.<span class="t">Second</span>].<span class="t">Parent</span> &lt; 0 ? 0f : 1f;
+    <span class="k">var</span> correction = <span class="t">SpringMath</span>.<span class="t">LinkCorrection</span>(<span class="t">Positions</span>[link.<span class="t">First</span>], <span class="t">Positions</span>[link.<span class="t">Second</span>],
+        link.<span class="t">Rest</span> * <span class="t">Scale</span>, firstMobility, secondMobility, _step.<span class="t">LinkSoftness</span>);
+    <span class="k">var</span> first = <span class="t">Positions</span>[link.<span class="t">First</span>] - correction * firstMobility;
+    <span class="k">var</span> second = <span class="t">Positions</span>[link.<span class="t">Second</span>] + correction * secondMobility;
+
+    <span class="k">var</span> middle = (first + second) * 0.5f;
+    <span class="k">var</span> pushed = middle;
+    <span class="k">var</span> contact = <span class="k">new</span> <span class="t">Contact</span>();
+    <span class="k">if</span> (<span class="t">Collide</span>(<span class="k">ref</span> pushed, <span class="k">ref</span> contact))
+    {
+        first += (pushed - middle) * firstMobility;
+        second += (pushed - middle) * secondMobility;
+    }
+    <span class="t">Positions</span>[link.<span class="t">First</span>] = first;
+    <span class="t">Positions</span>[link.<span class="t">Second</span>] = second;
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>真ん中も体に当てる:</strong> 点が両方とも外にあっても、間の布には太ももが入ります。真ん中を調べ、押された分だけ両方の点を動かします</li>
+<li><strong>順番を毎回逆にする:</strong> いつも右から直すと、布が片側へねじれていきます</li>
+</ul>
+<h2 id="output">骨へ戻す</h2>
+<p>骨に書くのは、親から見た回転（ローカル回転）だけです。点の位置から「骨がどちらを向くか」を求め、最短の回転で向けます。</p>
+<details class="more">
+<summary>位置から回転へ（<code>SpringSolver.cs</code>） <small>31行</small></summary>
+<figure class="code">
+<figcaption><span>位置から回転へ（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 点の位置を、骨のローカル回転に直す。位置は書かないので、計算に誤差があっても髪は伸びない。</span>
+<span class="c">/// 枝分かれした骨は、子の向きを平均する。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Output</span>(<span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt; results, <span class="k">float</span> weight)
+{
+    <span class="k">var</span> count = <span class="t">Points</span>.<span class="t">Length</span>;
+    <span class="k">var</span> restSums = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt;(count, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="k">var</span> directionSums = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt;(count, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="k">var</span> rotations = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt;(count, <span class="t">Allocator</span>.<span class="t">Temp</span>);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++)
+    {
+        <span class="k">var</span> parent = <span class="t">Points</span>[i].<span class="t">Parent</span>;
+        <span class="k">if</span> (parent &lt; 0) <span class="k">continue</span>;
+        restSums[parent] += <span class="t">Points</span>[i].<span class="t">RestPosition</span> * <span class="t">Scale</span>;
+        directionSums[parent] += <span class="t">Positions</span>[i] - <span class="t">Positions</span>[parent];
+    }
+
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++)
+    {
+        <span class="k">var</span> parent = <span class="t">Points</span>[i].<span class="t">Parent</span>;
+        <span class="k">var</span> parentRotation = parent &lt; 0 ? <span class="t">Samples</span>[<span class="t">Points</span>[i].<span class="t">Anchor</span>].<span class="t">Rotation</span> : rotations[parent];
+        <span class="k">var</span> frame = parent &lt; 0 ? <span class="t">Frames</span>[i] : math.mul(parentRotation, <span class="t">BaseRotation</span>(i));
+        <span class="k">var</span> axis = math.normalizesafe(math.rotate(frame, restSums[i]), math.down());
+        <span class="k">var</span> swing = <span class="t">SpringMath</span>.<span class="t">FromTo</span>(axis, math.normalizesafe(directionSums[i], axis));
+        rotations[i] = math.normalize(math.mul(swing, frame));
+
+        <span class="k">var</span> local = math.mul(math.inverse(parentRotation), rotations[i]);
+        results[i] = math.normalize(math.slerp(<span class="t">BaseRotation</span>(i), local, weight));
+    }
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>位置を書かない:</strong> 計算に誤差があっても、髪は伸び縮みしません</li>
+<li><strong>ねじれを入れない:</strong> 最短の回転なので、毛先がくるくる回りません</li>
+<li><strong>枝分かれは平均:</strong> 1本の骨から3つの束が出るときは、3つの向きの平均へ向けます</li>
+<li><strong>重みはここで混ぜる:</strong> 0なら作った形か手付けの形、1なら計算した形です</li>
+</ul>
+<p>ローカル回転にする理由は、Unity の仕組みにもあります。<code>IJobParallelForTransform</code> は、同じキャラクターの骨を1本のワーカーで処理しますが、骨の順番は保証しません。世界の向きを書くと、親が後から動いて子がずれることがあります。</p>
+<figure class="code">
+<figcaption><span>骨へ書くジョブ（<code>SpringJobs.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 結果を骨へ書く。書くのはローカル回転だけ。</span>
+<span class="c">/// 同じキャラクターの中で骨がどの順番に処理されるかは決まっていないため、</span>
+<span class="c">/// 世界の向きを書くと、親が後から動いて子がずれることがある。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">WriteBonesJob</span> : <span class="t">IJobParallelForTransform</span>
+{
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt; <span class="t">Results</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">GroupInput</span>&gt; <span class="t">Inputs</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; <span class="t">BonePoints</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; <span class="t">BoneGroups</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">int</span> index, <span class="t">TransformAccess</span> transform)
+    {
+        <span class="k">if</span> (!transform.isValid || !<span class="t">Inputs</span>[<span class="t">BoneGroups</span>[index]].<span class="t">IsWritten</span>) <span class="k">return</span>;
+        transform.localRotation = <span class="t">Results</span>[<span class="t">BonePoints</span>[index]];
+    }
+}</code></pre>
+</figure>
+<h2 id="jobs">ジョブの組み立て</h2>
+<p>読む、置く、解く、書くの4つを、前の結果を待つ形でつなぎます。並べる単位は「部品」です。髪型1つとスカート1枚は影響し合わないので、別々のワーカーで解けます。</p>
+<figure class="code">
+<figcaption><span>4つのジョブを予約する（<code>SpringSimulation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;1フレームぶんを予約する。結果は Complete のあとで骨に入っている。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="t">JobHandle</span> <span class="t">Schedule</span>(<span class="k">float</span> deltaTime, <span class="t">WindField</span> wind, <span class="k">float</span> stepsPerSecond)
+{
+    <span class="t">Complete</span>();
+    <span class="k">if</span> (_isDirty) <span class="t">Rebuild</span>();
+    <span class="k">if</span> (_arrays.<span class="t">Groups</span>.<span class="t">Length</span> == 0) <span class="k">return</span> <span class="k">default</span>;
+
+    <span class="k">using</span> <span class="k">var</span> _ = <span class="t">ScheduleMarker</span>.<span class="t">Auto</span>();
+    _time += deltaTime;
+    <span class="t">FillInputs</span>(math.min(deltaTime, <span class="t">MaxDelta</span>));
+
+    _handle = <span class="k">new</span> <span class="t">ReadTransformsJob</span> { <span class="t">Samples</span> = _arrays.<span class="t">Samples</span> }
+        .<span class="t">ScheduleReadOnly</span>(_arrays.<span class="t">ReadBones</span>, 32);
+    _handle = <span class="k">new</span> <span class="t">PlaceCapsulesJob</span>
+    {
+        <span class="t">Shapes</span> = _arrays.<span class="t">Shapes</span>, <span class="t">Bodies</span> = _arrays.<span class="t">BodyInputs</span>,
+        <span class="t">Samples</span> = _arrays.<span class="t">Samples</span>, <span class="t">Poses</span> = _arrays.<span class="t">Poses</span>,
+    }.<span class="t">Schedule</span>(_arrays.<span class="t">Shapes</span>.<span class="t">Length</span>, 16, _handle);
+    _handle = <span class="t">CreateSolveJob</span>(wind, stepsPerSecond).<span class="t">Schedule</span>(_arrays.<span class="t">Groups</span>.<span class="t">Length</span>, 1, _handle);
+    _handle = <span class="k">new</span> <span class="t">WriteBonesJob</span>
+    {
+        <span class="t">Results</span> = _arrays.<span class="t">Results</span>, <span class="t">Inputs</span> = _arrays.<span class="t">Inputs</span>,
+        <span class="t">BonePoints</span> = _arrays.<span class="t">BonePoints</span>, <span class="t">BoneGroups</span> = _arrays.<span class="t">BoneGroups</span>,
+    }.<span class="t">Schedule</span>(_arrays.<span class="t">WriteBones</span>, _handle);
+    <span class="t">JobHandle</span>.<span class="t">ScheduleBatchedJobs</span>();
+    _isPending = <span class="k">true</span>;
+    <span class="k">return</span> _handle;
+}
+
+<span class="k">public</span> <span class="k">void</span> <span class="t">Complete</span>()
+{
+    <span class="k">if</span> (!_isPending) <span class="k">return</span>;
+    _handle.<span class="t">Complete</span>();
+    _isPending = <span class="k">false</span>;
+    <span class="t">CollectRestored</span>();
+}</code></pre>
+</figure>
+<details class="more">
+<summary>部品を1つ解くジョブ（<code>SpringJobs.cs</code>） <small>93行</small></summary>
+<figure class="code">
+<figcaption><span>部品を1つ解くジョブ（<code>SpringJobs.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;部品を1つずつ、別々のワーカーで解く。部品どうしは影響し合わないので、順番を待たない。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SolveGroupsJob</span> : <span class="t">IJobParallelFor</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxSteps</span> = 12;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">TeleportDistance</span> = 2f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MaxTurnSpeed</span> = 12f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CullMargin</span> = 0.15f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">Unlimited</span> = 1000f;
+
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SpringGroup</span>&gt; <span class="t">Groups</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">GroupInput</span>&gt; <span class="t">Inputs</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">CapsulePose</span>&gt; <span class="t">Capsules</span>;
+
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">TransformSample</span>&gt; <span class="t">Samples</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SpringPoint</span>&gt; <span class="t">Points</span>;
+    [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">SpringLink</span>&gt; <span class="t">Links</span>;
+
+    <span class="c">// 部品ごとに使う範囲が決まっていて重ならないため、並列の書き込みの制限を外してよい</span>
+    [<span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Positions</span>;
+    [<span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Velocities</span>;
+    [<span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">Targets</span>;
+    [<span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt; <span class="t">Frames</span>;
+    [<span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">quaternion</span>&gt; <span class="t">Results</span>;
+
+    <span class="c">/// &lt;summary&gt;部品を運ぶ骨の、前の更新での位置と向き。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">RigidTransform</span>&gt; <span class="t">Carriers</span>;
+
+    <span class="c">/// &lt;summary&gt;壊れた値から戻した回数。0 でない部品は、設定か骨のどこかがおかしい。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; <span class="t">Restored</span>;
+
+    <span class="k">public</span> <span class="t">WindField</span> <span class="t">Wind</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StepsPerSecond</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">int</span> index)
+    {
+        <span class="k">var</span> input = <span class="t">Inputs</span>[index];
+        <span class="k">if</span> (!input.<span class="t">IsSolved</span>) <span class="k">return</span>;
+
+        <span class="k">var</span> group = <span class="t">Groups</span>[index];
+        <span class="k">var</span> carrier = <span class="t">Samples</span>[group.<span class="t">Carrier</span>];
+        <span class="k">if</span> (!<span class="t">IsUsable</span>(carrier)) <span class="k">return</span>; <span class="c">// 骨の側が壊れている。直るまで、最後の正しい形を保つ</span>
+        <span class="k">var</span> solver = <span class="t">CreateSolver</span>(group, input, carrier);
+        <span class="k">if</span> (input.<span class="t">WantsReset</span>)
+        {
+            solver.<span class="t">Capsules</span> = <span class="t">GatherCapsules</span>(group, solver, <span class="k">default</span>, isReset: <span class="k">true</span>);
+            solver.<span class="t">Reset</span>();
+        }
+        <span class="k">else</span>
+        {
+            <span class="t">Continue</span>(<span class="k">ref</span> solver, group, input, <span class="t">Carriers</span>[index], carrier);
+        }
+        <span class="k">if</span> (!solver.<span class="t">IsSane</span>()) <span class="t">Restore</span>(<span class="k">ref</span> solver, group, index);
+        solver.<span class="t">Output</span>(<span class="t">Results</span>.<span class="t">GetSubArray</span>(group.<span class="t">PointStart</span>, group.<span class="t">PointCount</span>), input.<span class="t">Weight</span>);
+        <span class="t">Carriers</span>[index] = <span class="k">new</span> <span class="t">RigidTransform</span>(carrier.<span class="t">Rotation</span>, carrier.<span class="t">Position</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Restore</span>(<span class="k">ref</span> <span class="t">SpringSolver</span> solver, <span class="k">in</span> <span class="t">SpringGroup</span> group, <span class="k">int</span> index)
+    {
+        <span class="t">Restored</span>[index]++;
+        solver.<span class="t">Capsules</span> = <span class="t">GatherCapsules</span>(group, solver, <span class="k">default</span>, isReset: <span class="k">true</span>);
+        solver.<span class="t">Reset</span>();
+        <span class="k">if</span> (!solver.<span class="t">IsSane</span>()) solver.<span class="t">PlaceAsBuilt</span>(); <span class="c">// 落ち着かせる計算まで壊れるなら、作った形で止める</span>
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsUsable</span>(<span class="k">in</span> <span class="t">TransformSample</span> carrier)
+    {
+        <span class="k">return</span> math.all(math.isfinite(carrier.<span class="t">Position</span>)) &amp;&amp; math.all(math.isfinite(carrier.<span class="t">Rotation</span>.value))
+            &amp;&amp; carrier.<span class="t">Scale</span> &gt; 0f;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Continue</span>(<span class="k">ref</span> <span class="t">SpringSolver</span> solver, <span class="k">in</span> <span class="t">SpringGroup</span> group, <span class="k">in</span> <span class="t">GroupInput</span> input,
+        <span class="k">in</span> <span class="t">RigidTransform</span> previous, <span class="k">in</span> <span class="t">TransformSample</span> carrier)
+    {
+        <span class="k">var</span> move = carrier.<span class="t">Position</span> - previous.pos;
+        <span class="k">var</span> turn = math.mul(carrier.<span class="t">Rotation</span>, math.inverse(previous.rot));
+        <span class="k">var</span> delta = input.<span class="t">Delta</span>;
+
+        <span class="c">// 瞬間移動と一時停止では、置いていかれる分を 0 にする。形を保ったまま、体と一緒に運ばれる</span>
+        <span class="k">var</span> isCarriedWhole = delta &lt;= 0f || math.lengthsq(move) &gt; <span class="t">TeleportDistance</span> * <span class="t">TeleportDistance</span>;
+        <span class="k">var</span> carry = <span class="k">new</span> <span class="t">CarryMotion</span>
+        {
+            <span class="t">Delayed</span> = isCarriedWhole ? <span class="k">float3</span>.zero : <span class="t">SpringMath</span>.<span class="t">DelayedMove</span>(
+                move, input.<span class="t">Settings</span>.<span class="t">Inertia</span>, input.<span class="t">Settings</span>.<span class="t">MaxSpeed</span>, delta),
+            <span class="t">Turn</span> = isCarriedWhole ? turn : <span class="t">SpringMath</span>.<span class="t">CarriedTurn</span>(
+                turn, input.<span class="t">Settings</span>.<span class="t">Inertia</span>, <span class="t">MaxTurnSpeed</span>, delta),
+            <span class="t">PreviousOrigin</span> = previous.pos,
+            <span class="t">Delta</span> = delta,
+        };
+        solver.<span class="t">Carry</span>(carry.<span class="t">Turn</span>, carry.<span class="t">Delayed</span>);
+        solver.<span class="t">Capsules</span> = <span class="t">GatherCapsules</span>(group, solver, carry, isReset: <span class="k">false</span>);
+        solver.<span class="t">Advance</span>(delta, <span class="t">SpringMath</span>.<span class="t">StepCount</span>(delta, <span class="t">StepsPerSecond</span>, <span class="t">MaxSteps</span>));
+    }</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>読む骨を減らす:</strong> 読むのは付け根、体のカプセル、手付けに従う骨だけです。揺れる骨は計算側が形を覚えているので、読み直しません</li>
+<li><strong>読み取り専用で予約する:</strong> <code>ScheduleReadOnly</code> なら、同じキャラクターの骨も複数のワーカーで分けて読めます</li>
+<li><strong>1本の髪の中は並べない:</strong> 根元が決まらないと先を解けないため、分けても待ち時間が増えるだけです</li>
+</ul>
+<p>このクラスは ECS を知りません。インゲームでは次のシステムが毎フレーム値を渡し、キャラクリの画面では画面の側が同じ関数を呼びます。</p>
+<details class="more">
+<summary>揺れものを予約するシステム（<code>SecondarySystem.cs</code>） <small>50行</small></summary>
+<figure class="code">
+<figcaption><span>揺れものを予約するシステム（<code>SecondarySystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 揺れものの計算を予約する。Animator と IK が終わり、見た目の位置がそろった後でないと、</span>
+<span class="c">/// 1フレーム前の頭に髪が付いてくる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">PresentationSystemGroup</span>))]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">ActorViewSystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">SecondarySystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SituationBlendSpeed</span> = 6f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">OffsetPerPerson</span> = 1f / 60f;
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">Entity</span>, <span class="t">SecondaryBody</span>&gt; _bodies = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">Entity</span>&gt; _order = <span class="k">new</span>();
+    <span class="k">private</span> <span class="t">LodCandidate</span>[] _candidates = <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">LodCandidate</span>&gt;();
+    <span class="k">private</span> <span class="t">SpringSimulation</span> _simulation;
+    <span class="k">private</span> <span class="t">GlobalAir</span> _still;
+    <span class="k">private</span> <span class="t">Transform</span> _camera;
+
+    <span class="c">/// &lt;summary&gt;組み立て役（Composition Root）が、起動時に渡す。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Connect</span>(<span class="t">Transform</span> camera) =&gt; _camera = camera;
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnCreate</span>()
+    {
+        _simulation = <span class="k">new</span> <span class="t">SpringSimulation</span>();
+        _still = <span class="k">new</span> <span class="t">GlobalAir</span>();
+        <span class="t">EntityManager</span>.<span class="t">CreateSingleton</span>&lt;<span class="t">SecondaryUsage</span>&gt;();
+    }
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnDestroy</span>()
+    {
+        _simulation.<span class="t">Dispose</span>();
+        _still.<span class="t">Dispose</span>();
+    }
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+    {
+        <span class="t">RegisterNewBodies</span>();
+        <span class="t">UnregisterLostBodies</span>();
+
+        <span class="k">var</span> quality = <span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">SecondaryQualitySetting</span>&gt;(<span class="k">out</span> <span class="k">var</span> setting)
+            ? setting.<span class="t">Value</span> : <span class="t">SecondaryQuality</span>.<span class="t">Mobile</span>;
+        <span class="t">PassBodyValues</span>(<span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>);
+        <span class="t">AssignDetails</span>(quality);
+        _simulation.<span class="t">Schedule</span>(<span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>, <span class="t">CurrentWind</span>(), quality.<span class="t">StepsPerSecond</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Complete</span>() =&gt; _simulation.<span class="t">Complete</span>();
+
+    <span class="c">/// &lt;summary&gt;見張りの窓のために、動いている計算を見せる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">SpringSimulation</span> <span class="t">Simulation</span> =&gt; _simulation;</code></pre>
+</figure>
+</details>
+<p>予約と受け取りを別のシステムに分けると、その間にメインスレッドが別の仕事を進められます。</p>
+<figure class="code">
+<figcaption><span>描画の前に受け取る（<code>SecondarySystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 描画の直前に、結果を受け取る。予約から受け取りまでの間、メインスレッドは UI や音の仕事を進められる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">PresentationSystemGroup</span>), <span class="t">OrderLast</span> = <span class="k">true</span>)]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">SecondaryFinishSystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="k">private</span> <span class="t">SecondarySystem</span> _system;
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnCreate</span>() =&gt; _system = <span class="t">World</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">SecondarySystem</span>&gt;();
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>() =&gt; _system.<span class="t">Complete</span>();
+}</code></pre>
+</figure>
+<h2 id="wind">風を草とそろえる</h2>
+<p>草原で風が見えるのは、草の波のおかげです。その波が足元に届いた瞬間に髪も揺れると、同じ空気の中に立って見えます。だから、揺れものは自分の風を持ちません。草、炎、破片と同じ<a href="world-field.html">世界の場</a>を読みます。</p>
+<figure class="code">
+<figcaption><span>場の風に、束ごとの震えだけを足す（<code>WindField.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 髪と布が受ける風。場の風に、束ごとの細かい震えを足す。</span>
+<span class="c">/// 場には、壁の陰、路地を抜ける速い風、走り抜けた人の引き波が、もう入っている。ここで作り足さない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">WindField</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FlutterRate</span> = 7f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FlutterAmount</span> = 0.35f;
+
+    <span class="k">public</span> <span class="t">FieldAirReader</span> <span class="t">Air</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Time</span>;
+
+    <span class="c">/// &lt;param name="phase"&gt;束ごとに違う数。同じ場所の髪が、一斉に同じ動きをするのを防ぐ。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float3</span> <span class="t">Sample</span>(<span class="k">float3</span> position, <span class="k">float</span> phase)
+    {
+        <span class="k">var</span> flutter = math.sin(<span class="t">Time</span> * <span class="t">FlutterRate</span> + phase * 2.4f) * <span class="t">FlutterAmount</span>;
+        <span class="k">return</span> <span class="t">Air</span>.<span class="t">Wind</span>(position) * (1f + flutter);
+    }
+}</code></pre>
+</figure>
+<p>場から読むだけで、次の3つが手に入ります。揺れものの側には、1行も書いていません。</p>
+<ul>
+<li><strong>壁の陰に入ると、髪が静かになる。</strong> 路地では速くなり、扉が開くと部屋の中でも揺れます</li>
+<li><strong>走り抜けた人や車の後ろで、引かれる。</strong> 人も車も、場の中で空気を引きずる体です</li>
+<li><strong>爆発で、服と草が同じ向きへ倒れる。</strong> 爆風は場の風源が1つあるだけです</li>
+</ul>
+<p>足しているのは、束ごとに違う細かい震えです。全部の束が同じ動きをすると、板に見えるためです。</p>
+<figure class="code">
+<figcaption><span>場があれば場から、なければ無風で動かす（<code>SecondarySystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;場の風をそのまま渡す。場のない画面（キャラクリなど）では、無風で動く。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="t">WindField</span> <span class="t">CurrentWind</span>() =&gt; <span class="k">new</span>()
+{
+    <span class="t">Air</span> = <span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">FieldAir</span>&gt;(<span class="k">out</span> <span class="k">var</span> air) ? air.<span class="t">Reader</span> : _still.<span class="t">Reader</span>,
+    <span class="t">Time</span> = (<span class="k">float</span>)<span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>,
+};</code></pre>
+</figure>
+<aside class="note">
+<strong>風は、2〜3フレーム遅れで届く</strong>
+<p>場の風は GPU で計算し、CPU へ写しています。0.05秒の遅れは揺れでは見分けられません。ただし、弓の軌道など勝ち負けを決める計算には使わないでください。理由は<a href="world-field.html#readback">世界の場</a>にあります。</p>
+</aside>
+<h3 id="cue">決めの場面だけ、理由のない風を足す</h3>
+<p>必殺技の構え、着地、変身。絵として「ここで髪と服がなびいてほしい」瞬間には、天気の風では間に合いません。その人物だけに吹く、短い風を重ねます。</p>
+<p>『ストリートファイター6』の開発者は、<a href="https://cgworld.jp/article/202410-cedec03-sf6.html">自然の風と演出の風を分けて持ち、演出の側は向き、強さの幅、周期、休みの長さで決めている</a>と話しています。1人のキャラクターに約100種類を用意した例もあります。この資料も、同じ考えで風を1本ずつの札にします。</p>
+<figure class="code">
+<figcaption><span>演出の風1本（<code>StagedWind.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 演出の風1本。必殺技、着地、爆発、決めの姿勢で、その人物の髪と服にだけ足す。</span>
+<span class="c">/// 天気の風と違い、理由を絵で説明しなくてよい。大事なのは、いつ吹き、いつ止むか。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">WindCue</span>
+{
+    [<span class="t">Tooltip</span>(<span class="s">"体から見た向き。前が +Z、上が +Y。長さは使わない。"</span>)]
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Direction</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"弱い所の強さ（m/秒）。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">LowSpeed</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"強い所の強さ（m/秒）。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">HighSpeed</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"弱い所から強い所を通り、弱い所へ戻るまでの秒。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Cycle</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"次の波までの休み（秒）。0 なら吹き続ける。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Interval</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"波ごとの強さのばらつき。0 なら毎回同じ。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Variation</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"全体の長さ（秒）。0 なら1波で終わる。"</span>)]
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Duration</span>;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">Length</span> =&gt; <span class="t">Duration</span> &gt; 0f ? <span class="t">Duration</span> : <span class="t">Cycle</span>;
+
+    <span class="c">/// &lt;summary&gt;吹き始めから elapsed 秒後の強さ。時刻だけで決まるので、フレームレートが違っても同じ風になる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">SpeedAt</span>(<span class="k">float</span> elapsed, <span class="k">uint</span> seed)
+    {
+        <span class="k">if</span> (elapsed &lt; 0f || elapsed &gt;= <span class="t">Length</span> || <span class="t">Cycle</span> &lt;= 0f) <span class="k">return</span> 0f;
+        <span class="k">var</span> period = <span class="t">Cycle</span> + math.max(<span class="t">Interval</span>, 0f);
+        <span class="k">var</span> wave = (<span class="k">uint</span>)math.floor(elapsed / period);
+        <span class="k">var</span> inside = elapsed - wave * period;
+        <span class="k">if</span> (inside &gt;= <span class="t">Cycle</span>) <span class="k">return</span> 0f;
+
+        <span class="k">var</span> rise = math.sin(math.<span class="t">PI</span> * inside / <span class="t">Cycle</span>);
+        <span class="k">var</span> luck = <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>.<span class="t">CreateFromIndex</span>(seed + wave).<span class="t">NextFloat</span>(-1f, 1f);
+        <span class="k">var</span> peak = <span class="t">HighSpeed</span> * (1f + luck * math.saturate(<span class="t">Variation</span>));
+        <span class="k">return</span> math.lerp(<span class="t">LowSpeed</span>, math.max(peak, <span class="t">LowSpeed</span>), rise * rise);
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>強さは、時刻だけで決める:</strong> 吹き始めからの秒数を渡すと、強さが返ります。フレームレートが違っても、同じ所で同じ強さになります</li>
+<li><strong>ばらつきは種から作る:</strong> 2回目の着地で少し違う風になります。同じ種なら同じ風なので、撮り直しても結果が変わりません</li>
+<li><strong>何本でも重ねられる:</strong> 構えの弱い風に、技の強い風を足します。揺れものが読むのは、足し終わった1つの値だけです</li>
+<li><strong>向きは体から見て決める:</strong> 振り向いても、いつも前から吹きます</li>
+</ul>
+<details class="more">
+<summary>吹いている風を足し、終わったら外す（<code>StagedWind.cs</code>） <small>45行</small></summary>
+<figure class="code">
+<figcaption><span>吹いている風を足し、終わったら外す（<code>StagedWind.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;吹いている途中の風。1人に何本でも重ねられる。シーケンスとアニメーションのイベントが足す。&lt;/summary&gt;</span>
+[<span class="t">InternalBufferCapacity</span>(2)]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">ActiveWind</span> : <span class="t">IBufferElementData</span>
+{
+    <span class="k">public</span> <span class="t">WindCue</span> <span class="t">Cue</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Elapsed</span>;
+    <span class="k">public</span> <span class="k">uint</span> <span class="t">Seed</span>;
+}
+
+<span class="c">/// &lt;summary&gt;全部の演出の風を足した結果。揺れものは、この1つだけを読む。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">StagedWind</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Velocity</span>;
+}
+
+[<span class="t">BurstCompile</span>]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">StagedWindSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">BlowJob</span> { <span class="t">DeltaTime</span> = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span> }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">BlowJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">DeltaTime</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="t">DynamicBuffer</span>&lt;<span class="t">ActiveWind</span>&gt; winds, <span class="k">in</span> <span class="t">Unity</span>.<span class="t">Transforms</span>.<span class="t">LocalTransform</span> transform, <span class="k">ref</span> <span class="t">StagedWind</span> sum)
+        {
+            sum.<span class="t">Velocity</span> = <span class="k">float3</span>.zero;
+            <span class="k">for</span> (<span class="k">var</span> i = winds.<span class="t">Length</span> - 1; i &gt;= 0; i--)
+            {
+                <span class="k">var</span> wind = winds[i];
+                <span class="k">var</span> direction = math.normalizesafe(wind.<span class="t">Cue</span>.<span class="t">Direction</span>);
+                sum.<span class="t">Velocity</span> += math.rotate(transform.<span class="t">Rotation</span>, direction) * wind.<span class="t">Cue</span>.<span class="t">SpeedAt</span>(wind.<span class="t">Elapsed</span>, wind.<span class="t">Seed</span>);
+
+                wind.<span class="t">Elapsed</span> += <span class="t">DeltaTime</span>;
+                <span class="k">if</span> (wind.<span class="t">Elapsed</span> &gt;= wind.<span class="t">Cue</span>.<span class="t">Length</span>) winds.<span class="t">RemoveAtSwapBack</span>(i);
+                <span class="k">else</span> winds[i] = wind;
+            }
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<p>呼ぶのは、アニメーションのイベントか<a href="sequence-overview.html">シーケンス</a>です。最初は「ふわっと1回」「下から持ち上げる」「正面から吹き続ける」の3本で足ります。</p>
+<h2 id="wet">濡れたとき</h2>
+<p>水から上がった髪がさらさら揺れると、泳いだ感じが消えます。濡れは <code>BodyWetness</code> の1つの値から、4つの設定を変えます。</p>
+<figure class="code">
+<figcaption><span>濡れた髪と布（<code>SpringSettings.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;濡れた髪と布。水を含んで重くなり、ゆっくり揺れ、風になびかず、形が下へ垂れる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">WetSpring</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ExtraMass</span> = 1.6f;   <span class="c">// ずぶ濡れで、重さが元の 2.6 倍になる</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">WetShapeHold</span> = 0.45f;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SpringSettings</span> <span class="t">Apply</span>(<span class="t">SpringSettings</span> settings, <span class="k">float</span> wetness)
+    {
+        <span class="c">// saturate は NaN を 1 に直し、理由もなくずぶ濡れになる。隠さず、壊れた設定として後の検査に渡す</span>
+        <span class="k">var</span> wet = math.isfinite(wetness) ? math.saturate(wetness) : wetness;
+        <span class="k">var</span> mass = 1f + <span class="t">ExtraMass</span> * wet;
+
+        <span class="c">// 同じ硬さのばねに重い物を付けると、揺れる回数は重さの平方根に反比例して減る</span>
+        settings.<span class="t">Frequency</span> /= math.sqrt(mass);
+        settings.<span class="t">Drag</span> /= mass;
+        settings.<span class="t">ShapeHold</span> = math.lerp(settings.<span class="t">ShapeHold</span>, math.min(settings.<span class="t">ShapeHold</span>, <span class="t">WetShapeHold</span>), wet);
+        settings.<span class="t">Friction</span> = math.lerp(settings.<span class="t">Friction</span>, 0.7f, wet);
+        <span class="k">return</span> settings;
+    }
+}</code></pre>
+</figure>
+<p>重さが2.6倍になると、揺れる回数は1/√2.6で約0.62倍になります。空気の抵抗は重さで割るので、風にもなびきにくくなります。「重くなる」という1つの理由から決めると、見た目に筋が通ります。肌や服のつやも同じ値を読むので、乾くときも全部が一緒に戻ります。</p>
+<h2 id="cases">特別な場面</h2>
+<p>普通に動く計算ができても、次の場面で壊れやすくなります。全部、専用の試験があります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">扱い</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>1フレームに2m超の移動</td><td>形を保ったまま運ぶ</td><td>瞬間移動の距離を速さと取り違えない</td></tr>
+<tr><td>一時停止（進める時間が0）</td><td>形を保ち、回転だけ付いていく</td><td>止めた画面で、カメラを回す撮影に使える</td></tr>
+<tr><td>長い停止（0.1秒超）</td><td>0.1秒として進める</td><td>読み込みの直後に髪が爆発しない</td></tr>
+<tr><td>登場と着替え</td><td><a href="#warmup">1.5秒分を先に進めて</a>から見せる</td><td>落ちる途中や、脚の中から始まる裾を見せない</td></tr>
+<tr><td>画面外、遠く</td><td>重みを0にして計算を止める</td><td>戻るときは、作った形から0.25秒で混ぜる</td></tr>
+<tr><td>体の拡縮</td><td>骨の拡縮を、長さと太さに掛ける</td><td>背の高さを変えても、相似の形で揺れる</td></tr>
+<tr><td>コマ落とし</td><td>溜めた時間をまとめて進める</td><td>体と同じ瞬間に形を変える</td></tr>
+<tr><td>部品の付け外し</td><td>残る部品の位置と速さを写す</td><td>帽子をかぶっても、髪の揺れが途切れない</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>作った形に置き、落ち着かせる（<code>SpringSolver.cs</code>） <small>31行</small></summary>
+<figure class="code">
+<figcaption><span>作った形に置き、落ち着かせる（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;作った形に置き直す。重力で垂れる設定なら、画面に出す前に落ち着くまで進めておく。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">Reset</span>()
+{
+    _isBroken = <span class="k">false</span>;
+    <span class="t">PlaceAsBuilt</span>();
+    <span class="k">var</span> settings = <span class="t">Settings</span>;
+    <span class="t">Settings</span>.<span class="t">DampingRatio</span> = 1f;
+    <span class="t">Advance</span>(<span class="t">WarmupStep</span> * <span class="t">WarmupSteps</span>, <span class="t">WarmupSteps</span>);
+    <span class="t">Settings</span> = settings;
+}
+
+<span class="c">/// &lt;summary&gt;作った形に置くだけで、進めない。風や設定の値そのものが壊れていても、必ず正しい形になる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">PlaceAsBuilt</span>()
+{
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Points</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (<span class="t">Points</span>[i].<span class="t">Parent</span> &lt; 0)
+        {
+            <span class="t">PlaceRoot</span>(i, <span class="k">out</span> <span class="k">var</span> position, <span class="k">out</span> <span class="k">var</span> frame);
+            <span class="t">Positions</span>[i] = position;
+            <span class="t">Frames</span>[i] = frame;
+        }
+        <span class="k">else</span>
+        {
+            <span class="t">Positions</span>[i] = <span class="t">RestPosition</span>(i);
+            <span class="t">Frames</span>[i] = math.mul(<span class="t">Frames</span>[<span class="t">Points</span>[i].<span class="t">Parent</span>], <span class="t">BaseRotation</span>(i));
+        }
+        <span class="t">Targets</span>[i] = <span class="t">Positions</span>[i];
+        <span class="t">Velocities</span>[i] = <span class="k">float3</span>.zero;
+    }
+}</code></pre>
+</figure>
+</details>
+<h3 id="restore">壊れた値から、自分で戻る</h3>
+<p>設定の打ち間違い、0で割った風、壊れた骨。原因が何でも、NaN（数ではない値）が1つ混ざると、隣の点、骨、皮膚の順に広がり、最後は人物が画面から消えます。発売後に原因を探すのは、とても難しい不具合です。</p>
+<p>そこで、解き終えるたびに「全部の点が、体の近くにある正しい数か」を調べます。違えば、その部品だけを作った形から始め直します。</p>
+<figure class="code">
+<figcaption><span>解いた結果が、正しい数か（<code>SpringSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 点が全部、数として正しく、体の近くにあるか。1つでも NaN が混ざると、隣の点、骨、皮膚へ広がり、</span>
+<span class="c">/// 人物が丸ごと画面から消える。原因が何でも、ここで止めれば、その部品だけが1回跳ねて済む。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsSane</span>()
+{
+    <span class="k">if</span> (_isBroken) <span class="k">return</span> <span class="k">false</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Positions</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="c">// NaN との比較は必ず false になる。だから「近い」と言えない点は、すべて異常に数えられる</span>
+        <span class="k">if</span> (!(math.lengthsq(<span class="t">Positions</span>[i]) &lt; <span class="t">SaneReach</span> * <span class="t">SaneReach</span>)) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">if</span> (!(math.lengthsq(<span class="t">Velocities</span>[i]) &lt; <span class="t">SaneSpeed</span> * <span class="t">SaneSpeed</span>)) <span class="k">return</span> <span class="k">false</span>;
+        <span class="k">if</span> (!(math.abs(math.lengthsq(<span class="t">Frames</span>[i].value) - 1f) &lt; <span class="t">SaneTurn</span>)) <span class="k">return</span> <span class="k">false</span>;
+    }
+    <span class="k">return</span> <span class="k">true</span>;
+}</code></pre>
+</figure>
+<details class="more">
+<summary>わざと壊して、戻ることと、隣の人へ広がらないことを確かめる（<code>SecondaryDepthTests.cs</code>） <small>30行</small></summary>
+<figure class="code">
+<figcaption><span>わざと壊して、戻ることと、隣の人へ広がらないことを確かめる（<code>SecondaryDepthTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCase</span>(<span class="s">"設定"</span>), <span class="t">TestCase</span>(<span class="s">"演出の風"</span>), <span class="t">TestCase</span>(<span class="s">"桁あふれ"</span>), <span class="t">TestCase</span>(<span class="s">"濡れ"</span>)]
+<span class="k">public</span> <span class="k">void</span> 壊れた値が入っても次のコマで戻りほかの人へ広がらない(<span class="k">string</span> what)
+{
+    <span class="k">using</span> <span class="k">var</span> simulation = <span class="k">new</span> <span class="t">SpringSimulation</span>();
+    <span class="k">using</span> <span class="k">var</span> broken = <span class="k">new</span> <span class="t">SwayRig</span>(simulation);
+    <span class="k">using</span> <span class="k">var</span> healthy = <span class="k">new</span> <span class="t">SwayRig</span>(simulation, x: 2f);
+    <span class="k">var</span> hair = broken.<span class="t">AddHair</span>(8, 4, <span class="t">SpringSettings</span>.<span class="t">Hair</span>);
+    <span class="k">var</span> other = healthy.<span class="t">AddHair</span>(8, 4, <span class="t">SpringSettings</span>.<span class="t">Hair</span>);
+    broken.<span class="t">Run</span>(0.5f, 60f);
+
+    <span class="k">var</span> good = hair.<span class="t">Settings</span>;
+    <span class="k">var</span> bad = good;
+    bad.<span class="t">Frequency</span> = <span class="k">float</span>.<span class="t">NaN</span>;
+    <span class="k">if</span> (what == <span class="s">"設定"</span>) hair.<span class="t">Settings</span> = bad;
+    <span class="k">if</span> (what == <span class="s">"演出の風"</span>) broken.<span class="t">Body</span>.<span class="t">StagedWind</span> = <span class="k">new</span> <span class="k">float3</span>(<span class="k">float</span>.<span class="t">NaN</span>);
+    <span class="k">if</span> (what == <span class="s">"桁あふれ"</span>) broken.<span class="t">Body</span>.<span class="t">StagedWind</span> = <span class="k">new</span> <span class="k">float3</span>(<span class="k">float</span>.<span class="t">MaxValue</span>);
+    <span class="k">if</span> (what == <span class="s">"濡れ"</span>) broken.<span class="t">Body</span>.<span class="t">Wetness</span> = <span class="k">float</span>.<span class="t">NaN</span>;
+    broken.<span class="t">Run</span>(0.2f, 60f);
+    <span class="t">AssertFinite</span>(broken, hair);
+    <span class="t">AssertFinite</span>(healthy, other);
+    <span class="t">Assert</span>.<span class="t">Greater</span>(simulation.<span class="t">RestoredCount</span>, 0);
+
+    hair.<span class="t">Settings</span> = good;
+    broken.<span class="t">Body</span>.<span class="t">StagedWind</span> = <span class="k">float3</span>.zero;
+    broken.<span class="t">Body</span>.<span class="t">Wetness</span> = 0f;
+    broken.<span class="t">Run</span>(1f, 60f);
+    <span class="k">var</span> restored = simulation.<span class="t">RestoredCount</span>;
+    broken.<span class="t">Run</span>(1f, 60f);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(restored, simulation.<span class="t">RestoredCount</span>, <span class="s">"値が直れば、それ以上は戻さない"</span>);
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>黙って直さない:</strong> 戻した回数を数え、<a href="secondary-cloth.html#tool-monitor">見張りの窓</a>に赤く出します。0でなければ、設定か骨のどこかがおかしい印です</li>
+<li><strong>落ち着かせる計算まで壊れるとき:</strong> 風や設定の値そのものが壊れています。計算をやめ、作った形で止めます。人物は、必ず画面に残ります</li>
+</ul>
+<h3 id="warmup">見せる前に落ち着かせる</h3>
+<p>座った姿で場面が始まると、スカートは「立った形」から計算を始めます。何もしないと、裾が太ももの中から出てくる様子が見えてしまいます。そこで、今の姿勢に置いてから90回（1.5秒分）を先に進め、落ち着いた形だけを見せます。</p>
+<p>『鉄拳8』の布の講演では、<a href="https://speakerdeck.com/bandainamcostudios/tie-quan-8-noyao-remonobiao-xian-wozhi-etanei-zhi-kurosusimiyuresiyon">基準の姿勢から今の姿勢へ数回に分けて動かし、そのあと落ち着かせる</a>方法が紹介されています。良さそうに見えたので、同じ考えを入れて測り比べました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">始め方</th><th scope="col">片脚110度：最初の1枚のめり込み</th><th scope="col">片脚110度：見えてからの動き</th><th scope="col">両脚90度：見えてからの動き</th></tr></thead>
+<tbody>
+<tr><td>今の姿勢に置き、90回</td><td><strong>0.0mm</strong></td><td><strong>28.8mm</strong></td><td>18.1mm</td></tr>
+<tr><td>今の姿勢に置き、120回</td><td>0.0mm</td><td>28.8mm</td><td>18.1mm</td></tr>
+<tr><td>脚を下ろした姿から、すぐ今の姿勢へ。90回</td><td>12.6mm</td><td>52.8mm</td><td>23.8mm</td></tr>
+<tr><td>脚を下ろした姿から15回で動かし、75回</td><td>15.5mm</td><td>57.4mm</td><td>18.1mm</td></tr>
+<tr><td>脚を下ろした姿から30回で動かし、90回</td><td>37.9mm</td><td>54.9mm</td><td>18.1mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>この資料の計算では、<strong>今の姿勢にそのまま置く方が良い結果になりました。</strong> 付け根を<a href="secondary-cloth.html#lead">先に開く</a>処理が、脚の向きに合わせて裾の位置を最初から外へ出しているためと考えています。布の面をそのまま解く『鉄拳8』とは、出発点の条件が違います。講演の方法は、付け根を先に開けない服（丈の長い上着など）で、もう一度比べる価値があります。</p>
+<p>90回を120回に増やしても、数字は変わりませんでした。先に進める計算は、登場の1フレームでまとめて払う費用なので、増やす理由がありません。大勢が同時に現れる場面では、1フレームに1人ずつ見せます。</p>
+<details class="more">
+<summary>重みと、進める時間を決める（<code>SpringSimulation.cs</code>） <small>32行</small></summary>
+<figure class="code">
+<figcaption><span>重みと、進める時間を決める（<code>SpringSimulation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">static</span> <span class="t">GroupInput</span> <span class="t">CreateInput</span>(<span class="t">SpringBody</span> body, <span class="t">SpringPiece</span> piece, <span class="k">bool</span> isUpdated, <span class="k">float</span> phase)
+{
+    <span class="k">var</span> before = piece.<span class="t">Weight</span>;
+    <span class="k">var</span> wantsReset = piece.<span class="t">WantsReset</span> || body.<span class="t">WantsReset</span>;
+    <span class="k">if</span> (wantsReset) piece.<span class="t">Weight</span> = piece.<span class="t">WantedWeight</span>;
+    <span class="k">else</span> <span class="k">if</span> (isUpdated) piece.<span class="t">Weight</span> = <span class="t">FadeWeight</span>(before, piece.<span class="t">WantedWeight</span>, body.<span class="t">Elapsed</span>);
+
+    <span class="c">// 弱めて 0 になった瞬間も、1回だけ書く。途中まで曲がった形のまま残さない</span>
+    <span class="k">var</span> isVisible = piece.<span class="t">Weight</span> &gt; 0f || before &gt; 0f;
+    <span class="k">var</span> isSolved = isUpdated &amp;&amp; isVisible;
+    <span class="k">if</span> (isSolved) piece.<span class="t">WantsReset</span> = <span class="k">false</span>;
+    <span class="k">return</span> <span class="k">new</span> <span class="t">GroupInput</span>
+    {
+        <span class="t">Settings</span> = piece.<span class="t">Modifier</span>.<span class="t">Apply</span>(<span class="t">WetSpring</span>.<span class="t">Apply</span>(piece.<span class="t">Settings</span>, body.<span class="t">Wetness</span>)),
+        <span class="t">Delta</span> = body.<span class="t">Elapsed</span>,
+        <span class="t">Weight</span> = piece.<span class="t">Weight</span>,
+        <span class="t">Lead</span> = piece.<span class="t">Lead</span>,
+        <span class="t">Floor</span> = body.<span class="t">Floor</span>,
+        <span class="t">Phase</span> = phase,
+        <span class="t">StagedWind</span> = body.<span class="t">StagedWind</span>,
+
+        <span class="c">// 止めていた部品は、前の位置を信用しない。作った形から始めて、少しずつ揺れを足す</span>
+        <span class="t">WantsReset</span> = wantsReset || before &lt;= 0f,
+        <span class="t">IsSolved</span> = isSolved,
+        <span class="t">IsWritten</span> = isSolved || (piece.<span class="t">FollowsAnimation</span> &amp;&amp; isVisible),
+    };
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">FadeWeight</span>(<span class="k">float</span> current, <span class="k">float</span> wanted, <span class="k">float</span> elapsed)
+{
+    <span class="k">return</span> <span class="t">Mathf</span>.<span class="t">MoveTowards</span>(current, wanted, elapsed / <span class="t">FadeSeconds</span>);
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>部品が変わったときの並べ直し（<code>SpringSimulation.cs</code>） <small>28行</small></summary>
+<figure class="code">
+<figcaption><span>部品が変わったときの並べ直し（<code>SpringSimulation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 配列を作り直す。着せ替えは毎フレーム起きないので、部分的な足し引きはせず、全部並べ直す。</span>
+<span class="c">/// 残っている部品の位置と速さは写すので、帽子をかぶっても髪の揺れは途切れない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">private</span> <span class="k">void</span> <span class="t">Rebuild</span>()
+{
+    <span class="k">using</span> <span class="k">var</span> _ = <span class="t">RebuildMarker</span>.<span class="t">Auto</span>();
+    <span class="k">var</span> next = <span class="t">SpringArrays</span>.<span class="t">Build</span>(_bodies);
+    <span class="k">var</span> nextVersion = _version + 1;
+    <span class="k">var</span> index = 0;
+    <span class="k">foreach</span> (<span class="k">var</span> body <span class="k">in</span> _bodies)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> piece <span class="k">in</span> body.<span class="t">Pieces</span>)
+        {
+            <span class="k">var</span> isKept = <span class="t">IsRegistered</span>(piece);
+            <span class="k">if</span> (isKept) <span class="t">CopyState</span>(piece.<span class="t">GroupIndex</span>, index, next);
+            <span class="k">else</span> piece.<span class="t">WantsReset</span> = <span class="k">true</span>;
+            piece.<span class="t">GroupIndex</span> = index++;
+            piece.<span class="t">LayoutVersion</span> = nextVersion;
+            piece.<span class="t">Owner</span> = <span class="k">this</span>;
+        }
+    }
+    _arrays.<span class="t">Dispose</span>();
+    _arrays = next;
+    _version = nextVersion;
+    _isDirty = <span class="k">false</span>;
+    _wasRebuilt = <span class="k">true</span>;
+}</code></pre>
+</figure>
+</details>
+<p><strong>画面外で止める判定</strong>は、体が映っているかではなく距離の段階に任せます。主人公は画面の外へ半分出ることが多く、映るたびに始め直すと、髪が毎回「作った形」から動き出します。</p>
+<h2 id="compare">計算の方法を選んだ理由</h2>
+<p>揺れものの資料には、似た名前の方法が出てきます。違いは「何を正しく保つか」です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">方法</th><th scope="col">考え方</th><th scope="col">良い所</th><th scope="col">困る所</th></tr></thead>
+<tbody>
+<tr><td>Verlet（ベレ）</td><td>前の位置との差を速さとみなし、長さを何度も直す</td><td>短く書ける</td><td>硬さが、直す回数と刻み幅で変わる</td></tr>
+<tr><td>PBD</td><td>位置を直接直し、速さは後から作る</td><td>暴れにくい</td><td>Verlet と同じく、硬さが回数で変わる</td></tr>
+<tr><td>XPBD</td><td>PBD に「柔らかさ」を足す</td><td>硬さが、刻みや回数にほとんど左右されない</td><td>式が1つ増える</td></tr>
+<tr><td>力を足すばね</td><td>力→速さ→位置の順に進める</td><td>教科書どおり</td><td>硬いと暴れる</td></tr>
+</tbody>
+</table>
+</div>
+<p>この資料では、場所ごとに使い分けます。</p>
+<ul>
+<li><strong>縦の骨:</strong> 根元から順に、長さを1回で合わせる。鎖に枝分かれがあっても、輪にはならないので、これで正確に決まる</li>
+<li><strong>元の形へ戻す力:</strong> 陰的なばね。設定が「1秒の回数」になり、刻み幅を変えても近い動きになる</li>
+<li><strong>横のつながり:</strong> XPBD。輪になっていて1回では決まらないため、柔らかさを正しく扱える方法を使う</li>
+<li><strong>速さ:</strong> どの場合も、直した後の位置から作り直す（PBD の考え方）</li>
+</ul>
+<h3 id="substeps">何度も直すより、細かく刻む</h3>
+<p>同じ計算量なら「1フレームを1回で進めて、10回直す」より「10回に刻んで、1回ずつ直す」方が良い結果になる、という報告があります。Macklin らの2019年の論文です。刻み幅が短いほど、1回に動く距離が短くなり、間違いも小さくなるためです。</p>
+<p>この資料もその考えに従い、横のつながりは1刻みに1回しか直しません。120刻みと60刻みで、スカートのめり込みがどれだけ変わるかは、<a href="secondary-cloth.html#lead">蹴りの実測</a>で確かめられます。</p>
+<h3 id="gpu">GPUで解くのは、どんなときか</h3>
+<p>この章の計算はCPUで動きます。コンシューマの大作では、布をGPUで解く例が増えています。違いは速さではなく、<strong>解く物の形</strong>です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">この章（骨の鎖、CPU）</th><th scope="col">布の面をそのまま解く（GPU）</th></tr></thead>
+<tbody>
+<tr><td>1人の点</td><td>100〜250</td><td>1,500〜3,000</td></tr>
+<tr><td>しわ</td><td>骨の間はなめらかにつながるだけ</td><td>点の間隔まで細かく出る</td></tr>
+<tr><td>作る人の調整</td><td>数値が少ない。どの機種でも同じ形</td><td>塗る地図が増える。伸び、曲げ、離れてよい距離</td></tr>
+<tr><td>結果をCPUで使う</td><td>そのまま使える</td><td>1〜2フレーム遅れて届く</td></tr>
+<tr><td>実測の例</td><td>2,000点で1.24ms（M2、全ワーカーの合計）</td><td>『鉄拳8』の2体分、布27枚・3,017点の構成で0.232ms（PS5、講演の値）</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>スマートフォンと群衆は、骨の鎖。</strong> 点が少なく、GPUの時間を描画に残せます</li>
+<li><strong>PCとコンソールの主人公だけ、布の面を試す価値があります。</strong> 長いコートや着物のように、しわが見せ場になる服です。1着だけ作り、骨の鎖と並べて見比べてから決めます</li>
+<li><strong>両方を持つなら、骨の鎖を正本にします。</strong> 布の面は、骨の鎖で動いた服の上に、しわを足す役です。弱い機種では、足す分を外すだけで済みます</li>
+</ul>
+<p>1本ずつの髪は、点が数十万になるので、GPUの出番です。<a href="hair-strand.html">1本ずつの髪を動かす</a>で扱います。</p>
+<h2 id="measured">実測</h2>
+<p>M2 の Mac の Unity エディタ（6000.7.0b2、Burst 有効）で測りました。200フレームの中央値で、骨の読み書きを含みます。1人は200点（髪40点、スカート160点）で、頭と脚を振り続け、風速4mを当てています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">点の合計</th><th scope="col">1秒の刻み</th><th scope="col">全ワーカーの合計</th><th scope="col">7ワーカーでの待ち時間</th><th scope="col">予約（メイン）</th></tr></thead>
+<tbody>
+<tr><td>400</td><td>60</td><td>0.153ms</td><td>0.126ms</td><td>0.005ms</td></tr>
+<tr><td>400</td><td>120</td><td>0.249ms</td><td>0.147ms</td><td>0.005ms</td></tr>
+<tr><td>2,000</td><td>120</td><td>1.243ms</td><td>0.425ms</td><td>0.013ms</td></tr>
+<tr><td>10,000</td><td>120</td><td>5.993ms</td><td>1.497ms</td><td>0.046ms</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>1点あたり約0.6マイクロ秒（120刻み）で、点の数にほぼ比例します</li>
+<li>2,000点は、1.0msの目安を2割超えます。120刻みを90刻みに落とすか、点を1,600に減らせば収まる計算です。どちらも、まだ試していません</li>
+<li>毎フレームのメモリの割り当ては、100フレームで0バイトでした</li>
+</ul>
+<h3 id="crowd">段の上限いっぱい</h3>
+<p>上の表は、計算だけを取り出した値です。次は、製品と同じ World に人を並べ、距離の判定、予算の配分、場面の設定まで含めて測りました。1人200点、風速5mです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段</th><th scope="col">近くにいる人</th><th scope="col">使った点</th><th scope="col">揺れた人</th><th scope="col">減らした人</th><th scope="col">メイン 平均／最大</th><th scope="col">結果が出るまで 平均／最大</th></tr></thead>
+<tbody>
+<tr><td>スマートフォン低</td><td>15人</td><td>240 / 240</td><td>2人</td><td>14人</td><td>0.04／0.06ms</td><td>0.12／0.20ms</td></tr>
+<tr><td>スマートフォン中</td><td>15人</td><td>400 / 400</td><td>2人</td><td>13人</td><td>0.04／0.05ms</td><td>0.11／0.18ms</td></tr>
+<tr><td>スマートフォン高</td><td>15人</td><td>800 / 800</td><td>4人</td><td>11人</td><td>0.04／0.05ms</td><td>0.21／0.29ms</td></tr>
+<tr><td>PC</td><td>70人</td><td>2,000 / 2,000</td><td>10人</td><td>60人</td><td>0.17／0.21ms</td><td>0.47／0.57ms</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>どの段も、点を使い切った所で止まりました。残りの人は手付けの形になり、時間は増えません</li>
+<li>1人200点は、マントとスカートを両方着た人の量です。軽い服なら、同じ点で倍の人数を揺らせます</li>
+<li>スマートフォン低の14人には、髪だけに減らした1人が入っています</li>
+</ul>
+<details class="more">
+<summary>段の上限いっぱいで測る（<code>SecondaryDepthTests.cs</code>） <small>57行</small></summary>
+<figure class="code">
+<figcaption><span>段の上限いっぱいで測る（<code>SecondaryDepthTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;段の上限いっぱいの場面。近くに70人いて、そのうち予算の分だけが揺れる。&lt;/summary&gt;</span>
+[<span class="t">TestCase</span>(<span class="t">SecondaryTier</span>.<span class="t">MobileLow</span>, 15), <span class="t">TestCase</span>(<span class="t">SecondaryTier</span>.<span class="t">Mobile</span>, 15), <span class="t">TestCase</span>(<span class="t">SecondaryTier</span>.<span class="t">MobileHigh</span>, 15), <span class="t">TestCase</span>(<span class="t">SecondaryTier</span>.<span class="t">Pc</span>, 70)]
+<span class="k">public</span> <span class="k">void</span> 段の上限いっぱいで時間を測る(<span class="t">SecondaryTier</span> tier, <span class="k">int</span> people)
+{
+    <span class="k">var</span> wasSynchronous = <span class="t">BurstCompiler</span>.<span class="t">Options</span>.<span class="t">EnableBurstCompileSynchronously</span>;
+    <span class="t">BurstCompiler</span>.<span class="t">Options</span>.<span class="t">EnableBurstCompileSynchronously</span> = <span class="k">true</span>;
+    <span class="k">using</span> <span class="k">var</span> world = <span class="k">new</span> <span class="t">World</span>(<span class="s">"SecondaryCrowd"</span>);
+    <span class="k">using</span> <span class="k">var</span> air = <span class="k">new</span> <span class="t">GlobalAir</span>(<span class="k">new</span> <span class="k">float3</span>(1f, 0f, 0f)) { <span class="t">Speed</span> = 5f };
+    <span class="k">try</span>
+    {
+        <span class="k">var</span> manager = world.<span class="t">EntityManager</span>;
+        manager.<span class="t">CreateSingleton</span>(<span class="k">new</span> <span class="t">SecondaryQualitySetting</span> { <span class="t">Value</span> = <span class="t">SecondaryQuality</span>.<span class="t">For</span>(tier) });
+        manager.<span class="t">CreateSingleton</span>(<span class="k">new</span> <span class="t">FieldAir</span> { <span class="t">Reader</span> = air.<span class="t">Reader</span> });
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; people; i++)
+        {
+            <span class="k">var</span> character = <span class="t">CreateCharacter</span>(<span class="s">$"Person{i}"</span>, <span class="k">new</span> <span class="t">Vector3</span>(i % 8 * 1.1f, 0f, 1f + i / 8 * 1.5f));
+            <span class="k">var</span> entity = manager.<span class="t">CreateEntity</span>();
+            manager.<span class="t">AddComponentData</span>(entity, <span class="k">new</span> <span class="t">ActorView</span> { <span class="t">Instance</span> = character });
+            <span class="k">if</span> (i == 0) manager.<span class="t">AddComponent</span>&lt;<span class="t">SecondaryFocus</span>&gt;(entity);
+        }
+        <span class="k">var</span> camera = <span class="t">Track</span>(<span class="k">new</span> <span class="t">GameObject</span>(<span class="s">"Camera"</span>)).transform;
+        <span class="k">var</span> system = world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">SecondarySystem</span>&gt;();
+        <span class="k">var</span> finish = world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">SecondaryFinishSystem</span>&gt;();
+        system.<span class="t">Connect</span>(camera);
+
+        <span class="k">var</span> main = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">double</span>&gt;();
+        <span class="k">var</span> wait = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">double</span>&gt;();
+        <span class="k">var</span> watch = <span class="k">new</span> <span class="t">Stopwatch</span>();
+        <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt; 300; frame++)
+        {
+            world.<span class="t">SetTime</span>(<span class="k">new</span> <span class="t">TimeData</span>(frame / 60.0, <span class="t">DeltaTime</span>));
+            <span class="k">foreach</span> (<span class="k">var</span> person <span class="k">in</span> _created)
+            {
+                <span class="k">if</span> (person <span class="k">is</span> <span class="t">GameObject</span> actor) actor.transform.<span class="t">Rotate</span>(0f, 3f * math.sin(frame * 0.1f), 0f);
+            }
+            watch.<span class="t">Restart</span>();
+            system.<span class="t">Update</span>();
+            <span class="k">if</span> (frame &gt;= 60) main.<span class="t">Add</span>(watch.<span class="t">Elapsed</span>.<span class="t">TotalMilliseconds</span>);
+            finish.<span class="t">Update</span>();
+            <span class="k">if</span> (frame &gt;= 60) wait.<span class="t">Add</span>(watch.<span class="t">Elapsed</span>.<span class="t">TotalMilliseconds</span>);
+        }
+        main.<span class="t">Sort</span>();
+        wait.<span class="t">Sort</span>();
+        <span class="k">using</span> <span class="k">var</span> query = manager.<span class="t">CreateEntityQuery</span>(<span class="k">typeof</span>(<span class="t">SecondaryUsage</span>));
+        <span class="k">var</span> use = query.<span class="t">GetSingleton</span>&lt;<span class="t">SecondaryUsage</span>&gt;().<span class="t">Value</span>;
+        <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"{tier} {people}人: 揺れる {use.People}人 {use.Points}/{use.PointBudget}点、減らした {use.Reduced}人。"</span>
+            + <span class="s">$"メイン {main[120]:F3} ms（最大 {main[^1]:F3}）、結果まで {wait[120]:F3} ms（最大 {wait[^1]:F3}）"</span>);
+        <span class="t">Assert</span>.<span class="t">LessOrEqual</span>(use.<span class="t">Points</span>, use.<span class="t">PointBudget</span>);
+        <span class="t">Assert</span>.<span class="t">Greater</span>(use.<span class="t">People</span>, 0);
+        <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, use.<span class="t">Restored</span>);
+        <span class="t">Assert</span>.<span class="t">Less</span>(main[120], 5f);
+    }
+    <span class="k">finally</span>
+    {
+        <span class="t">BurstCompiler</span>.<span class="t">Options</span>.<span class="t">EnableBurstCompileSynchronously</span> = wasSynchronous;
+    }
+}</code></pre>
+</figure>
+</details>
+<h3 id="soak">30分動かし続ける</h3>
+<p>歩く、振り向く、4km先へ瞬間移動する、0.25秒固まる、をでたらめな順で混ぜ、30分に当たる108,000フレームを回しました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">見たこと</th><th scope="col">結果</th></tr></thead>
+<tbody>
+<tr><td>髪が体へ入った深さの最大</td><td>0.0mm</td></tr>
+<tr><td>最後に静止した形と、最初に静止した形の差</td><td>0.06mm</td></tr>
+<tr><td>壊れた値から戻した回数</td><td>0回</td></tr>
+<tr><td>回すのにかかった時間</td><td>9.2秒</td></tr>
+</tbody>
+</table>
+</div>
+<details class="more">
+<summary>30分相当を回す（<code>SecondaryDepthTests.cs</code>） <small>42行</small></summary>
+<figure class="code">
+<figcaption><span>30分相当を回す（<code>SecondaryDepthTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 三十分動かし続けても形が崩れない()
+{
+    <span class="k">const</span> <span class="k">int</span> frames = 30 * 60 * 60;
+    <span class="k">using</span> <span class="k">var</span> rig = <span class="k">new</span> <span class="t">SwayRig</span>();
+    <span class="k">var</span> hair = rig.<span class="t">AddHair</span>(8, 4, <span class="t">SpringSettings</span>.<span class="t">Hair</span>);
+    <span class="k">var</span> skirt = rig.<span class="t">AddSkirt</span>(16, 5, <span class="t">SpringSettings</span>.<span class="t">Skirt</span>, 0.8f);
+    <span class="k">var</span> random = <span class="k">new</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>(7);
+    <span class="k">var</span> calm = <span class="t">Calm</span>(rig, hair);
+    <span class="k">var</span> watch = <span class="t">Stopwatch</span>.<span class="t">StartNew</span>();
+    <span class="k">var</span> deepest = 0f;
+    <span class="k">var</span> frame = 0;
+    <span class="k">while</span> (frame &lt; frames)
+    {
+        <span class="c">// 数秒ごとに、歩く・振り向く・瞬間移動・止まる・引っかかる（長い1コマ）を混ぜる</span>
+        <span class="k">var</span> length = random.<span class="t">NextInt</span>(60, 400);
+        <span class="k">var</span> speed = random.<span class="t">NextFloat</span>(0f, 9f);
+        <span class="k">var</span> turn = random.<span class="t">NextFloat</span>(-90f, 90f);
+        rig.<span class="t">WindSpeed</span> = random.<span class="t">NextFloat</span>(0f, 14f);
+        <span class="k">if</span> (random.<span class="t">NextFloat</span>() &lt; 0.1f) rig.<span class="t">Root</span>.position = random.<span class="t">NextFloat3</span>(-4000f, 4000f);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; length &amp;&amp; frame &lt; frames; i++, frame++)
+        {
+            rig.<span class="t">Root</span>.position += rig.<span class="t">Root</span>.forward * (speed * <span class="t">DeltaTime</span>);
+            rig.<span class="t">Head</span>.localRotation = <span class="t">Quaternion</span>.<span class="t">Euler</span>(0f, turn * math.sin(i * 0.12f), 0f);
+            rig.<span class="t">LeftThigh</span>.localRotation = <span class="t">Quaternion</span>.<span class="t">Euler</span>(-5f * speed * math.sin(i * 0.2f), 0f, 0f);
+            rig.<span class="t">RightThigh</span>.localRotation = <span class="t">Quaternion</span>.<span class="t">Euler</span>(5f * speed * math.sin(i * 0.2f), 0f, 0f);
+            rig.<span class="t">Step</span>(i == 0 ? 0.25f : <span class="t">DeltaTime</span>, 60f);
+            <span class="k">if</span> (frame % 97 == 0) deepest = math.max(deepest, rig.<span class="t">Simulation</span>.<span class="t">DeepestPenetration</span>(hair));
+        }
+        <span class="t">AssertFinite</span>(rig, hair);
+        <span class="t">AssertFinite</span>(rig, skirt);
+    }
+    rig.<span class="t">WindSpeed</span> = 0f;
+    <span class="k">var</span> after = <span class="t">Calm</span>(rig, hair);
+    <span class="k">var</span> drift = 0f;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; calm.<span class="t">Count</span>; i++) drift = math.max(drift, <span class="t">Vector3</span>.<span class="t">Distance</span>(calm[i], after[i]));
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">$"{frames}コマを {watch.Elapsed.TotalSeconds:F1}秒で確認。髪の最大のめり込み {deepest * 1000f:F1} mm、"</span>
+        + <span class="s">$"最初に静止した形との差 {drift * 1000f:F2} mm、戻した回数 {rig.Simulation.RestoredCount}"</span>);
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(0, rig.<span class="t">Simulation</span>.<span class="t">RestoredCount</span>);
+    <span class="t">Assert</span>.<span class="t">Less</span>(drift, 0.003f);
+    <span class="t">Assert</span>.<span class="t">Less</span>(deepest, 0.03f);
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong>スマートフォンの実機では測っていません。</strong> 予算の400点は、Mac の結果に数倍の余裕を見て決めた目安です。<a href="secondary-overview.html#order">作る順番</a>の3で、必ず実機で測ります</li>
+</ul>
+<h2 id="mistakes">よくある失敗</h2>
+<ul>
+<li><strong><code>Update</code> で計算する:</strong> アニメーションが動く前に解いてしまい、髪が1フレーム遅れて震えます。IK の後に置きます</li>
+<li><strong>硬さで問題を消す:</strong> めり込むたびにばねを硬くすると、髪が棒になります。当たり判定と角度の上限を先に直します</li>
+<li><strong>世界の回転を書く:</strong> ときどき1本だけ骨がずれます。再現しにくく、原因を探すのに時間がかかります</li>
+<li><strong>速さを直接減らす:</strong> <code>速さ *= 0.95</code> は、120fps の端末で揺れが早く止まります。<code>exp</code> で時間から求めます</li>
+<li><strong>Burst なしで測る:</strong> エディタの設定で Burst が切れていると、時間の意味が変わります。計測の記録に、有効かどうかを必ず残します</li>
+</ul>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>つまみを全部の端まで動かしても、髪が画面の外へ飛ばない</span></label></li>
+<li><label><input type="checkbox"><span>30、60、120fps で、止まったときの形が同じ</span></label></li>
+<li><label><input type="checkbox"><span>1フレームで真後ろへ振り向いても、髪が顔を通り抜けない</span></label></li>
+<li><label><input type="checkbox"><span>瞬間移動の直後に、髪が伸びて見えない</span></label></li>
+<li><label><input type="checkbox"><span>一時停止の画面で、髪が動かない</span></label></li>
+<li><label><input type="checkbox"><span>世界の端で立ち止まっても、毛先が震えない</span></label></li>
+<li><label><input type="checkbox"><span>草の波が足元に来た瞬間に、髪も揺れる</span></label></li>
+<li><label><input type="checkbox"><span>対象のスマートフォンで400点を動かし、時間を記録した</span></label></li>
+</ul>
+<h2 id="sources">出典</h2>
+<ul>
+<li><a href="https://diglib.eg.org/handle/10.1145/3309486-3340247">Small Steps in Physics Simulation（Macklin ほか、2019年）</a>: 反復を増やすより、刻みを増やす方が有効という報告</li>
+<li><a href="https://matthias-research.github.io/pages/publications/PBDBodies.pdf">Detailed Rigid Body Simulation with Extended Position Based Dynamics</a>、<a href="https://www.cs.cornell.edu/courses/cs5643/2025sp/slides/13pbd.pdf">コーネル大学の講義資料</a>、<a href="https://developer.blender.org/docs/features/nodes/xpbd_solver/">Blender の XPBD の説明</a>: PBD と XPBD の違い</li>
+<li><a href="https://speakerdeck.com/bandainamcostudios/tie-quan-8-noyao-remonobiao-xian-wozhi-etanei-zhi-kurosusimiyuresiyon">『鉄拳8』の揺れもの表現を支えた内製クロスシミュレーション</a>（バンダイナムコスタジオ、CEDEC 2024）: 見せる前に落ち着かせる考え方と、GPUで解いた布の時間</li>
+<li><a href="https://cgworld.jp/article/202410-cedec03-sf6.html">『ストリートファイター6』の揺れものと演出の風</a>（カプコン、CEDEC 2024）: 演出の風を、向き、強さ、周期、休みで持つこと</li>
+<li><a href="https://docs.unity.com/en-us/engine/6000.7/script-reference/unityengine/jobs/ijobparallelfortransform">Unity 6.7 の IJobParallelForTransform</a>: 同じ階層は1つのワーカーが処理し、階層の中の順番は保証されないこと</li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="secondary-overview.html" rel="prev">前: 仕分けと準備</a>
+<a href="secondary-cloth.html" rel="next">次: 服と髪の作り方</a>
+</nav>
+</main>
+</div>
+<script src="demo/secondary-solver.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

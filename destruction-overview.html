@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>破壊の全体像と設定</title>
+<meta name="claude:search" content="壺から塔まで、置いた物すべてを同じ仕組みで壊します。壊し方の4段階、素材ごとの強さの表、30種あまりの設定例、攻撃から損傷への変換、壊れない物の伝え方、置き方の手順と検査を決めます。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="destruction-overview">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html" aria-current="page">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html" aria-current="page">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>破壊の全体像と設定</h1>
+<p class="lead">撃った所に穴があき、支えを失った所から崩れる。これを、建物ごとのプログラムを書かずに、設定の値だけで作ります。この章では「何を、どの方法で、どれくらいの強さで壊すか」を決めます。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#methods">壊し方の4段階</a>
+<a href="#voxel">ボクセルで作る場合と比べる</a>
+<a href="#profile">1枚の設定</a>
+<a href="#materials">素材の表</a>
+<a href="#conversion">攻撃から損傷まで</a>
+<a href="#examples">物ごとの設定例</a>
+<a href="#tell">壊れない物を伝える</a>
+<a href="#repair">直り方と保存</a>
+<a href="#flow">処理の全体の流れ</a>
+<a href="#steps">物に設定を付ける手順</a>
+<a href="#check">設定の検査</a>
+<a href="#talks">講演から取り入れたこと</a>
+<a href="#mistakes">よくある失敗</a>
+<a href="#done">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>仕組みは1つ、違いは設定だけ。</strong> 壺も塔も同じシステムを通ります。物の側が持つのは、1枚の設定ファイルです。</li>
+<li><strong>方法は4段階。</strong> 絵を貼る、丸ごと差し替える、割っておいた部品を外す、壊れない。安い順に選びます。</li>
+<li><strong>強さは素材で決まる。</strong> 石の壁は、家でも橋でも同じ手応え。見た目で硬さが分かるので、説明が要りません。</li>
+<li><strong>重さで崩れる。</strong> 柱を失った屋根は落ち、足元を削られた塔は倒れます。中身は<a href="destruction-structure.html">つながりと崩れ方</a>で扱います。</li>
+</ul>
+<script src="demo/destruction-core.js"></script>
+<figure class="demo" id="demo-destruction-overview">
+<figcaption>建物に触れると、そこを撃ちます。素材を変えると、同じ砲弾でも壊れ方が変わります。「重さのかかり方を見る」を入れると、折れそうな所が赤くなります</figcaption>
+</figure>
+<p>石の家は、撃った所のれんがが抜け、しばらくして重さに負けた壁が崩れます。木の家は板が抜けても粘ります。ガラスは1発で広く割れ、金属は砲弾を何発も受け止めます。この4つの違いは、すべて<a href="#materials">素材の表</a>の数字から出ています。図は横から見た平面の計算ですが、損傷、島、荷重の式はゲーム側の C# と同じです。</p>
+<h2 id="methods">壊し方の4段階</h2>
+<p>全部の物を細かく割ると、作る手間も計算も足りなくなります。物の役割に合わせて、安い順に選びます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">起きること</th><th scope="col">計算</th><th scope="col">向いている物</th></tr></thead>
+<tbody>
+<tr><td>C. 絵を貼る（<code>Decal</code>）</td><td>弾の跡、焦げ、刃の傷を面に重ねる</td><td>なし。絵の枚数だけ</td><td>すべての物。壊れない岩や地面にも使う</td></tr>
+<tr><td>A. 差し替え（<code>Swap</code>）</td><td>元の形を消し、割れた形と小片を出す</td><td>1回だけ</td><td>壺、木箱、樽、柵。1人で抱えられる大きさまで</td></tr>
+<tr><td>B. 部品とつながり（<code>Chunks</code>）</td><td>割っておいた部品が、つながりを失った所から外れる</td><td>壊れている間だけ</td><td>家、壁、橋、塔。人が中に入る物</td></tr>
+<tr><td>壊さない（<code>Unbreakable</code>）</td><td>火花と音だけ</td><td>なし</td><td>地形、遠景、物語に必要な場所</td></tr>
+</tbody>
+</table>
+</div>
+<p>もう1つ、地形そのものを掘り返す方法（D）がありますが、採りません。理由は3つあります。</p>
+<ul>
+<li><strong>読み込みと合わない。</strong> 地形は<a href="terrain-vegetation.html">セルごとに焼いた当たり判定と描画</a>を使います。掘ると、その場で両方を作り直すことになります。</li>
+<li><strong>道が壊れる。</strong> 穴に落ちて出られない人と NPC への対策が、世界中の全地点で必要になります。</li>
+<li><strong>遊びが増えない。</strong> 建物が崩れると道が開きますが、地面の穴は歩きにくさしか生みません。</li>
+</ul>
+<p>代わりに、地面には焦げと浅いへこみの絵（C）と、置いておいた「掘れる土の山」（A）を使います。地面ごと掘る遊びが主役なら、別の作り方のほうが向きます。その違いを<a href="#voxel">次の節</a>で比べます。</p>
+<h3 id="choose">どの段階にするか</h3>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 262" role="img" aria-label="壊し方を選ぶ順番。壊れると物語が止まるなら壊さない。人が抱えられる大きさなら差し替え。人が中に入るか上に乗るなら部品とつながり。どれでもなければ絵だけ。">
+<defs><marker id="do1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="30" width="200" height="76" rx="6" class="box"/><text x="120" y="63" text-anchor="middle" class="strong">無くなると困る？</text><text x="120" y="87" text-anchor="middle" class="sub">物語、出入口、店</text>
+<rect x="290" y="30" width="200" height="76" rx="6" class="box"/><text x="390" y="63" text-anchor="middle" class="strong">抱えられる大きさ？</text><text x="390" y="87" text-anchor="middle" class="sub">およそ 1.5m まで</text>
+<rect x="560" y="30" width="200" height="76" rx="6" class="box"/><text x="660" y="63" text-anchor="middle" class="strong">中や上に人が来る？</text><text x="660" y="87" text-anchor="middle" class="sub">家、橋、塔、壁</text>
+<path d="M220 68 L286 68" class="rule" marker-end="url(#do1)"/><text x="253" y="58" text-anchor="middle" class="sub">いいえ</text>
+<path d="M490 68 L556 68" class="rule" marker-end="url(#do1)"/><text x="523" y="58" text-anchor="middle" class="sub">いいえ</text>
+<path d="M760 68 L820 68 L820 166" class="rule" marker-end="url(#do1)"/><text x="792" y="58" text-anchor="middle" class="sub">いいえ</text>
+<path d="M120 106 L120 166" class="rule" marker-end="url(#do1)"/><text x="132" y="141" class="sub">はい</text>
+<path d="M390 106 L390 166" class="rule" marker-end="url(#do1)"/><text x="402" y="141" class="sub">はい</text>
+<path d="M630 106 L630 166" class="rule" marker-end="url(#do1)"/><text x="642" y="141" class="sub">はい</text>
+<rect x="30" y="170" width="180" height="70" rx="6" class="soft"/><text x="120" y="201" text-anchor="middle" class="strong">壊さない</text><text x="120" y="224" text-anchor="middle" class="sub">印と火花で伝える</text>
+<rect x="300" y="170" width="180" height="70" rx="6" class="soft"/><text x="390" y="201" text-anchor="middle" class="strong">A. 差し替え</text><text x="390" y="224" text-anchor="middle" class="sub">1発か2発で終わる</text>
+<rect x="540" y="170" width="180" height="70" rx="6" class="warm"/><text x="630" y="201" text-anchor="middle" class="strong">B. 部品</text><text x="630" y="224" text-anchor="middle" class="sub">穴があき、崩れる</text>
+<rect x="750" y="170" width="140" height="70" rx="6" class="soft"/><text x="820" y="201" text-anchor="middle" class="strong">C. 絵だけ</text><text x="820" y="224" text-anchor="middle" class="sub">傷を残す</text>
+</svg></div><figcaption>左から順に答えます。Cの絵は、どの段階の物にも重ねて使います。</figcaption></figure>
+<aside class="note">
+<strong>迷ったら、軽い段階から始める</strong>
+<p>壺を B で作っても、遊ぶ人には A と見分けが付きません。まず A で置き、「ここに穴があいたら遊びが変わる」と分かった物だけを B に上げます。</p>
+</aside>
+<h2 id="voxel">ボクセルで作る場合と比べる</h2>
+<p>「何でも壊せる」の作り方は、大きく2つあります。1つはこの資料の、割った部品とつながり。もう1つは、世界を小さな升目（ボクセル）で埋め、升目の中身を減らす方法です。後者を家庭用ゲーム機の製品で成り立たせた例が『ドンキーコング バナンザ』で、CEDEC 2026 の講演で中身が語られました（<a href="https://cgworld.jp/article/202609-cedec-bananza02.html">技術</a>、<a href="https://www.famitsu.com/article/202607/82760">技術の別の記事</a>、<a href="https://www.famitsu.com/article/202607/82786">アート</a>、<a href="https://gamemakers.jp/article/2026_07_28_142063/">レベルデザイン</a>）。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">部品とつながり（この資料）</th><th scope="col">ボクセル（バナンザの講演で語られた内容）</th></tr></thead>
+<tbody>
+<tr><td>向くゲーム</td><td>建物が崩れ、倒れるのを見せる</td><td>地面や岩山を、好きな向きへ掘り進む</td></tr>
+<tr><td>形の持ち方</td><td>割った部品の番号と、残りの耐久</td><td>升目ごとに、密度（0〜255）、ダメージ、材質、濡れ</td></tr>
+<tr><td>大きさ</td><td>1軒 1,024 部品まで</td><td>1ステージに 250×600×800 の升目。1億を超える</td></tr>
+<tr><td>メモリ</td><td>1軒 約27KB と、共有の約170KB（計算値）</td><td>約915MB になる量を、空の印と圧縮で約8MB に</td></tr>
+<tr><td>面の作り方</td><td>先に割ったメッシュから、残った所を写す</td><td>升目から面を作る（Dual Contouring）。角を立てるための情報も持つ</td></tr>
+<tr><td>穴の形</td><td>部品の境目で決まる</td><td>殴った所に合わせて、升目の単位で削れる</td></tr>
+<tr><td>重さで倒れる</td><td>得意。つながりを切ると島になる</td><td>講演の記事には、計算の説明がない</td></tr>
+<tr><td>当たり判定</td><td>部品の箱を並べ直すだけ</td><td>記事に記載なし</td></tr>
+<tr><td>スマートフォン</td><td>壊れている間だけ計算する</td><td>掘るたびに面を作り直す。動くかどうかは確かめていない</td></tr>
+</tbody>
+</table>
+</div>
+<p>バナンザは、升目を 8×8×8 の塊に分け、空の塊には1ビットの印だけを置きます。中身のある升目は、全体の約7%です。塊の大きさは、メモリの少なさより、書き換えの速さを優先して選んだと説明されています。升目の大きさ、書き換えの時間、LOD、保存の方法は、読んだ記事に書かれていませんでした。</p>
+<p><strong>この資料は、部品とつながりを正本にします。</strong> 理由は3つです。</p>
+<ul>
+<li><strong>主役が建物だから。</strong> 塔が傾き、屋根が落ちる手応えは、つながりと重さから生まれます。升目では、崩れる単位を別に作ることになります。</li>
+<li><strong>壊れていない間の計算が 0 だから。</strong> 横持ちのスマートフォンで長く遊ぶには、何も起きていないときに電池を使わないことが効きます。</li>
+<li><strong>美術の形を守れるから。</strong> 建物は、角や飾りを人が作り込んだメッシュのまま描けます。</li>
+</ul>
+<p>一方で、洞窟や鉱山のように「掘ること」が遊びになる場所には、升目のほうが合います。足すときに作り直さずに済むよう、次の3つだけを共通にしておきます。</p>
+<ol>
+<li>入口は、同じ <code>StructureDamage</code>（場所、半径、強さ、向き）にする。武器は、相手がどちらの方式かを知りません。</li>
+<li>出口は、同じ <code>StructureEvent</code>（種類、材質、場所、体積）にする。音、粉、住人の反応をそのまま使えます。</li>
+<li>升目は、専用の洞窟のセルだけに置く。開けた世界の地形には広げません。</li>
+</ol>
+<h2 id="profile">1枚の設定</h2>
+<p>物に付ける設定は、これだけです。上から「何でできているか」「どう壊れるか」「どう支えられているか」「壊れた後どうなるか」の順に並べてあります。</p>
+<figure class="code">
+<figcaption><span>選べる値の一覧（<code>DestructibleProfile.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;壊し方。上から順に安い。Chunks だけが、部品とつながりの計算を使う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">BreakMethod</span> : <span class="k">byte</span> { <span class="t">Unbreakable</span>, <span class="t">Decal</span>, <span class="t">Swap</span>, <span class="t">Chunks</span> }
+
+<span class="c">/// &lt;summary&gt;割れ方の型。素材ではなく型で分けるので、「木目のある石」も作れる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">FractureStyle</span> : <span class="k">byte</span> { <span class="t">Uniform</span>, <span class="t">Impact</span>, <span class="t">WoodGrain</span>, <span class="t">GlassRadial</span>, <span class="t">Brick</span>, <span class="t">Plank</span> }
+
+<span class="c">/// &lt;summary&gt;何に支えられているか。ここに触れる部品が、最後まで残る根元（anchor）になる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">SupportRule</span> : <span class="k">byte</span> { <span class="t">Ground</span>, <span class="t">Wall</span>, <span class="t">Ceiling</span>, <span class="t">BothEnds</span>, <span class="t">Loose</span> }
+
+<span class="k">public</span> <span class="k">enum</span> <span class="t">RepairRule</span> : <span class="k">byte</span> { <span class="t">Never</span>, <span class="t">WhenAway</span>, <span class="t">AfterDays</span> }
+
+<span class="k">public</span> <span class="k">enum</span> <span class="t">SaveRule</span> : <span class="k">byte</span> { <span class="t">Nothing</span>, <span class="t">Flag</span>, <span class="t">Structure</span> }
+
+<span class="c">/// &lt;summary&gt;守り方。Shell は傷と粉だけ出て、切れる手前で止まる。Locked は損傷を受け取らない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">Protection</span> : <span class="k">byte</span> { <span class="t">None</span>, <span class="t">Shell</span>, <span class="t">Locked</span> }</code></pre>
+</figure>
+<details class="more">
+<summary>設定ファイル。人が触るのは、この1枚だけ（<code>DestructibleProfile.cs</code>） <small>53行</small></summary>
+<figure class="code">
+<figcaption><span>設定ファイル。人が触るのは、この1枚だけ（<code>DestructibleProfile.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 「この物は、どう壊れるか」を1枚にまとめた設定。</span>
+<span class="c">/// 物の種類ごとの処理は書かず、すべての物が同じシステムを通り、違いはこの値だけで出す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">CreateAssetMenu</span>(menuName = <span class="s">"OpenWorld/破壊/壊れる物の設定"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">DestructibleProfile</span> : <span class="t">ScriptableObject</span>
+{
+    [<span class="t">Header</span>(<span class="s">"素材と耐久"</span>)]
+    <span class="k">public</span> <span class="t">SurfaceMaterial</span> <span class="t">Material</span> = <span class="t">SurfaceMaterial</span>.<span class="t">Wood</span>;
+    [<span class="t">Tooltip</span>(<span class="s">"素材の表に対する倍率。1 なら表のまま"</span>)]
+    [<span class="t">Range</span>(0.1f, 10f)] <span class="k">public</span> <span class="k">float</span> <span class="t">Toughness</span> = 1f;
+    <span class="k">public</span> <span class="t">Protection</span> <span class="t">Protection</span> = <span class="t">Protection</span>.<span class="t">None</span>;
+
+    [<span class="t">Header</span>(<span class="s">"壊し方と割れ方"</span>)]
+    <span class="k">public</span> <span class="t">BreakMethod</span> <span class="t">Method</span> = <span class="t">BreakMethod</span>.<span class="t">Swap</span>;
+    <span class="k">public</span> <span class="t">FractureStyle</span> <span class="t">Style</span> = <span class="t">FractureStyle</span>.<span class="t">Uniform</span>;
+    [<span class="t">Tooltip</span>(<span class="s">"部品1つのおよその大きさ（m）。小さいほど細かく割れ、計算も増える"</span>)]
+    [<span class="t">Range</span>(0.1f, 3f)] <span class="k">public</span> <span class="k">float</span> <span class="t">ChunkSize</span> = 0.5f;
+
+    [<span class="t">Header</span>(<span class="s">"支え方"</span>)]
+    <span class="k">public</span> <span class="t">SupportRule</span> <span class="t">Support</span> = <span class="t">SupportRule</span>.<span class="t">Ground</span>;
+
+    [<span class="t">Header</span>(<span class="s">"壊れた後"</span>)]
+    [<span class="t">Tooltip</span>(<span class="s">"止まってから消え始めるまでの秒数"</span>)]
+    [<span class="t">Range</span>(0f, 60f)] <span class="k">public</span> <span class="k">float</span> <span class="t">DebrisSeconds</span> = 6f;
+    [<span class="t">Range</span>(0f, 3f)] <span class="k">public</span> <span class="k">float</span> <span class="t">DustScale</span> = 1f;
+    <span class="k">public</span> <span class="k">string</span> <span class="t">BreakSound</span> = <span class="s">"break-wood-small"</span>;
+
+    [<span class="t">Header</span>(<span class="s">"直り方と保存"</span>)]
+    <span class="k">public</span> <span class="t">RepairRule</span> <span class="t">Repair</span> = <span class="t">RepairRule</span>.<span class="t">WhenAway</span>;
+    [<span class="t">Min</span>(1)] <span class="k">public</span> <span class="k">int</span> <span class="t">RepairDays</span> = 3;
+    <span class="k">public</span> <span class="t">SaveRule</span> <span class="t">Save</span> = <span class="t">SaveRule</span>.<span class="t">Flag</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"クエストが数える名前。空なら知らせない"</span>)]
+    <span class="k">public</span> <span class="k">string</span> <span class="t">FactSubject</span> = <span class="s">""</span>;
+
+    <span class="c">/// &lt;summary&gt;名前や参照を外し、ジョブが読める値だけにする。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">Destructible</span> <span class="t">ToComponent</span>() =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Material</span> = <span class="t">Material</span>,
+        <span class="t">Toughness</span> = <span class="t">Toughness</span>,
+        <span class="t">Protection</span> = <span class="t">Method</span> == <span class="t">BreakMethod</span>.<span class="t">Decal</span> &amp;&amp; <span class="t">Protection</span> == <span class="t">Protection</span>.<span class="t">None</span> ? <span class="t">Protection</span>.<span class="t">Shell</span> : <span class="t">Protection</span>, <span class="c">// 絵だけの物は、傷は付くが切れない</span>
+        <span class="t">Method</span> = <span class="t">Method</span>,
+        <span class="t">Support</span> = <span class="t">Support</span>,
+        <span class="t">DebrisSeconds</span> = <span class="t">DebrisSeconds</span>,
+        <span class="t">DustScale</span> = <span class="t">DustScale</span>,
+        <span class="t">BreakSound</span> = <span class="t">StableId</span>.<span class="t">From</span>(<span class="t">BreakSound</span>),
+        <span class="t">Repair</span> = <span class="t">Repair</span>,
+        <span class="t">RepairDays</span> = <span class="t">RepairDays</span>,
+        <span class="t">Save</span> = <span class="t">Save</span>,
+        <span class="t">FactSubject</span> = <span class="t">StableId</span>.<span class="t">From</span>(<span class="t">FactSubject</span>),
+    };
+}</code></pre>
+</figure>
+</details>
+<ul>
+<li><strong><code>Material</code> と <code>Toughness</code> を分ける理由。</strong> 石の硬さは素材の表で全部の建物にそろえ、城壁だけ2倍にしたいときは倍率を上げます。建物ごとに数字を持つと、後から石の手応えを直せなくなります。</li>
+<li><strong><code>Style</code> を素材から切り離す理由。</strong> 木目のある石、れんが積みの氷など、見た目と硬さの組み合わせを自由にするためです。</li>
+<li><strong><code>Support</code> が要る理由。</strong> つり橋は両端、つり看板は上、棚は壁に付いています。どこが最後まで残るかで、崩れる向きが決まります。</li>
+<li><strong><code>FactSubject</code> は文字のまま持つ。</strong> クエストの担当者が読める名前で書き、焼き込みで番号に変えます。</li>
+</ul>
+<p>ジョブが読むのは、名前や参照を外した値だけの版です。焼き込み（エディタで置いた物を、実行用のデータに変える処理）のときに写します。</p>
+<figure class="code">
+<figcaption><span>実行時の設定。Burst で読めるように、値だけを持つ（<code>DestructibleProfile.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;実行時に使う設定。DestructibleProfile から焼き込む。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">Destructible</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Toughness</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">DebrisSeconds</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">DustScale</span>;
+    <span class="k">public</span> <span class="k">int</span> <span class="t">RepairDays</span>;
+    <span class="k">public</span> <span class="t">StableId</span> <span class="t">BreakSound</span>;
+    <span class="k">public</span> <span class="t">StableId</span> <span class="t">FactSubject</span>;
+    <span class="k">public</span> <span class="t">SurfaceMaterial</span> <span class="t">Material</span>;
+    <span class="k">public</span> <span class="t">Protection</span> <span class="t">Protection</span>;
+    <span class="k">public</span> <span class="t">BreakMethod</span> <span class="t">Method</span>;
+    <span class="k">public</span> <span class="t">SupportRule</span> <span class="t">Support</span>;
+    <span class="k">public</span> <span class="t">RepairRule</span> <span class="t">Repair</span>;
+    <span class="k">public</span> <span class="t">SaveRule</span> <span class="t">Save</span>;
+}</code></pre>
+</figure>
+<h2 id="materials">素材の表</h2>
+<p>すべての手応えは、この表から出ます。単位を持たせてあるので、物の大きさが変わっても結果が破綻しません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">素材</th><th scope="col">つなぎ目（1m²）</th><th scope="col">砕ける（1m³）</th><th scope="col">ひびの広がり</th><th scope="col">壊したときの手応え</th></tr></thead>
+<tbody>
+<tr><td>土</td><td>260</td><td>700</td><td>1.0倍</td><td>ぼろぼろ崩れ、粉が多い</td></tr>
+<tr><td>草</td><td>60</td><td>120</td><td>1.0倍</td><td>触れば散る</td></tr>
+<tr><td>木</td><td>420</td><td>1,500</td><td>1.0倍</td><td>板が抜ける。長い破片</td></tr>
+<tr><td>石</td><td>1,500</td><td>4,200</td><td>1.0倍</td><td>重く、粉が立つ</td></tr>
+<tr><td>金属</td><td>6,000</td><td>30,000</td><td>0.8倍</td><td>ほとんど壊れない。火花</td></tr>
+<tr><td>ガラス</td><td>50</td><td>400</td><td>3.0倍</td><td>1発で遠くまで割れる</td></tr>
+<tr><td>布</td><td>90</td><td>200</td><td>1.0倍</td><td>落ちても壊れない</td></tr>
+<tr><td>氷</td><td>520</td><td>1,600</td><td>1.4倍</td><td>火で溶ける</td></tr>
+</tbody>
+</table>
+</div>
+<p>次の4つは、落ちてぶつかるときと、粉や小片の見た目に使います。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">素材</th><th scope="col">壊れる速さ（m/s）</th><th scope="col">重さ（kg/m³）</th><th scope="col">粉（粒/m²）</th><th scope="col">小片（m）</th></tr></thead>
+<tbody>
+<tr><td>土</td><td>5</td><td>1,600</td><td>160</td><td>0.05</td></tr>
+<tr><td>草</td><td>3</td><td>200</td><td>40</td><td>0.05</td></tr>
+<tr><td>木</td><td>7</td><td>600</td><td>40</td><td>0.12</td></tr>
+<tr><td>石</td><td>6</td><td>2,400</td><td>140</td><td>0.10</td></tr>
+<tr><td>金属</td><td>14</td><td>7,800</td><td>0</td><td>0.06</td></tr>
+<tr><td>ガラス</td><td>2</td><td>2,500</td><td>30</td><td>0.05</td></tr>
+<tr><td>布</td><td>99</td><td>300</td><td>0</td><td>0.08</td></tr>
+<tr><td>氷</td><td>4</td><td>917</td><td>80</td><td>0.08</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>「つなぎ目の強さ」</strong> は、部品どうしの接する面1m²を離すのに要る損傷の量です。体力と同じ単位なので、武器の攻撃力とそのまま比べられます。</li>
+<li><strong>「砕ける強さ」</strong> は、部品そのものが粉になるまでの量です。つなぎ目の3倍ほどにすると、「まず外れ、撃ち続けると砕ける」順になります。</li>
+<li><strong>「ひびの広がり」</strong> は、当たった範囲の何倍までつなぎ目に効くかです。ガラスだけ3倍にすると、小さな石でも窓全体が割れます。</li>
+<li><strong>「壊れる速さ」</strong> は、50kg の物がぶつかったときに損傷が始まる速さです。重い物ほど低い速さでも壊します。</li>
+<li>重さは実際の素材に近い値です。それ以外の数字は、<strong>遊びの手応えに合わせて決めた値</strong>で、実物の強度ではありません。</li>
+</ul>
+<p>氷は、共通の <code>SurfaceMaterial</code> に専用の値がないため、<code>Water</code> の行を「凍った水」として使っています。氷の物が増えるなら、共通の列挙に <code>Ice</code> を足すほうが読みやすくなります。</p>
+<p>重さで折れるかどうかには、別の3つの値を使います。圧縮（押しつぶす）、引張（引き離す）、ずれ（横へ滑らせる）です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">素材</th><th scope="col">圧縮（Pa）</th><th scope="col">引張（Pa）</th><th scope="col">ずれ（Pa）</th><th scope="col">この値で決まること</th></tr></thead>
+<tbody>
+<tr><td>土</td><td>40万</td><td>3万</td><td>5万</td><td>庇のように張り出せない</td></tr>
+<tr><td>木</td><td>300万</td><td>60万</td><td>40万</td><td>3.5m まで張り出せる（実測）</td></tr>
+<tr><td>石</td><td>400万</td><td>30万</td><td>40万</td><td>押す力に強く、曲げに弱い。張り出しは 1.0m（実測）</td></tr>
+<tr><td>金属</td><td>1億2,000万</td><td>9,000万</td><td>6,000万</td><td>12.0m まで張り出せる（実測）</td></tr>
+<tr><td>ガラス</td><td>400万</td><td>60万</td><td>60万</td><td>割れる前は、意外に自分の重さを支える</td></tr>
+</tbody>
+</table>
+</div>
+<p>「実測」は、0.5m 角の部品を1列に並べて片側だけを支え、何m目で折れたかをテストで数えた値です。</p>
+<figure class="code">
+<figcaption><span>素材1つ分の値（<code>MaterialTable.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 素材1種の、壊れ方の数値。上の5つは攻撃に対する強さ、次の3つは重さに対する強さ。</span>
+<span class="c">/// 分けておくと「殴ると割れるが、上に物を載せても平気な石」を作れる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">MaterialStrength</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">BondToughness</span>;   <span class="c">// つながり 1m² を切るのに要る損傷</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">ChunkToughness</span>;  <span class="c">// 部品 1m³ を粉にするのに要る損傷</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Spread</span>;          <span class="c">// 損傷が届く半径の倍率。ガラスほど遠くまで割れる</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">ImpactSpeed</span>;     <span class="c">// この速さ（m/s）を超えてぶつかると傷み始める</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Density</span>;         <span class="c">// kg/m³</span>
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Compression</span>;     <span class="c">// 押す力の限界（N/m²）</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Tension</span>;         <span class="c">// 引く力と曲げの限界（N/m²）</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Shear</span>;           <span class="c">// ずれの限界（N/m²）</span>
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">DustPerArea</span>;     <span class="c">// つながり 1m² が切れたときの粉の粒の数</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">ShardSize</span>;       <span class="c">// 見た目だけの小片の大きさ（m）</span>
+}</code></pre>
+</figure>
+<h3 id="element">属性との相性</h3>
+<p>火や雷の攻撃は、素材ごとに倍率が変わります。攻撃の側ではなく素材の側に書くので、属性を足しても武器のデータは変わりません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">素材</th><th scope="col">よく効く</th><th scope="col">効きにくい</th></tr></thead>
+<tbody>
+<tr><td>木</td><td>火 2倍</td><td>水 0.4倍</td></tr>
+<tr><td>草、布</td><td>火 3倍</td><td>—</td></tr>
+<tr><td>土</td><td>水 1.8倍</td><td>—</td></tr>
+<tr><td>石</td><td>氷 1.5倍</td><td>火 0.5倍</td></tr>
+<tr><td>金属</td><td>雷 1.5倍</td><td>風 0.2倍</td></tr>
+<tr><td>ガラス</td><td>風、氷 1.5倍</td><td>—</td></tr>
+<tr><td>氷</td><td>火 3倍</td><td>水と氷は 0（効かない）</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>属性の倍率。書いていない組み合わせは 1 倍（<code>MaterialTable.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">void</span> <span class="t">Scale</span>(<span class="t">SurfaceMaterial</span> material, <span class="t">Element</span> element, <span class="k">float</span> value)
+    =&gt; elements[(<span class="k">int</span>)material * <span class="t">ReactionTable</span>.<span class="t">ElementCount</span> + (<span class="k">int</span>)element] = value;
+
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Wood</span>, <span class="t">Element</span>.<span class="t">Fire</span>, 2f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Wood</span>, <span class="t">Element</span>.<span class="t">Water</span>, 0.4f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Grass</span>, <span class="t">Element</span>.<span class="t">Fire</span>, 3f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Cloth</span>, <span class="t">Element</span>.<span class="t">Fire</span>, 3f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Soil</span>, <span class="t">Element</span>.<span class="t">Water</span>, 1.8f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Stone</span>, <span class="t">Element</span>.<span class="t">Fire</span>, 0.5f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Stone</span>, <span class="t">Element</span>.<span class="t">Ice</span>, 1.5f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Metal</span>, <span class="t">Element</span>.<span class="t">Lightning</span>, 1.5f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Metal</span>, <span class="t">Element</span>.<span class="t">Wind</span>, 0.2f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Glass</span>, <span class="t">Element</span>.<span class="t">Wind</span>, 1.5f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Glass</span>, <span class="t">Element</span>.<span class="t">Ice</span>, 1.5f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Water</span>, <span class="t">Element</span>.<span class="t">Fire</span>, 3f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Water</span>, <span class="t">Element</span>.<span class="t">Water</span>, 0f);
+<span class="t">Scale</span>(<span class="t">SurfaceMaterial</span>.<span class="t">Water</span>, <span class="t">Element</span>.<span class="t">Ice</span>, 0f);</code></pre>
+</figure>
+<ul>
+<li>倍率が 0 の組み合わせは氷だけです。0 が多いと「この武器では進めない」場面ができるので、ほかは必ず少しは効くようにします。</li>
+<li>火が木に「燃え移る」処理は、この表には入れません。燃えている間、同じ場所へ弱い火の損傷を出し続ける物を置けば、この表がそのまま使えます。</li>
+</ul>
+<h2 id="conversion">攻撃から損傷まで</h2>
+<p><a href="combat.html">戦闘の章</a>の <code>DamageRequest</code> は「誰が、どれだけ強く」を持っています。建物にはさらに「どこに、どの広さで」が要るので、当たった場所と半径を足します。</p>
+<figure class="code">
+<figcaption><span>攻撃を、建物への損傷に直す（<code>StructureDamage.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">CriticalMultiplier</span> = 1.5f;
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 攻撃をそのまま建物への損傷に直す。防御力の式は通さない。</span>
+<span class="c">/// 硬さは素材の表が持っているため、ここで引くと二重になる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">StructureDamage</span> <span class="t">FromRequest</span>(
+    <span class="k">in</span> <span class="t">DamageRequest</span> request, <span class="k">in</span> <span class="t">HitShape</span> hit, <span class="k">in</span> <span class="t">RigidTransform</span> structureToWorld)
+{
+    <span class="k">var</span> toLocal = math.inverse(structureToWorld);
+    <span class="k">return</span> <span class="k">new</span> <span class="t">StructureDamage</span>
+    {
+        <span class="t">Position</span> = math.transform(toLocal, hit.<span class="t">Position</span>),
+        <span class="t">Direction</span> = math.rotate(toLocal, math.normalizesafe(hit.<span class="t">Direction</span>)),
+        <span class="t">Radius</span> = math.max(hit.<span class="t">Radius</span>, 0.05f),
+        <span class="t">Amount</span> = request.<span class="t">Attack</span> * request.<span class="t">Multiplier</span> * (request.<span class="t">IsCritical</span> ? <span class="t">CriticalMultiplier</span> : 1f),
+        <span class="t">Element</span> = request.<span class="t">Element</span>,
+    };
+}</code></pre>
+</figure>
+<p>防御力の式は通しません。硬さは素材の表にもう入っているので、ここで引くと二重になります。</p>
+<p>損傷は、つなぎ目ごとに次の式で配ります。</p>
+<ul>
+<li>入る量 = 強さ × 属性の倍率 × 近さ ×（つなぎ目の面積 ÷ 半径²。1 を超えたら 1）</li>
+<li>近さ = 1 −（距離 ÷ 届く距離）²</li>
+<li>つなぎ目の耐久 = 表の「つなぎ目の強さ」× 面積 × 倍率</li>
+</ul>
+<p><strong>面積で割り当てるのが肝心です。</strong> これがないと、細かく割った壁は部品の数だけ損傷を受け、粗く割った壁より早く壊れます。テストでは、同じ石壁を 0.5m で割ると5発、0.25m で割ると6発で穴があきました。割り方を変えても、手応えはほぼ同じです。</p>
+<p>図の3つの武器で計算すると、こうなります。石の部品は 0.5m 角、壁の厚みは 0.3m、つなぎ目は 0.15m²、耐久は 225 です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">撃つ物</th><th scope="col">強さと半径</th><th scope="col">真ん中に入る量</th><th scope="col">石の壁では</th></tr></thead>
+<tbody>
+<tr><td>矢</td><td>150、0.35m</td><td>150</td><td>同じ所に2本で、つなぎ目が切れる</td></tr>
+<tr><td>投石</td><td>800、0.60m</td><td>約333</td><td>1発で、数個が外れる</td></tr>
+<tr><td>砲弾</td><td>3,600、0.95m</td><td>約598</td><td>1発で、人が通れる穴に近づく</td></tr>
+</tbody>
+</table>
+</div>
+<p>攻撃100・半径0.5m の一撃で部品が外れるまでの回数は、テストの実測でガラス1、木2、石5、金属25 でした。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">攻撃の種類</th><th scope="col">渡す形</th><th scope="col">半径の目安</th><th scope="col">強さの目安</th><th scope="col">気を付けること</th></tr></thead>
+<tbody>
+<tr><td>剣</td><td>刃先が通った線を2〜3個の球に分ける</td><td>0.3m</td><td>攻撃力の 0.5倍ずつ</td><td>全部を足して1振り分にする</td></tr>
+<tr><td>槍、矢、弾</td><td>当たった点に球1つ</td><td>0.2〜0.35m</td><td>攻撃力のまま</td><td>貫通させるなら、奥の面にもう1つ</td></tr>
+<tr><td>大剣、ハンマー</td><td>当たった点に球1つ</td><td>0.6m</td><td>攻撃力の 2倍</td><td>止めと揺れを強くする</td></tr>
+<tr><td>爆発</td><td>中心に大きい球1つ</td><td>2〜5m</td><td>攻撃力の 4倍以上</td><td>壁の裏には別に、見通しを調べて弱める</td></tr>
+<tr><td>大きな敵の突進</td><td>体の前に球1つ</td><td>1.5m</td><td>重さと速さから計算</td><td><a href="destruction-structure.html#impact">ぶつかる力の式</a>を使う</td></tr>
+<tr><td>落ちた破片</td><td>接した点に球1つ</td><td>重さから計算</td><td>同上</td><td>連鎖の回数に上限を付ける</td></tr>
+</tbody>
+</table>
+</div>
+<p>この表の倍率は、作り始めの目安です。実機で触って決めてください。</p>
+<h2 id="examples">物ごとの設定例</h2>
+<p>よく置く34種の値です。壊し方の A は差し替え、B は部品とつながり、C は絵を貼る、です。素材の後ろの数は、表の強さに掛ける倍率です。割れ方の後ろの長さは、部品の大きさです。「部品」と書いた物は壊れた形を、「印」と書いた物は壊れたことだけを保存します。何も書いていない物は保存しません。</p>
+<h3>小物と家具</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">物</th><th scope="col">壊し方</th><th scope="col">素材と割れ方</th><th scope="col">直り方と保存</th><th scope="col">作るときの注意</th></tr></thead>
+<tbody>
+<tr><td>壺</td><td>A</td><td>土 0.5、均等 0.15m</td><td>離れたら</td><td>中身を1つ出す。割る気持ちよさが主役</td></tr>
+<tr><td>木箱</td><td>A</td><td>木 0.6、板 0.3m</td><td>離れたら</td><td>中身がある箱は、色か印を変える</td></tr>
+<tr><td>樽</td><td>A</td><td>木 0.8、板 0.3m</td><td>離れたら</td><td>爆発する樽は赤。割れてから0.3秒で爆発</td></tr>
+<tr><td>宝箱</td><td>なし</td><td>木</td><td>開けた印だけ残す</td><td>開ける物。攻撃では傷も付けない</td></tr>
+<tr><td>椅子</td><td>A</td><td>木 0.4、縦割れ 0.25m</td><td>離れたら</td><td>人がぶつかっただけでは壊さない</td></tr>
+<tr><td>机</td><td>A</td><td>木 0.8、縦割れ 0.4m</td><td>離れたら</td><td>上の物も一緒に落とす</td></tr>
+<tr><td>本棚</td><td>A</td><td>木 1.0、板 0.4m</td><td>離れたら</td><td>本は見た目だけの小片にする</td></tr>
+<tr><td>陶器、皿</td><td>A</td><td>ガラス 1.0、均等 0.1m</td><td>離れたら</td><td>小片だけ。物理は使わない</td></tr>
+<tr><td>灯り</td><td>A</td><td>ガラス 1.5、均等 0.1m</td><td>離れたら、印</td><td>壊れたら光も消す。暗くなる遊びになる</td></tr>
+</tbody>
+</table>
+</div>
+<h3>戸口と、道ばたの物</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">物</th><th scope="col">壊し方</th><th scope="col">素材と割れ方</th><th scope="col">支え</th><th scope="col">直り方と保存</th><th scope="col">作るときの注意</th></tr></thead>
+<tbody>
+<tr><td>窓</td><td>B</td><td>ガラス 1.0、放射 0.4m</td><td>枠（両端）</td><td>3日、部品</td><td>家と別の物にして、家の部品数を増やさない</td></tr>
+<tr><td>木の扉</td><td>B</td><td>木 1.5、板 0.35m</td><td>壁</td><td>3日、部品</td><td>開け閉めと両立。壊れたら開け閉めを消す</td></tr>
+<tr><td>鉄の扉</td><td>なし</td><td>金属</td><td>—</td><td>—</td><td>鍵が要る印。火花と高い音</td></tr>
+<tr><td>木の柵</td><td>A</td><td>木 0.7、縦割れ 0.4m</td><td>—</td><td>1日、印</td><td>1区間 2m ずつ別の物にする</td></tr>
+<tr><td>石の低い塀</td><td>B</td><td>石 0.8、れんが 0.5m</td><td>地面</td><td>3日、部品</td><td>高さ1m以下。乗り越えられる段も残す</td></tr>
+<tr><td>看板</td><td>B</td><td>木 0.6、板 0.4m</td><td>上</td><td>1日、部品</td><td>くさりを切ると落ちる</td></tr>
+<tr><td>旗</td><td>C</td><td>布</td><td>—</td><td>離れたら</td><td>穴と焦げの絵。揺れはシェーダー</td></tr>
+<tr><td>荷車</td><td>A</td><td>木 1.2、板 0.5m</td><td>—</td><td>1日、印</td><td>車輪だけ別の部品にして転がす</td></tr>
+<tr><td>金属の車体</td><td>C と A</td><td>金属 1.0、へこみは絵</td><td>—</td><td>3日、印</td><td>へこみ3段階、最後に骨組みへ差し替え</td></tr>
+</tbody>
+</table>
+</div>
+<h3>自然の物</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">物</th><th scope="col">壊し方</th><th scope="col">素材と割れ方</th><th scope="col">支え</th><th scope="col">直り方と保存</th><th scope="col">作るときの注意</th></tr></thead>
+<tbody>
+<tr><td>木（立木）</td><td>A</td><td>木 3.0、縦割れ 0.8m</td><td>—</td><td>3日、印</td><td>切り株と、倒れる幹1本に差し替える</td></tr>
+<tr><td>茂み</td><td>A</td><td>草 1.0</td><td>—</td><td>離れたら</td><td>葉の粉だけ。隠れ場所が消える</td></tr>
+<tr><td>小さい岩</td><td>A</td><td>石 2.0、均等 0.4m</td><td>—</td><td>3日、印</td><td>鉱石が出る物は、光る筋を入れる</td></tr>
+<tr><td>大きい岩</td><td>C</td><td>石</td><td>—</td><td>離れたら</td><td>登る足場になるので壊さない</td></tr>
+<tr><td>つらら</td><td>A</td><td>氷 0.5、縦割れ 0.3m</td><td>—</td><td>1日</td><td>落として敵に当てられる</td></tr>
+<tr><td>氷の壁</td><td>B</td><td>氷 1.0、当たった所 0.5m</td><td>地面</td><td>1日、部品</td><td>火の武器なら早い、と見て分かる</td></tr>
+</tbody>
+</table>
+</div>
+<h3>建物と橋</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">物</th><th scope="col">壊し方</th><th scope="col">素材と割れ方</th><th scope="col">支え</th><th scope="col">直り方と保存</th><th scope="col">作るときの注意</th></tr></thead>
+<tbody>
+<tr><td>木の床</td><td>B</td><td>木 1.0、板 0.6m</td><td>両端</td><td>3日、部品</td><td>抜けると下の階へ落ちる。先にきしませる</td></tr>
+<tr><td>屋根</td><td>B</td><td>木 0.8、板 0.6m</td><td>家に含める</td><td>3日、部品</td><td>斜めの箱。壁と一緒に割る</td></tr>
+<tr><td>石の壁</td><td>B</td><td>石 1.0、れんが 0.6m</td><td>地面</td><td>3日、部品</td><td>近道になる壁は、最初から細いひびを描く</td></tr>
+<tr><td>城の壁</td><td>B</td><td>石 3.0、れんが 1.0m</td><td>地面</td><td>直さない、部品</td><td>攻城の武器でだけ壊れる強さにする</td></tr>
+<tr><td>木の家</td><td>B</td><td>木 1.0、板 0.6m</td><td>地面</td><td>3日、部品</td><td>柱は倍率2。先に折れると一気に崩れる</td></tr>
+<tr><td>石の家</td><td>B</td><td>石 1.0、れんが 0.6m</td><td>地面</td><td>3日、部品</td><td>人が住む家は、下の「守り」を参照</td></tr>
+<tr><td>物見の塔</td><td>B</td><td>木 1.0、板 0.6m</td><td>地面</td><td>3日、部品</td><td>足が4本。1本折ると傾いて倒れる</td></tr>
+<tr><td>石の塔</td><td>B</td><td>石 1.0、れんが 0.7m</td><td>地面</td><td>直さない、部品</td><td>倒れる先に、壊れて嬉しい物を置く</td></tr>
+<tr><td>つり橋</td><td>B</td><td>木 0.8、板 0.5m</td><td>両端</td><td>1日、部品</td><td>切れる前にきしむ。渡る道は別にも用意する</td></tr>
+<tr><td>石の橋</td><td>B</td><td>石 2.0、れんが 0.8m</td><td>両端</td><td>3日、部品</td><td>橋脚を倍率3にして、床だけが落ちるようにする</td></tr>
+</tbody>
+</table>
+</div>
+<p>どの物にも共通する決まりが2つあります。</p>
+<ul>
+<li><strong>小さい物は保存しません。</strong> 壺を1つずつ覚えても、遊ぶ人は気付きません。戻ったら元に戻っているほうが、また割れて楽しくなります。</li>
+<li><strong>道に関わる物は必ず直ります。</strong> 橋を「直さない」にすると、落とした人が先へ進めなくなります。</li>
+</ul>
+<h2 id="tell">壊れない物を伝える</h2>
+<p>「何でも壊せる」と思わせた後で壊れない物に当たると、遊ぶ人は故障だと感じます。壊れない理由が、見た目か手応えのどちらかで分かるようにします。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">守り方</th><th scope="col">起きること</th><th scope="col">使う場所</th></tr></thead>
+<tbody>
+<tr><td>なし（<code>None</code>）</td><td>表のとおりに壊れる</td><td>ふつうの物</td></tr>
+<tr><td>殻だけ（<code>Shell</code>）</td><td>傷と粉は出るが、つなぎ目が切れる手前で止まる</td><td>店、宿、クエストの相手がいる家</td></tr>
+<tr><td>完全（<code>Locked</code>）</td><td>損傷を受け取らない。火花と高い音だけ</td><td>鉄の扉、結界、宝箱</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>見た目で分ける。</strong> 壊れない壁には、金属の帯、苔のない滑らかな石、結界の光のどれかを必ず入れます。逆に、壊してほしい壁にはひびを描きます。</li>
+<li><strong>音で分ける。</strong> 壊れない物は、どの武器でも同じ「カン」という高い音にします。1回で覚えられます。</li>
+<li><strong>3回同じ所を叩いたら知らせる。</strong> 手がかりを見落とした人のために、相棒が「別の道を探そう」と一言だけ言います。</li>
+<li><strong>中の人を先に逃がす。</strong> 家を壊せるようにするなら、NPC は外へ出ます。<a href="destruction-world.html#npc">住人の反応</a>で扱います。</li>
+</ul>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 420" role="img" aria-label="横持ちのスマートフォンの画面。左下は移動の親指、右下は攻撃の親指で隠れる。壊れる印と耐久の手がかりは、画面の中央から上の、対象のすぐそばに出す。">
+<rect x="60" y="20" width="780" height="360" rx="34" class="box"/><rect x="92" y="38" width="716" height="324" rx="10" class="soft"/>
+<path d="M92 285 L808 285" class="faint"/>
+<path d="M360 285 L360 150 L450 90 L540 150 L540 285 Z" class="box"/><rect x="425" y="215" width="50" height="70" class="warm"/>
+<path d="M378 180 L396 200 L388 222 M396 200 L412 196" class="hot"/><circle cx="396" cy="203" r="32" class="hot"/>
+<path d="M428 203 L596 130" class="faint"/><text x="604" y="128" class="strong">ひびは、当てた所に出す</text><text x="604" y="150" class="sub">耐久の棒は出さない</text>
+<circle cx="176" cy="302" r="62" class="warm"/><text x="176" y="298" text-anchor="middle" class="strong">左の親指</text><text x="176" y="320" text-anchor="middle" class="sub">移動</text>
+<circle cx="724" cy="302" r="62" class="warm"/><text x="724" y="298" text-anchor="middle" class="strong">右の親指</text><text x="724" y="320" text-anchor="middle" class="sub">攻撃、狙う</text>
+<text x="450" y="322" text-anchor="middle" class="strong">崩れる足元は、ここに見せる</text><text x="450" y="344" text-anchor="middle" class="sub">左右の下は指で隠れる</text>
+<text x="120" y="68" class="sub">上の端: 崩れる向きの矢印（画面の外で崩れたとき）</text>
+</svg></div><figcaption>横持ちの画面での見せ場。左右の下は親指で隠れるので、崩れる予告は中央に置きます。縦持ちにするときは、対象を画面の上半分に収めます。</figcaption></figure>
+<p>耐久の数字や棒は出しません。ひびの濃さ、傾き、きしむ音の3つで足ります。数字を見ながら壁を叩く遊びになると、撃って崩れる気持ちよさが消えるからです。</p>
+<h2 id="repair">直り方と保存</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">直り方</th><th scope="col">起きること</th><th scope="col">向く物</th></tr></thead>
+<tbody>
+<tr><td>直さない（<code>Never</code>）</td><td>壊れたまま残る</td><td>物語で壊す物、1回だけの城壁</td></tr>
+<tr><td>離れたら（<code>WhenAway</code>）</td><td>80m 離れて見えなくなったら元に戻る</td><td>壺、木箱、家具</td></tr>
+<tr><td>日数（<code>AfterDays</code>）</td><td>壊れた日から数えて、決めた日数の後に戻る</td><td>家、橋、木</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>目の前では、決して直しません。</strong> 直る瞬間が見えると、世界が作り物に見えます。どの方法でも、離れていることを条件にします。保存の中身と容量は<a href="destruction-world.html#record">世界とのつなぎ込み</a>で決めます。</p>
+<h2 id="flow">処理の全体の流れ</h2>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 380" role="img" aria-label="処理の流れ。攻撃と衝突が損傷の列に入り、損傷を配る、計算する建物を選ぶ、島と荷重を計算する、島を剛体にする、の順に進む。壊れた事実は、見た目、音、道、クエスト、保存へ渡る。">
+<defs><marker id="do2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="26" class="sub">エディタで1回だけ</text>
+<rect x="20" y="38" width="190" height="56" rx="6" class="soft"/><text x="115" y="72" text-anchor="middle">箱を置く</text>
+<rect x="250" y="38" width="190" height="56" rx="6" class="soft"/><text x="345" y="62" text-anchor="middle">部品に割る</text><text x="345" y="82" text-anchor="middle" class="sub">つながりも自動</text>
+<rect x="480" y="38" width="190" height="56" rx="6" class="soft"/><text x="575" y="62" text-anchor="middle">共有のデータ</text><text x="575" y="82" text-anchor="middle" class="sub">何軒でも1つ</text>
+<path d="M210 66 L246 66" class="rule" marker-end="url(#do2)"/><path d="M440 66 L476 66" class="rule" marker-end="url(#do2)"/>
+<text x="20" y="136" class="sub">遊んでいる間（ジョブと Burst）</text>
+<rect x="20" y="148" width="150" height="66" rx="6" class="warm"/><text x="95" y="177" text-anchor="middle" class="strong">損傷の列</text><text x="95" y="199" text-anchor="middle" class="sub">攻撃、衝突</text>
+<rect x="205" y="148" width="150" height="66" rx="6" class="box"/><text x="280" y="177" text-anchor="middle">損傷を配る</text><text x="280" y="199" text-anchor="middle" class="sub">毎フレーム</text>
+<rect x="390" y="148" width="150" height="66" rx="6" class="box"/><text x="465" y="177" text-anchor="middle">建物を選ぶ</text><text x="465" y="199" text-anchor="middle" class="sub">近い順、上限まで</text>
+<rect x="575" y="148" width="150" height="66" rx="6" class="box"/><text x="650" y="177" text-anchor="middle">島と荷重</text><text x="650" y="199" text-anchor="middle" class="sub">0.1秒ごと</text>
+<rect x="760" y="148" width="130" height="66" rx="6" class="box"/><text x="825" y="177" text-anchor="middle">島を落とす</text><text x="825" y="199" text-anchor="middle" class="sub">剛体にする</text>
+<path d="M170 181 L201 181" class="rule" marker-end="url(#do2)"/><path d="M355 181 L386 181" class="rule" marker-end="url(#do2)"/><path d="M540 181 L571 181" class="rule" marker-end="url(#do2)"/><path d="M725 181 L756 181" class="rule" marker-end="url(#do2)"/>
+<path d="M575 94 L650 144" class="faint" marker-end="url(#do2)"/>
+<path d="M825 214 L825 248 L95 248 L95 218" class="hot" marker-end="url(#do2)"/><text x="460" y="242" text-anchor="middle" class="sub">落ちた物が、別の物を傷める（連鎖は2回まで）</text>
+<text x="20" y="290" class="sub">壊れた事実を読むだけ</text>
+<rect x="20" y="302" width="150" height="56" rx="6" class="soft"/><text x="95" y="336" text-anchor="middle">メッシュ、粉</text>
+<rect x="200" y="302" width="150" height="56" rx="6" class="soft"/><text x="275" y="336" text-anchor="middle">音、揺れ</text>
+<rect x="380" y="302" width="150" height="56" rx="6" class="soft"/><text x="455" y="336" text-anchor="middle">道、住人</text>
+<rect x="560" y="302" width="150" height="56" rx="6" class="soft"/><text x="635" y="336" text-anchor="middle">クエスト</text>
+<rect x="740" y="302" width="150" height="56" rx="6" class="soft"/><text x="815" y="336" text-anchor="middle">保存</text>
+</svg></div><figcaption>上段はエディタの作業、中段が ECS の計算、下段は結果を受け取る側です。下段は、壊れる計算に口を出しません。</figcaption></figure>
+<p>耐久、つながり、破片の正本はすべて ECS にあり、計算は <code>ISystem</code> とジョブだけで進みます。MonoBehaviour が受け持つのは、エディタで置く部品と、結果を画面や音に写す所だけです。音の鳴らし方などの managed な部品は、コンストラクタか <code>Initialize</code> で外から渡します。</p>
+<figure class="code">
+<figcaption><span>壊れた事実。下段の全員が、この列だけを読む（<code>StructureSystems.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">StructureEventKind</span> : <span class="k">byte</span>
+{
+    <span class="t">Held</span>,     <span class="c">// 当たったが、何も切れなかった。火花と傷だけ</span>
+    <span class="t">Broke</span>,    <span class="c">// 部品か、つながりが切れた</span>
+    <span class="t">Strained</span>, <span class="c">// 重さに負けかけて、きしんでいる。崩れる予告</span>
+    <span class="t">Released</span>, <span class="c">// 島が落ち始めた</span>
+    <span class="t">Landed</span>,   <span class="c">// 落ちた島が、初めて何かに当たった</span>
+    <span class="t">Dusted</span>,   <span class="c">// 島が、剛体にならずに粉になった</span>
+}
+
+<span class="c">/// &lt;summary&gt;壊れた事実。音、粉、道の更新、クエストは、これだけを読む。&lt;/summary&gt;</span>
+[<span class="t">InternalBufferCapacity</span>(0)]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">StructureEvent</span> : <span class="t">IBufferElementData</span>
+{
+    <span class="k">public</span> <span class="t">StructureEventKind</span> <span class="t">Kind</span>;
+    <span class="k">public</span> <span class="t">SurfaceMaterial</span> <span class="t">Material</span>;
+    <span class="k">public</span> <span class="t">Element</span> <span class="t">Element</span>;    <span class="c">// 当てた攻撃の属性。崩れただけなら None</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsAttack</span>;      <span class="c">// 人や爆弾が当てた。落ちてきた物がぶつかっただけなら false</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsBlast</span>;       <span class="c">// 共通の爆発で壊れた。風と火は、爆発の側がもう出している</span>
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsWhole</span>;       <span class="c">// 小物が1つ、丸ごと壊れた。中身を出す仕組みは、これと StructureId を読む</span>
+    <span class="k">public</span> <span class="k">uint</span> <span class="t">StructureId</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Position</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Direction</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Radius</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Volume</span>;
+}</code></pre>
+</figure>
+<h2 id="steps">物に設定を付ける手順</h2>
+<ol>
+<li>建物を、壁、床、柱、屋根の箱で組みます。見た目のメッシュは別に作り、箱と重ねます。</li>
+<li>それぞれの箱に <code>StructurePartAuthoring</code> を付け、素材と割れ方を選びます。</li>
+<li>親に <code>StructureAuthoring</code> を付け、設定ファイルと、場面の中で重ならない名前を入れます。</li>
+<li>メニュー「OpenWorld/破壊/選んだ建物を割る」を実行します。部品、つながり、メッシュが1つのアセットに入ります。</li>
+<li>メニュー「OpenWorld/破壊/開いている場面を検査する」で、警告がなくなるまで直します。</li>
+<li>再生して、足元、屋根、角の3か所を撃ちます。</li>
+</ol>
+<figure class="code">
+<figcaption><span>箱1つに付ける部品。大きさと傾きは BoxCollider から読む（<code>StructurePartAuthoring.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 建物の子に置く部品1つ。形の元は4通りから選ぶ。</span>
+<span class="c">/// Box は BoxCollider の大きさのまま割る。Mesh は同じ物に付いた閉じたモデルをくり抜く。</span>
+<span class="c">/// Piece は、ほかの道具で割った破片を、子の1つずつを1部品として取り込む。Ornament は割らず、近い部品に付ける。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">AddComponentMenu</span>(<span class="s">"OpenWorld/破壊/建物の部品"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StructurePartAuthoring</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">PartShape</span> _shape = <span class="t">PartShape</span>.<span class="t">Box</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">SurfaceMaterial</span> _material = <span class="t">SurfaceMaterial</span>.<span class="t">Stone</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">FractureStyle</span> _style = <span class="t">FractureStyle</span>.<span class="t">Uniform</span>;
+    [<span class="t">Tooltip</span>(<span class="s">"0 なら、建物の設定の値を使う"</span>)]
+    [<span class="t">SerializeField</span>, <span class="t">Min</span>(0f)] <span class="k">private</span> <span class="k">float</span> _chunkSize;
+    [<span class="t">Tooltip</span>(<span class="s">"基礎など、丸ごと地面に埋まっている物"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">bool</span> _isAnchor;
+    [<span class="t">Tooltip</span>(<span class="s">"鉄骨の芯など、割らず、粉にもしない物"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">bool</span> _isSolid;
+    [<span class="t">Tooltip</span>(<span class="s">"1つのモデルに石と木が混ざるとき、見た目の材質ごとに素材を決める"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">SurfaceRule</span>[] _surfaces = <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">SurfaceRule</span>&gt;();
+    [<span class="t">Tooltip</span>(<span class="s">"Piece だけ。割れ口の面に付けてある材質"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Material</span> _insideLook;
+
+    <span class="c">/// &lt;summary&gt;コードから場面を組むときに使う。Box なら、同じ物に付けた BoxCollider の大きさで割る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Set</span>(
+        <span class="t">PartShape</span> shape, <span class="t">SurfaceMaterial</span> material, <span class="t">FractureStyle</span> style, <span class="k">float</span> chunkSize = 0f, <span class="k">bool</span> isAnchor = <span class="k">false</span>, <span class="k">bool</span> isSolid = <span class="k">false</span>,
+        <span class="t">SurfaceRule</span>[] surfaces = <span class="k">null</span>, <span class="t">Material</span> insideLook = <span class="k">null</span>)
+        =&gt; (_shape, _material, _style, _chunkSize, _isAnchor, _isSolid, _surfaces, _insideLook)
+            = (shape, material, style, chunkSize, isAnchor, isSolid, surfaces ?? <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">SurfaceRule</span>&gt;(), insideLook);
+
+    <span class="k">public</span> <span class="t">PartShape</span> <span class="t">Shape</span> =&gt; _shape;
+    <span class="k">public</span> <span class="t">SurfaceMaterial</span> <span class="t">Material</span> =&gt; _material;
+    <span class="k">public</span> <span class="t">Material</span> <span class="t">InsideLook</span> =&gt; _insideLook;
+
+    <span class="c">/// &lt;summary&gt;箱の大きさと設定。モデルを使う部品では、大きさはモデルのほうから決まる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">StructurePart</span> <span class="t">ToPart</span>(<span class="t">Transform</span> root, <span class="k">float</span> defaultChunkSize)
+    {
+        <span class="k">var</span> part = <span class="k">new</span> <span class="t">StructurePart</span>
+        {
+            <span class="t">Center</span> = root.<span class="t">InverseTransformPoint</span>(transform.position),
+            <span class="t">HalfSize</span> = 0.5f,
+            <span class="t">Rotation</span> = <span class="t">Quaternion</span>.<span class="t">Inverse</span>(root.rotation) * transform.rotation,
+            <span class="t">Material</span> = _material,
+            <span class="t">Style</span> = _style,
+            <span class="t">ChunkSize</span> = _chunkSize &gt; 0f ? _chunkSize : defaultChunkSize,
+            <span class="t">IsAnchor</span> = _isAnchor,
+            <span class="t">IsSolid</span> = _isSolid,
+            <span class="t">Shape</span> = _shape,
+        };
+        <span class="k">if</span> (_shape != <span class="t">PartShape</span>.<span class="t">Box</span> || !<span class="t">TryGetComponent</span>&lt;<span class="t">BoxCollider</span>&gt;(<span class="k">out</span> <span class="k">var</span> box)) <span class="k">return</span> part;
+        part.<span class="t">Center</span> = root.<span class="t">InverseTransformPoint</span>(transform.<span class="t">TransformPoint</span>(box.center));
+        part.<span class="t">HalfSize</span> = <span class="t">Vector3</span>.<span class="t">Scale</span>(box.size, transform.lossyScale) * 0.5f;
+        <span class="k">return</span> part;
+    }
+
+    <span class="k">public</span> <span class="t">SurfaceMaterial</span> <span class="t">SurfaceOf</span>(<span class="t">Material</span> look)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> rule <span class="k">in</span> _surfaces)
+        {
+            <span class="k">if</span> (rule.<span class="t">Look</span> == look) <span class="k">return</span> rule.<span class="t">Surface</span>;
+        }
+        <span class="k">return</span> <span class="t">SurfaceMaterial</span>.<span class="t">None</span>;
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>建物に付ける部品。設定と、割った結果を指すだけ（<code>StructureAuthoring.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;場面に置く側の部品。設定と割った結果を指すだけで、計算は持たない。&lt;/summary&gt;</span>
+[<span class="t">AddComponentMenu</span>(<span class="s">"OpenWorld/破壊/壊れる建物"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StructureAuthoring</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">DestructibleProfile</span> _profile;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">StructureAsset</span> _asset;
+    [<span class="t">Tooltip</span>(<span class="s">"保存に使う名前。場面の中で重ならないようにする"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">string</span> _id;
+    [<span class="t">Tooltip</span>(<span class="s">"同じ箱からでも、割れ方を変えたいときに変える数"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">uint</span> _seed = 20_240_501;
+    [<span class="t">Tooltip</span>(<span class="s">"取り込んだ破片どうしが、離れていてもつながりとみなすすき間（m）"</span>)]
+    [<span class="t">SerializeField</span>, <span class="t">Range</span>(0.001f, 0.1f)] <span class="k">private</span> <span class="k">float</span> _pieceGap = 0.01f;
+    [<span class="t">Tooltip</span>(<span class="s">"橋や渡り廊下の上を通る道。落ちたフレームのうちに、通れなくなる"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">StructurePath</span>[] _paths = <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">StructurePath</span>&gt;();
+
+    <span class="k">public</span> <span class="t">DestructibleProfile</span> <span class="t">Profile</span> =&gt; _profile;
+    <span class="k">public</span> <span class="t">StructureAsset</span> <span class="t">Asset</span> =&gt; _asset;
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Id</span> =&gt; _id;
+    <span class="k">public</span> <span class="k">uint</span> <span class="t">Seed</span> =&gt; _seed;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">PieceGap</span> =&gt; _pieceGap;
+    <span class="k">public</span> <span class="t">StructurePath</span>[] <span class="t">Paths</span> =&gt; _paths;
+
+    <span class="c">/// &lt;summary&gt;コードから場面を組むときに使う。この後 StructureBakeTool.Bake を呼ぶと、割った結果が入る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Set</span>(<span class="t">DestructibleProfile</span> profile, <span class="k">string</span> id, <span class="k">uint</span> seed = 20_240_501, <span class="t">StructurePath</span>[] paths = <span class="k">null</span>)
+        =&gt; (_profile, _id, _seed, _paths) = (profile, id, seed, paths ?? <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">StructurePath</span>&gt;());
+
+    <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StructureBaker</span> : <span class="t">Baker</span>&lt;<span class="t">StructureAuthoring</span>&gt;
+    {
+        <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">Bake</span>(<span class="t">StructureAuthoring</span> authoring)
+        {
+            <span class="t">DependsOn</span>(authoring._profile);
+            <span class="t">DependsOn</span>(authoring._asset);
+            <span class="k">if</span> (authoring._profile == <span class="k">null</span> || authoring._asset == <span class="k">null</span> || <span class="k">string</span>.<span class="t">IsNullOrEmpty</span>(authoring._id))
+            {
+                <span class="t">Debug</span>.<span class="t">LogError</span>(<span class="s">$"{authoring.name} の設定、割った結果、名前のどれかが空です。壊れない物として扱います。"</span>, authoring);
+                <span class="k">return</span>;
+            }
+
+            <span class="k">var</span> entity = <span class="t">GetEntity</span>(<span class="t">TransformUsageFlags</span>.<span class="t">Dynamic</span>); <span class="c">// 動かないが、破片と同じ処理を通すため LocalTransform を持たせる</span>
+            <span class="k">foreach</span> (<span class="k">var</span> collider <span class="k">in</span> <span class="t">GetComponentsInChildren</span>&lt;<span class="t">UnityEngine</span>.<span class="t">Collider</span>&gt;())
+            {
+                <span class="k">if</span> (collider.enabled) <span class="t">Debug</span>.<span class="t">LogError</span>(<span class="s">$"{authoring.name} の「{collider.name}」の当たり判定が有効なままです。壊した後も、見えない壁が残ります。割り直すと、自動で無効になります。"</span>, collider);
+            }
+            <span class="k">if</span> (authoring._profile.<span class="t">Method</span> <span class="k">is</span> <span class="t">BreakMethod</span>.<span class="t">Swap</span> <span class="k">or</span> <span class="t">BreakMethod</span>.<span class="t">Unbreakable</span>)
+            {
+                <span class="t">SmallEntity</span>.<span class="t">Add</span>(<span class="k">this</span>, entity, authoring._profile, authoring._asset, <span class="t">StableId</span>.<span class="t">From</span>(authoring._id));
+                <span class="k">return</span>;
+            }
+            <span class="t">StructureEntity</span>.<span class="t">Add</span>(<span class="k">this</span>, entity, authoring._profile, authoring._asset, <span class="t">StableId</span>.<span class="t">From</span>(authoring._id));
+            <span class="t">AddPaths</span>(entity, <span class="t">GetComponent</span>&lt;<span class="t">Transform</span>&gt;(), authoring._paths);
+            <span class="t">BurnBaker</span>.<span class="t">Add</span>(<span class="k">this</span>, entity, <span class="t">GetComponent</span>&lt;<span class="t">Transform</span>&gt;(), authoring._asset, <span class="t">StableId</span>.<span class="t">From</span>(authoring._id));
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">AddPaths</span>(<span class="t">Entity</span> entity, <span class="t">Transform</span> root, <span class="t">StructurePath</span>[] paths)
+        {
+            <span class="k">if</span> (paths.<span class="t">Length</span> == 0) <span class="k">return</span>;
+            <span class="k">var</span> passages = <span class="t">AddBuffer</span>&lt;<span class="t">StructurePassage</span>&gt;(entity);
+            <span class="k">foreach</span> (<span class="k">var</span> path <span class="k">in</span> paths)
+            {
+                <span class="k">if</span> (path.<span class="t">From</span> == <span class="k">null</span> || path.<span class="t">To</span> == <span class="k">null</span>) <span class="k">continue</span>;
+                passages.<span class="t">Add</span>(<span class="k">new</span> <span class="t">StructurePassage</span>
+                {
+                    <span class="t">From</span> = root.<span class="t">InverseTransformPoint</span>(<span class="t">GetComponent</span>&lt;<span class="t">Transform</span>&gt;(path.<span class="t">From</span>).position), <span class="t">To</span> = root.<span class="t">InverseTransformPoint</span>(<span class="t">GetComponent</span>&lt;<span class="t">Transform</span>&gt;(path.<span class="t">To</span>).position),
+                    <span class="t">Width</span> = path.<span class="t">Width</span>, <span class="t">MaxGap</span> = path.<span class="t">MaxGap</span>, <span class="t">MaxStep</span> = path.<span class="t">MaxStep</span>,
+                });
+            }
+        }
+    }
+}
+
+<span class="c">/// &lt;summary&gt;建物の上を通る道1本の両端。床の高さに、建物の外まで少し出して置く。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">StructurePath</span>
+{
+    <span class="k">public</span> <span class="t">Transform</span> <span class="t">From</span>;
+    <span class="k">public</span> <span class="t">Transform</span> <span class="t">To</span>;
+    [<span class="t">Min</span>(0.5f)] <span class="k">public</span> <span class="k">float</span> <span class="t">Width</span>;
+    [<span class="t">Tooltip</span>(<span class="s">"またげるすき間（m）"</span>)]
+    [<span class="t">Min</span>(0f)] <span class="k">public</span> <span class="k">float</span> <span class="t">MaxGap</span>;
+    [<span class="t">Tooltip</span>(<span class="s">"上り下りできる段差（m）"</span>)]
+    [<span class="t">Min</span>(0f)] <span class="k">public</span> <span class="k">float</span> <span class="t">MaxStep</span>;
+}</code></pre>
+</figure>
+<p>差し替えで済む物は、手順2と4が要りません。設定ファイルと、割れた形のプレハブを1つ用意するだけです。</p>
+<h2 id="check">設定の検査</h2>
+<p>設定が自由なほど、矛盾した組み合わせが混ざります。見つける関数を1つ作り、エディタのメニュー、ビルドの前、テストの3か所から同じものを呼びます。</p>
+<figure class="code">
+<figcaption><span>設定どうしの矛盾を、日本語の文で返す（<code>DestructibleProfile.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;設定どうしの矛盾を探す。エディタの検査とテストが同じ関数を呼ぶ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">ProfileRules</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxPiecesOnMobile</span> = 1024;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MostSwapPieces</span> = 12;
+
+    <span class="c">/// &lt;param name="size"&gt;置く物の大きさ（m）。部品の数を見積もるのに使う。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">IEnumerable</span>&lt;<span class="k">string</span>&gt; <span class="t">Validate</span>(<span class="t">DestructibleProfile</span> profile, <span class="k">float3</span> size)
+    {
+        <span class="k">if</span> (profile.<span class="t">Method</span> == <span class="t">BreakMethod</span>.<span class="t">Unbreakable</span>) <span class="k">yield</span> <span class="k">break</span>;
+
+        <span class="k">if</span> (profile.<span class="t">Material</span> == <span class="t">SurfaceMaterial</span>.<span class="t">None</span>)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"素材が None です。硬さ、音、粉が決まりません。"</span>;
+        <span class="k">if</span> (<span class="k">string</span>.<span class="t">IsNullOrEmpty</span>(profile.<span class="t">BreakSound</span>))
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"壊れる音がありません。画面の外で壊れたことに気付けません。"</span>;
+        <span class="k">if</span> (profile.<span class="t">Method</span> == <span class="t">BreakMethod</span>.<span class="t">Chunks</span> &amp;&amp; profile.<span class="t">Save</span> == <span class="t">SaveRule</span>.<span class="t">Flag</span>)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"部品で壊れる物を1つの印で保存すると、あいた穴の場所を覚えられません。Structure にしてください。"</span>;
+        <span class="k">if</span> (profile.<span class="t">Method</span> != <span class="t">BreakMethod</span>.<span class="t">Chunks</span> &amp;&amp; profile.<span class="t">Save</span> == <span class="t">SaveRule</span>.<span class="t">Structure</span>)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"部品がない物に Structure は使えません。Flag にしてください。"</span>;
+        <span class="k">if</span> (profile.<span class="t">Repair</span> == <span class="t">RepairRule</span>.<span class="t">Never</span> &amp;&amp; profile.<span class="t">Save</span> == <span class="t">SaveRule</span>.<span class="t">Nothing</span>)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"「直さない」のに保存しない設定です。離れて戻ると直ってしまいます。"</span>;
+        <span class="k">if</span> (profile.<span class="t">Method</span> == <span class="t">BreakMethod</span>.<span class="t">Swap</span> &amp;&amp; <span class="t">EstimatePieces</span>(size, profile.<span class="t">ChunkSize</span>) &gt; <span class="t">MostSwapPieces</span>)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">$"差し替えで飛ぶ破片は {MostSwapPieces} 個までです。ChunkSize を大きくするか、Chunks にしてください。"</span>;
+        <span class="k">if</span> (profile.<span class="t">Protection</span> == <span class="t">Protection</span>.<span class="t">Locked</span> &amp;&amp; profile.<span class="t">FactSubject</span>.<span class="t">Length</span> &gt; 0)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"壊れない物に、壊したことを数える名前が付いています。クエストが終わりません。"</span>;
+        <span class="k">if</span> (profile.<span class="t">Style</span> == <span class="t">FractureStyle</span>.<span class="t">GlassRadial</span> &amp;&amp; math.cmin(size) &gt; 0.1f)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"放射状の割れ方は薄い板に使います。厚い物は Impact にしてください。"</span>;
+
+        <span class="k">var</span> pieces = <span class="t">EstimatePieces</span>(size, profile.<span class="t">ChunkSize</span>);
+        <span class="k">if</span> (profile.<span class="t">Method</span> == <span class="t">BreakMethod</span>.<span class="t">Chunks</span> &amp;&amp; pieces &gt; <span class="t">MaxPiecesOnMobile</span>)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">$"部品がおよそ {pieces} 個になります。{MaxPiecesOnMobile} 個を超える物は、建物を分けるか ChunkSize を大きくしてください。"</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;薄い方向は1枚として数える。0 にはしない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">EstimatePieces</span>(<span class="k">float3</span> size, <span class="k">float</span> chunkSize)
+    {
+        <span class="k">var</span> counts = math.max((<span class="k">int3</span>)math.round(size / chunkSize), 1);
+        <span class="k">return</span> counts.x * counts.y * counts.z;
+    }
+}</code></pre>
+</figure>
+<p>場面に置いた後でしか分からない間違いは、別に調べます。同じ名前が2つある、割った後で箱を動かした、つながりが1本もない、の3つが多く起きます。</p>
+<details class="more">
+<summary>場面の検査と、ビルド前の検査（<code>DestructionCheck.cs</code>） <small>66行</small></summary>
+<figure class="code">
+<figcaption><span>場面の検査と、ビルド前の検査（<code>DestructionCheck.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;置き方の間違いを、遊ぶ前に見つける。メニューからも、ビルドの前にも、同じ検査を通す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">DestructionCheck</span>
+{
+    [<span class="t">MenuItem</span>(<span class="s">"OpenWorld/破壊/開いている場面を検査する"</span>)]
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">CheckOpenScenes</span>()
+    {
+        <span class="k">var</span> structures = <span class="t">Object</span>.<span class="t">FindObjectsByType</span>&lt;<span class="t">StructureAuthoring</span>&gt;(<span class="t">FindObjectsInactive</span>.<span class="t">Include</span>);
+        <span class="k">var</span> problems = <span class="t">Check</span>(structures);
+        <span class="k">foreach</span> (<span class="k">var</span> (target, message) <span class="k">in</span> problems) <span class="t">Debug</span>.<span class="t">LogWarning</span>(message, target);
+        <span class="t">Debug</span>.<span class="t">Log</span>(<span class="s">$"{structures.Length} 軒を調べ、{problems.Count} 件の問題がありました。"</span>);
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;(<span class="t">StructureAuthoring</span> <span class="t">Target</span>, <span class="k">string</span> <span class="t">Message</span>)&gt; <span class="t">Check</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">StructureAuthoring</span>&gt; structures)
+    {
+        <span class="k">var</span> problems = <span class="k">new</span> <span class="t">List</span>&lt;(<span class="t">StructureAuthoring</span>, <span class="k">string</span>)&gt;();
+        <span class="k">foreach</span> (<span class="k">var</span> group <span class="k">in</span> structures.<span class="t">GroupBy</span>(structure =&gt; structure.<span class="t">Id</span>).<span class="t">Where</span>(group =&gt; group.<span class="t">Count</span>() &gt; 1))
+        <span class="k">foreach</span> (<span class="k">var</span> structure <span class="k">in</span> group)
+            problems.<span class="t">Add</span>((structure, <span class="s">$"{structure.name}: 名前「{group.Key}」が重なっています。片方を壊すと、もう片方も壊れて現れます"</span>));
+
+        <span class="k">foreach</span> (<span class="k">var</span> structure <span class="k">in</span> structures)
+        <span class="k">foreach</span> (<span class="k">var</span> message <span class="k">in</span> <span class="t">CheckOne</span>(structure))
+            problems.<span class="t">Add</span>((structure, <span class="s">$"{structure.name}: {message}"</span>));
+        <span class="k">return</span> problems;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">IEnumerable</span>&lt;<span class="k">string</span>&gt; <span class="t">CheckOne</span>(<span class="t">StructureAuthoring</span> structure)
+    {
+        <span class="k">if</span> (structure.<span class="t">Profile</span> == <span class="k">null</span>)
+        {
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"設定がありません"</span>;
+            <span class="k">yield</span> <span class="k">break</span>;
+        }
+
+        <span class="k">var</span> size = <span class="t">Size</span>(structure);
+        <span class="k">foreach</span> (<span class="k">var</span> message <span class="k">in</span> <span class="t">ProfileRules</span>.<span class="t">Validate</span>(structure.<span class="t">Profile</span>, size)) <span class="k">yield</span> <span class="k">return</span> message;
+        <span class="k">if</span> (structure.<span class="t">GetComponentsInChildren</span>&lt;<span class="t">Collider</span>&gt;().<span class="t">Any</span>(collider =&gt; collider.enabled) &amp;&amp; structure.<span class="t">Asset</span> != <span class="k">null</span>)
+            <span class="k">yield</span> <span class="k">return</span> <span class="s">"部品の当たり判定が有効なままです。壊した後に、見えない壁が残ります。割り直してください"</span>;
+        <span class="k">if</span> (structure.<span class="t">Asset</span> == <span class="k">null</span>) <span class="k">yield</span> <span class="k">return</span> <span class="s">"まだ割っていません"</span>;
+        <span class="k">else</span> <span class="k">if</span> (structure.<span class="t">Asset</span>.<span class="t">RecipeHash</span> != <span class="t">StructureBakeTool</span>.<span class="t">RecipeHash</span>(structure)) <span class="k">yield</span> <span class="k">return</span> <span class="s">"割った後に箱か設定が変わっています。割り直してください"</span>;
+        <span class="k">else</span> <span class="k">if</span> (structure.<span class="t">Asset</span>.<span class="t">BondCount</span> == 0 &amp;&amp; structure.<span class="t">Profile</span>.<span class="t">Method</span> == <span class="t">BreakMethod</span>.<span class="t">Chunks</span>) <span class="k">yield</span> <span class="k">return</span> <span class="s">"つながりが1本もありません。箱どうしが離れていないか見てください"</span>;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Vector3</span> <span class="t">Size</span>(<span class="t">StructureAuthoring</span> structure)
+    {
+        <span class="k">var</span> colliders = structure.<span class="t">GetComponentsInChildren</span>&lt;<span class="t">Collider</span>&gt;();
+        <span class="k">if</span> (colliders.<span class="t">Length</span> == 0) <span class="k">return</span> <span class="t">Vector3</span>.zero;
+        <span class="k">var</span> bounds = colliders[0].bounds;
+        <span class="k">foreach</span> (<span class="k">var</span> collider <span class="k">in</span> colliders) bounds.<span class="t">Encapsulate</span>(collider.bounds);
+        <span class="k">return</span> bounds.size;
+    }
+}
+
+<span class="c">/// &lt;summary&gt;設定の矛盾が残ったままビルドを出さない。場面の検査は重いので、ここでは設定だけを見る。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">DestructionBuildCheck</span> : <span class="t">IPreprocessBuildWithReport</span>
+{
+    <span class="k">public</span> <span class="k">int</span> callbackOrder =&gt; 0;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnPreprocessBuild</span>(<span class="t">BuildReport</span> report)
+    {
+        <span class="k">var</span> problems = <span class="t">AssetDatabase</span>.<span class="t">FindAssets</span>(<span class="s">$"t:{nameof(DestructibleProfile)}"</span>)
+            .<span class="t">Select</span>(guid =&gt; <span class="t">AssetDatabase</span>.<span class="t">LoadAssetAtPath</span>&lt;<span class="t">DestructibleProfile</span>&gt;(<span class="t">AssetDatabase</span>.<span class="t">GUIDToAssetPath</span>(guid)))
+            .<span class="t">SelectMany</span>(profile =&gt; <span class="t">ProfileRules</span>.<span class="t">Validate</span>(profile, <span class="t">Vector3</span>.one * profile.<span class="t">ChunkSize</span>).<span class="t">Select</span>(message =&gt; <span class="s">$"{profile.name}: {message}"</span>))
+            .<span class="t">ToList</span>();
+        <span class="k">if</span> (problems.<span class="t">Count</span> &gt; 0) <span class="k">throw</span> <span class="k">new</span> <span class="t">BuildFailedException</span>(<span class="s">"壊れる物の設定に矛盾があります。\n"</span> + <span class="k">string</span>.<span class="t">Join</span>(<span class="s">"\n"</span>, problems));
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="talks">講演から取り入れたこと</h2>
+<p>コンシューマ向けの大きな作品の講演から、この設計に反映した点です。読んで確かめた内容だけを書いています。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">作品と講演</th><th scope="col">語られていたこと</th><th scope="col">ここでの反映</th></tr></thead>
+<tbody>
+<tr><td>ストリートファイター6（CEDEC 2024）<a href="https://cgworld.jp/article/202410-cedec03-sf6.html">CGWORLD の記事</a></td><td>背景の破壊は Houdini で計算し、結果を動きのデータとして RE ENGINE に入れてから仕上げる。戦いが激しくなるほど壊れる物が増える。計算の結果が、戦う場所の邪魔をしないようにする。本物らしさより、大げさで魅力のある動きを目指す</td><td>決まった見せ場は計算せず、<a href="#baked">焼いた動き</a>で見せる。粉、止め、揺れは、実物より強くする。破片は<a href="destruction-fracture.html#life">人の道をふさがない</a>うちに消す</td></tr>
+<tr><td>同じ講演の<a href="https://www.4gamer.net/games/635/G063504/20240830070/">4Gamer の記事</a></td><td>背景の物を、ちょうちんや旗のような「周りの物」と、戦いの影響を直接受ける物に分ける。1つの物も、ガラスや車体などの部分ごとに分けて計算する。揺れた回数で反応を変える</td><td>壊し方を物の役割で4段階に分ける。素材は建物ごとではなく、箱ごとに持たせる。いきなり壊さず、<a href="destruction-structure.html#yield">きしみを先に見せる</a></td></tr>
+<tr><td>レインボーシックス シージ（GDC 2016）<a href="https://www.gdcvault.com/play/1023003/">講演の紹介</a></td><td>破壊エンジン Realblast を、対戦の中心の遊びとして組み込んだ。新しい技術は、作ることだけでなく、ゲームに組み込むことにも難しさがある</td><td>割る技術と同じ重さで、保存、道、住人、通信への<a href="destruction-world.html">つなぎ込み</a>に1章を使う</td></tr>
+</tbody>
+</table>
+</div>
+<p>『ドンキーコング バナンザ』（CEDEC 2026）からは、<a href="#voxel">方式の比較</a>と、<a href="destruction-fracture.html#stages">壊れる手応えの順番</a>を取り入れました。</p>
+<p>シージの講演は、公開されている紹介文だけを読みました。壁の内部構造や通信の方式は確かめていないので、書いていません。Control（GDC 2020）の講演ページは会員以外に中身が表示されず、読めませんでした。Remedy の<a href="https://www.remedygames.com/northlight">エンジン紹介</a>には、PhysX をもとにした物理の仕組みの上で、多くの壊れる物を扱うとだけ書かれています。</p>
+<h3 id="baked">決まった見せ場は、焼いた動きにする</h3>
+<p>物語で必ず倒れる塔は、毎回同じ向きに、いちばんかっこよく倒れるべきです。計算に任せると、撃つ場所で結果が変わり、演出も音も合わせられません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">計算で崩す</th><th scope="col">焼いた動きで崩す</th></tr></thead>
+<tbody>
+<tr><td>使う場面</td><td>遊ぶ人が好きな所を撃つ物</td><td>物語、ボス戦の決まった崩落</td></tr>
+<tr><td>作り方</td><td>箱を置いて割る</td><td>DCC ツールで計算し、骨の動きとして書き出す</td></tr>
+<tr><td>結果</td><td>毎回変わる</td><td>毎回同じ</td></tr>
+<tr><td>終わった後</td><td>そのまま残る</td><td>最後の形を「壊れた記録」として建物に入れる</td></tr>
+</tbody>
+</table>
+</div>
+<p>最後の行が大事です。焼いた動きが終わったら、同じ建物の壊れた記録に切り替えます。残ったがれきも、続けて撃って壊せます。焼いた動きの再生そのものは、この資料のコードには入っていません。</p>
+<h2 id="mistakes">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">起きること</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>部品ごとに体力を同じにする</td><td>細かく割った壁ほど、もろくなる</td><td>面積と体積から耐久を決める</td></tr>
+<tr><td>建物ごとに硬さを決める</td><td>同じ石なのに、家ごとに手応えが違う</td><td>素材の表を直す。例外だけ倍率を使う</td></tr>
+<tr><td>全部を B で作る</td><td>街に入った瞬間にメモリが足りなくなる</td><td>人が中か上に来る物だけにする</td></tr>
+<tr><td>壊れない物に手がかりがない</td><td>故障だと思われる</td><td>見た目、音、3回目の一言</td></tr>
+<tr><td>橋や扉を「直さない」にする</td><td>先へ進めなくなる</td><td>道に関わる物は、必ず日数で直す</td></tr>
+<tr><td>割った後で箱を動かす</td><td>見た目と当たり判定がずれる</td><td>検査の警告に従い、割り直す</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="done">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>同じ石の壁を、家、橋、塔で撃ち比べて、必要な回数が同じ</span></label></li>
+<li><label><input type="checkbox"><span>初めて触る人が、ガラス、木、石、金属の順に硬いと、言われなくても答えられる</span></label></li>
+<li><label><input type="checkbox"><span>壊れない扉を3回叩いた人が、別の道を探し始める</span></label></li>
+<li><label><input type="checkbox"><span>検査のメニューを実行して、警告が 0 件</span></label></li>
+<li><label><input type="checkbox"><span>横持ちの画面で、崩れる足元が親指に隠れない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="hair-render.html" rel="prev">前: 1本ずつの髪を描く</a>
+<a href="destruction-structure.html" rel="next">次: つながりと崩れ方</a>
+</nav>
+</main>
+</div>
+<script src="demo/destruction-overview.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>オープンワールド設計書</title>
+<meta name="claude:search" content="Unity 6.7 LTSで、横持ちのスマートフォンを基本にアニメ調オープンワールドゲームを作る設計書。住民と交通と警察のいる街、歩き・泳ぎ・パルクールとIK、機械学習の動き、髪と服の揺れもの、1本ずつの髪、何でも壊せる破壊、コンシューマ級のモデル、キャラクタークリエイト、画面のステートマシンとMVP、自作DIコンテナ、ECS、性能予算を66章とコードで解説。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="index">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html" aria-current="page">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<div class="hero">
+<svg viewBox="0 0 1200 470" preserveAspectRatio="xMidYMax slice" role="img" aria-label="草原の風景。地面がセルに区切られ、近景は実物、中景はHLOD、遠景は板絵で描かれる">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-top)"/><stop offset="1" style="stop-color:var(--sky-low)"/></linearGradient><linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ground-far)"/><stop offset="1" style="stop-color:var(--ground-near)"/></linearGradient></defs>
+<rect width="1200" height="254" fill="url(#sky)"/>
+<circle cx="845" cy="92" r="150" style="fill:var(--halo)" opacity="0.12"/>
+<circle cx="845" cy="92" r="105" style="fill:var(--halo)" opacity="0.18"/>
+<circle cx="845" cy="92" r="70" style="fill:var(--halo)" opacity="0.28"/>
+<circle cx="845" cy="92" r="42" style="fill:var(--sun)"/>
+<g style="fill:var(--cloud-shade)"><circle cx="199" cy="146" r="29"/><circle cx="232" cy="126" r="43"/><circle cx="264" cy="105" r="62"/><circle cx="297" cy="96" r="67"/><circle cx="330" cy="92" r="69"/><circle cx="363" cy="93" r="71"/><circle cx="396" cy="100" r="71"/><circle cx="428" cy="120" r="55"/><circle cx="461" cy="141" r="38"/></g>
+<g style="fill:var(--cloud)"><circle cx="208" cy="126" r="25"/><circle cx="240" cy="106" r="37"/><circle cx="273" cy="85" r="53"/><circle cx="306" cy="76" r="58"/><circle cx="339" cy="72" r="59"/><circle cx="372" cy="73" r="61"/><circle cx="404" cy="80" r="61"/><circle cx="437" cy="100" r="48"/><circle cx="470" cy="121" r="33"/></g>
+<g style="fill:var(--cloud-shade)"><circle cx="940" cy="180" r="28"/><circle cx="967" cy="163" r="40"/><circle cx="995" cy="150" r="48"/><circle cx="1022" cy="134" r="67"/><circle cx="1050" cy="137" r="57"/><circle cx="1078" cy="137" r="61"/><circle cx="1105" cy="143" r="59"/><circle cx="1133" cy="165" r="36"/><circle cx="1160" cy="179" r="29"/></g>
+<g style="fill:var(--cloud)"><circle cx="947" cy="163" r="24"/><circle cx="975" cy="146" r="35"/><circle cx="1002" cy="133" r="42"/><circle cx="1030" cy="117" r="57"/><circle cx="1057" cy="120" r="49"/><circle cx="1085" cy="120" r="53"/><circle cx="1112" cy="127" r="51"/><circle cx="1140" cy="149" r="31"/><circle cx="1168" cy="163" r="25"/></g>
+<g style="fill:var(--cloud-shade)"><circle cx="547" cy="195" r="20"/><circle cx="563" cy="185" r="28"/><circle cx="578" cy="180" r="27"/><circle cx="594" cy="174" r="32"/><circle cx="610" cy="169" r="39"/><circle cx="626" cy="171" r="37"/><circle cx="642" cy="177" r="32"/><circle cx="657" cy="188" r="22"/><circle cx="673" cy="197" r="17"/></g>
+<g style="fill:var(--cloud)"><circle cx="551" cy="185" r="17"/><circle cx="567" cy="175" r="24"/><circle cx="583" cy="171" r="23"/><circle cx="598" cy="165" r="27"/><circle cx="614" cy="159" r="34"/><circle cx="630" cy="162" r="32"/><circle cx="646" cy="168" r="28"/><circle cx="661" cy="178" r="19"/><circle cx="677" cy="187" r="15"/></g>
+<path d="M0 300 L0 232 L24 232 L48 233 L72 234 L96 236 L120 239 L144 242 L168 245 L192 246 L216 245 L240 243 L264 239 L288 235 L312 231 L336 229 L360 227 L384 227 L408 228 L432 230 L456 231 L480 231 L504 231 L528 229 L552 227 L576 225 L600 224 L624 224 L648 225 L672 227 L696 229 L720 230 L744 230 L768 228 L792 225 L816 221 L840 217 L864 213 L888 209 L912 207 L936 206 L960 205 L984 205 L1008 204 L1032 203 L1056 201 L1080 199 L1104 197 L1128 196 L1152 197 L1176 199 L1200 202 L1200 300 Z" style="fill:var(--hill-far)"/>
+<path d="M0 300 L0 241 L24 241 L48 242 L72 242 L96 240 L120 238 L144 238 L168 239 L192 238 L216 236 L240 232 L264 231 L288 230 L312 229 L336 225 L360 222 L384 220 L408 221 L432 221 L456 220 L480 219 L504 220 L528 223 L552 226 L576 227 L600 227 L624 229 L648 233 L672 236 L696 237 L720 237 L744 237 L768 240 L792 242 L816 242 L840 241 L864 241 L888 244 L912 246 L936 247 L960 246 L984 246 L1008 249 L1032 251 L1056 251 L1080 250 L1104 249 L1128 249 L1152 250 L1176 249 L1200 246 L1200 300 Z" style="fill:var(--hill-mid)"/>
+<path d="M0 300 L0 252 L24 252 L48 252 L72 252 L96 253 L120 254 L144 255 L168 257 L192 257 L216 258 L240 257 L264 257 L288 256 L312 255 L336 254 L360 253 L384 252 L408 251 L432 249 L456 247 L480 246 L504 244 L528 244 L552 244 L576 244 L600 244 L624 244 L648 244 L672 244 L696 244 L720 245 L744 246 L768 247 L792 248 L816 248 L840 248 L864 248 L888 247 L912 247 L936 247 L960 247 L984 248 L1008 249 L1032 249 L1056 249 L1080 250 L1104 250 L1128 251 L1152 252 L1176 253 L1200 255 L1200 300 Z" style="fill:var(--hill-near)"/>
+<g transform="translate(905 236)" style="fill:var(--cloud);stroke:var(--cloud)"><path d="M-9 14 L-5 -28 L5 -28 L9 14 Z" stroke="none"/><path d="M0 -28 L24 -46 M0 -28 L18 -4 M0 -28 L-24 -10 M0 -28 L-18 -52" stroke-width="5"/></g>
+<rect y="250" width="1200" height="220" fill="url(#land)"/>
+<path d="M0 367 H1200 V470 H0 Z" class="hot-fill" style="fill:var(--accent-fill)" opacity=".2"/>
+<path d="M0 367 H1200 M0 318 H1200 M0 289 H1200 M0 272 H1200 M0 260 H1200 M476 260 L-2350 470 M492 260 L-2020 470 M508 260 L-1690 470 M524 260 L-1360 470 M540 260 L-1030 470 M556 260 L-700 470 M572 260 L-370 470 M588 260 L-40 470 M604 260 L290 470 M620 260 L620 470 M636 260 L950 470 M652 260 L1280 470 M668 260 L1610 470 M684 260 L1940 470 M700 260 L2270 470 M716 260 L2600 470 M732 260 L2930 470 M748 260 L3260 470 M764 260 L3590 470" fill="none" style="stroke:var(--grid)" stroke-width="1.5" opacity=".7"/>
+<path d="M206 472 Q210 441 222 420 Q218 446 212 472 Z M82 472 Q86 458 94 449 Q92 461 88 472 Z M81 472 Q84 461 89 453 Q89 463 87 472 Z M1172 472 Q1177 457 1189 448 Q1185 460 1178 472 Z M46 472 Q52 458 65 449 Q60 460 52 472 Z M2 472 Q4 440 10 419 Q10 446 8 472 Z M317 472 Q323 457 337 447 Q331 459 323 472 Z M1188 472 Q1191 454 1198 442 Q1197 457 1194 472 Z M55 472 Q60 453 72 441 Q67 456 61 472 Z M1067 472 Q1070 460 1076 451 Q1076 462 1073 472 Z M101 472 Q106 450 116 435 Q113 453 107 472 Z M19 472 Q22 438 29 416 Q28 444 25 472 Z M1051 472 Q1055 452 1064 439 Q1062 456 1057 472 Z M3 472 Q9 446 22 429 Q17 451 9 472 Z M951 472 Q954 453 961 440 Q960 456 957 472 Z M173 472 Q178 447 190 430 Q185 451 179 472 Z M968 472 Q969 439 973 416 Q974 444 974 472 Z M112 472 Q118 453 131 440 Q126 456 118 472 Z M973 472 Q978 454 990 442 Q985 457 979 472 Z M1108 472 Q1110 437 1115 414 Q1115 443 1114 472 Z M1196 472 Q1200 460 1211 453 Q1208 462 1202 472 Z M953 472 Q958 458 972 448 Q966 460 959 472 Z M1135 472 Q1136 441 1141 420 Q1142 446 1141 472 Z M1183 472 Q1187 459 1194 450 Q1193 461 1189 472 Z M1149 472 Q1154 458 1168 448 Q1162 460 1155 472 Z M926 472 Q930 438 941 416 Q937 444 932 472 Z M960 472 Q962 452 967 438 Q968 455 966 472 Z M124 472 Q128 446 136 429 Q134 450 130 472 Z M899 472 Q903 449 912 433 Q910 453 905 472 Z M891 472 Q895 445 905 426 Q902 449 897 472 Z M990 472 Q992 441 998 421 Q998 446 996 472 Z M1106 472 Q1110 446 1120 428 Q1117 450 1112 472 Z M1051 472 Q1053 453 1059 441 Q1059 456 1057 472 Z M1035 472 Q1039 453 1049 440 Q1046 456 1041 472 Z M1143 472 Q1145 439 1150 417 Q1151 445 1149 472 Z M1018 472 Q1022 438 1031 416 Q1029 444 1024 472 Z M925 472 Q928 439 936 417 Q935 444 931 472 Z M1107 472 Q1112 457 1124 447 Q1120 460 1113 472 Z M1090 472 Q1093 454 1102 442 Q1100 457 1096 472 Z M286 472 Q290 457 300 446 Q297 459 292 472 Z M206 472 Q207 446 211 429 Q212 450 212 472 Z M156 472 Q157 440 161 418 Q163 445 162 472 Z M319 472 Q322 451 329 437 Q328 455 325 472 Z M219 472 Q224 455 237 444 Q232 458 225 472 Z M1004 472 Q1009 441 1022 420 Q1017 446 1010 472 Z M227 472 Q230 448 236 432 Q236 452 233 472 Z M1039 472 Q1044 438 1056 416 Q1052 444 1045 472 Z M1138 472 Q1140 450 1145 435 Q1146 454 1144 472 Z M126 472 Q130 438 140 415 Q137 444 132 472 Z M116 472 Q119 452 125 439 Q124 455 122 472 Z M1048 472 Q1053 446 1066 429 Q1061 450 1054 472 Z M124 472 Q128 449 136 434 Q134 453 130 472 Z M234 472 Q236 447 242 430 Q242 451 240 472 Z M1034 472 Q1040 461 1053 453 Q1047 463 1040 472 Z M101 472 Q103 450 107 435 Q108 453 107 472 Z M1016 472 Q1018 460 1023 452 Q1023 462 1022 472 Z M1028 472 Q1032 455 1040 444 Q1038 458 1034 472 Z M12 472 Q15 444 21 425 Q20 449 18 472 Z M162 472 Q164 461 168 453 Q169 463 168 472 Z M1104 472 Q1105 444 1108 425 Q1110 448 1110 472 Z M115 472 Q118 460 123 453 Q123 462 121 472 Z M150 472 Q155 461 167 453 Q163 463 156 472 Z M1060 472 Q1065 441 1077 420 Q1073 446 1066 472 Z M157 472 Q160 440 168 418 Q167 445 163 472 Z M250 472 Q253 445 261 426 Q260 449 256 472 Z M1128 472 Q1131 458 1139 448 Q1137 460 1134 472 Z M1034 472 Q1037 448 1045 432 Q1044 452 1040 472 Z M179 472 Q180 455 184 443 Q185 458 185 472 Z M1181 472 Q1187 444 1201 425 Q1195 449 1187 472 Z M329 472 Q331 458 335 449 Q336 461 335 472 Z M203 472 Q205 444 209 426 Q210 449 209 472 Z M97 472 Q99 457 103 447 Q104 459 103 472 Z M265 472 Q266 460 270 452 Q272 462 271 472 Z M125 472 Q127 447 131 431 Q132 452 131 472 Z M132 472 Q134 451 141 437 Q140 454 138 472 Z M1032 472 Q1033 439 1038 417 Q1039 445 1038 472 Z M1058 472 Q1062 439 1071 418 Q1068 445 1064 472 Z M205 472 Q210 455 221 444 Q217 458 211 472 Z M171 472 Q174 440 182 419 Q180 446 177 472 Z M128 472 Q130 445 134 428 Q135 450 134 472 Z M220 472 Q224 449 232 434 Q230 453 226 472 Z M1023 472 Q1026 459 1035 450 Q1033 461 1029 472 Z M179 472 Q182 439 190 416 Q188 444 185 472 Z M262 472 Q267 438 277 415 Q273 444 268 472 Z M916 472 Q918 453 924 440 Q924 456 922 472 Z M1073 472 Q1076 442 1083 422 Q1082 447 1079 472 Z M988 472 Q992 442 999 422 Q998 447 994 472 Z M281 472 Q284 443 291 424 Q290 448 287 472 Z M32 472 Q36 457 44 446 Q42 459 38 472 Z M1088 472 Q1092 461 1100 454 Q1098 463 1094 472 Z" style="fill:var(--grass)"/>
+<rect x="550" y="259" width="140" height="38" rx="19" style="fill:var(--label-bg)" opacity=".9"/><text x="620" y="287" text-anchor="middle" font-size="24" font-weight="700" style="fill:var(--label)">遠景　板絵</text>
+<rect x="528" y="301" width="185" height="38" rx="19" style="fill:var(--label-bg)" opacity=".9"/><text x="620" y="329" text-anchor="middle" font-size="24" font-weight="700" style="fill:var(--label)">中景　HLOD</text>
+<rect x="550" y="385" width="140" height="38" rx="19" style="fill:var(--label-bg)" opacity=".9"/><text x="620" y="413" text-anchor="middle" font-size="24" font-weight="700" style="fill:var(--label)">近景　実物</text>
+</svg>
+</div>
+<div class="intro">
+<h1>Unityで作るアニメ調オープンワールドの設計書</h1>
+<p class="lead">広い世界を途切れずに読み込み、数千のキャラクターを動かし、手描きのような絵で見せる。そのために必要な要素を66章に分け、設計の理由と、Unity 6.7 LTS向けのコードで説明します。</p>
+<aside class="note">
+<strong>作成中の設計書です</strong>
+<p>追加した章のコードには、最新の版でまだ試していない所があります。全部を1つのゲームとして組み合わせた確認と、スマートフォンの実機での計測は、まだ1度もしていません。分野ごとの結果は<a href="#s4">コードの確認状況</a>にあります。</p>
+</aside>
+<p><strong>横に持つスマートフォンを基本</strong>にし、PCとコンシューマでは同じ計算のまま絵と人数を増やします。元の25章に、次の分野と、作業の単位まで分けた<a href="elements.html">要素分解の一覧</a>を足しました。</p>
+<ul>
+<li><strong>動く：</strong><a href="motion-overview.html">歩き、泳ぎ、パルクール、IK</a>と、<a href="ml-motion.html">機械学習の動き</a></li>
+<li><strong>揺れる：</strong><a href="secondary-overview.html">髪と服の揺れもの</a>と、<a href="hair-strand.html">1本ずつの髪</a></li>
+<li><strong>壊れる：</strong><a href="destruction-overview.html">設定次第で何でも壊せる破壊</a></li>
+<li><strong>作り替える：</strong><a href="creator-overview.html">キャラクタークリエイト</a>と、<a href="model-standard.html">コンシューマ級のモデル</a></li>
+<li><strong>生きている：</strong><a href="city-overview.html">住民、交通、乗り物、警察、入れる建物</a></li>
+<li><strong>保守しやすい：</strong><a href="outgame-overview.html">ステートマシンとMVPの画面、自作のDIコンテナ</a></li>
+</ul>
+<p>足した章には <span class="new">追加</span>、元の章に書き足した所には <span class="new">追記</span> の印があります。何を参考にしたかは<a href="talks.html">講演から取り入れたこと</a>にまとめました。</p>
+</div>
+<h2 id="s1">章の一覧</h2>
+<div class="chapters">
+<section>
+<h3>設計の土台</h3>
+<dl>
+<dt><a href="architecture.html">全体設計</a></dt><dd>アセンブリの分け方、1フレームの流れ、部品の組み立て方</dd>
+<dt><a href="solid.html">SOLIDと読めるコード</a></dt><dd>5つの原則を、この資料の実際のコードで確かめる</dd>
+<dt><a href="ecs-burst.html">ECSとBurst</a></dt><dd>速さの理由、ジョブの書き方、6.7で変わった点</dd>
+<dt><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></dt><dd>計算はECS、見た目はGameObjectに分ける</dd>
+<dt><a href="town-corner.html">町の一角</a> <span class="new">追加</span></dt><dd>全分野を1つの場面で同時に動かす。層、人、爆発の3つの約束</dd>
+</dl>
+</section>
+<section>
+<h3>アウトゲームとDI <span class="new">追加</span></h3>
+<dl>
+<dt><a href="outgame-overview.html">分け方と境目</a></dt><dd>インゲームはECS、画面はMVP。2つをつなぐ細い窓口</dd>
+<dt><a href="outgame-flow.html">画面のステートマシン</a></dt><dd>画面の移動を1枚の表にし、開始前に誤りを見つける</dd>
+<dt><a href="outgame-mvp.html">MVPで画面を作る</a></dt><dd>見せる、決める、覚えるを分け、画面なしでテストする</dd>
+<dt><a href="di-container.html">自作DIコンテナ</a></dt><dd>依存を1か所で組み立て、範囲ごとに片付ける</dd>
+<dt><a href="di-internals.html">DIコンテナの中身と速さ</a></dt><dd>リフレクションを使わない仕組みと、実測した時間</dd>
+</dl>
+</section>
+<section>
+<h3>ワールド</h3>
+<dl>
+<dt><a href="streaming.html">ストリーミング</a></dt><dd>セル分割、先読み、遠景の3段階表示</dd>
+<dt><a href="terrain-vegetation.html">地形と植生</a></dt><dd>GPUだけで描く草原、地形の塗り分け</dd>
+<dt><a href="world-field.html">世界の場</a> <span class="new">追加</span></dt><dd>風、地形までの距離、熱、小さな破片を1つにまとめる</dd>
+<dt><a href="environment.html">時間・天候・空</a></dt><dd>1日の光の変化と、濡れや風の伝え方</dd>
+<dt><a href="world-state.html">状態の保存</a></dt><dd>変わった部分だけを覚えるセーブデータ</dd>
+</dl>
+</section>
+<section>
+<h3>ゲームプレイ</h3>
+<dl>
+<dt><a href="character.html">移動とカメラ</a></dt><dd>入力とAIが同じ形で動かすキャラクター</dd>
+<dt><a href="landscape-ui.html">横持ちの画面と操作</a> <span class="new">追加</span></dt><dd>親指の届く範囲、隅の役割、画面比ごとの画角</dd>
+<dt><a href="combat.html">戦闘と属性</a></dt><dd>ダメージの受け口を1つにし、属性反応を表で持つ</dd>
+<dt><a href="npc-ai.html">NPCと群衆</a></dt><dd>周囲の探し方、行動の選び方、思考の間引き</dd>
+<dt><a href="quest.html">クエスト</a></dt><dd>「起きたこと」だけを流して結び付きを減らす</dd>
+</dl>
+</section>
+<section>
+<h3>生きている街 <span class="new">追加</span></h3>
+<dl>
+<dt><a href="city-overview.html">GTA 6の水準を分解する</a></dt><dd>公開情報から必要な要素を割り出し、作る順番を決める</dd>
+<dt><a href="city-crowd.html">住民と群衆</a></dt><dd>全員に日課を持たせ、近くの人だけを本気で動かす</dd>
+<dt><a href="city-traffic.html">交通</a></dt><dd>車線の網、車間、信号、停まっている車</dd>
+<dt><a href="city-vehicle.html">乗り物</a></dt><dd>タイヤと荷重の計算、乗り降り、へこみ、横持ちの操作</dd>
+<dt><a href="city-reaction.html">反応と警察</a></dt><dd>見た人が反応し、通報し、特徴を頼りに捜す</dd>
+<dt><a href="city-interior.html">入れる建物と触れる物</a></dt><dd>読み込みなしの室内と、使える小物の作り方</dd>
+</dl>
+</section>
+<section>
+<h3>キャラクターの動き <span class="new">追加</span></h3>
+<dl>
+<dt><a href="motion-overview.html">動きの全体像</a></dt><dd>姿勢を7つの層に分け、作る動きの数を先に決める</dd>
+<dt><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></dt><dd>足が滑らない歩幅合わせと、つなぎ目の消し方</dd>
+<dt><a href="motion-swim.html">泳ぎ</a></dt><dd>水面、潜水、岸に上がるまでを力と状態で分ける</dd>
+<dt><a href="motion-parkour.html">パルクール</a></dt><dd>障害物を測り、動きを選び、体を目標に合わせる</dd>
+<dt><a href="motion-ik.html">IK</a></dt><dd>足、手、視線。使う場面と、使わない場面</dd>
+<dt><a href="motion-reaction.html">物理と混ぜる動き</a></dt><dd>よろめき、受け身、倒れ方。物理に体を預ける時間を決める</dd>
+<dt><a href="ml-motion.html">機械学習の動き</a></dt><dd>大量の動きから選ぶ方法と、小さな網に覚えさせる方法</dd>
+<dt><a href="ml-deform.html">機械学習の変形</a></dt><dd>筋肉と服のしわを、重い計算から学ばせて軽く再現する</dd>
+</dl>
+</section>
+<section>
+<h3>揺れもの <span class="new">追加</span></h3>
+<dl>
+<dt><a href="secondary-overview.html">仕分けと準備</a></dt><dd>髪、裾、小物を4つの方法に振り分ける</dd>
+<dt><a href="secondary-solver.html">揺れの計算</a></dt><dd>Burstで解く、伸びない鎖と当たり判定</dd>
+<dt><a href="secondary-cloth.html">服と髪の作り方</a></dt><dd>スカート、マント、長い髪。めり込みの直し方</dd>
+<dt><a href="hair-strand.html">1本ずつの髪を動かす</a></dt><dd>導く毛だけを解き、2万本へ広げる。髪型を保つ仕組み</dd>
+<dt><a href="hair-render.html">1本ずつの髪を描く</a></dt><dd>細い線の描き方、影、光。スマートフォンへの落とし方</dd>
+</dl>
+</section>
+<section>
+<h3>破壊 <span class="new">追加</span></h3>
+<dl>
+<dt><a href="destruction-overview.html">全体像と設定</a></dt><dd>1枚の設定で、どんな物も壊せるようにする</dd>
+<dt><a href="destruction-structure.html">つながりと崩れ方</a></dt><dd>支えを失った部分だけが落ちる計算</dd>
+<dt><a href="destruction-fracture.html">割れ方と破片</a></dt><dd>割っておく道具、破片の寿命、見せ方</dd>
+<dt><a href="destruction-world.html">世界とのつなぎ込み</a></dt><dd>保存、道の更新、遠景、スマートフォン</dd>
+</dl>
+</section>
+<section>
+<h3>キャラクタークリエイト <span class="new">追加</span></h3>
+<dl>
+<dt><a href="creator-overview.html">全体像と項目</a></dt><dd>モンハンワイルズの項目を分解し、データにする</dd>
+<dt><a href="creator-face.html">顔と体の変形</a></dt><dd>形の混ぜ方と骨の動かし方、破綻の防ぎ方</dd>
+<dt><a href="creator-texture.html">肌・化粧・髪の色</a></dt><dd>重ね塗りを1枚に焼いて軽くする</dd>
+<dt><a href="creator-outfit.html">服と髪の組み合わせ</a></dt><dd>体形に服を合わせ、描画の回数を減らす</dd>
+<dt><a href="creator-mobile.html">スマートフォンで動かす</a></dt><dd>画面の作り、編集中と完成後の切り替え</dd>
+</dl>
+</section>
+<section>
+<h3>キャラクターモデル <span class="new">追加</span></h3>
+<dl>
+<dt><a href="model-standard.html">モデルの品質基準</a></dt><dd>コンシューマ級に見える条件と、部位ごとの配分</dd>
+<dt><a href="model-build.html">モデルの作り方</a></dt><dd>設定画から登録まで。曲げても崩れない骨と法線</dd>
+</dl>
+</section>
+<section>
+<h3>シーケンス</h3>
+<dl>
+<dt><a href="sequence-overview.html">全体像</a></dt><dd>Arborから受け継ぐ点と、変える点</dd>
+<dt><a href="sequence-runtime.html">実行系</a></dt><dd>Burstで並列に進むステートマシン</dd>
+<dt><a href="sequence-editor.html">グラフエディタ</a></dt><dd>Graph Toolkitで作る編集画面</dd>
+<dt><a href="sequence-ai.html">AIによる生成</a></dt><dd>文章から作り、機械で検証し、人が承認する</dd>
+<dt><a href="sequence-cookbook.html">作例集</a></dt><dd>会話、ボス戦、チュートリアル、住民の1日</dd>
+</dl>
+</section>
+<section>
+<h3>グラフィクス</h3>
+<dl>
+<dt><a href="rendering-pipeline.html">描画パイプライン</a></dt><dd>URPの選択理由と、1フレームの描画順</dd>
+<dt><a href="anime-character.html">アニメ調キャラクター</a></dt><dd>ランプ、顔の影、髪の輪、リム、輪郭線</dd>
+<dt><a href="anime-world.html">アニメ調の背景</a></dt><dd>空気遠近、雲、水、配色のまとめ方</dd>
+<dt><a href="vfx-post.html">エフェクトとポスト</a></dt><dd>コマ送りの表現、ブルーム、色調</dd>
+</dl>
+</section>
+<section>
+<h3>制作と運用</h3>
+<dl>
+<dt><a href="production-bar.html">作り込みの深さ</a> <span class="new">追加</span></dt><dd>「実装した」と言うための12項目と、機能ごとの今の状態</dd>
+<dt><a href="elements.html">要素分解の一覧</a> <span class="new">追加</span></dt><dd>追加した分野を、作れる大きさまで分けた表</dd>
+<dt><a href="performance.html">性能予算と計測</a></dt><dd>16.6ミリ秒の配分と、遅さの調べ方</dd>
+<dt><a href="pipeline.html">テストとビルド</a></dt><dd>自動テスト、データの検査、配信の単位</dd>
+<dt><a href="audio-ui.html">音とUI</a></dt><dd>途切れない音楽と、毎フレーム調べないUI</dd>
+<dt><a href="talks.html">講演から取り入れたこと</a> <span class="new">追加</span></dt><dd>CEDECなどの公開資料と、この設計に入れた場所</dd>
+<dt><a href="roadmap.html">進め方と用語集</a></dt><dd>作る順番、危険の大きい所、用語の説明</dd>
+</dl>
+</section>
+</div>
+<h2 id="s2">読む順番</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">立場</th><th scope="col">最初に読む章</th></tr></thead>
+<tbody>
+<tr><td>全体を決める人</td><td><a href="architecture.html">全体設計</a> → <a href="performance.html">性能予算と計測</a> → <a href="roadmap.html">進め方と用語集</a></td></tr>
+<tr><td>ゲームプレイを書く人</td><td><a href="solid.html">SOLIDと読めるコード</a> → <a href="ecs-burst.html">ECSとBurst</a> → <a href="character.html">移動とカメラ</a></td></tr>
+<tr><td>画面と部品の組み立てを作る人</td><td><a href="outgame-overview.html">インゲームとアウトゲームの分け方</a> → <a href="outgame-flow.html">画面のステートマシン</a> → <a href="outgame-mvp.html">MVPで画面を作る</a> → <a href="di-container.html">自作DIコンテナ</a></td></tr>
+<tr><td>動きを作る人</td><td><a href="motion-overview.html">動きの全体像</a> → <a href="motion-locomotion.html">歩く・走る・跳ぶ</a> → <a href="motion-reaction.html">物理と混ぜる動き</a> → <a href="ml-motion.html">機械学習の動き</a></td></tr>
+<tr><td>髪と服を作る人</td><td><a href="secondary-overview.html">揺れものの仕分けと準備</a> → <a href="secondary-cloth.html">服と髪の作り方</a> → <a href="hair-strand.html">1本ずつの髪を動かす</a> → <a href="hair-render.html">描く</a></td></tr>
+<tr><td>街を作る人</td><td><a href="city-overview.html">GTA 6の水準を分解する</a> → <a href="city-crowd.html">住民と群衆</a> → <a href="city-traffic.html">交通</a> → <a href="city-reaction.html">反応と警察</a></td></tr>
+<tr><td>モデルを作る人、発注する人</td><td><a href="model-standard.html">モデルの品質基準</a> → <a href="model-build.html">モデルの作り方</a> → <a href="anime-character.html">アニメ調キャラクター</a></td></tr>
+<tr><td>操作を作る人</td><td><a href="landscape-ui.html">横持ちの画面と操作</a> → <a href="character.html">移動とカメラ</a> → <a href="city-vehicle.html">乗り物</a></td></tr>
+<tr><td>壊れる物を作る人</td><td><a href="destruction-overview.html">破壊の全体像と設定</a> → <a href="destruction-fracture.html">割れ方と破片</a> → <a href="destruction-world.html">世界とのつなぎ込み</a></td></tr>
+<tr><td>キャラクリを作る人</td><td><a href="creator-overview.html">キャラクリの全体像と項目</a> → <a href="creator-face.html">顔と体の変形</a> → <a href="creator-mobile.html">スマートフォンで動かす</a></td></tr>
+<tr><td>作業を割り振る人</td><td><a href="elements.html">要素分解の一覧</a> → <a href="roadmap.html">進め方と用語集</a></td></tr>
+<tr><td>演出や企画を担当する人</td><td><a href="sequence-overview.html">シーケンスの全体像</a> → <a href="sequence-cookbook.html">作例集</a> → <a href="sequence-ai.html">AIによる生成</a></td></tr>
+<tr><td>絵を作る人</td><td><a href="rendering-pipeline.html">描画パイプライン</a> → <a href="anime-character.html">アニメ調キャラクター</a> → <a href="anime-world.html">アニメ調の背景</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s3">前提にしたこと</h2>
+<ul>
+<li><strong>Unity 6.7 LTS（6000.7）</strong>を使います。ECSの書き方は6.5〜6.7で大きく変わったため、古い解説のコードはそのままでは動きません。違いは<a href="ecs-burst.html">ECSとBurst</a>にまとめました。</li>
+<li><strong>描画はURP</strong>です。Unityは2026年の方針で新しい投資先をURPに絞り、HDRPは保守だけを続けるとしています。</li>
+<li><strong>1人用のゲーム</strong>として設計しています。オンライン対応は<a href="roadmap.html">進め方</a>で、後から足す場合に残しておくべき境界だけを扱います。</li>
+<li><strong>「AIライクなシーケンス制御」は2つの意味で実装</strong>しました。文章からシーケンスを作る<strong>生成</strong>と、状況を見て次の行動を自分で選ぶ<strong>自律判断</strong>です。どちらも同じステートマシンの上で動きます。</li>
+</ul>
+<div class="added">
+<span class="new">追記</span>
+<ul>
+<li><strong>遊んでいる最中と、それ以外を分けて書きます。</strong> 遊んでいる最中の計算はECS、タイトルや設定などの画面はステートマシンとMVPで作り、部品の組み立ては<a href="di-container.html">自作のDIコンテナ</a>が行います</li>
+</ul>
+</div>
+<h2 id="s4">コードの確認状況</h2>
+<p>掲載したコードは、書いた後に次の方法で確かめています。Unityエディタ上での動作はまだ確認していません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">対象</th><th scope="col">確認したこと</th><th scope="col">確認していないこと</th></tr></thead>
+<tbody>
+<tr><td>C#（ランタイムとエディタ）</td><td>Unity 6000.7.0f1の同梱アセンブリでコンパイルし、エラーと警告は0件</td><td>エディタでの再生、Burstのネイティブ変換、実機での速度</td></tr>
+<tr><td>計算や検証のロジック</td><td>NUnitのテスト40件をUnityの外で実行し、すべて成功</td><td>ECSのシステムどうしの連携</td></tr>
+<tr><td>シェーダー</td><td>Unity同梱のDXCで67通りのキーワードの組み合わせをコンパイル</td><td>見た目、DOTSインスタンシング用の8通り、Metalなどへの変換</td></tr>
+<tr><td>本文中の短い断片（ファイル名のないもの）</td><td>なし。考え方の説明用</td><td>コンパイル</td></tr>
+<tr><td>Claudeを呼ぶコマンド</td><td>なし。公式SDKの説明書に沿って書いただけ</td><td>コンパイルと通信</td></tr>
+</tbody>
+</table>
+</div>
+<p>数値の予算や距離は、設計を始めるための目安です。実際の機種で測って置き換えてください。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>上の表は、元の25章のコードについての記録です。追加した章のコードは、別に次の方法で確かめました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">対象</th><th scope="col">確認したこと</th><th scope="col">確認していないこと</th></tr></thead>
+<tbody>
+<tr><td>追加した章のC#</td><td>Unity 6000.7.0b2（Mac）のエディタで、分野ごとに試験した。結果は下の表</td><td>全部の分野を一緒にしたコンパイル。製品版の6000.7での動作</td></tr>
+<tr><td>ECSのシステムの連携</td><td>テストの中でWorldを作り、動かし、消すところまで</td><td>1つのゲームとして全部をつないだ状態</td></tr>
+<tr><td>速さ</td><td>M2のMacで測った値だけを、測ったと書いた。DIコンテナはIL2CPPの製品向けビルド、ほかはエディタ</td><td>スマートフォンの実機。予算の表はすべて目安</td></tr>
+<tr><td>動く図</td><td>ブラウザで、通常の幅とスマートフォンの幅、明るい表示と暗い表示を確認</td><td>図は考え方を見せるもので、ゲームのコードそのものではない</td></tr>
+<tr><td>見た目</td><td>シェーダーは、コンパイルが通ることまで</td><td>実際のキャラクターのモデルでの見た目</td></tr>
+</tbody>
+</table>
+</div>
+<p>2026年12月28日の時点で、最後に行った試験の結果です。「変更あり」の分野は、試験のあとにコードを変えたので、いまの版の結果ではありません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">分野</th><th scope="col">合格 / 全体</th><th scope="col">試験のあと</th></tr></thead>
+<tbody>
+<tr><td><a href="world-field.html">風・火・草・破片</a></td><td>68 / 69</td><td>変更なし</td></tr>
+<tr><td><a href="hair-strand.html">髪</a></td><td>68 / 68</td><td>変更あり</td></tr>
+<tr><td><a href="secondary-overview.html">服などの揺れもの</a></td><td>102 / 102</td><td>ほかの分野に変更あり</td></tr>
+<tr><td><a href="destruction-overview.html">破壊</a></td><td>94 / 117</td><td>大きく変更あり</td></tr>
+<tr><td><a href="city-traffic.html">交通</a>・<a href="city-vehicle.html">乗り物</a>・<a href="city-reaction.html">警察</a></td><td>100 / 117</td><td>大きく変更あり</td></tr>
+<tr><td><a href="city-crowd.html">住民</a>・<a href="city-interior.html">屋内</a></td><td>59 / 86</td><td>大きく変更あり</td></tr>
+<tr><td><a href="motion-overview.html">動きとIK</a>・<a href="ml-motion.html">機械学習</a></td><td>51 / 61</td><td>変更なし</td></tr>
+<tr><td><a href="outgame-overview.html">アウトゲーム</a>・<a href="di-container.html">DI</a></td><td>75 / 75（Unityを使わない試験だけ）</td><td>変更あり</td></tr>
+<tr><td><a href="landscape-ui.html">横持ちの操作</a></td><td>45 / 45</td><td>大きく変更あり</td></tr>
+<tr><td><a href="creator-overview.html">キャラクリ</a>・<a href="model-standard.html">モデル</a></td><td>新しく書いた分は未実行</td><td>—</td></tr>
+<tr><td><a href="town-corner.html">町の一角</a></td><td>未実行</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<nav class="pager" aria-label="前後のページ">
+<a href="architecture.html" rel="next">次: 全体設計</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

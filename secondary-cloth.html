@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>服と髪の作り方</title>
+<meta name="claude:search" content="スカート、マント、袖、長い髪、三つ編み、重ね着を、骨の格子と鎖で作ります。脚が突き抜けるめり込みの直し方、座る・泳ぐ・登る場面の切り替え、服ごとの数値、検査の道具、よくある破綻の直し方をまとめます。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="secondary-cloth">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html" aria-current="page">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html" aria-current="page">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>服と髪の作り方</h1>
+<p class="lead">同じ計算でも、スカートとマントと三つ編みでは、骨の並べ方も数値も違います。この章では、部品ごとの作り方と、いちばん手のかかる「めり込み」の直し方を扱います。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#skirt">スカート</a>
+<a href="#lead">付け根を先に開く</a>
+<a href="#cape">マント</a>
+<a href="#sleeve">袖</a>
+<a href="#long-hair">長い髪と三つ編み</a>
+<a href="#layers">重ね着</a>
+<a href="#penetration">めり込みの直し方の順番</a>
+<a href="#angles">角度の上限と向きの癖</a>
+<a href="#situations">場面ごとの切り替え</a>
+<a href="#presets">服の種類ごとの数値</a>
+<a href="#tools">調整と検査の道具</a>
+<a href="#change">着せ替えとキャラクリ</a>
+<a href="#failures">よくある破綻の図鑑</a>
+<a href="#check">できたかを確かめる</a>
+<a href="#limits">測り方と、確かめていないこと</a>
+</nav>
+<ul class="key">
+<li><strong>布は、横につなぐ。</strong> 縦の鎖だけでは、間から脚が出ます。隣とつなぐと、歩きでのめり込みが29mmから0mmになりました。</li>
+<li><strong>めり込みは4段階で直す。</strong> 体を消す、当てる、表示で押し出す、形を変える。軽い順に試します。</li>
+<li><strong>場面で設定を変える。</strong> しゃがむ、泳ぐ、登る。同じ数値で全部を通そうとしないことが近道です。</li>
+<li><strong>検査は道具に任せる。</strong> 最悪の動きを全部流し、数字の大きい所だけを目で見ます。</li>
+</ul>
+<script src="demo/secondary-core.js"></script>
+<figure class="demo" id="demo-secondary-cloth">
+<figcaption>「横のつながり」を外して「脚の振り」を上げると、鎖の間から脚が出ます。「蹴る」で、速い動きも試せます</figcaption>
+</figure>
+<p>右側の図は、計算が見ている物です。計算は、布の絵も脚の絵も知りません。赤い点と線、太いカプセルだけを見て、点を外へ出しています。</p>
+<h2 id="skirt">スカート</h2>
+<p>縦の鎖を、腰の周りに1周並べます。隣の鎖の同じ段どうしを横につなぐと、筒の形の格子になります。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 350" role="img" aria-label="スカートの骨の並べ方。上から見ると12本の鎖が腰を1周する。横から見ると、隣の鎖の同じ段をつないだ格子になる。">
+<text x="185" y="28" text-anchor="middle" class="strong">上から見た所（12本）</text>
+<ellipse cx="185" cy="185" rx="126" ry="112" class="hot"/>
+<circle cx="140" cy="185" r="42" class="soft"/><circle cx="230" cy="185" r="42" class="soft"/><text x="140" y="190" text-anchor="middle" class="sub">右脚</text><text x="230" y="190" text-anchor="middle" class="sub">左脚</text>
+<g class="hot-fill"><circle cx="185" cy="297" r="8"/><circle cx="248" cy="282" r="7"/><circle cx="294" cy="241" r="7"/><circle cx="311" cy="185" r="7"/><circle cx="294" cy="129" r="7"/><circle cx="248" cy="88" r="7"/><circle cx="185" cy="73" r="7"/><circle cx="122" cy="88" r="7"/><circle cx="76" cy="129" r="7"/><circle cx="59" cy="185" r="7"/><circle cx="76" cy="241" r="7"/><circle cx="122" cy="282" r="7"/></g>
+<text x="185" y="326" text-anchor="middle" class="strong">00（前の中央）</text><text x="262" y="304" class="sub">11</text><text x="96" y="304" class="sub">01</text>
+<text x="610" y="28" text-anchor="middle" class="strong">横から見た所（段は骨5本＋先端）</text>
+<path d="M500 60 L430 310 M570 60 L535 310 M650 60 L685 310 M720 60 L790 310" class="hot"/>
+<path d="M486 110 L560 110 L660 110 L734 110 M472 160 L553 160 L667 160 L748 160 M458 210 L546 210 L674 210 L762 210 M444 260 L542 260 L678 260 L776 260 M430 310 L535 310 L685 310 L790 310" class="rule"/>
+<g class="hot-fill"><circle cx="500" cy="60" r="6"/><circle cx="570" cy="60" r="6"/><circle cx="650" cy="60" r="6"/><circle cx="720" cy="60" r="6"/><circle cx="486" cy="110" r="5"/><circle cx="560" cy="110" r="5"/><circle cx="660" cy="110" r="5"/><circle cx="734" cy="110" r="5"/><circle cx="472" cy="160" r="5"/><circle cx="553" cy="160" r="5"/><circle cx="667" cy="160" r="5"/><circle cx="748" cy="160" r="5"/><circle cx="458" cy="210" r="5"/><circle cx="546" cy="210" r="5"/><circle cx="674" cy="210" r="5"/><circle cx="762" cy="210" r="5"/><circle cx="444" cy="260" r="5"/><circle cx="542" cy="260" r="5"/><circle cx="678" cy="260" r="5"/><circle cx="776" cy="260" r="5"/><circle cx="430" cy="310" r="5"/><circle cx="535" cy="310" r="5"/><circle cx="685" cy="310" r="5"/><circle cx="790" cy="310" r="5"/></g>
+<text x="740" y="64" class="sub">付け根はつながない</text><text x="800" y="164" class="sub">横のつながり</text><path d="M752 160 L794 160" class="faint"/>
+</svg></div><figcaption>付け根の段は腰に固定されているので、横につなぐ必要がありません。最後の鎖と最初の鎖も、忘れずにつなぎます。</figcaption></figure>
+<figure class="code">
+<figcaption><span>隣の鎖とつなぐ（<code>SpringPieceBuilder.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;隣り合う鎖の、同じ段どうしをつなぐ。輪になる服（スカート）は、最後と最初もつなぐ。&lt;/summary&gt;</span>
+<span class="k">private</span> <span class="t">SpringLink</span>[] <span class="t">CreateLinks</span>()
+{
+    <span class="k">var</span> links = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">SpringLink</span>&gt;();
+    <span class="k">var</span> chainCount = _chainStarts.<span class="t">Count</span> - 1;
+    <span class="k">var</span> pairCount = _recipe.<span class="t">IsLoop</span> ? chainCount : chainCount - 1;
+    <span class="k">for</span> (<span class="k">var</span> chain = 0; chain &lt; pairCount; chain++)
+    {
+        <span class="k">var</span> next = (chain + 1) % chainCount;
+        <span class="k">var</span> rows = <span class="t">Mathf</span>.<span class="t">Min</span>(<span class="t">LengthOf</span>(chain), <span class="t">LengthOf</span>(next));
+        <span class="k">for</span> (<span class="k">var</span> row = 1; row &lt; rows; row++)
+        {
+            <span class="k">var</span> first = _chainStarts[chain] + row;
+            <span class="k">var</span> second = _chainStarts[next] + row;
+            <span class="k">var</span> rest = <span class="t">Vector3</span>.<span class="t">Distance</span>(_positions[first], _positions[second]) / _carrier.lossyScale.x;
+            links.<span class="t">Add</span>(<span class="k">new</span> <span class="t">SpringLink</span> { <span class="t">First</span> = first, <span class="t">Second</span> = second, <span class="t">Rest</span> = rest });
+        }
+    }
+    <span class="k">return</span> links.<span class="t">ToArray</span>();
+}
+
+<span class="k">private</span> <span class="k">int</span> <span class="t">LengthOf</span>(<span class="k">int</span> chain) =&gt; _chainStarts[chain + 1] - _chainStarts[chain];</code></pre>
+</figure>
+<p>どの仕組みがどれだけ効くかを、同じ脚の動きで1つずつ足して測りました。布の面を細かく分け、太ももに入った深さを調べた値です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">仕組み（1秒120刻み）</th><th scope="col">歩き（脚の振り40度）</th><th scope="col">大股の走り（70度）</th></tr></thead>
+<tbody>
+<tr><td>揺れだけ</td><td>最大 58.7mm、平均 21.5mm</td><td>最大 73.4mm、平均 45.2mm</td></tr>
+<tr><td>＋脚の当たり判定</td><td>最大 29.0mm、平均 5.5mm</td><td>最大 74.9mm、平均 26.0mm</td></tr>
+<tr><td>＋横のつながり（12本）</td><td><strong>0.0mm</strong></td><td>最大 6.0mm、平均 0.1mm</td></tr>
+<tr><td>鎖を16本に増やす</td><td>測っていない</td><td>最大 2.3mm、平均 0.02mm</td></tr>
+<tr><td>スマートフォンの60刻み（12本）</td><td><strong>0.0mm</strong></td><td>最大 7.7mm、平均 0.7mm</td></tr>
+<tr><td>スマートフォンの60刻み（8本）</td><td>最大 10.5mm、平均 1.6mm</td><td>測っていない</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>当たり判定だけでは足りない:</strong> 点は外へ出ても、点と点の間を脚が通り抜けます</li>
+<li><strong>つないだ後は、鎖の数が効く:</strong> 12本を下回ると、歩きでも数字が残ります。スマートフォンでも12本は守り、段を減らして軽くします</li>
+<li><strong>6〜8mm なら隠せる:</strong> 残りは、後の節の「体を消す」と「表示で押し出す」で消えます</li>
+</ul>
+<h3 id="skirt-grid">鎖の数と段の決め方</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">丈</th><th scope="col">鎖（PC／スマートフォン）</th><th scope="col">骨（PC／スマートフォン）</th><th scope="col">注意</th></tr></thead>
+<tbody>
+<tr><td>短い（太ももの半分まで）</td><td>16／12</td><td>4／3</td><td>中が見えやすい。中に短いズボンを履かせる</td></tr>
+<tr><td>膝丈</td><td>16／12</td><td>5／4</td><td>基本の形</td></tr>
+<tr><td>くるぶし丈</td><td>16／12</td><td>8／5</td><td>すねのカプセルと床も使う</td></tr>
+<tr><td>前が開いた形</td><td>開いた所をつながない</td><td>同じ</td><td>「輪にする」をオフにする</td></tr>
+<tr><td>ひだのあるスカート</td><td>ひだの山に1本ずつ</td><td>同じ</td><td>谷に骨を置くと、ひだが開いて平らになる</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="lead">付け根を先に開く</h2>
+<p>当たり判定は、脚が布に触れてから働きます。速い蹴りでは、触れた時点でもう手遅れです。そこで、太ももの向きを先に読み、その方向の付け根だけを外へ開いておきます。</p>
+<figure class="code">
+<figcaption><span>脚の向きから、開く角度を決める（<code>SkirtLead.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 脚が上がる前に、スカートの付け根を先に開く計算。</span>
+<span class="c">/// 当たり判定で押し出されてから追いかけるより、最初から道を空ける方がめり込まない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SkirtLead</span>
+{
+    <span class="c">/// &lt;param name="outward"&gt;鎖が付いている向き。腰の中心から外へ、水平に。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="down"&gt;腰から見た真下。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="thigh"&gt;股関節から膝への向き。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="thighSide"&gt;腰の中心から股関節への向き。右脚なら右を向く。&lt;/param&gt;</span>
+    <span class="c">/// &lt;returns&gt;付け根を外へ開く角度（ラジアン）。脚が反対側へ振れているときは 0。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">LiftAngle</span>(<span class="k">float3</span> outward, <span class="k">float3</span> down, <span class="k">float3</span> thigh, <span class="k">float3</span> thighSide)
+    {
+        <span class="k">var</span> toward = math.max(math.dot(thigh, outward), 0f);
+        <span class="k">var</span> angle = math.atan2(toward, math.max(math.dot(thigh, down), 1e-3f));
+
+        <span class="c">// 右脚を上げたとき、左側の布まで一緒に持ち上げない</span>
+        <span class="k">var</span> side = math.saturate(0.7f + 0.5f * math.dot(outward, thighSide));
+        <span class="k">return</span> angle * side;
+    }
+
+    <span class="c">/// &lt;summary&gt;下を向いた布を、外側へ angle だけ持ち上げる回転。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">quaternion</span> <span class="t">Lift</span>(<span class="k">float3</span> outward, <span class="k">float3</span> down, <span class="k">float</span> angle)
+    {
+        <span class="k">return</span> <span class="k">quaternion</span>.<span class="t">AxisAngle</span>(math.normalizesafe(math.cross(down, outward), <span class="k">new</span> <span class="k">float3</span>(1f, 0f, 0f)), angle);
+    }
+}</code></pre>
+</figure>
+<p>「右脚を上げたのに左の裾まで持ち上がる」のを防ぐため、鎖の位置が脚と反対側なら弱めます。効き目を、0.1秒で100度まで振り上げる蹴りで測りました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">設定</th><th scope="col">120刻み</th><th scope="col">60刻み</th></tr></thead>
+<tbody>
+<tr><td>先に開かない</td><td>最大 58.9mm、平均 4.9mm</td><td>最大 73.0mm、平均 12.3mm</td></tr>
+<tr><td>8割だけ先に開く</td><td>最大 38.3mm、平均 3.2mm</td><td>最大 62.2mm、平均 7.6mm</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>刻みの細かさも効く:</strong> 同じ「8割」でも、120刻みは60刻みの約6割の深さです</li>
+<li><strong>歩きでは差が出ない:</strong> 横のつながりがあれば、歩きは最初から0mmでした。速い動きのための仕組みです</li>
+<li><strong>当たり判定の代わりにはならない:</strong> 当たり判定を切って付け根だけを開くと、かえって悪くなりました（平均7.5mmが27mm）。布が脚と同じ角度になり、脚の中に重なるためです</li>
+<li><strong>それでも蹴りは残る:</strong> 38mmは、計算だけでは消えません。蹴りのある服では、体を消す範囲を太ももの上まで広げるか、その動きだけ裾にキーを打ちます</li>
+</ul>
+<h2 id="cape">マント</h2>
+<p>マントは輪にならない布です。首から肩に5〜7本の鎖を並べ、隣どうしをつなぎます。スカートより長く、場面ごとの差がいちばん大きい部品です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">起きる問題</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>立つ、歩く</td><td>背中に張り付いて板に見える</td><td>付け根を背中から3cm離し、作る形に大きな波を1つ入れる</td></tr>
+<tr><td>走る</td><td>水平になって戻らない</td><td>遅れの割合を0.6、速さの上限を4mにする</td></tr>
+<tr><td>座る</td><td>座面を突き抜ける</td><td>脇へ流した形のキーを打ち、「手付けに従う」をオンにする</td></tr>
+<tr><td>乗る</td><td>乗り物の背に刺さる</td><td>座るときと同じ。裾は脇へ流し、揺れは小さく残す</td></tr>
+<tr><td>泳ぐ</td><td>水面の上で風になびく</td><td>泳ぎの設定へ。水中では遅く、大きく動く</td></tr>
+<tr><td>滑空する</td><td>ただの布が広がらない</td><td>両端の鎖にキーを打ち、手に付いていかせる。間は計算でふくらむ</td></tr>
+<tr><td>登る</td><td>壁の中へ入る</td><td>角度の上限を下げ、背中へ寄せる。垂れる向きは重力に任せる</td></tr>
+<tr><td>武器を背負う</td><td>剣と布が重なる</td><td>剣を布の外に置く。当たり判定の種類を1つ足し、剣をマントにだけ当てる</td></tr>
+</tbody>
+</table>
+</div>
+<p>滑空の形は、「手付けに従う」をオンにした部品で作ります。骨に打ったキーが「元の形」になり、計算はその周りで揺れます。開き具合は演技で決まり、ばたつきは計算が足します。</p>
+<aside class="note">
+<strong>椅子とマント</strong>
+<p>背もたれと体の間に布を挟む計算は、上から下から押されて行き場がなくなり、必ず震えます。人が見て自然に感じるのは「脇へ払って座る」動きです。計算で解かず、座る動きの中でマントを横へ払う演技を入れます。</p>
+</aside>
+<h2 id="sleeve">袖</h2>
+<p>広い袖は、手首を1周する小さなスカートです。ただし、腕はあらゆる向きになるため、次の3点が違います。</p>
+<ul>
+<li><strong>運ぶ骨は前腕:</strong> 上腕に付けると、肘を曲げた所で袖が伸びます</li>
+<li><strong>内側と外側の上限は分けない:</strong> 外側の向きは、立っている体の縦の軸から決めています。腕を水平に上げると、この軸と合わなくなります</li>
+<li><strong>下側だけを長く作る:</strong> 垂れるのは下側です。上側の鎖は骨2本、下側は骨4本にすると、点が減って形も良くなります</li>
+</ul>
+<p>腕のカプセルは、袖の中に入ります。脚とスカートの関係と同じなので、横のつながりを忘れると、手首が布を突き抜けます。スマートフォンでは、下側に鎖を2本だけ付け、残りは前腕に固定します。</p>
+<h2 id="long-hair">長い髪と三つ編み</h2>
+<h3 id="hair-long">長い髪</h3>
+<p>腰まである髪は、肩で問題が起きます。振り向くと束が肩の前へ落ち、戻らなくなります。</p>
+<ul>
+<li><strong>肩のカプセルは、左右を1本でつなぐ:</strong> 肩ごとに丸を置くと、首との隙間に束が落ちて挟まります</li>
+<li><strong>前へ来る束を決めておく:</strong> 前に垂らす束を2本だけ別に作り、残りは背中側に置きます。背中側の束は、付け根の角度で必ず背中へ向けます</li>
+<li><strong>先ほど細く、柔らかく:</strong> 先端の戻る速さを根元の0.7倍にすると、毛先が遅れて流れます</li>
+<li><strong>束どうしは当てない:</strong> 束が重なっても、髪の絵では見えません。当てると点の数の2乗で重くなります</li>
+</ul>
+<h3 id="hair-side">横髪</h3>
+<p>頬にかかる髪は、顔を横切ると表情を隠します。「体の内側へは曲がりにくくする」をオンにし、内側の上限を8度にします。作ったデモでは、これを入れる前は、振り向くたびに髪が目を覆いました。</p>
+<h3 id="braid">三つ編みとポニーテール</h3>
+<ul>
+<li><strong>骨は編み目ごとに1本:</strong> 編み目の途中で曲がると、編んだ形がつぶれます</li>
+<li><strong>重く作る:</strong> 戻る速さは1秒に1.6回。細い髪より遅いと、束の重さが伝わります</li>
+<li><strong>太さを2.5cmに:</strong> 点が太いので、背中に触れたときに沈みません</li>
+<li><strong>飾りは最後の骨に:</strong> 髪留めやリボンは、先端の骨に付けた別の部品にします。飾りだけを手付けに戻せます</li>
+</ul>
+<h2 id="layers">重ね着</h2>
+<p>服の上に服を着ると、内側の布が外側から突き出します。布どうしを当てる計算は重く、2枚が押し合って震えます。代わりに、<strong>点の太さで順番を決めます。</strong> 同じ体に当てても、太い点ほど外側で止まります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">順番（内から外）</th><th scope="col">点の太さ（目安）</th></tr></thead>
+<tbody>
+<tr><td>内側のスカート、裏地</td><td>0.010m</td></tr>
+<tr><td>外側のスカート、上着の裾</td><td>0.020m</td></tr>
+<tr><td>マント</td><td>0.035m</td></tr>
+<tr><td>長い髪</td><td>0.045m（マントを着る人物の髪型だけ、別の設定にする）</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>外側の動きを、内側より小さくする:</strong> 内側だけが大きく揺れると、必ず突き出します。内側の角度の上限を、外側より10度小さくします</li>
+<li><strong>見えない内側は、計算しない:</strong> 外側に覆われる布は、外側と同じ骨に付けます。同じ骨なら、動きがずれません</li>
+<li><strong>3枚以上は重ねない:</strong> 3枚目からは、見える所だけを作った「重ね着風の1枚」にします</li>
+</ul>
+<p>服どうしの組み合わせの決め方は、<a href="creator-outfit.html">装い</a>で扱います。</p>
+<h2 id="penetration">めり込みの直し方の順番</h2>
+<p>めり込みを見つけたら、必ず左から順に試します。右へ行くほど、費用か手間が増えます。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 290" role="img" aria-label="めり込みの直し方の4段階。体を消す、当たり判定、表示の押し出し、形を変える。">
+<defs><marker id="sc1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="115" y="30" text-anchor="middle" class="strong">1. 体を消す</text><text x="340" y="30" text-anchor="middle" class="strong">2. 当てる</text><text x="565" y="30" text-anchor="middle" class="strong">3. 表示で押し出す</text><text x="788" y="30" text-anchor="middle" class="strong">4. 形を変える</text>
+<path d="M85 60 L85 200 C85 214 145 214 145 200 L145 60 Z" class="faint"/><path d="M85 170 L85 200 C85 214 145 214 145 200 L145 170 Z" class="soft"/><path d="M78 56 C60 110 52 150 44 186 M152 56 C170 110 178 150 186 186" class="hot"/>
+<path d="M310 60 L310 200 C310 214 370 214 370 200 L370 60 Z" class="soft"/><path d="M303 56 C286 110 278 150 270 186 M377 56 C394 110 402 150 410 186" class="hot"/><path d="M374 130 L394 126" class="rule" marker-end="url(#sc1)"/><path d="M306 130 L286 126" class="rule" marker-end="url(#sc1)"/>
+<path d="M535 60 L535 200 C535 214 595 214 595 200 L595 60 Z" class="soft"/><path d="M530 56 C533 110 545 140 500 186 M600 56 C610 110 622 150 634 186" class="hot"/><circle cx="478" cy="120" r="9" class="box"/><path d="M536 120 L492 120" class="rule" marker-end="url(#sc1)"/><text x="478" y="98" text-anchor="middle" class="sub">カメラ</text>
+<path d="M758 60 L770 200 C772 214 810 214 812 200 L824 60 Z" class="soft"/><path d="M751 56 C730 110 722 150 716 186 M829 56 C850 110 858 150 864 186" class="hot"/>
+<path d="M758 66 L752 190" class="faint"/><path d="M824 66 L830 190" class="faint"/>
+<text x="115" y="240" text-anchor="middle" class="sub">隠れる肌を描かない</text><text x="340" y="240" text-anchor="middle" class="sub">点を外へ出す</text><text x="565" y="240" text-anchor="middle" class="sub">布を手前にあるように描く</text><text x="788" y="240" text-anchor="middle" class="sub">体か服の形を直す</text>
+<text x="115" y="264" text-anchor="middle" class="sub">費用は減る</text><text x="340" y="264" text-anchor="middle" class="sub">点の数だけ増える</text><text x="565" y="264" text-anchor="middle" class="sub">ほぼ0。数mmまで</text><text x="788" y="264" text-anchor="middle" class="sub">作る手間が増える</text>
+</svg></div><figcaption>赤が布、塗りが体です。1で描かない肌は、突き抜けても見えません。いちばん軽くて、いちばん確実です。</figcaption></figure>
+<ol>
+<li><strong>体を消す:</strong> 布に覆われる肌を描きません。裾の近くだけは、下からのぞいたときに見えるので残します。目安は、裾から10cm上までを残すことです</li>
+<li><strong>当てる:</strong> この章の計算です。カプセルの位置、横のつながり、鎖の数の順に見直します</li>
+<li><strong>表示で押し出す:</strong> 深さの判定だけをずらし、布を体より少し手前にあるように描きます。体のマテリアルに <code>Offset 1, 1</code> を足すと、体の側が奥へ下がります。数mmの出入りがちらつくときに効きます。大きくずらすと、手前の腕に布が重なって見えます</li>
+<li><strong>形を変える:</strong> 体の側を細らせるか、服の側に「しゃがみ用の形」を足します。1着ずつの手作業なので、最後にします</li>
+</ol>
+<p>この順番を守る理由は、2を最初に頑張ると、点と費用だけが増えて、最後の数mmが消えないからです。</p>
+<h3 id="borrow">大作の服から借りられる4つの手</h3>
+<p>『鉄拳8』と『ファイナルファンタジーXVI』の講演には、点を増やさずに見た目を上げる工夫が並んでいます。この資料の骨の鎖でも、同じ考え方が使えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">手</th><th scope="col">何をするか</th><th scope="col">この資料での入れ方</th></tr></thead>
+<tbody>
+<tr><td>離れてよい距離を塗る</td><td>縫い目の近くは動かさず、裾ほど自由にする。体に近い側にも限界を置き、裏返りを防ぐ</td><td>骨ごとの角度の上限と、内側の上限で代える。付け根ほど小さくする</td></tr>
+<tr><td>見えない形で計算する</td><td>フードや大きな襟は、見た目の形ではなく、単純な椀の形で計算し、見た目を付いていかせる</td><td>椀の縁に鎖を4〜6本置く。模様や折り返しには骨を入れない</td></tr>
+<tr><td>硬い物は短冊に分ける</td><td>金属の腰当ては曲げない。1枚ずつを鎖でつなぎ、板そのものは固い形で運ぶ</td><td>板1枚に骨を1本。重みは100%で塗る。板の間だけが開く</td></tr>
+<tr><td>太さのある物は骨で揺らす</td><td>綿の入ったベルトや太い紐を布で解くと、つぶれて平らになる</td><td>布にせず、三つ編みと同じ鎖にする。点を太くする</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>カットシーンは、計算したまま流しません。</strong> 『ファイナルファンタジーXVI』では、<a href="https://gamemakers.jp/article/2023_12_12_57060/">揺れの計算を動きのデータに焼き、めり込みや見栄えを手で直してから使った</a>と話しています。カメラが決まっている場面では、手で直した1回が、どんな計算より確実です。この資料では、決まった場面の間だけ<a href="#cape">「手付けに従う」</a>の重みを上げ、焼いた動きを再生します。</p>
+<h2 id="angles">角度の上限と向きの癖</h2>
+<p>上限は「曲がってよい角度」です。大きいほど自由に動き、小さいほど形が残ります。</p>
+<ul>
+<li><strong>外側は大きく、内側は小さく:</strong> スカートは外へ70度、内へ15度です。布が脚の間へ巻き込まれると、当たり判定では外へ出せません。両側の脚に挟まれるからです</li>
+<li><strong>角度は骨ごと:</strong> 1本が15度でも、5本なら最大75度曲がります。段の数を変えたら、上限も見直します</li>
+<li><strong>癖は、作る形で付ける:</strong> 「いつも少し左へ流れる」「裾が外へ跳ねる」は、数値ではなくモデルの形で描きます。計算は、描いた形へ戻ろうとします</li>
+</ul>
+<h2 id="situations">場面ごとの切り替え</h2>
+<p>揺れ方が変わる場面を9つに分けます。移動の種類（<code>CharacterMode</code>）だけでは、しゃがみと座りが分からないため、姿勢（<code>BodyPosture</code>）を足して決めます。</p>
+<figure class="code">
+<figcaption><span>場面を決める（<code>SecondarySituation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;揺れ方が変わる場面。移動の種類に、姿勢の違いを足したもの。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">enum</span> <span class="t">SecondarySituation</span> : <span class="k">byte</span> { <span class="t">Ground</span>, <span class="t">Crouch</span>, <span class="t">Sit</span>, <span class="t">Ride</span>, <span class="t">Air</span>, <span class="t">Glide</span>, <span class="t">Climb</span>, <span class="t">Swim</span>, <span class="t">Dive</span> }
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SituationRule</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SecondarySituation</span> <span class="t">From</span>(<span class="t">CharacterMode</span> mode, <span class="t">BodyPosture</span> posture)
+    {
+        <span class="k">return</span> posture <span class="k">switch</span>
+        {
+            <span class="t">BodyPosture</span>.<span class="t">Sitting</span> =&gt; <span class="t">SecondarySituation</span>.<span class="t">Sit</span>,
+            <span class="t">BodyPosture</span>.<span class="t">Riding</span> =&gt; <span class="t">SecondarySituation</span>.<span class="t">Ride</span>,
+            <span class="t">BodyPosture</span>.<span class="t">Crouching</span> <span class="k">when</span> mode == <span class="t">CharacterMode</span>.<span class="t">Ground</span> =&gt; <span class="t">SecondarySituation</span>.<span class="t">Crouch</span>,
+            _ =&gt; <span class="t">FromMode</span>(mode),
+        };
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">SecondarySituation</span> <span class="t">FromMode</span>(<span class="t">CharacterMode</span> mode) =&gt; mode <span class="k">switch</span>
+    {
+        <span class="t">CharacterMode</span>.<span class="t">Air</span> <span class="k">or</span> <span class="t">CharacterMode</span>.<span class="t">Traverse</span> =&gt; <span class="t">SecondarySituation</span>.<span class="t">Air</span>,
+        <span class="t">CharacterMode</span>.<span class="t">Glide</span> =&gt; <span class="t">SecondarySituation</span>.<span class="t">Glide</span>,
+        <span class="t">CharacterMode</span>.<span class="t">Climb</span> =&gt; <span class="t">SecondarySituation</span>.<span class="t">Climb</span>,
+        <span class="t">CharacterMode</span>.<span class="t">Swim</span> =&gt; <span class="t">SecondarySituation</span>.<span class="t">Swim</span>,
+        <span class="t">CharacterMode</span>.<span class="t">Dive</span> =&gt; <span class="t">SecondarySituation</span>.<span class="t">Dive</span>,
+        _ =&gt; <span class="t">SecondarySituation</span>.<span class="t">Ground</span>,
+    };
+}</code></pre>
+</figure>
+<p>設定を丸ごと入れ替えず、元の値に掛ける倍率だけを場面ごとに持ちます。元の揺れ方を直したときに、9場面を全部直さずに済みます。</p>
+<details class="more">
+<summary>場面ごとの倍率（<code>SpringSettings.cs</code>） <small>35行</small></summary>
+<figure class="code">
+<figcaption><span>場面ごとの倍率（<code>SpringSettings.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;場面ごとの上書き。設定そのものは書き換えず、毎フレーム掛け合わせて使う。&lt;/summary&gt;</span>
+[<span class="t">Serializable</span>]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">SpringModifier</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Frequency</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Drag</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Gravity</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Angle</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Inertia</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SpringModifier</span> <span class="t">None</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Frequency</span> = 1f, <span class="t">Drag</span> = 1f, <span class="t">Gravity</span> = 1f, <span class="t">Angle</span> = 1f, <span class="t">Inertia</span> = 1f,
+    };
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SpringModifier</span> <span class="t">Lerp</span>(<span class="k">in</span> <span class="t">SpringModifier</span> from, <span class="k">in</span> <span class="t">SpringModifier</span> to, <span class="k">float</span> t) =&gt; <span class="k">new</span>()
+    {
+        <span class="t">Frequency</span> = math.lerp(from.<span class="t">Frequency</span>, to.<span class="t">Frequency</span>, t),
+        <span class="t">Drag</span> = math.lerp(from.<span class="t">Drag</span>, to.<span class="t">Drag</span>, t),
+        <span class="t">Gravity</span> = math.lerp(from.<span class="t">Gravity</span>, to.<span class="t">Gravity</span>, t),
+        <span class="t">Angle</span> = math.lerp(from.<span class="t">Angle</span>, to.<span class="t">Angle</span>, t),
+        <span class="t">Inertia</span> = math.lerp(from.<span class="t">Inertia</span>, to.<span class="t">Inertia</span>, t),
+    };
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="t">SpringSettings</span> <span class="t">Apply</span>(<span class="t">SpringSettings</span> settings)
+    {
+        settings.<span class="t">Frequency</span> *= <span class="t">Frequency</span>;
+        settings.<span class="t">Drag</span> *= <span class="t">Drag</span>;
+        settings.<span class="t">Gravity</span> *= <span class="t">Gravity</span>;
+        settings.<span class="t">OuterAngle</span> *= <span class="t">Angle</span>;
+        settings.<span class="t">InnerAngle</span> *= <span class="t">Angle</span>;
+        settings.<span class="t">Inertia</span> = math.saturate(settings.<span class="t">Inertia</span> * <span class="t">Inertia</span>);
+        <span class="k">return</span> settings;
+    }
+}</code></pre>
+</figure>
+</details>
+<p>次の表は、最初に入れる目安です。しゃがみの角度だけは、測って決めました。ほかはまだ、実際のモデルで確かめていません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">戻る速さ</th><th scope="col">抵抗</th><th scope="col">重力</th><th scope="col">角度</th><th scope="col">遅れ</th><th scope="col">ねらい</th></tr></thead>
+<tbody>
+<tr><td>地上</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>元の設定</td></tr>
+<tr><td>しゃがむ</td><td>1</td><td>1</td><td>1</td><td><strong>1.4</strong></td><td>0.8</td><td>太ももが腹に付くまで布を開かせる</td></tr>
+<tr><td>座る</td><td>1.3</td><td>1.5</td><td>1</td><td>1</td><td>0.5</td><td>早く落ち着かせ、会話の間は静かに</td></tr>
+<tr><td>乗る</td><td>1.2</td><td>1.5</td><td>1</td><td>1.2</td><td>0.5</td><td>上下の揺れを受け過ぎない</td></tr>
+<tr><td>空中</td><td>0.9</td><td>0.8</td><td>0.8</td><td>0.8</td><td>1.1</td><td>ふわりとさせるが、裾はまくれさせない</td></tr>
+<tr><td>滑空</td><td>0.8</td><td>2</td><td>0.4</td><td>1.2</td><td>0.8</td><td>風を強く受けてばたつく</td></tr>
+<tr><td>登る</td><td>1</td><td>1</td><td>1</td><td>0.7</td><td>0.6</td><td>壁の中へ振れない</td></tr>
+<tr><td>泳ぐ</td><td>0.5</td><td>4</td><td>0.2</td><td>1.1</td><td>1.2</td><td>遅れて、ゆっくり広がる</td></tr>
+<tr><td>潜る</td><td>0.4</td><td>5</td><td>0.05</td><td>1.2</td><td>1.2</td><td>水の中で漂う</td></tr>
+</tbody>
+</table>
+</div>
+<p>座りとしゃがみは、0.6秒で両脚を上げて測りました。角度の上限が効くのは、しゃがみだけです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">姿勢</th><th scope="col">付け根を先に開く</th><th scope="col">角度の倍率</th><th scope="col">落ち着いた後のめり込み</th></tr></thead>
+<tbody>
+<tr><td>椅子に座る（90度）</td><td>0.8</td><td>1</td><td>0.0mm</td></tr>
+<tr><td>深くしゃがむ（115度）</td><td>0.8</td><td>1</td><td>36.1mm</td></tr>
+<tr><td>深くしゃがむ（115度）</td><td>0.8</td><td>1.4</td><td>9.9mm</td></tr>
+<tr><td>深くしゃがむ（115度）</td><td>1.0</td><td>1.4</td><td>6.5mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>切り替えは、約0.2秒で7割まで近づく速さで混ぜます。水に入った瞬間に髪の重さが変わると、跳ねて見えるからです。</p>
+<details class="more">
+<summary>揺れ方の設定アセット（<code>SecondarySituation.cs</code>） <small>29行</small></summary>
+<figure class="code">
+<figcaption><span>揺れ方の設定アセット（<code>SecondarySituation.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 揺れ方の設定1つ。Prefab ではなくアセットに置くと、再生中に変えた値がそのまま残る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">CreateAssetMenu</span>(menuName = <span class="s">"OpenWorld/揺れもの/揺れ方の設定"</span>)]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SpringProfile</span> : <span class="t">ScriptableObject</span>
+{
+    [<span class="t">Serializable</span>]
+    <span class="k">private</span> <span class="k">struct</span> <span class="t">SituationEntry</span>
+    {
+        <span class="k">public</span> <span class="t">SecondarySituation</span> <span class="t">Situation</span>;
+        <span class="k">public</span> <span class="t">SpringModifier</span> <span class="t">Modifier</span>;
+    }
+
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">SpringSettings</span> _settings = <span class="t">SpringSettings</span>.<span class="t">Hair</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"書いていない場面は、上の設定をそのまま使う。"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">SituationEntry</span>[] _situations = <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">SituationEntry</span>&gt;();
+
+    <span class="k">public</span> <span class="t">SpringSettings</span> <span class="t">Settings</span> =&gt; _settings;
+
+    <span class="k">public</span> <span class="t">SpringModifier</span> <span class="t">ModifierFor</span>(<span class="t">SecondarySituation</span> situation)
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> entry <span class="k">in</span> _situations)
+        {
+            <span class="k">if</span> (entry.<span class="t">Situation</span> == situation) <span class="k">return</span> entry.<span class="t">Modifier</span>;
+        }
+        <span class="k">return</span> <span class="t">SpringModifier</span>.<span class="t">None</span>;
+    }
+}</code></pre>
+</figure>
+</details>
+<h2 id="presets">服の種類ごとの数値</h2>
+<p>最初に入れる値の一覧です。<strong>髪とスカートは、この章の試験で使った値です。</strong> ほかは、そこから考えて決めた出発点で、実物での確認はこれからです。列は、左から戻る速さ、先端での倍率、収まりやすさ、空気の抵抗、作った形を保つ割合、遅れの割合、外と内の角度の上限（度）、点の太さ（cm）、横のつながりの硬さ（回/秒）、付け根を先に開く割合です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">種類</th><th scope="col">回/秒</th><th scope="col">先端</th><th scope="col">収まり</th><th scope="col">抵抗</th><th scope="col">形保持</th><th scope="col">遅れ</th><th scope="col">外／内</th><th scope="col">太さ</th><th scope="col">横</th><th scope="col">開く</th></tr></thead>
+<tbody>
+<tr><td>後ろ髪</td><td>2.2</td><td>0.7</td><td>0.35</td><td>1.2</td><td>1</td><td>0.8</td><td>60／60</td><td>1.5</td><td>−</td><td>0</td></tr>
+<tr><td>横髪</td><td>2.2</td><td>0.7</td><td>0.35</td><td>1.2</td><td>1</td><td>0.8</td><td>60／8</td><td>1.5</td><td>−</td><td>0</td></tr>
+<tr><td>三つ編み</td><td>1.6</td><td>0.9</td><td>0.30</td><td>0.8</td><td>0.7</td><td>0.8</td><td>50／50</td><td>2.5</td><td>−</td><td>0</td></tr>
+<tr><td>尻尾</td><td>1.8</td><td>0.6</td><td>0.40</td><td>1.0</td><td>1</td><td>0.6</td><td>45／45</td><td>3.0</td><td>−</td><td>0</td></tr>
+<tr><td>スカート</td><td>2.8</td><td>0.8</td><td>0.45</td><td>2.0</td><td>1</td><td>0.7</td><td>70／15</td><td>2.0</td><td>14</td><td>0.8</td></tr>
+<tr><td>厚いコートの裾</td><td>3.5</td><td>0.9</td><td>0.70</td><td>1.0</td><td>1</td><td>0.5</td><td>45／10</td><td>2.5</td><td>20</td><td>0.8</td></tr>
+<tr><td>マント</td><td>1.4</td><td>0.7</td><td>0.40</td><td>2.5</td><td>0.8</td><td>0.6</td><td>75／10</td><td>3.5</td><td>10</td><td>0</td></tr>
+<tr><td>薄い布、ベール</td><td>1.2</td><td>0.6</td><td>0.30</td><td>4.0</td><td>0.7</td><td>0.6</td><td>80／30</td><td>1.0</td><td>8</td><td>0</td></tr>
+<tr><td>袖</td><td>2.4</td><td>0.7</td><td>0.40</td><td>2.0</td><td>0.6</td><td>0.7</td><td>60／60</td><td>1.0</td><td>12</td><td>0</td></tr>
+<tr><td>リボン、紐</td><td>1.8</td><td>0.6</td><td>0.30</td><td>2.5</td><td>0.5</td><td>0.8</td><td>80／80</td><td>0.8</td><td>−</td><td>0</td></tr>
+<tr><td>首飾り、耳飾り</td><td>2.0</td><td>1.0</td><td>0.15</td><td>0.3</td><td>0</td><td>0.8</td><td>70／70</td><td>0.8</td><td>−</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+<p>調整は、次の順で1つずつ行います。同時に2つ動かすと、どちらが効いたか分からなくなります。</p>
+<ol>
+<li><strong>戻る速さ:</strong> 止まるまでの時間で、重さの印象が決まる。ここだけで8割決まる</li>
+<li><strong>収まり:</strong> 行き過ぎる回数を選ぶ。髪は1回、飾りは3回、厚い布は0回</li>
+<li><strong>遅れ:</strong> 走ったときの後ろへの流れ方</li>
+<li><strong>抵抗:</strong> 風でのなびき方。無風で決めた後に触る</li>
+<li><strong>角度の上限:</strong> 最後に、壊れる所だけを止める</li>
+</ol>
+<h2 id="tools">調整と検査の道具</h2>
+<h3 id="tool-try">再生せずに試す</h3>
+<p>揺れの調整は「少し変えて、同じ動きをもう一度見る」の繰り返しです。1回に数秒かかると、誰も詰めなくなります。人物の Prefab を入れると、首を振る、走って止まる、回る、跳ぶ、選んだ動き、をその場で繰り返します。横のつまみで風、濡れ、場面を変え、設定を直すと次のコマから反映されます。</p>
+<p>動きは骨の名前に頼らず、部品が付いた骨と人物の根元だけを動かします。だから、敵や馬の骨格でも、そのまま使えます。</p>
+<details class="more">
+<summary>再生せずに揺らす舞台（<code>SwayTryStage.cs</code>） <small>100行</small></summary>
+<figure class="code">
+<figcaption><span>再生せずに揺らす舞台（<code>SwayTryStage.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 再生せずに、人物の写しを動かして揺らす舞台。画面と、保存前の検査の両方が使う。</span>
+<span class="c">/// 動きは骨の名前に頼らない。部品が付いた骨と、人物の根元だけを動かすので、どの骨格でも試せる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SwayTryStage</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StepsPerSecond</span> = 120f;
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">GlobalAir</span> _air = <span class="k">new</span>(<span class="k">new</span> <span class="k">float3</span>(1f, 0f, 0f));
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SpringSimulation</span> _simulation = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="t">Transform</span>, <span class="t">Quaternion</span>&gt; _carriers = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">GameObject</span> _character;
+    <span class="k">private</span> <span class="k">float</span> _time;
+
+    <span class="k">public</span> <span class="t">SwayTryMotion</span> <span class="t">Motion</span> { <span class="k">get</span>; <span class="k">set</span>; } = <span class="t">SwayTryMotion</span>.<span class="t">ShakeHead</span>;
+    <span class="k">public</span> <span class="t">AnimationClip</span> <span class="t">Clip</span> { <span class="k">get</span>; <span class="k">set</span>; }
+    <span class="k">public</span> <span class="t">SecondarySituation</span> <span class="t">Situation</span> { <span class="k">get</span>; <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">float</span> <span class="t">WindSpeed</span> { <span class="k">get</span>; <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Wetness</span> { <span class="k">get</span>; <span class="k">set</span>; }
+
+    <span class="k">public</span> <span class="t">GameObject</span> <span class="t">Character</span> =&gt; _character;
+    <span class="k">public</span> <span class="t">SecondaryBody</span> <span class="t">Body</span> { <span class="k">get</span>; }
+
+    <span class="c">/// &lt;summary&gt;置き直してから今までの、一番深いめり込み（m）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">WorstDepth</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="c">/// &lt;param name="character"&gt;人物の写し。Dispose で消す。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="t">SwayTryStage</span>(<span class="t">GameObject</span> character)
+    {
+        _character = character;
+        <span class="t">Body</span> = character.<span class="t">GetComponent</span>&lt;<span class="t">SecondaryBody</span>&gt;();
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> character.<span class="t">GetComponentsInChildren</span>&lt;<span class="t">SecondaryPart</span>&gt;())
+        {
+            part.<span class="t">Build</span>(); <span class="c">// 再生していないと Awake が呼ばれない</span>
+            part.<span class="t">Attach</span>(<span class="t">Body</span>);
+            _carriers.<span class="t">TryAdd</span>(part.<span class="t">Piece</span>.<span class="t">Carrier</span>, part.<span class="t">Piece</span>.<span class="t">Carrier</span>.localRotation);
+        }
+        _simulation.<span class="t">Add</span>(<span class="t">Body</span>.<span class="t">Body</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Restart</span>()
+    {
+        _time = 0f;
+        <span class="t">WorstDepth</span> = 0f;
+        <span class="t">Pose</span>(0f);
+        <span class="t">Body</span>.<span class="t">ResetPieces</span>();
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Step</span>(<span class="k">float</span> deltaTime)
+    {
+        _time += deltaTime;
+        <span class="t">Pose</span>(_time);
+        <span class="t">Body</span>.<span class="t">ApplySituation</span>(<span class="t">Situation</span>, 1f); <span class="c">// 設定のアセットを触った結果が、次のコマから出る</span>
+        <span class="t">Body</span>.<span class="t">Body</span>.<span class="t">Wetness</span> = <span class="t">Wetness</span>;
+        _air.<span class="t">Speed</span> = <span class="t">WindSpeed</span>;
+        _simulation.<span class="t">Schedule</span>(deltaTime, <span class="k">new</span> <span class="t">WindField</span> { <span class="t">Air</span> = _air.<span class="t">Reader</span>, <span class="t">Time</span> = _time }, <span class="t">StepsPerSecond</span>);
+        _simulation.<span class="t">Complete</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> <span class="t">Body</span>.<span class="t">Parts</span>) <span class="t">WorstDepth</span> = math.max(<span class="t">WorstDepth</span>, _simulation.<span class="t">DeepestPenetration</span>(part.<span class="t">Piece</span>));
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Pose</span>(<span class="k">float</span> time)
+    {
+        _character.transform.<span class="t">SetPositionAndRotation</span>(<span class="t">Vector3</span>.zero, <span class="t">Quaternion</span>.identity);
+        <span class="k">foreach</span> (<span class="k">var</span> (bone, rest) <span class="k">in</span> _carriers) bone.localRotation = rest;
+        <span class="k">switch</span> (<span class="t">Motion</span>)
+        {
+            <span class="k">case</span> <span class="t">SwayTryMotion</span>.<span class="t">ShakeHead</span>:
+                <span class="k">var</span> turn = <span class="t">Quaternion</span>.<span class="t">Euler</span>(12f * math.sin(time * 3.1f), 45f * math.sin(time * 6f), 0f);
+                <span class="k">foreach</span> (<span class="k">var</span> (bone, rest) <span class="k">in</span> _carriers) bone.localRotation = rest * turn;
+                <span class="k">break</span>;
+            <span class="k">case</span> <span class="t">SwayTryMotion</span>.<span class="t">RunAndStop</span>:
+                <span class="c">// 1.2秒走り、0.8秒止まる。止まった瞬間の、前への振り戻しを見る</span>
+                <span class="k">var</span> cycle = math.fmod(time, 2f);
+                <span class="k">var</span> bob = cycle &lt; 1.2f ? 0.04f * math.abs(math.sin(cycle * 11f)) : 0f;
+                _character.transform.position = <span class="k">new</span> <span class="t">Vector3</span>(0f, bob, 6f * math.min(cycle, 1.2f) - 3.6f);
+                <span class="k">break</span>;
+            <span class="k">case</span> <span class="t">SwayTryMotion</span>.<span class="t">Spin</span>:
+                _character.transform.rotation = <span class="t">Quaternion</span>.<span class="t">Euler</span>(0f, 540f * math.smoothstep(0f, 1f, math.fmod(time, 2f)), 0f);
+                <span class="k">break</span>;
+            <span class="k">case</span> <span class="t">SwayTryMotion</span>.<span class="t">Jump</span>:
+                <span class="c">// 前へ跳び、次は後ろへ戻る。体は、踏み切りで前へ、着地で後ろへ傾く</span>
+                <span class="k">var</span> air = math.saturate(math.fmod(time, 1.6f) / 0.9f);
+                <span class="k">var</span> isBack = ((<span class="k">int</span>)(time / 1.6f) &amp; 1) == 1;
+                _character.transform.<span class="t">SetPositionAndRotation</span>(
+                    <span class="k">new</span> <span class="t">Vector3</span>(0f, 4f * 1.1f * air * (1f - air), 2f * (isBack ? 1f - air : air)),
+                    <span class="t">Quaternion</span>.<span class="t">Euler</span>((isBack ? -14f : 14f) * math.sin(air * math.<span class="t">PI2</span>), 0f, 0f));
+                <span class="k">break</span>;
+            <span class="k">case</span> <span class="t">SwayTryMotion</span>.<span class="t">Clip</span> <span class="k">when</span> <span class="t">Clip</span> != <span class="k">null</span>:
+                <span class="t">Clip</span>.<span class="t">SampleAnimation</span>(_character, math.fmod(time, math.max(0.01f, <span class="t">Clip</span>.length)));
+                <span class="k">break</span>;
+        }
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
+    {
+        _simulation.<span class="t">Dispose</span>();
+        _air.<span class="t">Dispose</span>();
+        <span class="t">UnityEngine</span>.<span class="t">Object</span>.<span class="t">DestroyImmediate</span>(_character);
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>試す窓（<code>SwayTryWindow.cs</code>） <small>130行</small></summary>
+<figure class="code">
+<figcaption><span>試す窓（<code>SwayTryWindow.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 揺れ方を試す窓。再生ボタンを押さずに、首を振る、走って止まる、回る、跳ぶ、選んだ動き、を繰り返しながら設定を直す。</span>
+<span class="c">/// 揺れの調整は「少し変えて、同じ動きをもう一度見る」の繰り返しなので、1回に数秒かかると、誰も詰めなくなる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SwayTryWindow</span> : <span class="t">EditorWindow</span>
+{
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">string</span>[] <span class="t">MotionNames</span> = { <span class="s">"止まる"</span>, <span class="s">"首を振る"</span>, <span class="s">"走って止まる"</span>, <span class="s">"回る"</span>, <span class="s">"跳ぶ"</span>, <span class="s">"クリップ"</span> };
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">string</span>[] <span class="t">SituationNames</span> = { <span class="s">"地上"</span>, <span class="s">"しゃがむ"</span>, <span class="s">"座る"</span>, <span class="s">"乗る"</span>, <span class="s">"空中"</span>, <span class="s">"滑空"</span>, <span class="s">"登る"</span>, <span class="s">"泳ぐ"</span>, <span class="s">"潜る"</span> };
+
+    <span class="k">private</span> <span class="t">GameObject</span> _prefab;
+    <span class="k">private</span> <span class="t">SwayTryStage</span> _stage;
+    <span class="k">private</span> <span class="t">PreviewRenderUtility</span> _preview;
+    <span class="k">private</span> <span class="t">UnityEditor</span>.<span class="t">Editor</span> _profileEditor;
+    <span class="k">private</span> <span class="k">double</span> _lastTime;
+    <span class="k">private</span> <span class="t">Vector2</span> _orbit = <span class="k">new</span>(200f, 8f), _scroll;
+    <span class="k">private</span> <span class="k">int</span> _selectedPart;
+
+    [<span class="t">MenuItem</span>(<span class="s">"OpenWorld/揺れもの/揺れ方を試す"</span>)]
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Open</span>() =&gt; <span class="t">GetWindow</span>&lt;<span class="t">SwayTryWindow</span>&gt;(<span class="s">"揺れ方を試す"</span>);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEnable</span>()
+    {
+        _preview = <span class="k">new</span> <span class="t">PreviewRenderUtility</span> { cameraFieldOfView = 26f };
+        _preview.camera.nearClipPlane = 0.05f;
+        _preview.camera.farClipPlane = 40f;
+        _preview.lights[0].intensity = 1.2f;
+        _preview.lights[0].transform.rotation = <span class="t">Quaternion</span>.<span class="t">Euler</span>(40f, 150f, 0f);
+        <span class="t">EditorApplication</span>.update += <span class="t">Advance</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>()
+    {
+        <span class="t">EditorApplication</span>.update -= <span class="t">Advance</span>;
+        _stage?.<span class="t">Dispose</span>();
+        _stage = <span class="k">null</span>;
+        _preview.<span class="t">Cleanup</span>();
+        <span class="t">DestroyImmediate</span>(_profileEditor);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Advance</span>()
+    {
+        <span class="k">if</span> (_stage == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">var</span> delta = (<span class="k">float</span>)(<span class="t">EditorApplication</span>.timeSinceStartup - _lastTime);
+        <span class="k">if</span> (delta &lt; 1f / 60f) <span class="k">return</span>;
+        _lastTime = <span class="t">EditorApplication</span>.timeSinceStartup;
+        _stage.<span class="t">Step</span>(<span class="t">Mathf</span>.<span class="t">Min</span>(delta, 1f / 20f));
+        <span class="t">Repaint</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnGUI</span>()
+    {
+        <span class="t">EditorGUI</span>.<span class="t">BeginChangeCheck</span>();
+        _prefab = (<span class="t">GameObject</span>)<span class="t">EditorGUILayout</span>.<span class="t">ObjectField</span>(<span class="s">"人物（着せ終わったもの）"</span>, _prefab, <span class="k">typeof</span>(<span class="t">GameObject</span>), <span class="k">true</span>);
+        <span class="k">if</span> (<span class="t">EditorGUI</span>.<span class="t">EndChangeCheck</span>()) <span class="t">Load</span>();
+        <span class="k">if</span> (_stage == <span class="k">null</span>)
+        {
+            <span class="t">EditorGUILayout</span>.<span class="t">HelpBox</span>(<span class="s">"SecondaryBody と SecondaryPart が付いた Prefab を入れてください。"</span>, <span class="t">MessageType</span>.<span class="t">Info</span>);
+            <span class="k">return</span>;
+        }
+
+        <span class="k">using</span> <span class="k">var</span> _ = <span class="k">new</span> <span class="t">EditorGUILayout</span>.<span class="t">HorizontalScope</span>();
+        <span class="k">var</span> area = <span class="t">GUILayoutUtility</span>.<span class="t">GetRect</span>(240f, 4000f, 300f, 4000f);
+        <span class="t">DrawPreview</span>(area);
+        <span class="k">using</span> (<span class="k">var</span> view = <span class="k">new</span> <span class="t">EditorGUILayout</span>.<span class="t">ScrollViewScope</span>(_scroll, <span class="t">GUILayout</span>.<span class="t">Width</span>(330f)))
+        {
+            _scroll = view.scrollPosition;
+            <span class="t">DrawControls</span>();
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Load</span>()
+    {
+        _stage?.<span class="t">Dispose</span>();
+        _stage = <span class="k">null</span>;
+        <span class="k">if</span> (_prefab == <span class="k">null</span> || _prefab.<span class="t">GetComponent</span>&lt;<span class="t">SecondaryBody</span>&gt;() == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">var</span> copy = <span class="t">Instantiate</span>(_prefab);
+        copy.hideFlags = <span class="t">HideFlags</span>.<span class="t">HideAndDontSave</span>;
+        _preview.<span class="t">AddSingleGO</span>(copy);
+        _stage = <span class="k">new</span> <span class="t">SwayTryStage</span>(copy);
+        _stage.<span class="t">Restart</span>();
+        _selectedPart = 0;
+        _lastTime = <span class="t">EditorApplication</span>.timeSinceStartup;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">DrawControls</span>()
+    {
+        <span class="t">EditorGUI</span>.<span class="t">BeginChangeCheck</span>();
+        _stage.<span class="t">Motion</span> = (<span class="t">SwayTryMotion</span>)<span class="t">GUILayout</span>.<span class="t">SelectionGrid</span>((<span class="k">int</span>)_stage.<span class="t">Motion</span>, <span class="t">MotionNames</span>, 3);
+        <span class="k">if</span> (_stage.<span class="t">Motion</span> == <span class="t">SwayTryMotion</span>.<span class="t">Clip</span>)
+        {
+            _stage.<span class="t">Clip</span> = (<span class="t">AnimationClip</span>)<span class="t">EditorGUILayout</span>.<span class="t">ObjectField</span>(<span class="s">"動き"</span>, _stage.<span class="t">Clip</span>, <span class="k">typeof</span>(<span class="t">AnimationClip</span>), <span class="k">false</span>);
+        }
+        <span class="k">if</span> (<span class="t">EditorGUI</span>.<span class="t">EndChangeCheck</span>()) _stage.<span class="t">Restart</span>();
+
+        _stage.<span class="t">Situation</span> = (<span class="t">SecondarySituation</span>)<span class="t">EditorGUILayout</span>.<span class="t">Popup</span>(<span class="s">"場面"</span>, (<span class="k">int</span>)_stage.<span class="t">Situation</span>, <span class="t">SituationNames</span>);
+        _stage.<span class="t">WindSpeed</span> = <span class="t">EditorGUILayout</span>.<span class="t">Slider</span>(<span class="s">"風（m/秒）"</span>, _stage.<span class="t">WindSpeed</span>, 0f, 20f);
+        _stage.<span class="t">Wetness</span> = <span class="t">EditorGUILayout</span>.<span class="t">Slider</span>(<span class="s">"濡れ"</span>, _stage.<span class="t">Wetness</span>, 0f, 1f);
+        <span class="k">var</span> depth = _stage.<span class="t">WorstDepth</span> * 1000f;
+        <span class="t">EditorGUILayout</span>.<span class="t">HelpBox</span>(<span class="s">$"一番深いめり込み {depth:F1} mm"</span>, depth &gt; 5f ? <span class="t">MessageType</span>.<span class="t">Warning</span> : <span class="t">MessageType</span>.<span class="t">None</span>);
+
+        <span class="k">var</span> parts = _stage.<span class="t">Body</span>.<span class="t">Parts</span>;
+        <span class="k">if</span> (parts.<span class="t">Count</span> == 0) <span class="k">return</span>;
+        <span class="k">var</span> names = <span class="k">new</span> <span class="k">string</span>[parts.<span class="t">Count</span>];
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; names.<span class="t">Length</span>; i++) names[i] = parts[i].name;
+        _selectedPart = <span class="t">EditorGUILayout</span>.<span class="t">Popup</span>(<span class="s">"直す部品"</span>, <span class="t">Mathf</span>.<span class="t">Min</span>(_selectedPart, names.<span class="t">Length</span> - 1), names);
+        <span class="k">var</span> profile = parts[_selectedPart].<span class="t">Profile</span>;
+        <span class="k">if</span> (profile == <span class="k">null</span>)
+        {
+            <span class="t">EditorGUILayout</span>.<span class="t">HelpBox</span>(<span class="s">"この部品には、揺れ方の設定がありません。"</span>, <span class="t">MessageType</span>.<span class="t">Warning</span>);
+            <span class="k">return</span>;
+        }
+        <span class="t">UnityEditor</span>.<span class="t">Editor</span>.<span class="t">CreateCachedEditor</span>(profile, <span class="k">null</span>, <span class="k">ref</span> _profileEditor);
+        _profileEditor.<span class="t">OnInspectorGUI</span>(); <span class="c">// 書く先はアセットなので、取り消しも保存も、いつもの操作で済む</span>
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">DrawPreview</span>(<span class="t">Rect</span> area)
+    {
+        <span class="k">var</span> current = <span class="t">Event</span>.current;
+        <span class="k">if</span> (current.type == <span class="t">EventType</span>.<span class="t">MouseDrag</span> &amp;&amp; area.<span class="t">Contains</span>(current.mousePosition)) _orbit += <span class="k">new</span> <span class="t">Vector2</span>(current.delta.x, current.delta.y) * 0.5f;
+        <span class="k">if</span> (current.type != <span class="t">EventType</span>.<span class="t">Repaint</span>) <span class="k">return</span>;
+        <span class="k">var</span> center = _stage.<span class="t">Character</span>.transform.position + <span class="t">Vector3</span>.up * 0.95f;
+        <span class="k">var</span> rotation = <span class="t">Quaternion</span>.<span class="t">Euler</span>(<span class="t">Mathf</span>.<span class="t">Clamp</span>(_orbit.y, -30f, 70f), _orbit.x, 0f);
+        _preview.<span class="t">BeginPreview</span>(area, <span class="t">GUIStyle</span>.none);
+        _preview.camera.transform.<span class="t">SetPositionAndRotation</span>(center - rotation * <span class="t">Vector3</span>.forward * 5f, rotation);
+        _preview.camera.clearFlags = <span class="t">CameraClearFlags</span>.<span class="t">SolidColor</span>;
+        _preview.camera.backgroundColor = <span class="k">new</span> <span class="t">Color</span>(0.18f, 0.2f, 0.24f);
+        _preview.<span class="t">Render</span>(allowScriptableRenderPipeline: <span class="k">true</span>);
+        <span class="t">GUI</span>.<span class="t">DrawTexture</span>(area, _preview.<span class="t">EndPreview</span>(), <span class="t">ScaleMode</span>.<span class="t">StretchToFill</span>, <span class="k">false</span>);
+    }
+}</code></pre>
+</figure>
+</details>
+<h3 id="tool-profile">再生中に変えた値を残す</h3>
+<p>揺れ方は、動かしながらでないと決められません。ところが Unity では、再生中に部品の値を変えると、止めた瞬間に元へ戻ります。数値を Prefab ではなくアセット（ScriptableObject）に置くと、そのまま残ります。</p>
+<details class="more">
+<summary>部品の設定画面（<code>SecondaryPartEditor.cs</code>） <small>59行</small></summary>
+<figure class="code">
+<figcaption><span>部品の設定画面（<code>SecondaryPartEditor.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 部品の設定画面。揺れ方の設定を同じ場所で直せて、骨の作りの問題もここに出る。</span>
+<span class="c">/// 数値はアセットに書くため、再生中に変えた値が、止めたあとも残る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">CustomEditor</span>(<span class="k">typeof</span>(<span class="t">SecondaryPart</span>))]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SecondaryPartEditor</span> : <span class="t">UnityEditor</span>.<span class="t">Editor</span>
+{
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Color</span> <span class="t">ChainColor</span> = <span class="k">new</span>(1f, 0.55f, 0.2f);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Color</span> <span class="t">LinkColor</span> = <span class="k">new</span>(0.3f, 0.75f, 1f);
+
+    <span class="k">private</span> <span class="t">UnityEditor</span>.<span class="t">Editor</span> _profileEditor;
+
+    <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnInspectorGUI</span>()
+    {
+        <span class="t">DrawDefaultInspector</span>();
+        <span class="k">var</span> part = (<span class="t">SecondaryPart</span>)target;
+        <span class="k">if</span> (part.<span class="t">Profile</span> != <span class="k">null</span>)
+        {
+            <span class="t">EditorGUILayout</span>.<span class="t">Space</span>();
+            <span class="t">EditorGUILayout</span>.<span class="t">LabelField</span>(<span class="s">"揺れ方（アセット。再生中の変更も残る）"</span>, <span class="t">EditorStyles</span>.boldLabel);
+            <span class="t">CreateCachedEditor</span>(part.<span class="t">Profile</span>, <span class="k">null</span>, <span class="k">ref</span> _profileEditor);
+            _profileEditor.<span class="t">OnInspectorGUI</span>();
+        }
+        <span class="k">if</span> (part.<span class="t">Piece</span> == <span class="k">null</span> &amp;&amp; <span class="t">GUILayout</span>.<span class="t">Button</span>(<span class="s">"骨の作りを調べる"</span>)) part.<span class="t">Build</span>();
+        <span class="k">if</span> (part.<span class="t">Piece</span> == <span class="k">null</span>) <span class="k">return</span>;
+
+        <span class="t">EditorGUILayout</span>.<span class="t">LabelField</span>(<span class="s">$"点 {part.Piece.Points.Length}  横のつながり {part.Piece.Links.Length}"</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> problem <span class="k">in</span> <span class="t">SecondaryRigCheck</span>.<span class="t">Check</span>(part.<span class="t">Piece</span>))
+        {
+            <span class="t">EditorGUILayout</span>.<span class="t">HelpBox</span>(problem, <span class="t">MessageType</span>.<span class="t">Warning</span>);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>() =&gt; <span class="t">DestroyImmediate</span>(_profileEditor);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnSceneGUI</span>()
+    {
+        <span class="k">var</span> piece = ((<span class="t">SecondaryPart</span>)target).<span class="t">Piece</span>;
+        <span class="k">if</span> (piece == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="t">Handles</span>.color = <span class="t">ChainColor</span>;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; piece.<span class="t">Points</span>.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> parent = piece.<span class="t">Points</span>[i].<span class="t">Parent</span>;
+            <span class="k">if</span> (parent &lt; 0) <span class="k">continue</span>;
+            <span class="t">Handles</span>.<span class="t">DrawAAPolyLine</span>(4f, piece.<span class="t">Bones</span>[parent].position, <span class="t">PositionOf</span>(piece, i));
+        }
+        <span class="t">Handles</span>.color = <span class="t">LinkColor</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> link <span class="k">in</span> piece.<span class="t">Links</span>)
+        {
+            <span class="t">Handles</span>.<span class="t">DrawAAPolyLine</span>(2f, <span class="t">PositionOf</span>(piece, link.<span class="t">First</span>), <span class="t">PositionOf</span>(piece, link.<span class="t">Second</span>));
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Vector3</span> <span class="t">PositionOf</span>(<span class="t">Motion</span>.<span class="t">SpringPiece</span> piece, <span class="k">int</span> index)
+    {
+        <span class="k">if</span> (piece.<span class="t">Bones</span>[index] != <span class="k">null</span>) <span class="k">return</span> piece.<span class="t">Bones</span>[index].position;
+        <span class="k">return</span> piece.<span class="t">Bones</span>[piece.<span class="t">Points</span>[index].<span class="t">Parent</span>].<span class="t">TransformPoint</span>(piece.<span class="t">Points</span>[index].<span class="t">RestPosition</span>);
+    }
+}</code></pre>
+</figure>
+</details>
+<h3 id="tool-capsule">体のカプセルを、つかんで直す</h3>
+<details class="more">
+<summary>当たり判定をシーンで編集する（<code>BodyCapsuleEditor.cs</code>） <small>51行</small></summary>
+<figure class="code">
+<figcaption><span>当たり判定をシーンで編集する（<code>BodyCapsuleEditor.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 体の当たり判定を、シーンの中で直接つかんで直す。両端の点を動かし、横の点で太さを変える。</span>
+<span class="c">/// 書き込む先は、同じ骨格の全員で共有するアセット。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">CustomEditor</span>(<span class="k">typeof</span>(<span class="t">SecondaryBody</span>))]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">BodyCapsuleEditor</span> : <span class="t">UnityEditor</span>.<span class="t">Editor</span>
+{
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Color</span> <span class="t">CapsuleColor</span> = <span class="k">new</span>(0.35f, 0.85f, 0.55f);
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="t">Transform</span>&gt; _bones = <span class="k">new</span>();
+    <span class="k">private</span> <span class="t">BodyCapsuleSet</span> _set;
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEnable</span>()
+    {
+        _set = (<span class="t">BodyCapsuleSet</span>)serializedObject.<span class="t">FindProperty</span>(<span class="s">"_capsules"</span>).objectReferenceValue;
+        _bones.<span class="t">Clear</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> bone <span class="k">in</span> ((<span class="t">SecondaryBody</span>)target).<span class="t">GetComponentsInChildren</span>&lt;<span class="t">Transform</span>&gt;(<span class="k">true</span>))
+        {
+            _bones.<span class="t">TryAdd</span>(bone.name, bone);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnSceneGUI</span>()
+    {
+        <span class="k">if</span> (_set == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="k">var</span> entries = _set.<span class="t">Entries</span>;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; entries.<span class="t">Length</span>; i++)
+        {
+            <span class="k">if</span> (!_bones.<span class="t">TryGetValue</span>(entries[i].<span class="t">BoneName</span>, <span class="k">out</span> <span class="k">var</span> bone)) <span class="k">continue</span>;
+            <span class="t">EditorGUI</span>.<span class="t">BeginChangeCheck</span>();
+            <span class="k">var</span> shape = <span class="t">Edit</span>(bone, entries[i].<span class="t">Shape</span>);
+            <span class="k">if</span> (!<span class="t">EditorGUI</span>.<span class="t">EndChangeCheck</span>()) <span class="k">continue</span>;
+
+            <span class="t">Undo</span>.<span class="t">RecordObject</span>(_set, <span class="s">"体の当たり判定"</span>);
+            entries[i].<span class="t">Shape</span> = shape;
+            <span class="t">EditorUtility</span>.<span class="t">SetDirty</span>(_set);
+            <span class="k">if</span> (<span class="t">Application</span>.isPlaying) ((<span class="t">SecondaryBody</span>)target).<span class="t">SetCapsules</span>(_set);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">BodyCapsule</span> <span class="t">Edit</span>(<span class="t">Transform</span> bone, <span class="t">BodyCapsule</span> shape)
+    {
+        <span class="k">using</span> <span class="k">var</span> _ = <span class="k">new</span> <span class="t">Handles</span>.<span class="t">DrawingScope</span>(<span class="t">CapsuleColor</span>, bone.localToWorldMatrix);
+        shape.<span class="t">Start</span> = <span class="t">Handles</span>.<span class="t">PositionHandle</span>(shape.<span class="t">Start</span>, <span class="t">Quaternion</span>.identity);
+        shape.<span class="t">End</span> = <span class="t">Handles</span>.<span class="t">PositionHandle</span>(shape.<span class="t">End</span>, <span class="t">Quaternion</span>.identity);
+        shape.<span class="t">Radius</span> = <span class="t">Handles</span>.<span class="t">RadiusHandle</span>(<span class="t">Quaternion</span>.identity, shape.<span class="t">Start</span>, shape.<span class="t">Radius</span>);
+        shape.<span class="t">Radius</span> = <span class="t">Handles</span>.<span class="t">RadiusHandle</span>(<span class="t">Quaternion</span>.identity, shape.<span class="t">End</span>, shape.<span class="t">Radius</span>);
+        <span class="t">Handles</span>.<span class="t">DrawLine</span>(shape.<span class="t">Start</span>, shape.<span class="t">End</span>);
+        <span class="k">return</span> shape;
+    }
+}</code></pre>
+</figure>
+</details>
+<p>再生中に動かすと、その場で当たり方が変わります。共有のアセットなので、1人を直すと、同じ骨格の全員が直ります。</p>
+<h3 id="tool-monitor">見張りと巻き戻し</h3>
+<p>めり込みは一瞬です。気づいて止めたときには、もう終わっています。見張りの窓は、選んだ人物の点と当たり判定を直近10秒だけ残し、「一番深い所」へ1回で飛びます。使っている点、減らした人数、壊れた値から戻した回数も、ここに出ます。</p>
+<details class="more">
+<summary>直近10秒を残す（<code>SwayRecorder.cs</code>） <small>74行</small></summary>
+<figure class="code">
+<figcaption><span>直近10秒を残す（<code>SwayRecorder.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 1人分の点と当たり判定を、直近10秒だけ残す。めり込みは一瞬で、止めたときにはもう終わっている。</span>
+<span class="c">/// 「さっきの」を見られれば、同じ動きを何十回もやり直さずに済む。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SwayRecorder</span>
+{
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">Capacity</span> = 600;
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">Frame</span>&gt; _frames = <span class="k">new</span>(<span class="t">Capacity</span>);
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">Vector3</span>&gt; _positions = <span class="k">new</span>();
+    <span class="k">private</span> <span class="k">int</span> _start;
+
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">Frame</span>
+    {
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">Vector3</span>&gt; <span class="t">Points</span> = <span class="k">new</span>();
+        <span class="k">public</span> <span class="k">readonly</span> <span class="t">List</span>&lt;<span class="t">CapsulePose</span>&gt; <span class="t">Capsules</span> = <span class="k">new</span>();
+        <span class="k">public</span> <span class="k">float</span> <span class="t">Deepest</span>;
+        <span class="k">public</span> <span class="k">string</span> <span class="t">DeepestPart</span> = <span class="s">""</span>;
+    }
+
+    <span class="k">public</span> <span class="k">int</span> <span class="t">Count</span> =&gt; _frames.<span class="t">Count</span>;
+
+    <span class="c">/// &lt;summary&gt;古い順。0 が、残っている中で一番前。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">Frame</span> <span class="k">this</span>[<span class="k">int</span> index] =&gt; _frames[(_start + index) % _frames.<span class="t">Count</span>];
+
+    <span class="c">/// &lt;summary&gt;一番深くめり込んだコマの番号。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">int</span> <span class="t">WorstFrame</span>()
+    {
+        <span class="k">var</span> worst = 0;
+        <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt; <span class="t">Count</span>; i++)
+        {
+            <span class="k">if</span> (<span class="k">this</span>[i].<span class="t">Deepest</span> &gt; <span class="k">this</span>[worst].<span class="t">Deepest</span>) worst = i;
+        }
+        <span class="k">return</span> worst;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Clear</span>()
+    {
+        _frames.<span class="t">Clear</span>();
+        _start = 0;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Record</span>(<span class="t">SpringSimulation</span> simulation, <span class="t">SecondaryBody</span> body)
+    {
+        <span class="k">var</span> frame = <span class="t">NextFrame</span>();
+        simulation.<span class="t">CopyCapsules</span>(body.<span class="t">Body</span>, frame.<span class="t">Capsules</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> body.<span class="t">Parts</span>)
+        {
+            simulation.<span class="t">CopyPositions</span>(part.<span class="t">Piece</span>, _positions);
+            frame.<span class="t">Points</span>.<span class="t">AddRange</span>(_positions);
+            <span class="k">var</span> depth = simulation.<span class="t">DeepestPenetration</span>(part.<span class="t">Piece</span>);
+            <span class="k">if</span> (depth &lt;= frame.<span class="t">Deepest</span>) <span class="k">continue</span>;
+            frame.<span class="t">Deepest</span> = depth;
+            frame.<span class="t">DeepestPart</span> = part.name;
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;一杯になったら、一番古いコマの入れ物を使い回す。録っている間、割り当てが増え続けない。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="t">Frame</span> <span class="t">NextFrame</span>()
+    {
+        <span class="k">if</span> (_frames.<span class="t">Count</span> &lt; <span class="t">Capacity</span>)
+        {
+            _frames.<span class="t">Add</span>(<span class="k">new</span> <span class="t">Frame</span>());
+            <span class="k">return</span> _frames[^1];
+        }
+        <span class="k">var</span> frame = _frames[_start];
+        _start = (_start + 1) % <span class="t">Capacity</span>;
+        frame.<span class="t">Points</span>.<span class="t">Clear</span>();
+        frame.<span class="t">Capsules</span>.<span class="t">Clear</span>();
+        frame.<span class="t">Deepest</span> = 0f;
+        frame.<span class="t">DeepestPart</span> = <span class="s">""</span>;
+        <span class="k">return</span> frame;
+    }
+}</code></pre>
+</figure>
+</details>
+<details class="more">
+<summary>見張りの窓（<code>SecondaryMonitorWindow.cs</code>） <small>126行</small></summary>
+<figure class="code">
+<figcaption><span>見張りの窓（<code>SecondaryMonitorWindow.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;揺れものの見張り。使っている点、減らした人数、壊れて戻した回数を出し、選んだ人物の直近10秒を巻き戻す。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SecondaryMonitorWindow</span> : <span class="t">EditorWindow</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">VisibleDepth</span> = 0.005f; <span class="c">// 5mm を超えると、画面で気づかれる</span>
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Color</span> <span class="t">ChainColor</span> = <span class="k">new</span>(1f, 0.6f, 0.25f);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Color</span> <span class="t">BodyColor</span> = <span class="k">new</span>(0.35f, 0.85f, 0.55f);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Color</span> <span class="t">DeepColor</span> = <span class="k">new</span>(1f, 0.2f, 0.25f);
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SwayRecorder</span> _recorder = <span class="k">new</span>();
+    <span class="k">private</span> <span class="t">SecondaryBody</span> _target;
+    <span class="k">private</span> <span class="k">bool</span> _isPaused;
+    <span class="k">private</span> <span class="k">int</span> _playhead, _seen;
+
+    [<span class="t">MenuItem</span>(<span class="s">"OpenWorld/揺れもの/見張り"</span>)]
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Open</span>() =&gt; <span class="t">GetWindow</span>&lt;<span class="t">SecondaryMonitorWindow</span>&gt;(<span class="s">"揺れものの見張り"</span>);
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">SecondarySystem</span> <span class="t">System</span>
+    {
+        <span class="k">get</span>
+        {
+            <span class="k">var</span> world = <span class="t">World</span>.<span class="t">DefaultGameObjectInjectionWorld</span>;
+            <span class="k">return</span> world <span class="k">is</span> { <span class="t">IsCreated</span>: <span class="k">true</span> } ? world.<span class="t">GetExistingSystemManaged</span>&lt;<span class="t">SecondarySystem</span>&gt;() : <span class="k">null</span>;
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEnable</span>()
+    {
+        <span class="t">EditorApplication</span>.update += <span class="t">Sample</span>;
+        <span class="t">SceneView</span>.duringSceneGui += <span class="t">DrawInScene</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>()
+    {
+        <span class="t">EditorApplication</span>.update -= <span class="t">Sample</span>;
+        <span class="t">SceneView</span>.duringSceneGui -= <span class="t">DrawInScene</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnSelectionChange</span>()
+    {
+        <span class="k">var</span> selected = <span class="t">Selection</span>.activeGameObject;
+        <span class="k">var</span> body = selected == <span class="k">null</span> ? <span class="k">null</span> : selected.<span class="t">GetComponentInParent</span>&lt;<span class="t">SecondaryBody</span>&gt;();
+        <span class="k">if</span> (body == <span class="k">null</span> || body == _target) <span class="k">return</span>;
+        _target = body;
+        _recorder.<span class="t">Clear</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Sample</span>()
+    {
+        <span class="k">if</span> (_isPaused || !<span class="t">Application</span>.isPlaying || _target == <span class="k">null</span> || <span class="t">Time</span>.frameCount == _seen || <span class="t">System</span> == <span class="k">null</span>) <span class="k">return</span>;
+        _seen = <span class="t">Time</span>.frameCount;
+        _recorder.<span class="t">Record</span>(<span class="t">System</span>.<span class="t">Simulation</span>, _target);
+        _playhead = _recorder.<span class="t">Count</span> - 1;
+        <span class="t">Repaint</span>();
+        <span class="t">SceneView</span>.<span class="t">RepaintAll</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnGUI</span>()
+    {
+        <span class="k">var</span> system = <span class="t">System</span>;
+        <span class="k">if</span> (system == <span class="k">null</span> || !<span class="t">Application</span>.isPlaying)
+        {
+            <span class="t">EditorGUILayout</span>.<span class="t">HelpBox</span>(<span class="s">"再生して、人物を選ぶと、点と当たり判定が出ます。"</span>, <span class="t">MessageType</span>.<span class="t">Info</span>);
+            <span class="k">return</span>;
+        }
+        <span class="k">using</span> <span class="k">var</span> query = system.<span class="t">EntityManager</span>.<span class="t">CreateEntityQuery</span>(<span class="k">typeof</span>(<span class="t">SecondaryUsage</span>));
+        <span class="t">DrawUse</span>(query.<span class="t">GetSingleton</span>&lt;<span class="t">SecondaryUsage</span>&gt;().<span class="t">Value</span>);
+
+        <span class="t">EditorGUILayout</span>.<span class="t">Space</span>();
+        <span class="k">if</span> (_target == <span class="k">null</span> || _recorder.<span class="t">Count</span> == 0)
+        {
+            <span class="t">EditorGUILayout</span>.<span class="t">HelpBox</span>(<span class="s">"ヒエラルキーで人物を選んでください。"</span>, <span class="t">MessageType</span>.<span class="t">Info</span>);
+            <span class="k">return</span>;
+        }
+        <span class="k">using</span> (<span class="k">new</span> <span class="t">EditorGUILayout</span>.<span class="t">HorizontalScope</span>())
+        {
+            _isPaused = <span class="t">GUILayout</span>.<span class="t">Toggle</span>(_isPaused, _isPaused ? <span class="s">"再開"</span> : <span class="s">"止めて巻き戻す"</span>, <span class="s">"Button"</span>, <span class="t">GUILayout</span>.<span class="t">Width</span>(110f));
+            _playhead = <span class="t">EditorGUILayout</span>.<span class="t">IntSlider</span>(_playhead, 0, _recorder.<span class="t">Count</span> - 1);
+            <span class="k">if</span> (<span class="t">GUILayout</span>.<span class="t">Button</span>(<span class="s">"一番深い所"</span>, <span class="t">GUILayout</span>.<span class="t">Width</span>(80f)))
+            {
+                _isPaused = <span class="k">true</span>;
+                _playhead = _recorder.<span class="t">WorstFrame</span>();
+                <span class="t">SceneView</span>.<span class="t">RepaintAll</span>();
+            }
+        }
+        <span class="k">var</span> frame = _recorder[_playhead];
+        <span class="t">EditorGUILayout</span>.<span class="t">LabelField</span>(<span class="s">"めり込み"</span>, <span class="s">$"{frame.Deepest * 1000f:F1} mm  {frame.DeepestPart}"</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> _target.<span class="t">Parts</span>)
+        {
+            <span class="t">EditorGUILayout</span>.<span class="t">LabelField</span>(part.name, <span class="s">$"{part.Piece.Kind}  点 {part.Piece.Points.Length}  重み {part.Piece.Weight:P0}"</span>);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">DrawUse</span>(<span class="k">in</span> <span class="t">SecondaryUse</span> use)
+    {
+        <span class="k">var</span> rect = <span class="t">GUILayoutUtility</span>.<span class="t">GetRect</span>(10f, 20f);
+        <span class="t">EditorGUI</span>.<span class="t">ProgressBar</span>(rect, use.<span class="t">Points</span> / <span class="t">Mathf</span>.<span class="t">Max</span>(1f, use.<span class="t">PointBudget</span>), <span class="s">$"点 {use.Points} / {use.PointBudget}（{use.People}人）"</span>);
+        <span class="k">if</span> (use.<span class="t">Reduced</span> &gt; 0) <span class="t">EditorGUILayout</span>.<span class="t">HelpBox</span>(<span class="s">$"予算が足りず、{use.Reduced}人を減らしています。"</span>, <span class="t">MessageType</span>.<span class="t">Warning</span>);
+        <span class="k">if</span> (use.<span class="t">Restored</span> &gt; 0) <span class="t">EditorGUILayout</span>.<span class="t">HelpBox</span>(<span class="s">$"壊れた値から {use.Restored}回 戻しました。設定か、骨の拡縮を調べてください。"</span>, <span class="t">MessageType</span>.<span class="t">Error</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">DrawInScene</span>(<span class="t">SceneView</span> scene)
+    {
+        <span class="k">if</span> (_target == <span class="k">null</span> || _recorder.<span class="t">Count</span> == 0 || <span class="t">Event</span>.current.type != <span class="t">EventType</span>.<span class="t">Repaint</span>) <span class="k">return</span>;
+        <span class="k">var</span> frame = _recorder[<span class="t">Mathf</span>.<span class="t">Min</span>(_playhead, _recorder.<span class="t">Count</span> - 1)];
+        <span class="t">Handles</span>.color = <span class="t">BodyColor</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> capsule <span class="k">in</span> frame.<span class="t">Capsules</span>)
+        {
+            <span class="t">Handles</span>.<span class="t">DrawLine</span>(capsule.<span class="t">Start</span>, capsule.<span class="t">End</span>);
+            <span class="t">Handles</span>.<span class="t">DrawWireDisc</span>(capsule.<span class="t">Start</span>, scene.camera.transform.forward, capsule.<span class="t">Radius</span>);
+            <span class="t">Handles</span>.<span class="t">DrawWireDisc</span>(capsule.<span class="t">End</span>, scene.camera.transform.forward, capsule.<span class="t">Radius</span>);
+        }
+        <span class="k">var</span> start = 0;
+        <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> _target.<span class="t">Parts</span>)
+        {
+            <span class="k">var</span> points = part.<span class="t">Piece</span>.<span class="t">Points</span>;
+            <span class="k">if</span> (start + points.<span class="t">Length</span> &gt; frame.<span class="t">Points</span>.<span class="t">Count</span>) <span class="k">return</span>; <span class="c">// 録っている途中で着替えた</span>
+            <span class="t">Handles</span>.color = frame.<span class="t">Deepest</span> &gt; <span class="t">VisibleDepth</span> &amp;&amp; part.name == frame.<span class="t">DeepestPart</span> ? <span class="t">DeepColor</span> : <span class="t">ChainColor</span>;
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; points.<span class="t">Length</span>; i++)
+            {
+                <span class="k">if</span> (points[i].<span class="t">Parent</span> &gt;= 0) <span class="t">Handles</span>.<span class="t">DrawAAPolyLine</span>(3f, frame.<span class="t">Points</span>[start + points[i].<span class="t">Parent</span>], frame.<span class="t">Points</span>[start + i]);
+            }
+            start += points.<span class="t">Length</span>;
+        }
+    }
+}</code></pre>
+</figure>
+</details>
+<h3 id="tool-worst">最悪の動きを流して測る</h3>
+<p>服が10着、動きが100個あると、組み合わせは1,000通りです。毎回目で見るのは続きません。全部を再生なしで流し、めり込みの深い順に並べます。</p>
+<details class="more">
+<summary>動きを全部流して、めり込みを測る（<code>WorstMotionCheck.cs</code>） <small>66行</small></summary>
+<figure class="code">
+<figcaption><span>動きを全部流して、めり込みを測る（<code>WorstMotionCheck.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 最悪の動きを、再生せずに全部流して、めり込みを測る。</span>
+<span class="c">/// 服を1着足すたびに全部の動きを目で見るのは続かない。数字の大きい順に、見る場所を絞る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">WorstMotionCheck</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">FramesPerSecond</span> = 30f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StepsPerSecond</span> = 60f;
+
+    <span class="c">/// &lt;param name="prefab"&gt;服と髪を着せ終わった人物。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">List</span>&lt;<span class="t">MotionReport</span>&gt; <span class="t">Run</span>(<span class="t">GameObject</span> prefab, <span class="t">IReadOnlyList</span>&lt;<span class="t">AnimationClip</span>&gt; clips)
+    {
+        <span class="k">var</span> character = <span class="t">Object</span>.<span class="t">Instantiate</span>(prefab);
+        <span class="k">using</span> <span class="k">var</span> air = <span class="k">new</span> <span class="t">GlobalAir</span>();
+        <span class="k">using</span> <span class="k">var</span> simulation = <span class="k">new</span> <span class="t">SpringSimulation</span>();
+        <span class="k">try</span>
+        {
+            <span class="k">var</span> body = character.<span class="t">GetComponent</span>&lt;<span class="t">SecondaryBody</span>&gt;();
+            <span class="k">foreach</span> (<span class="k">var</span> part <span class="k">in</span> character.<span class="t">GetComponentsInChildren</span>&lt;<span class="t">SecondaryPart</span>&gt;())
+            {
+                <span class="c">// 再生していないと Awake が呼ばれない。同じ準備を、ここで行う</span>
+                part.<span class="t">Build</span>();
+                part.<span class="t">Attach</span>(body);
+            }
+            simulation.<span class="t">Add</span>(body.<span class="t">Body</span>);
+
+            <span class="k">var</span> reports = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">MotionReport</span>&gt;();
+            <span class="k">foreach</span> (<span class="k">var</span> clip <span class="k">in</span> clips) <span class="t">RunClip</span>(simulation, body, clip, <span class="k">new</span> <span class="t">WindField</span> { <span class="t">Air</span> = air.<span class="t">Reader</span> }, reports);
+            reports.<span class="t">Sort</span>((first, second) =&gt; second.<span class="t">WorstDepth</span>.<span class="t">CompareTo</span>(first.<span class="t">WorstDepth</span>));
+            <span class="k">return</span> reports;
+        }
+        <span class="k">finally</span>
+        {
+            simulation.<span class="t">Complete</span>();
+            <span class="t">Object</span>.<span class="t">DestroyImmediate</span>(character);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">RunClip</span>(<span class="t">SpringSimulation</span> simulation, <span class="t">SecondaryBody</span> body, <span class="t">AnimationClip</span> clip,
+        <span class="t">WindField</span> wind, <span class="t">List</span>&lt;<span class="t">MotionReport</span>&gt; reports)
+    {
+        <span class="k">var</span> results = <span class="k">new</span> <span class="t">MotionReport</span>[body.<span class="t">Parts</span>.<span class="t">Count</span>];
+        <span class="k">var</span> frames = <span class="t">Mathf</span>.<span class="t">Max</span>(1, <span class="t">Mathf</span>.<span class="t">CeilToInt</span>(clip.length * <span class="t">FramesPerSecond</span>));
+        body.<span class="t">ResetPieces</span>();
+        <span class="k">for</span> (<span class="k">var</span> frame = 0; frame &lt;= frames; frame++)
+        {
+            <span class="k">var</span> time = frame / <span class="t">FramesPerSecond</span>;
+            clip.<span class="t">SampleAnimation</span>(body.gameObject, time);
+            simulation.<span class="t">Schedule</span>(1f / <span class="t">FramesPerSecond</span>, wind, <span class="t">StepsPerSecond</span>);
+            simulation.<span class="t">Complete</span>();
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; results.<span class="t">Length</span>; i++)
+            {
+                <span class="k">var</span> depth = simulation.<span class="t">DeepestPenetration</span>(body.<span class="t">Parts</span>[i].<span class="t">Piece</span>);
+                results[i].<span class="t">AverageDepth</span> += depth / (frames + 1);
+                <span class="k">if</span> (depth &lt; results[i].<span class="t">WorstDepth</span>) <span class="k">continue</span>;
+                results[i].<span class="t">WorstDepth</span> = depth;
+                results[i].<span class="t">WorstTime</span> = time;
+            }
+        }
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; results.<span class="t">Length</span>; i++)
+        {
+            results[i].<span class="t">Clip</span> = clip.name;
+            results[i].<span class="t">Part</span> = body.<span class="t">Parts</span>[i].name;
+            reports.<span class="t">Add</span>(results[i]);
+        }
+    }</code></pre>
+</figure>
+</details>
+<p>検査に入れる動きは、普段の歩きではなく「壊れやすい動き」を選びます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">動き</th><th scope="col">壊れやすい所</th></tr></thead>
+<tbody>
+<tr><td>1フレームでの振り向き</td><td>髪が顔を横切る</td></tr>
+<tr><td>急停止、突進</td><td>布が水平になる、前へ飛び出す</td></tr>
+<tr><td>高い蹴り、大股の走り</td><td>スカートの前</td></tr>
+<tr><td>深いしゃがみ、前転</td><td>スカートと腹、髪と背中</td></tr>
+<tr><td>椅子に座る、立つ</td><td>裾、マント</td></tr>
+<tr><td>よじ登り、はしご</td><td>膝とスカート、マントと壁</td></tr>
+<tr><td>平泳ぎの足、潜る</td><td>裾の広がり</td></tr>
+<tr><td>両手を上げる、弓を引く</td><td>袖、脇、長い髪</td></tr>
+<tr><td>倒れる、起き上がる</td><td>床と髪、床と裾</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>合格の目安:</strong> 最大10mm以下は合格、10〜30mmは目で確認、30mm超は作り直し。体を消す範囲が広い服では、緩めても構いません</li>
+<li><strong>数字を信じ過ぎない:</strong> 布が体を完全に突き抜けると、反対側の表面までの距離が短くなり、深さが小さく出ます。平均の値も一緒に見ます</li>
+<li><strong>付け根のすぐ下は測らない:</strong> そこは骨の置き場所の問題です。混ぜると、本当の失敗が埋もれます</li>
+</ul>
+<h2 id="change">着せ替えとキャラクリ</h2>
+<p>髪型と服は、ゲームの途中で入れ替わります。体の側に「揺れる骨の一覧」を持たせると、着替えるたびに書き換えが必要になり、前の髪の設定が残る事故が起きます。一覧は、髪型や服の Prefab が自分で持ちます。</p>
+<details class="more">
+<summary>揺れる部品（<code>SecondaryPart.cs</code>） <small>71行</small></summary>
+<figure class="code">
+<figcaption><span>揺れる部品（<code>SecondaryPart.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 揺れる部品に付ける。髪型の Prefab、スカートの Prefab が、それぞれ自分の鎖を知っている。</span>
+<span class="c">/// 体の側は「どんな髪が来るか」を知らなくてよい。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SecondaryPart</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">PieceKind</span> _kind = <span class="t">PieceKind</span>.<span class="t">Hair</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">SpringProfile</span> _profile;
+
+    [<span class="t">Tooltip</span>(<span class="s">"鎖の付け根の骨。布では、体を1周する順に並べる。"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Transform</span>[] _roots = <span class="t">Array</span>.<span class="t">Empty</span>&lt;<span class="t">Transform</span>&gt;();
+
+    [<span class="t">Tooltip</span>(<span class="s">"先端に足す長さ（m）。0 なら、直前の骨と同じ。"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _tipLength;
+
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">CapsuleLayer</span> _collidesWith = <span class="t">CapsuleLayer</span>.<span class="t">Head</span> | <span class="t">CapsuleLayer</span>.<span class="t">Torso</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"体の内側へは曲がりにくくする。スカートと、顔にかかる横髪で使う。"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">bool</span> _limitsInward;
+
+    [<span class="t">Header</span>(<span class="s">"布だけが使う"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">bool</span> _linksNeighbors;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">bool</span> _isLoop;
+
+    [<span class="t">Tooltip</span>(<span class="s">"脚に合わせて付け根を先に開く強さ。スカートは 0.8 前後。"</span>)]
+    [<span class="t">SerializeField</span>, <span class="t">Range</span>(0f, 1f)] <span class="k">private</span> <span class="k">float</span> _lead;
+
+    [<span class="t">Header</span>(<span class="s">"手付け"</span>)]
+    [<span class="t">Tooltip</span>(<span class="s">"骨にキーを打ったクリップがある部品だけ、オンにする。"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">bool</span> _followsAnimation;
+
+    <span class="k">private</span> <span class="t">SecondaryBody</span> _body;
+    <span class="k">private</span> <span class="k">float3</span>[] _builtPositions;
+
+    <span class="k">public</span> <span class="t">SpringProfile</span> <span class="t">Profile</span> =&gt; _profile;
+    <span class="k">public</span> <span class="t">SpringPiece</span> <span class="t">Piece</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Awake</span>() =&gt; <span class="t">Build</span>();
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEnable</span>() =&gt; <span class="t">Attach</span>(<span class="t">GetComponentInParent</span>&lt;<span class="t">SecondaryBody</span>&gt;());
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>() =&gt; <span class="t">Attach</span>(<span class="k">null</span>);
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 今の姿勢を「元の形」として覚える。Awake の時点なら、まだ Animator が動いておらず、作ったままの姿勢を読める。</span>
+    <span class="c">/// 再生せずに使うエディタの道具は、自分で呼ぶ。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Build</span>()
+    {
+        <span class="t">Piece</span> = <span class="t">SpringPieceBuilder</span>.<span class="t">Build</span>(<span class="t">CreateRecipe</span>(<span class="t">FindCharacter</span>()));
+        _builtPositions = <span class="t">Array</span>.<span class="t">ConvertAll</span>(<span class="t">Piece</span>.<span class="t">Points</span>, point =&gt; point.<span class="t">RestPosition</span>);
+    }
+
+    <span class="c">/// &lt;summary&gt;着せたあとに呼ぶ。付け根の骨の親が、体の骨へ付け替わっていてもよい。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Attach</span>(<span class="t">SecondaryBody</span> body)
+    {
+        <span class="k">if</span> (_body != <span class="k">null</span>) _body.<span class="t">Remove</span>(<span class="k">this</span>);
+        _body = body;
+        <span class="k">if</span> (_body == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="t">RefreshAnchors</span>();
+        _body.<span class="t">Add</span>(<span class="k">this</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">RefreshAnchors</span>()
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Piece</span>.<span class="t">Points</span>.<span class="t">Length</span>; i++)
+        {
+            <span class="k">if</span> (<span class="t">Piece</span>.<span class="t">Points</span>[i].<span class="t">Parent</span> &lt; 0) <span class="t">Piece</span>.<span class="t">Anchors</span>[i] = <span class="t">Piece</span>.<span class="t">Bones</span>[i].parent;
+        }
+        <span class="t">Piece</span>.<span class="t">Carrier</span> = <span class="t">Piece</span>.<span class="t">Anchors</span>[0];
+    }</code></pre>
+</figure>
+</details>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">変わる物</th><th scope="col">すること</th><th scope="col">揺れは途切れるか</th></tr></thead>
+<tbody>
+<tr><td>髪型、服を替える</td><td>古い部品を消し、新しい部品を体の骨に付けて <code>Attach</code> を呼ぶ</td><td>替えた部品だけ、作った形から始まる</td></tr>
+<tr><td>体の太さ</td><td><code>BodyMeasure.Girth</code> を書き換える</td><td>途切れない</td></tr>
+<tr><td>背の高さ</td><td>骨の拡縮を変える。長さと太さは自動で付いてくる</td><td>途切れない</td></tr>
+<tr><td>髪の長さ</td><td><code>SetLength</code> を呼ぶ</td><td>途切れない</td></tr>
+<tr><td>髪の色、材質</td><td>揺れには何もしない</td><td>途切れない</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>髪の長さのつまみ（<code>SecondaryPart.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// キャラクリの「髪の長さ」。骨に拡縮を掛けず、間隔だけを変えるので、毛束の太さと向きは変わらない。</span>
+<span class="c">/// 横につないだ布では使わない。丈だけを伸ばすと、裾の広がりが作った形と合わなくなる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">void</span> <span class="t">SetLength</span>(<span class="k">float</span> scale)
+{
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Piece</span>.<span class="t">Points</span>.<span class="t">Length</span>; i++)
+    {
+        <span class="k">if</span> (<span class="t">Piece</span>.<span class="t">Points</span>[i].<span class="t">Parent</span> &lt; 0) <span class="k">continue</span>;
+        <span class="t">Piece</span>.<span class="t">Points</span>[i].<span class="t">RestPosition</span> = _builtPositions[i] * scale;
+        <span class="k">if</span> (<span class="t">Piece</span>.<span class="t">Bones</span>[i] != <span class="k">null</span>) <span class="t">Piece</span>.<span class="t">Bones</span>[i].localPosition = <span class="t">Piece</span>.<span class="t">Points</span>[i].<span class="t">RestPosition</span>;
+    }
+    <span class="k">if</span> (_body != <span class="k">null</span>) _body.<span class="t">IsChanged</span> = <span class="k">true</span>;
+}</code></pre>
+</figure>
+<p>キャラクリの画面には World がないので、画面の側が計算（<code>SpringSimulation</code>）を1つ持ちます。つまみを動かしている間も揺れ続けるため、「長くしたら重そうに見える」まで、その場で確かめられます。画面の作り方は<a href="creator-overview.html">髪、服、体形の作り込み</a>から始まる章で扱います。</p>
+<ul>
+<li><strong>着替えは1フレームで終える:</strong> 配列の並べ直しは、着ている人の数だけ一度に行います。同じフレームに10人が着替えないよう、街の人は順番に着替えさせます</li>
+<li><strong>着せる前に、元の形を読む:</strong> 部品は、生まれた瞬間の骨の向きを「作った形」として覚えます。揺れている途中の骨を読み直すと、曲がった形が元の形になります</li>
+<li><strong>対応しない組み合わせを決める:</strong> くるぶし丈のスカートと滑空のように、どうしても合わない物は、服の側に「この場面では裾を短くする」形を用意します</li>
+</ul>
+<h2 id="failures">よくある破綻の図鑑</h2>
+<p>見えている症状から、原因と直す場所を引けます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">多い原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>止まっているのに、細かく震える</td><td>2つのカプセルに両側から押されている</td><td>カプセルを減らす。片方を当たる相手から外す</td></tr>
+<tr><td>髪全体が、1フレーム遅れて震える</td><td>アニメーションより先に計算している</td><td>IK の後に置く</td></tr>
+<tr><td>毛先だけが暴れる</td><td>先端の骨が短すぎる</td><td>間隔をそろえる。骨の検査を通す</td></tr>
+<tr><td>登場した瞬間に、髪が落ちる</td><td>垂れる前の形で作ってある</td><td>立ち姿で垂れた形に作り直す</td></tr>
+<tr><td>走ると、髪が水平に張り付く</td><td>遅れの上限がない</td><td>速さの上限を4〜6mにする</td></tr>
+<tr><td>振り向くと、髪が顔を通り抜ける</td><td>回る速さの上限がない。内側の角度が大きい</td><td>上限を確かめ、横髪の内側を8度にする</td></tr>
+<tr><td>スカートの中央から脚が出る</td><td>横のつながりがない。鎖が足りない</td><td>つなぐ。12本以上にする</td></tr>
+<tr><td>裾が脚の間に巻き込まれる</td><td>内側の角度が大きい</td><td>内側を15度以下にする</td></tr>
+<tr><td>蹴ると太ももが丸見えになる</td><td>付け根が追いつかない</td><td>先に開く。その動きだけキーを打つ</td></tr>
+<tr><td>布がだんだん片側へねじれる</td><td>横を直す順番が、いつも同じ</td><td>刻みごとに順番を逆にする</td></tr>
+<tr><td>布がゴムのように伸びる</td><td>横の硬さが低い</td><td>1秒に10回以上にする</td></tr>
+<tr><td>骨がときどき1本だけずれる</td><td>世界の回転を書いている</td><td>ローカル回転を書く</td></tr>
+<tr><td>髪が一方向へ曲がり続ける</td><td>手付けに従う部品なのに、キーのない骨がある</td><td>キーの検査を通す</td></tr>
+<tr><td>近づいた人の髪が跳ねる</td><td>段階の切り替えが一瞬</td><td>0.25秒で混ぜる</td></tr>
+<tr><td>遠くの街でだけ震える</td><td>世界の座標で計算している</td><td>頭や腰からの距離で計算する</td></tr>
+<tr><td>水から出ても、さらさら揺れる</td><td>濡れの値がつながっていない</td><td><code>BodyWetness</code> を渡す</td></tr>
+<tr><td>太った体で、腰から布が沈む</td><td>付け根の骨が体の中に入った</td><td>体形の側で、付け根の骨も外へ動かす</td></tr>
+<tr><td>太ももの当たり判定が効かない</td><td>太ももの始点と終点が逆</td><td>始点を股関節にする</td></tr>
+<tr><td>カットの変わり目で髪が暴れる</td><td>前のカットの速さが残っている</td><td>変わり目で <code>ResetPieces</code> を呼ぶ</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>スカートで歩き、走り、しゃがみ、蹴りを流し、最大のめり込みを数字で言える</span></label></li>
+<li><label><input type="checkbox"><span>最悪の動きの検査で、30mmを超える組み合わせが0件</span></label></li>
+<li><label><input type="checkbox"><span>椅子に座って立つまで、布が震えない</span></label></li>
+<li><label><input type="checkbox"><span>水に入り、出て、乾くまで、髪の重さがなめらかに変わる</span></label></li>
+<li><label><input type="checkbox"><span>帽子をかぶっても、髪の揺れが途切れない</span></label></li>
+<li><label><input type="checkbox"><span>髪の長さのつまみを端から端まで動かしても、骨が伸びて見えない</span></label></li>
+<li><label><input type="checkbox"><span>体をいちばん太くしても、スカートが脚の外にある</span></label></li>
+<li><label><input type="checkbox"><span>再生中に変えた数値が、止めた後も残っている</span></label></li>
+</ul>
+<h2 id="limits">測り方と、確かめていないこと</h2>
+<p>この章の数字は、すべて M2 の Mac のエディタで、灰色の骨だけの人物を使って測りました。スカートは鎖12本、骨5本、丈は約45cm、太もものカプセルは半径7.5cmです。</p>
+<ul>
+<li>実際の服のモデル、スキンの重み、輪郭線と合わせた見た目は、まだ確かめていません</li>
+<li>髪とスカート以外の数値は、出発点の目安です</li>
+<li>場面の判定は試験で確かめました。場面ごとの倍率は、しゃがみの角度を除いて、まだ見た目を確かめていません</li>
+</ul>
+<p>計算の中身は<a href="secondary-solver.html">揺れの計算</a>、点の予算は<a href="secondary-overview.html#budget">仕分けと準備</a>に戻って確かめられます。</p>
+<nav class="pager" aria-label="前後のページ">
+<a href="secondary-solver.html" rel="prev">前: 揺れの計算</a>
+<a href="hair-strand.html" rel="next">次: 1本ずつの髪を動かす</a>
+</nav>
+</main>
+</div>
+<script src="demo/secondary-cloth.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

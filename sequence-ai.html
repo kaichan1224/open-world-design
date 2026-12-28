@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>AIによる生成</title>
+<meta name="claude:search" content="LLMでゲームのシーケンスを生成する仕組み。JSON Schemaによる構造化出力、静的検証、シミュレーターによる進行不能の検出、自動修正、Claude APIとの接続、認証情報の扱い。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="sequence-ai">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html" aria-current="page">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html" aria-current="page">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>AIによるシーケンス生成</h1>
+<p class="lead">AIに演出を作らせること自体は難しくありません。難しいのは、進行不能になるものや、存在しない人物を使うものを混ぜないことです。形式で縛り、機械で検証し、空回しで試し、最後に人が承認します。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">作って、確かめて、直させる</a>
+<a href="#s2">形式で縛る</a>
+<a href="#s3">指示の書き方</a>
+<a href="#s4">空回しで進行不能を見つける</a>
+<a href="#s5">Unityの外でモデルを呼ぶ</a>
+<a href="#s6">人が確認する画面</a>
+<a href="#s7">実行中に生成しない理由</a>
+<a href="#s8">上手に頼むコツ</a>
+<a href="#s9">できたかを確かめる</a>
+</nav>
+<h2 id="s1">作って、確かめて、直させる</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 920 225" role="img" aria-label="AI生成の流れ。検証か空回しで見つかった問題を添えて作り直し、合格したものだけを人が承認する">
+<defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="70" width="130" height="62" rx="6" class="box"/>
+<text x="85.0" y="96" text-anchor="middle" class="strong">依頼</text>
+<text x="85.0" y="117" text-anchor="middle" class="sub">企画者の文章</text>
+<rect x="200" y="70" width="150" height="62" rx="6" class="box"/>
+<text x="275.0" y="96" text-anchor="middle" class="strong">モデル</text>
+<text x="275.0" y="117" text-anchor="middle" class="sub">形式を縛って生成</text>
+<rect x="400" y="70" width="150" height="62" rx="6" class="box"/>
+<text x="475.0" y="96" text-anchor="middle" class="strong">静的な検証</text>
+<text x="475.0" y="117" text-anchor="middle" class="sub">名前・遷移・秒数</text>
+<rect x="600" y="70" width="130" height="62" rx="6" class="box"/>
+<text x="665.0" y="96" text-anchor="middle" class="strong">空回し</text>
+<text x="665.0" y="117" text-anchor="middle" class="sub">32通りの入力</text>
+<rect x="780" y="70" width="120" height="62" rx="6" class="box"/>
+<text x="840.0" y="96" text-anchor="middle" class="strong">人が承認</text>
+<text x="840.0" y="117" text-anchor="middle" class="sub">グラフで確認</text>
+<path d="M150 101 L198 101" class="rule" marker-end="url(#a11)"/>
+<path d="M350 101 L398 101" class="rule" marker-end="url(#a11)"/>
+<text x="374" y="92" text-anchor="middle" class="sub">JSON</text>
+<path d="M550 101 L598 101" class="rule" marker-end="url(#a11)"/>
+<path d="M730 101 L778 101" class="rule" marker-end="url(#a11)"/>
+<text x="754" y="92" text-anchor="middle" class="sub">合格</text>
+<path d="M475 132 L475 185 L290 185 L290 134" class="rule" marker-end="url(#a11)"/>
+<text x="382" y="207" text-anchor="middle" class="sub">問題点を添えて作り直す（最大3回）</text>
+<line x1="665" y1="132" x2="665" y2="185" class="rule"/>
+<line x1="665" y1="185" x2="475" y2="185" class="rule"/>
+</svg>
+</div>
+<figcaption>人が見るのは、機械の検査を通ったものだけ。</figcaption>
+</figure>
+<figure class="code">
+<figcaption><span>生成の流れ。モデルの種類も保存方法も知らない（<code>SequenceGenerationService.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 生成 → 検証 → 空回し → 問題点を添えて再依頼、を繰り返す。</span>
+<span class="c">/// アセットへの書き込みは行わない。採用するかどうかは人が決める。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceGenerationService</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ILanguageModelClient</span> _model;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SequenceReviewer</span> _reviewer;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SequencePrompt</span> _prompt;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">string</span> _schema;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">int</span> _maxAttempts;
+
+    <span class="k">public</span> <span class="t">SequenceGenerationService</span>(
+        <span class="t">ILanguageModelClient</span> model, <span class="t">SequenceReviewer</span> reviewer, <span class="t">SequencePrompt</span> prompt, <span class="k">string</span> schema, <span class="k">int</span> maxAttempts = <span class="s">3</span>)
+    {
+        <span class="k">if</span> (maxAttempts &lt; <span class="s">1</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentOutOfRangeException</span>(<span class="k">nameof</span>(maxAttempts), <span class="s">"試行回数は1以上にしてください。"</span>);
+        _model = model;
+        _reviewer = reviewer;
+        _prompt = prompt;
+        _schema = schema;
+        _maxAttempts = maxAttempts;
+    }
+
+    <span class="k">public</span> <span class="k">async</span> <span class="t">Task</span>&lt;<span class="t">GenerationResult</span>&gt; <span class="t">GenerateAsync</span>(<span class="k">string</span> request, <span class="t">CancellationToken</span> cancellationToken = <span class="k">default</span>)
+    {
+        <span class="k">var</span> instructions = _prompt.<span class="t">CreateInstructions</span>();
+        <span class="k">var</span> currentRequest = request;
+        <span class="k">var</span> attempt = <span class="s">0</span>;
+
+        <span class="k">while</span> (<span class="k">true</span>)
+        {
+            attempt++;
+            <span class="k">var</span> json = <span class="k">await</span> _model.<span class="t">CompleteJsonAsync</span>(instructions, currentRequest, _schema, cancellationToken);
+            <span class="k">var</span> result = <span class="t">Evaluate</span>(json, attempt);
+            <span class="k">if</span> (result.<span class="t">IsUsable</span> || attempt &gt;= _maxAttempts) <span class="k">return</span> result;
+
+            currentRequest = <span class="t">SequencePrompt</span>.<span class="t">CreateRevisionRequest</span>(request, json, result.<span class="t">Issues</span>);
+        }
+    }
+
+    <span class="k">private</span> <span class="t">GenerationResult</span> <span class="t">Evaluate</span>(<span class="k">string</span> json, <span class="k">int</span> attempt)
+    {
+        <span class="k">if</span> (!<span class="t">SequenceJson</span>.<span class="t">TryRead</span>(json, <span class="k">out</span> <span class="k">var</span> document, <span class="k">out</span> <span class="k">var</span> error))
+        {
+            <span class="k">return</span> <span class="k">new</span> <span class="t">GenerationResult</span>(<span class="k">null</span>, <span class="k">new</span>[] { <span class="k">new</span> <span class="t">SequenceIssue</span>(<span class="t">IssueSeverity</span>.<span class="t">Error</span>, <span class="s">""</span>, error) }, attempt);
+        }
+        <span class="k">return</span> <span class="k">new</span> <span class="t">GenerationResult</span>(document, _reviewer.<span class="t">Review</span>(document), attempt);
+    }
+}</code></pre>
+</figure>
+<p>検証で見つかった問題は、そのまま文章にして次の依頼に添えます。「問題のない部分は変えずに」と伝えないと、直った所と一緒に別の所が変わります。</p>
+<p>3回で直らなければ、使えない案として理由と一緒に返します。無限に続けると、時間と料金だけがかかります。依頼の文章があいまいなことがほとんどなので、人が書き直した方が早く進みます。</p>
+<h2 id="s2">形式で縛る</h2>
+<figure class="code">
+<figcaption><span>カタログから、出力の形式を自動で作る（<code>SequenceSchema.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// AI の出力形式を縛る JSON Schema を作る。処理の種類はカタログから取り出すため、</span>
+<span class="c">/// 処理を追加すれば AI が使える語彙も自動で増える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SequenceSchema</span>
+{
+    <span class="k">public</span> <span class="k">static</span> <span class="k">string</span> <span class="t">Create</span>(<span class="t">SequenceCatalog</span> catalog)
+    {
+        <span class="k">var</span> condition = <span class="t">Object</span>(
+            (<span class="s">"kind"</span>, <span class="t">Enum</span>&lt;<span class="t">ConditionKind</span>&gt;()),
+            (<span class="s">"parameter"</span>, <span class="t">Type</span>(<span class="s">"string"</span>)),
+            (<span class="s">"comparison"</span>, <span class="t">Enum</span>&lt;<span class="t">Comparison</span>&gt;()),
+            (<span class="s">"value"</span>, <span class="t">Type</span>(<span class="s">"number"</span>)));
+
+        <span class="k">var</span> transition = <span class="t">Object</span>(
+            (<span class="s">"to"</span>, <span class="t">Type</span>(<span class="s">"string"</span>)),
+            (<span class="s">"weight"</span>, <span class="t">Type</span>(<span class="s">"number"</span>)),
+            (<span class="s">"scoreParameter"</span>, <span class="t">Type</span>(<span class="s">"string"</span>)),
+            (<span class="s">"conditions"</span>, <span class="t">ArrayOf</span>(condition)));
+
+        <span class="k">var</span> action = <span class="t">Object</span>(
+            (<span class="s">"type"</span>, <span class="t">Enum</span>(catalog.<span class="t">Actions</span>.<span class="t">Select</span>(descriptor =&gt; descriptor.<span class="t">Type</span>).<span class="t">ToArray</span>())),
+            (<span class="s">"target"</span>, <span class="t">Type</span>(<span class="s">"string"</span>)),
+            (<span class="s">"value"</span>, <span class="t">Type</span>(<span class="s">"number"</span>)),
+            (<span class="s">"duration"</span>, <span class="t">Type</span>(<span class="s">"number"</span>)));
+
+        <span class="k">var</span> state = <span class="t">Object</span>(
+            (<span class="s">"name"</span>, <span class="t">Type</span>(<span class="s">"string"</span>)),
+            (<span class="s">"selection"</span>, <span class="t">Enum</span>&lt;<span class="t">SelectionMode</span>&gt;()),
+            (<span class="s">"isTerminal"</span>, <span class="t">Type</span>(<span class="s">"boolean"</span>)),
+            (<span class="s">"actions"</span>, <span class="t">ArrayOf</span>(action)),
+            (<span class="s">"transitions"</span>, <span class="t">ArrayOf</span>(transition)));
+
+        <span class="k">var</span> parameter = <span class="t">Object</span>((<span class="s">"name"</span>, <span class="t">Type</span>(<span class="s">"string"</span>)), (<span class="s">"initialValue"</span>, <span class="t">Type</span>(<span class="s">"number"</span>)));
+
+        <span class="k">return</span> <span class="t">Object</span>(
+            (<span class="s">"name"</span>, <span class="t">Type</span>(<span class="s">"string"</span>)),
+            (<span class="s">"initialState"</span>, <span class="t">Type</span>(<span class="s">"string"</span>)),
+            (<span class="s">"parameters"</span>, <span class="t">ArrayOf</span>(parameter)),
+            (<span class="s">"states"</span>, <span class="t">ArrayOf</span>(state))).<span class="t">ToJsonString</span>();
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">JsonObject</span> <span class="t">Type</span>(<span class="k">string</span> name) =&gt; <span class="k">new</span>() { [<span class="s">"type"</span>] = name };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">JsonObject</span> <span class="t">ArrayOf</span>(<span class="t">JsonNode</span> items) =&gt; <span class="k">new</span>() { [<span class="s">"type"</span>] = <span class="s">"array"</span>, [<span class="s">"items"</span>] = items };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">JsonObject</span> <span class="t">Enum</span>&lt;<span class="t">T</span>&gt;() <span class="k">where</span> <span class="t">T</span> : <span class="k">struct</span>, <span class="t">Enum</span> =&gt; <span class="t">Enum</span>(<span class="t">System</span>.<span class="t">Enum</span>.<span class="t">GetNames</span>(<span class="k">typeof</span>(<span class="t">T</span>)));
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">JsonObject</span> <span class="t">Enum</span>(<span class="k">string</span>[] names) =&gt; <span class="k">new</span>()
+    {
+        [<span class="s">"type"</span>] = <span class="s">"string"</span>,
+        [<span class="s">"enum"</span>] = <span class="k">new</span> <span class="t">JsonArray</span>(names.<span class="t">Select</span>(name =&gt; (<span class="t">JsonNode</span>)name).<span class="t">ToArray</span>()),
+    };
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">JsonObject</span> <span class="t">Object</span>(<span class="k">params</span> (<span class="k">string</span> <span class="k">Name</span>, <span class="t">JsonNode</span> <span class="t">Schema</span>)[] members)
+    {
+        <span class="k">var</span> properties = <span class="k">new</span> <span class="t">JsonObject</span>();
+        <span class="k">foreach</span> (<span class="k">var</span> (name, schema) <span class="k">in</span> members) properties[name] = schema;
+
+        <span class="k">return</span> <span class="k">new</span> <span class="t">JsonObject</span>
+        {
+            [<span class="s">"type"</span>] = <span class="s">"object"</span>,
+            [<span class="s">"properties"</span>] = properties,
+            [<span class="s">"required"</span>] = <span class="k">new</span> <span class="t">JsonArray</span>(members.<span class="t">Select</span>(member =&gt; (<span class="t">JsonNode</span>)member.<span class="k">Name</span>).<span class="t">ToArray</span>()),
+            [<span class="s">"additionalProperties"</span>] = <span class="k">false</span>,
+        };
+    }
+}</code></pre>
+</figure>
+<p>「JSONで答えてください」と頼むだけでは、ときどき形が崩れます。構造化出力にJSON Schemaを渡すと、形式から外れた出力が原則として出なくなります。</p>
+<p>処理の種類はカタログから取り出しているため、処理を1つ追加すれば、AIが使える語彙も同時に増えます。指示文を直し忘れることがありません。</p>
+<p>形式で防げるのは<strong>形の間違い</strong>だけです。「存在しない遷移先」や「終わらない演出」は、次の検証で見つけます。</p>
+<h2 id="s3">指示の書き方</h2>
+<figure class="code">
+<figcaption><span>規則、使える処理、使える名前を渡す（<code>SequencePrompt.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;AI への指示文を組み立てる。使える処理と名前を渡し、存在しないものを作らせない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequencePrompt</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SequenceCatalog</span> _catalog;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IReadOnlyCollection</span>&lt;<span class="k">string</span>&gt; _knownNames;
+
+    <span class="k">public</span> <span class="t">SequencePrompt</span>(<span class="t">SequenceCatalog</span> catalog, <span class="t">IReadOnlyCollection</span>&lt;<span class="k">string</span>&gt; knownNames)
+    {
+        _catalog = catalog;
+        _knownNames = knownNames;
+    }
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">CreateInstructions</span>()
+    {
+        <span class="k">var</span> text = <span class="k">new</span> <span class="t">StringBuilder</span>();
+        text.<span class="t">AppendLine</span>(<span class="s">"あなたはゲームの演出を作るシーケンスデザイナーです。依頼を1つのステートマシンに変換します。"</span>);
+        text.<span class="t">AppendLine</span>();
+        text.<span class="t">AppendLine</span>(<span class="s">"# 動作の規則"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- ステートに入ると actions がすべて同時に始まる。順番に行いたいものはステートを分ける。"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- transitions は conditions をすべて満たすと候補になる。「または」は遷移を複数に分けて表す。"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- 処理の終了を待つときは kind を ActionsCompleted にする。"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- kind が StateTime のときは、ステートに入ってから value 秒以上たつと成り立つ。"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- 終わりのある演出では、最後のステートを isTerminal: true にする。"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- 真偽値のパラメータは 0 と 1 で表す。"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- 使わない文字列は空文字、使わない数値は 0 にする。weight の既定は 1。"</span>);
+        text.<span class="t">AppendLine</span>();
+        text.<span class="t">AppendLine</span>(<span class="s">"# selection の使い分け"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- FirstMatch: 上から順に判定する。決まった流れの演出。"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- HighestScore: weight × scoreParameter の値が最も高い遷移を選ぶ。状況判断。"</span>);
+        text.<span class="t">AppendLine</span>(<span class="s">"- WeightedRandom: weight を重みに抽選する。繰り返しに変化を付けるとき。"</span>);
+        text.<span class="t">AppendLine</span>();
+        text.<span class="t">AppendLine</span>(<span class="s">"# 使える処理"</span>);
+        <span class="k">foreach</span> (<span class="k">var</span> action <span class="k">in</span> _catalog.<span class="t">Actions</span>)
+        {
+            <span class="k">var</span> target = action.<span class="t">RequiresTarget</span> ? <span class="s">$"target は「{action.TargetMeaning}」"</span> : <span class="s">"target は空"</span>;
+            <span class="k">var</span> duration = action.<span class="t">RequiresDuration</span> ? <span class="s">"duration は必須"</span> : <span class="s">"duration が 0 なら終わるまで待つ"</span>;
+            text.<span class="t">AppendLine</span>(<span class="s">$"- {action.Type}: {action.Description}。{target}。{duration}。"</span>);
+        }
+
+        text.<span class="t">AppendLine</span>();
+        text.<span class="t">AppendLine</span>(<span class="s">"# 使える名前"</span>);
+        text.<span class="t">AppendLine</span>(<span class="k">string</span>.<span class="t">Join</span>(<span class="s">", "</span>, _knownNames));
+        <span class="k">return</span> text.<span class="t">ToString</span>();
+    }
+
+    <span class="c">/// &lt;summary&gt;直前の案と問題点を添えて、直すべき場所だけを直させる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">string</span> <span class="t">CreateRevisionRequest</span>(<span class="k">string</span> request, <span class="k">string</span> previousJson, <span class="t">IEnumerable</span>&lt;<span class="t">SequenceIssue</span>&gt; issues)
+    {
+        <span class="k">return</span> <span class="s">$"{request}\n\n前回の案:\n{previousJson}\n\n見つかった問題:\n"</span>
+               + <span class="k">string</span>.<span class="t">Join</span>(<span class="s">"\n"</span>, issues.<span class="t">Select</span>(issue =&gt; <span class="s">$"- {issue}"</span>))
+               + <span class="s">"\n\n問題のない部分は変えずに、上の問題だけを直してください。"</span>;
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>動作の規則を書きます。</strong> 「処理は同時に始まる。順番に行いたいならステートを分ける」は、書かないと必ず間違えます。</li>
+<li><strong>使える名前を渡します。</strong> 渡さないと、いかにもありそうな人物や場所を作り出します。</li>
+<li><strong>使い分けの理由を書きます。</strong> 選び方の3種類は、名前だけでなく、どんな場面で使うかを添えます。</li>
+</ul>
+<h2 id="s4">空回しで進行不能を見つける</h2>
+<p>線がすべてつながっていても、終わらない演出は作れます。たとえば、誰も書き込まないパラメータを待っている場合です。そこで、Unityを再生せずに最後まで動かしてみます。</p>
+<figure class="code">
+<figcaption><span>条件の境目になる値と、点数の値を入力する（<code>SequenceSimulator.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;空回し中のゲーム側の振る舞い。パラメータを時間とともに書き換える。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">ISimulationInput</span>
+{
+    <span class="k">void</span> <span class="t">Update</span>(<span class="t">SequenceDocument</span> document, <span class="t">IDictionary</span>&lt;<span class="k">string</span>, <span class="k">float</span>&gt; parameters, <span class="k">ref</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span> random);
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 条件の境目になる値と、点数に使う値を不規則に入力する。</span>
+<span class="c">/// 完全な乱数では「選択肢が1と等しい」のような条件にほとんど当たらないため、境目の前後だけを選ぶ。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">BoundaryInput</span> : <span class="t">ISimulationInput</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">ChangeProbability</span> = <span class="s">0.05f</span>;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">BoundaryStep</span> = <span class="s">0.1f</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Update</span>(
+        <span class="t">SequenceDocument</span> document, <span class="t">IDictionary</span>&lt;<span class="k">string</span>, <span class="k">float</span>&gt; parameters, <span class="k">ref</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span> random)
+    {
+        <span class="k">if</span> (random.<span class="t">NextFloat</span>() &gt; <span class="t">ChangeProbability</span>) <span class="k">return</span>;
+
+        <span class="k">var</span> transitions = document.states.<span class="t">SelectMany</span>(state =&gt; state.transitions).<span class="t">ToList</span>();
+        <span class="k">var</span> conditions = transitions
+            .<span class="t">SelectMany</span>(transition =&gt; transition.conditions)
+            .<span class="t">Where</span>(condition =&gt; condition.kind == <span class="t">ConditionKind</span>.<span class="t">Parameter</span>)
+            .<span class="t">ToList</span>();
+        <span class="k">var</span> scores = transitions
+            .<span class="t">Select</span>(transition =&gt; transition.scoreParameter)
+            .<span class="t">Where</span>(name =&gt; !<span class="k">string</span>.<span class="t">IsNullOrEmpty</span>(name))
+            .<span class="t">ToList</span>();
+        <span class="k">if</span> (conditions.<span class="t">Count</span> + scores.<span class="t">Count</span> == <span class="s">0</span>) <span class="k">return</span>;
+
+        <span class="k">var</span> index = random.<span class="t">NextInt</span>(conditions.<span class="t">Count</span> + scores.<span class="t">Count</span>);
+        <span class="k">if</span> (index &lt; conditions.<span class="t">Count</span>)
+        {
+            <span class="k">var</span> picked = conditions[index];
+            parameters[picked.parameter] = picked.value + random.<span class="t">NextInt</span>(-<span class="s">1</span>, <span class="s">2</span>) * <span class="t">BoundaryStep</span>;
+        }
+        <span class="k">else</span>
+        {
+            parameters[scores[index - conditions.<span class="t">Count</span>]] = random.<span class="t">NextFloat</span>();
+        }
+    }
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// Unity を再生せずにシーケンスを最後まで空回しする。</span>
+<span class="c">/// AI が作ったものを人が見る前に、進行不能を機械的に落とすために使う。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceSimulator</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">StepSeconds</span> = <span class="s">0.1f</span>;
+
+    <span class="c">/// &lt;summary&gt;完了を実行側に任せる処理は、この秒数で終わるとみなす。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">AssumedDuration</span> = <span class="s">2f</span>;
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">ISimulationInput</span> _input;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">float</span> _limitSeconds;
+
+    <span class="k">public</span> <span class="t">SequenceSimulator</span>(<span class="t">ISimulationInput</span> input = <span class="k">null</span>, <span class="k">float</span> limitSeconds = <span class="s">600f</span>)
+    {
+        _input = input;
+        _limitSeconds = limitSeconds;
+    }
+
+    <span class="k">public</span> <span class="t">SimulationResult</span> <span class="t">Run</span>(<span class="t">SequenceDocument</span> document, <span class="k">uint</span> seed)
+    {
+        <span class="k">var</span> states = document.states.<span class="t">ToDictionary</span>(state =&gt; state.name);
+        <span class="k">var</span> parameters = document.parameters.<span class="t">ToDictionary</span>(p =&gt; p.name, p =&gt; p.initialValue);
+        <span class="k">var</span> random = <span class="k">new</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span>(math.max(seed, <span class="s">1u</span>));
+        <span class="k">var</span> result = <span class="k">new</span> <span class="t">SimulationResult</span>();
+        <span class="k">var</span> current = states[document.initialState];
+        <span class="k">var</span> stateTime = <span class="s">0f</span>;
+        result.<span class="t">VisitedStates</span>.<span class="t">Add</span>(current.name);
+
+        <span class="k">while</span> (result.<span class="t">ElapsedSeconds</span> &lt; _limitSeconds)
+        {
+            _input?.<span class="t">Update</span>(document, parameters, <span class="k">ref</span> random);
+            <span class="k">var</span> completed = current.actions.<span class="t">All</span>(action =&gt; stateTime &gt;= <span class="t">Duration</span>(action));
+            <span class="k">if</span> (current.isTerminal &amp;&amp; completed)
+            {
+                result.<span class="t">ReachedTerminal</span> = <span class="k">true</span>;
+                <span class="k">break</span>;
+            }
+
+            <span class="k">var</span> next = <span class="t">Select</span>(current, parameters, stateTime, completed, <span class="k">ref</span> random);
+            <span class="k">if</span> (next != <span class="k">null</span>)
+            {
+                current = states[next.to];
+                stateTime = <span class="s">0f</span>;
+                result.<span class="t">VisitedStates</span>.<span class="t">Add</span>(current.name);
+            }
+
+            stateTime += <span class="t">StepSeconds</span>;
+            result.<span class="t">ElapsedSeconds</span> += <span class="t">StepSeconds</span>;
+        }
+        <span class="k">return</span> result;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Duration</span>(<span class="t">ActionDefinition</span> action) =&gt; action.duration &gt; <span class="s">0f</span> ? action.duration : <span class="t">AssumedDuration</span>;
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">TransitionDefinition</span> <span class="t">Select</span>(
+        <span class="t">StateDefinition</span> state, <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="k">float</span>&gt; parameters,
+        <span class="k">float</span> stateTime, <span class="k">bool</span> completed, <span class="k">ref</span> <span class="t">Unity</span>.<span class="t">Mathematics</span>.<span class="t">Random</span> random)
+    {
+        <span class="t">TransitionDefinition</span> selected = <span class="k">null</span>;
+        <span class="k">var</span> best = <span class="k">float</span>.<span class="t">MinValue</span>;
+        <span class="k">var</span> total = <span class="s">0f</span>;
+
+        <span class="k">foreach</span> (<span class="k">var</span> transition <span class="k">in</span> state.transitions)
+        {
+            <span class="k">if</span> (!transition.conditions.<span class="t">All</span>(c =&gt; <span class="t">IsMet</span>(c, parameters, stateTime, completed))) <span class="k">continue</span>;
+
+            <span class="k">var</span> factor = <span class="k">string</span>.<span class="t">IsNullOrEmpty</span>(transition.scoreParameter) ? <span class="s">1f</span> : parameters[transition.scoreParameter];
+            <span class="k">if</span> (!<span class="t">ConditionMath</span>.<span class="t">Accept</span>(state.selection, transition.weight * factor, <span class="k">ref</span> best, <span class="k">ref</span> total, <span class="k">ref</span> random)) <span class="k">continue</span>;
+
+            selected = transition;
+            <span class="k">if</span> (state.selection == <span class="t">SelectionMode</span>.<span class="t">FirstMatch</span>) <span class="k">break</span>;
+        }
+        <span class="k">return</span> selected;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsMet</span>(
+        <span class="t">ConditionDefinition</span> condition, <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="k">float</span>&gt; parameters, <span class="k">float</span> stateTime, <span class="k">bool</span> completed)
+    {
+        <span class="k">return</span> condition.kind <span class="k">switch</span>
+        {
+            <span class="t">ConditionKind</span>.<span class="t">ActionsCompleted</span> =&gt; completed,
+            <span class="t">ConditionKind</span>.<span class="t">StateTime</span> =&gt; stateTime &gt;= condition.value,
+            _ =&gt; <span class="t">ConditionMath</span>.<span class="t">Compare</span>(parameters[condition.parameter], condition.comparison, condition.value),
+        };
+    }
+}</code></pre>
+</figure>
+<p>完全な乱数では、「選択肢が1と等しい」のような条件にほとんど当たりません。条件に書かれた値と、その前後だけを入力すると、分岐を通りやすくなります。点数に使うパラメータには、0〜1の値を入れます。</p>
+<figure class="code">
+<figcaption><span>32通りで試し、止まった場所と、通らなかった場所を報告する（<code>SequenceReviewer.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;静的な検証と空回しをまとめて行い、人に見せてよいものかを判定する。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceReviewer</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">SimulationCount</span> = <span class="s">32</span>;
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SequenceValidator</span> _validator;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">SequenceSimulator</span> _simulator;
+
+    <span class="k">public</span> <span class="t">SequenceReviewer</span>(<span class="t">SequenceValidator</span> validator, <span class="t">SequenceSimulator</span> simulator)
+    {
+        _validator = validator;
+        _simulator = simulator;
+    }
+
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">Review</span>(<span class="t">SequenceDocument</span> document)
+    {
+        <span class="k">var</span> issues = _validator.<span class="t">Validate</span>(document);
+
+        <span class="c">// 構造が壊れたまま空回しすると例外になるため、静的なエラーが残るうちは実行しない</span>
+        <span class="k">if</span> (issues.<span class="t">All</span>(issue =&gt; issue.<span class="t">Severity</span> != <span class="t">IssueSeverity</span>.<span class="t">Error</span>)) issues.<span class="t">AddRange</span>(<span class="t">Simulate</span>(document));
+        <span class="k">return</span> issues;
+    }
+
+    <span class="k">private</span> <span class="t">IEnumerable</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">Simulate</span>(<span class="t">SequenceDocument</span> document)
+    {
+        <span class="k">var</span> results = <span class="t">Enumerable</span>.<span class="t">Range</span>(<span class="s">1</span>, <span class="t">SimulationCount</span>)
+            .<span class="t">Select</span>(seed =&gt; _simulator.<span class="t">Run</span>(document, (<span class="k">uint</span>)seed))
+            .<span class="t">ToList</span>();
+        <span class="k">return</span> <span class="t">FindStuckStates</span>(document, results).<span class="t">Concat</span>(<span class="t">FindUnvisitedStates</span>(document, results));
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">IEnumerable</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">FindStuckStates</span>(
+        <span class="t">SequenceDocument</span> document, <span class="t">IReadOnlyList</span>&lt;<span class="t">SimulationResult</span>&gt; results)
+    {
+        <span class="c">// 終端のない巡回型（住民の日課など）は、終わらないことが正しい</span>
+        <span class="k">if</span> (!document.states.<span class="t">Any</span>(state =&gt; state.isTerminal)) <span class="k">yield</span> <span class="k">break</span>;
+
+        <span class="k">var</span> failures = results.<span class="t">Where</span>(result =&gt; !result.<span class="t">ReachedTerminal</span>).<span class="t">ToList</span>();
+        <span class="k">var</span> severity = failures.<span class="t">Count</span> == results.<span class="t">Count</span> ? <span class="t">IssueSeverity</span>.<span class="t">Error</span> : <span class="t">IssueSeverity</span>.<span class="t">Warning</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> group <span class="k">in</span> failures.<span class="t">GroupBy</span>(result =&gt; result.<span class="t">VisitedStates</span>[^<span class="s">1</span>]))
+        {
+            <span class="k">yield</span> <span class="k">return</span> <span class="k">new</span> <span class="t">SequenceIssue</span>(severity, group.<span class="t">Key</span>,
+                <span class="s">$"{results.Count} 回の空回しのうち {group.Count()} 回、このステートで進まなくなりました。"</span>);
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;線はつながっていても、点数や条件の都合で選ばれないステートを見つける。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="t">IEnumerable</span>&lt;<span class="t">SequenceIssue</span>&gt; <span class="t">FindUnvisitedStates</span>(
+        <span class="t">SequenceDocument</span> document, <span class="t">IReadOnlyList</span>&lt;<span class="t">SimulationResult</span>&gt; results)
+    {
+        <span class="k">var</span> visited = <span class="k">new</span> <span class="t">HashSet</span>&lt;<span class="k">string</span>&gt;(results.<span class="t">SelectMany</span>(result =&gt; result.<span class="t">VisitedStates</span>));
+        <span class="k">return</span> document.states
+            .<span class="t">Where</span>(state =&gt; !visited.<span class="t">Contains</span>(state.name))
+            .<span class="t">Select</span>(state =&gt; <span class="k">new</span> <span class="t">SequenceIssue</span>(<span class="t">IssueSeverity</span>.<span class="t">Warning</span>, state.name,
+                <span class="s">$"{results.Count} 回の空回しで一度も通りませんでした。条件と点数を確かめてください。"</span>));
+    }
+}</code></pre>
+</figure>
+<p>報告する問題は2種類です。</p>
+<ul>
+<li><strong>進まなくなったステート。</strong> 32回すべてで止まればエラー、一部だけなら警告にします。住民の日課のように終わりのないものは、この判定から外します。</li>
+<li><strong>一度も通らなかったステート。</strong> 線はつながっていても、点数や待ち時間の都合で選ばれないことがあります。</li>
+</ul>
+<p>2つ目の検査は、この資料の<a href="sequence-cookbook.html">ボス戦の作例</a>にあった本物の誤りを見つけました。目で見ても気付かなかったものです。</p>
+<aside class="note">
+<strong>note 空回しで分かること、分からないこと</strong>
+<p>分かるのは「終わりまで進めるか」だけです。面白いか、台詞が人物に合っているか、間がよいかは判断できません。そこが人の仕事として残ります。</p>
+</aside>
+<h2 id="s5">Unityの外でモデルを呼ぶ</h2>
+<figure class="code">
+<figcaption><span>依頼を標準入力で渡し、JSONを標準出力で受け取る（<code>ProcessLanguageModelClient.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 外部のコマンドに生成を任せるクライアント。依頼を標準入力へ渡し、標準出力から JSON を受け取る。</span>
+<span class="c">/// API キーや通信ライブラリを Unity プロジェクトに入れずに済み、モデルの差し替えもコマンドの変更だけで済む。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">ProcessLanguageModelClient</span> : <span class="t">ILanguageModelClient</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">string</span> _command;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="k">string</span> _arguments;
+
+    <span class="k">public</span> <span class="t">ProcessLanguageModelClient</span>(<span class="k">string</span> command, <span class="k">string</span> arguments = <span class="s">""</span>)
+    {
+        _command = command;
+        _arguments = arguments;
+    }
+
+    <span class="k">public</span> <span class="k">async</span> <span class="t">Task</span>&lt;<span class="k">string</span>&gt; <span class="t">CompleteJsonAsync</span>(
+        <span class="k">string</span> instructions, <span class="k">string</span> request, <span class="k">string</span> jsonSchema, <span class="t">CancellationToken</span> cancellationToken)
+    {
+        <span class="k">using</span> <span class="k">var</span> process = <span class="t">Process</span>.<span class="t">Start</span>(<span class="t">CreateStartInfo</span>())
+                            ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"コマンドを起動できませんでした: {_command}"</span>);
+        <span class="k">using</span> <span class="k">var</span> registration = cancellationToken.<span class="t">Register</span>(() =&gt; <span class="t">Stop</span>(process));
+
+        <span class="c">// 出力側が詰まって止まるのを防ぐため、書き込む前に読み取りを始めておく</span>
+        <span class="k">var</span> output = process.<span class="t">StandardOutput</span>.<span class="t">ReadToEndAsync</span>();
+        <span class="k">var</span> error = process.<span class="t">StandardError</span>.<span class="t">ReadToEndAsync</span>();
+
+        <span class="k">await</span> process.<span class="t">StandardInput</span>.<span class="t">WriteAsync</span>(<span class="t">JsonSerializer</span>.<span class="t">Serialize</span>(<span class="k">new</span> { instructions, request, jsonSchema }));
+        process.<span class="t">StandardInput</span>.<span class="t">Close</span>();
+
+        <span class="k">var</span> json = <span class="k">await</span> output;
+        <span class="k">var</span> message = <span class="k">await</span> error;
+        process.<span class="t">WaitForExit</span>();
+
+        cancellationToken.<span class="t">ThrowIfCancellationRequested</span>();
+        <span class="k">if</span> (process.<span class="t">ExitCode</span> == <span class="s">0</span>) <span class="k">return</span> json;
+        <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidOperationException</span>(<span class="s">$"生成コマンドが失敗しました（終了コード {process.ExitCode}）: {message}"</span>);
+    }
+
+    <span class="k">private</span> <span class="t">ProcessStartInfo</span> <span class="t">CreateStartInfo</span>()
+    {
+        <span class="k">var</span> utf8 = <span class="k">new</span> <span class="t">UTF8Encoding</span>(encoderShouldEmitUTF8Identifier: <span class="k">false</span>);
+        <span class="k">return</span> <span class="k">new</span> <span class="t">ProcessStartInfo</span>(_command, _arguments)
+        {
+            <span class="t">UseShellExecute</span> = <span class="k">false</span>,
+            <span class="t">CreateNoWindow</span> = <span class="k">true</span>,
+            <span class="t">RedirectStandardInput</span> = <span class="k">true</span>,
+            <span class="t">RedirectStandardOutput</span> = <span class="k">true</span>,
+            <span class="t">RedirectStandardError</span> = <span class="k">true</span>,
+            <span class="t">StandardInputEncoding</span> = utf8,
+            <span class="t">StandardOutputEncoding</span> = utf8,
+            <span class="t">StandardErrorEncoding</span> = utf8,
+        };
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Stop</span>(<span class="t">Process</span> process)
+    {
+        <span class="k">try</span>
+        {
+            process.<span class="t">Kill</span>();
+        }
+        <span class="k">catch</span> (<span class="t">InvalidOperationException</span>)
+        {
+            <span class="c">// すでに終了している場合は、することがない</span>
+        }
+    }
+}</code></pre>
+</figure>
+<p>モデルを呼ぶ処理を、別の小さなコマンドに分けています。</p>
+<ul>
+<li><strong>認証情報がUnityプロジェクトに入りません。</strong> アセットやビルドに混ざる事故を防げます。</li>
+<li><strong>通信ライブラリの版がUnityとぶつかりません。</strong></li>
+<li><strong>モデルを変えるときは、コマンドを差し替えるだけです。</strong> 社内のサーバーで動くモデルにも替えられます。</li>
+</ul>
+<p>使うコマンドは、エディタの起動時に登録します。</p>
+<figure class="code">
+<figcaption><span>開発者ごとの設定から、コマンド名を読む（<code>SequenceGeneratorSetup.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;生成に使うコマンドを、開発者ごとのエディタ設定から読み取って登録する。&lt;/summary&gt;</span>
+<span class="k">internal</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SequenceGeneratorSetup</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">CommandKey</span> = <span class="s">"OpenWorld.SequenceGenerator.Command"</span>;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">DefaultCommand</span> = <span class="s">"sequence-ai"</span>;
+
+    [<span class="t">InitializeOnLoadMethod</span>]
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Register</span>()
+    {
+        <span class="t">SequenceGeneratorWindow</span>.<span class="t">ClientFactory</span> =
+            () =&gt; <span class="k">new</span> <span class="t">ProcessLanguageModelClient</span>(<span class="t">EditorPrefs</span>.<span class="t">GetString</span>(<span class="t">CommandKey</span>, <span class="t">DefaultCommand</span>));
+    }
+}</code></pre>
+</figure>
+<p>Claudeを使う場合のコマンドは次のようになります。Unityとは別の、.NETのコンソールアプリとして作ります。<strong>このコードはコンパイルも実行もしていません。</strong> 公式SDKの説明に沿って書いたものです。</p>
+<figure class="code">
+<figcaption><span>Claudeに生成を頼むコマンド（<code>Program.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">// Tools/SequenceAi/Program.cs — Unity の外で動く小さなコマンド。</span>
+<span class="c">// 認証情報は環境変数か ant のログインから SDK が読み取る。このファイルにも Unity プロジェクトにも書かない。</span>
+<span class="k">using</span> <span class="t">System</span>.<span class="t">Text</span>.<span class="t">Json</span>;
+<span class="k">using</span> <span class="t">Anthropic</span>;
+<span class="k">using</span> <span class="t">Anthropic</span>.<span class="t">Models</span>.<span class="t">Beta</span>.<span class="t">Messages</span>;
+
+<span class="k">var</span> input = <span class="t">JsonSerializer</span>.<span class="t">Deserialize</span>&lt;<span class="t">GenerationRequest</span>&gt;(<span class="k">await</span> <span class="t">Console</span>.<span class="t">In</span>.<span class="t">ReadToEndAsync</span>(), <span class="t">JsonSerializerOptions</span>.<span class="t">Web</span>)!;
+<span class="k">var</span> schema = <span class="t">JsonSerializer</span>.<span class="t">Deserialize</span>&lt;<span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="t">JsonElement</span>&gt;&gt;(input.<span class="t">JsonSchema</span>)!;
+
+<span class="t">AnthropicClient</span> client = <span class="k">new</span>();
+<span class="k">var</span> response = <span class="k">await</span> client.<span class="t">Beta</span>.<span class="t">Messages</span>.<span class="t">Create</span>(<span class="k">new</span> <span class="t">MessageCreateParams</span>
+{
+    <span class="t">Model</span> = <span class="s">"claude-opus-5-6"</span>,
+    <span class="t">MaxTokens</span> = <span class="s">16000</span>,
+    <span class="t">System</span> = input.<span class="t">Instructions</span>,
+    <span class="t">Messages</span> = [<span class="k">new</span> <span class="t">BetaUserMessageParam</span> { <span class="t">Content</span> = input.<span class="t">Request</span> }],
+    <span class="t">OutputConfig</span> = <span class="k">new</span> <span class="t">BetaOutputConfig</span>
+    {
+        <span class="t">Effort</span> = <span class="t">Effort</span>.<span class="t">Medium</span>,
+        <span class="t">Format</span> = <span class="k">new</span> <span class="t">BetaJsonOutputFormat</span> { <span class="t">Schema</span> = schema },
+    },
+
+    <span class="c">// 安全判定で断られたときに、推奨される別のモデルで自動的にやり直す</span>
+    <span class="t">Betas</span> = [<span class="s">"server-side-fallback-2026-07-01"</span>],
+    <span class="t">Fallbacks</span> = <span class="k">new</span> <span class="t">Default</span>(),
+});
+
+<span class="c">// 途中で切れた応答や拒否された応答は JSON として不完全なため、正常終了のときだけ使う</span>
+<span class="k">if</span> (response.<span class="t">StopReason</span> != <span class="s">"end_turn"</span>)
+{
+    <span class="t">Console</span>.<span class="t">Error</span>.<span class="t">WriteLine</span>(<span class="s">$"生成が完了しませんでした: {response.StopReason}"</span>);
+    <span class="k">return</span> <span class="s">1</span>;
+}
+
+<span class="k">string</span>? json = <span class="k">null</span>;
+<span class="k">foreach</span> (<span class="k">var</span> block <span class="k">in</span> response.<span class="t">Content</span>)
+{
+    <span class="k">if</span> (block.<span class="t">TryPickText</span>(<span class="k">out</span> <span class="k">var</span> text)) json = text.<span class="t">Text</span>;
+}
+
+<span class="k">if</span> (json <span class="k">is</span> <span class="k">null</span>)
+{
+    <span class="t">Console</span>.<span class="t">Error</span>.<span class="t">WriteLine</span>(<span class="s">"応答に本文がありませんでした。"</span>);
+    <span class="k">return</span> <span class="s">1</span>;
+}
+
+<span class="t">Console</span>.<span class="t">Out</span>.<span class="t">Write</span>(json);
+<span class="k">return</span> <span class="s">0</span>;
+
+<span class="k">internal</span> <span class="k">sealed</span> <span class="k">record</span> <span class="t">GenerationRequest</span>(<span class="k">string</span> <span class="t">Instructions</span>, <span class="k">string</span> <span class="t">Request</span>, <span class="k">string</span> <span class="t">JsonSchema</span>);</code></pre>
+</figure>
+<ul>
+<li><strong>断られたときの代わりを用意しています。</strong> 戦闘や暴力の描写が安全判定にかかることがあるため、推奨される別のモデルで自動的にやり直す設定（<code>Fallbacks</code>）を入れました。不要なら2行を消してください。</li>
+<li><strong>正常に終わったときだけ使います。</strong> 途中で切れたJSONを読み込まないように、終了の理由を確かめています。</li>
+<li><strong>データの保持に条件があります。</strong> <code>claude-opus-5-6</code> は、30日間のデータ保持が前提です。保持なしの契約（ZDR）で使う場合は <code>claude-opus-5-5</code> を選んでください。</li>
+</ul>
+<p>実行する前に、コマンドを使う環境でサインインします。</p>
+<figure class="code">
+<figcaption><span>サインイン（最初の1回）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>ant auth login   # or <span class="k">set</span> <span class="t">ANTHROPIC_API_KEY</span>, ant <span class="t">CLI</span>: https:<span class="c">//platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart</span></code></pre>
+</figure>
+<aside class="note">
+<strong>note 送る前に確認すること</strong>
+<p>依頼の文章と登場人物の名前は、外部のサービスに送られます。未公開の企画や固有名詞を送ってよいか、所属する組織の決まりを先に確かめてください。APIキーをプロジェクト、アセット、ビルドに入れてはいけません。</p>
+</aside>
+<h2 id="s6">人が確認する画面</h2>
+<figure class="code">
+<figcaption><span>保存するのは、必ず人がボタンを押したとき（<code>SequenceGeneratorWindow.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 文章からシーケンスを作る画面。検証を通った案でも自動では保存せず、</span>
+<span class="c">/// 内容を見た人が「グラフとして保存」を押してはじめてアセットになる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SequenceGeneratorWindow</span> : <span class="t">EditorWindow</span>
+{
+    <span class="c">/// &lt;summary&gt;使用するモデルの差し込み口。起動時に [InitializeOnLoadMethod] から設定する。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Func</span>&lt;<span class="t">ILanguageModelClient</span>&gt; <span class="t">ClientFactory</span> { <span class="k">get</span>; <span class="k">set</span>; }
+
+    <span class="k">private</span> <span class="t">TextField</span> _request;
+    <span class="k">private</span> <span class="t">TextField</span> _names;
+    <span class="k">private</span> <span class="t">TextField</span> _preview;
+    <span class="k">private</span> <span class="t">Label</span> _status;
+    <span class="k">private</span> <span class="t">Button</span> _generate;
+    <span class="k">private</span> <span class="t">Button</span> _save;
+    <span class="k">private</span> <span class="t">CancellationTokenSource</span> _cancellation;
+    <span class="k">private</span> <span class="t">SequenceDocument</span> _document;
+
+    [<span class="t">MenuItem</span>(<span class="s">"Window/Open World/Sequence Generator"</span>)]
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Open</span>() =&gt; <span class="t">GetWindow</span>&lt;<span class="t">SequenceGeneratorWindow</span>&gt;(<span class="s">"シーケンス生成"</span>);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">CreateGUI</span>()
+    {
+        _request = <span class="k">new</span> <span class="t">TextField</span>(<span class="s">"作りたい演出"</span>) { multiline = <span class="k">true</span> };
+        _names = <span class="k">new</span> <span class="t">TextField</span>(<span class="s">"使える名前（カンマ区切り）"</span>);
+        _generate = <span class="k">new</span> <span class="t">Button</span>(() =&gt; _ = <span class="t">GenerateAsync</span>()) { text = <span class="s">"生成する"</span> };
+        _status = <span class="k">new</span> <span class="t">Label</span>();
+        _preview = <span class="k">new</span> <span class="t">TextField</span>(<span class="s">"生成結果"</span>) { multiline = <span class="k">true</span>, isReadOnly = <span class="k">true</span> };
+        _save = <span class="k">new</span> <span class="t">Button</span>(<span class="t">Save</span>) { text = <span class="s">"グラフとして保存"</span> };
+        _save.<span class="t">SetEnabled</span>(<span class="k">false</span>);
+
+        <span class="k">foreach</span> (<span class="k">var</span> element <span class="k">in</span> <span class="k">new</span> <span class="t">VisualElement</span>[] { _request, _names, _generate, _status, _preview, _save })
+        {
+            rootVisualElement.<span class="t">Add</span>(element);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>() =&gt; _cancellation?.<span class="t">Cancel</span>();
+
+    <span class="k">private</span> <span class="k">async</span> <span class="t">Task</span> <span class="t">GenerateAsync</span>()
+    {
+        <span class="k">if</span> (<span class="t">ClientFactory</span> == <span class="k">null</span>)
+        {
+            _status.text = <span class="s">"使用するモデルが設定されていません。"</span>;
+            <span class="k">return</span>;
+        }
+
+        _cancellation = <span class="k">new</span> <span class="t">CancellationTokenSource</span>();
+        _generate.<span class="t">SetEnabled</span>(<span class="k">false</span>);
+        _save.<span class="t">SetEnabled</span>(<span class="k">false</span>);
+        _status.text = <span class="s">"生成と検証を行っています…"</span>;
+        <span class="k">try</span>
+        {
+            <span class="t">Show</span>(<span class="k">await</span> <span class="t">CreateService</span>().<span class="t">GenerateAsync</span>(_request.value, _cancellation.<span class="t">Token</span>));
+        }
+        <span class="k">catch</span> (<span class="t">OperationCanceledException</span>)
+        {
+            _status.text = <span class="s">"中止しました。"</span>;
+        }
+        <span class="k">catch</span> (<span class="t">Exception</span> exception)
+        {
+            <span class="t">Debug</span>.<span class="t">LogException</span>(exception);
+            _status.text = <span class="s">$"生成に失敗しました: {exception.Message}"</span>;
+        }
+        <span class="k">finally</span>
+        {
+            _generate.<span class="t">SetEnabled</span>(<span class="k">true</span>);
+        }
+    }
+
+    <span class="k">private</span> <span class="t">SequenceGenerationService</span> <span class="t">CreateService</span>()
+    {
+        <span class="k">var</span> names = _names.value.<span class="t">Split</span>(<span class="s">','</span>).<span class="t">Select</span>(name =&gt; name.<span class="t">Trim</span>()).<span class="t">Where</span>(name =&gt; name.<span class="t">Length</span> &gt; <span class="s">0</span>).<span class="t">ToList</span>();
+        <span class="k">var</span> catalog = <span class="t">SequenceCatalog</span>.<span class="t">CreateDefault</span>();
+        <span class="k">var</span> validator = <span class="t">SequenceValidator</span>.<span class="t">CreateDefault</span>(catalog, <span class="k">new</span> <span class="t">KnownNameRule</span>(names));
+        <span class="k">var</span> reviewer = <span class="k">new</span> <span class="t">SequenceReviewer</span>(validator, <span class="k">new</span> <span class="t">SequenceSimulator</span>(<span class="k">new</span> <span class="t">BoundaryInput</span>()));
+        <span class="k">return</span> <span class="k">new</span> <span class="t">SequenceGenerationService</span>(
+            <span class="t">ClientFactory</span>(), reviewer, <span class="k">new</span> <span class="t">SequencePrompt</span>(catalog, names), <span class="t">SequenceSchema</span>.<span class="t">Create</span>(catalog));
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Show</span>(<span class="t">GenerationResult</span> result)
+    {
+        _document = result.<span class="t">Document</span>;
+        _preview.value = _document == <span class="k">null</span> ? <span class="s">""</span> : <span class="t">SequenceJson</span>.<span class="t">Write</span>(_document);
+        _save.<span class="t">SetEnabled</span>(result.<span class="t">IsUsable</span>);
+
+        <span class="k">var</span> headline = result.<span class="t">IsUsable</span> ? <span class="s">"検証を通りました"</span> : <span class="s">"問題が残っています"</span>;
+        _status.text = <span class="s">$"{headline}（{result.Attempts} 回目）\n{string.Join("</span>\n<span class="s">", result.Issues)}"</span>;
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Save</span>()
+    {
+        <span class="k">var</span> path = <span class="t">EditorUtility</span>.<span class="t">SaveFilePanelInProject</span>(
+            <span class="s">"シーケンスを保存"</span>, _document.name, <span class="t">SequenceGraph</span>.<span class="t">Extension</span>, <span class="s">"保存先を選んでください。"</span>);
+        <span class="k">if</span> (<span class="k">string</span>.<span class="t">IsNullOrEmpty</span>(path)) <span class="k">return</span>;
+
+        <span class="t">SequenceGraphWriter</span>.<span class="t">CreateAsset</span>(_document, path);
+        <span class="t">AssetDatabase</span>.<span class="t">ImportAsset</span>(path);
+    }
+}</code></pre>
+</figure>
+<p>検証を通っても、自動では保存しません。「グラフとして保存」を押すと、<a href="sequence-editor.html">いつものグラフ</a>になります。中身を見て、手で直して、他のシーケンスと同じように管理できます。</p>
+<figure class="code">
+<figcaption><span>生成結果を、読みやすく並べたグラフにする（<code>SequenceGraphWriter.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 共通形式からグラフを作る。AI の生成結果もここを通ってグラフになるため、</span>
+<span class="c">/// 人はいつもの画面で中身を確かめ、手で直せる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SequenceGraphWriter</span>
+{
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">Vector2</span> <span class="t">Spacing</span> = <span class="k">new</span>(<span class="s">360f</span>, <span class="s">220f</span>);
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">SequenceGraph</span> <span class="t">CreateAsset</span>(<span class="t">SequenceDocument</span> document, <span class="k">string</span> assetPath)
+    {
+        <span class="k">var</span> graph = <span class="t">StateMachineDatabase</span>.<span class="t">CreateStateMachine</span>&lt;<span class="t">SequenceGraph</span>&gt;(assetPath);
+        <span class="t">Write</span>(document, graph);
+        <span class="t">StateMachineDatabase</span>.<span class="t">SaveStateMachine</span>(graph);
+        <span class="k">return</span> graph;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">SequenceDocument</span> document, <span class="t">SequenceGraph</span> graph)
+    {
+        graph.<span class="t">UndoBeginRecordStateMachine</span>(<span class="s">"シーケンスを書き込む"</span>);
+        <span class="k">var</span> variables = document.parameters.<span class="t">ToDictionary</span>(
+            parameter =&gt; parameter.name,
+            parameter =&gt; graph.<span class="t">CreateVariable</span>(parameter.name, parameter.initialValue, <span class="t">VariableKind</span>.<span class="t">Local</span>));
+
+        <span class="k">var</span> positions = <span class="t">Layout</span>(document);
+        <span class="k">var</span> nodes = <span class="k">new</span> <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="t">SequenceStateNode</span>&gt;();
+        <span class="k">foreach</span> (<span class="k">var</span> state <span class="k">in</span> document.states)
+        {
+            <span class="k">var</span> node = <span class="k">new</span> <span class="t">SequenceStateNode</span> { <span class="t">Position</span> = positions[state.name] };
+            graph.<span class="t">AddState</span>(node);
+            node.<span class="t">Apply</span>(state);
+            nodes.<span class="t">Add</span>(state.name, node);
+        }
+
+        <span class="k">var</span> entry = <span class="k">new</span> <span class="t">SequenceEntryNode</span> { <span class="t">Position</span> = positions[document.initialState] - <span class="k">new</span> <span class="t">Vector2</span>(<span class="t">Spacing</span>.x, <span class="s">0f</span>) };
+        graph.<span class="t">AddState</span>(entry);
+        graph.<span class="t">Connect</span>(entry, nodes[document.initialState]);
+
+        <span class="k">foreach</span> (<span class="k">var</span> state <span class="k">in</span> document.states)
+        <span class="k">foreach</span> (<span class="k">var</span> transition <span class="k">in</span> state.transitions)
+        {
+            <span class="k">var</span> connection = graph.<span class="t">Connect</span>(nodes[state.name], nodes[transition.to]);
+            <span class="t">Fill</span>(connection.<span class="t">GetRule</span>(<span class="s">0</span>), transition, variables);
+        }
+        graph.<span class="t">UndoEndRecordStateMachine</span>();
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Fill</span>(
+        <span class="t">ITransitionRule</span> rule, <span class="t">TransitionDefinition</span> transition, <span class="t">IReadOnlyDictionary</span>&lt;<span class="k">string</span>, <span class="t">IVariable</span>&gt; variables)
+    {
+        <span class="k">var</span> group = rule.<span class="t">RootCondition</span>; <span class="c">// 既定で「すべて満たす」のグループになっている</span>
+        <span class="k">foreach</span> (<span class="k">var</span> condition <span class="k">in</span> transition.conditions) group.<span class="t">Add</span>(<span class="t">Create</span>(condition, variables));
+        <span class="k">if</span> (!<span class="t">Mathf</span>.<span class="t">Approximately</span>(transition.weight, <span class="s">1f</span>)) group.<span class="t">Add</span>(<span class="k">new</span> <span class="t">WeightModifier</span> { <span class="t">Value</span> = transition.weight });
+        <span class="k">if</span> (!<span class="k">string</span>.<span class="t">IsNullOrEmpty</span>(transition.scoreParameter))
+        {
+            group.<span class="t">Add</span>(<span class="k">new</span> <span class="t">ScoreModifier</span> { <span class="t">Value</span> = transition.scoreParameter });
+        }
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ICondition</span> <span class="t">Create</span>(
+        <span class="t">ConditionDefinition</span> definition, <span class="t">IReadOnlyDictionary</span>&lt;<span class="k">string</span>, <span class="t">IVariable</span>&gt; variables) =&gt; definition.kind <span class="k">switch</span>
+    {
+        <span class="t">ConditionKind</span>.<span class="t">ActionsCompleted</span> =&gt; <span class="k">new</span> <span class="t">ActionsCompletedCondition</span>(),
+        <span class="t">ConditionKind</span>.<span class="t">StateTime</span> =&gt; <span class="k">new</span> <span class="t">StateTimeCondition</span> { <span class="t">Value</span> = definition.value },
+        _ =&gt; <span class="t">Condition</span>.<span class="t">CreateVariableCondition</span>(
+            variables[definition.parameter], definition.value, <span class="t">Convert</span>(definition.comparison)),
+    };
+
+    <span class="c">/// &lt;summary&gt;開始からの距離を列、同じ距離での順番を行にして並べる。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="t">Vector2</span>&gt; <span class="t">Layout</span>(<span class="t">SequenceDocument</span> document)
+    {
+        <span class="k">var</span> states = document.states.<span class="t">ToDictionary</span>(state =&gt; state.name);
+        <span class="k">var</span> positions = <span class="k">new</span> <span class="t">Dictionary</span>&lt;<span class="k">string</span>, <span class="t">Vector2</span>&gt;();
+        <span class="k">var</span> current = <span class="k">new</span> <span class="t">List</span>&lt;<span class="k">string</span>&gt; { document.initialState };
+
+        <span class="k">for</span> (<span class="k">var</span> column = <span class="s">0</span>; current.<span class="t">Count</span> &gt; <span class="s">0</span>; column++)
+        {
+            <span class="k">for</span> (<span class="k">var</span> row = <span class="s">0</span>; row &lt; current.<span class="t">Count</span>; row++)
+            {
+                positions[current[row]] = <span class="k">new</span> <span class="t">Vector2</span>(column * <span class="t">Spacing</span>.x, row * <span class="t">Spacing</span>.y);
+            }
+
+            current = current
+                .<span class="t">SelectMany</span>(name =&gt; states[name].transitions)
+                .<span class="t">Select</span>(transition =&gt; transition.to)
+                .<span class="t">Distinct</span>()
+                .<span class="t">Where</span>(name =&gt; !positions.<span class="t">ContainsKey</span>(name))
+                .<span class="t">ToList</span>();
+        }
+
+        <span class="k">foreach</span> (<span class="k">var</span> state <span class="k">in</span> document.states) positions.<span class="t">TryAdd</span>(state.name, <span class="k">new</span> <span class="t">Vector2</span>(<span class="s">0f</span>, -<span class="t">Spacing</span>.y));
+        <span class="k">return</span> positions;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">ConditionComparison</span> <span class="t">Convert</span>(<span class="t">Comparison</span> comparison) =&gt; comparison <span class="k">switch</span>
+    {
+        <span class="t">Comparison</span>.<span class="t">Equal</span> =&gt; <span class="t">ConditionComparison</span>.<span class="t">Equal</span>,
+        <span class="t">Comparison</span>.<span class="t">NotEqual</span> =&gt; <span class="t">ConditionComparison</span>.<span class="t">NotEqual</span>,
+        <span class="t">Comparison</span>.<span class="t">Less</span> =&gt; <span class="t">ConditionComparison</span>.<span class="t">Less</span>,
+        <span class="t">Comparison</span>.<span class="t">LessOrEqual</span> =&gt; <span class="t">ConditionComparison</span>.<span class="t">LessOrEqual</span>,
+        <span class="t">Comparison</span>.<span class="t">Greater</span> =&gt; <span class="t">ConditionComparison</span>.<span class="t">Greater</span>,
+        _ =&gt; <span class="t">ConditionComparison</span>.<span class="t">GreaterOrEqual</span>,
+    };
+}</code></pre>
+</figure>
+<h2 id="s7">実行中に生成しない理由</h2>
+<p>遊んでいる最中にAIがその場で作る方法もありますが、この設計では選びませんでした。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">観点</th><th scope="col">制作中に作る</th><th scope="col">遊んでいる最中に作る</th></tr></thead>
+<tbody>
+<tr><td>品質</td><td>人が確認できる</td><td>確認できない</td></tr>
+<tr><td>待ち時間</td><td>気にならない</td><td>数秒〜数十秒待たせる</td></tr>
+<tr><td>料金</td><td>作った回数だけ</td><td>遊ぶ人数に比例する</td></tr>
+<tr><td>通信</td><td>開発環境だけ</td><td>常に必要</td></tr>
+<tr><td>翻訳と音声</td><td>事前に用意できる</td><td>用意できない</td></tr>
+</tbody>
+</table>
+</div>
+<p>遊ぶたびに変化を付けたいなら、生成ではなく、<a href="sequence-runtime.html">点数や抽選</a>で選ばせる方が確実です。</p>
+<h2 id="s8">上手に頼むコツ</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">あいまいな頼み方</th><th scope="col">伝わる頼み方</th></tr></thead>
+<tbody>
+<tr><td>村人との会話を作って</td><td>ミラに4m以内に近づくと振り向き、花集めを頼む。引き受けると喜び、断ると「また今度」と見送る</td></tr>
+<tr><td>ボスを強くして</td><td>体力が6割を切ったら雷雲を使う。近いと爪、遠いと突進。攻撃の間は1秒以上空ける</td></tr>
+<tr><td>チュートリアルを入れて</td><td>滑空の方法を台詞で伝え、12秒たっても飛ばなければ見本を見せる。成功するまで繰り返す</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>きっかけ、起きること、分岐、終わり方</strong>の4つを書くと、1回で通る割合が上がります。これは人に頼むときも同じです。</p>
+<h2 id="s9">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>わざと間違った依頼をしても、壊れたシーケンスが保存されない</span></label></li>
+<li><label><input type="checkbox"><span>通信できない状態でも、エディタの他の機能は動く</span></label></li>
+<li><label><input type="checkbox"><span>プロジェクトのどこを検索しても、APIキーが見つからない</span></label></li>
+<li><label><input type="checkbox"><span>生成された案を人が直した後、もう一度検証を通せる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="sequence-editor.html" rel="prev">前: グラフエディタ</a>
+<a href="sequence-cookbook.html" rel="next">次: 作例集</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>移動とカメラ</title>
+<meta name="claude:search" content="Unity 6.7のCharacter Controllerパッケージを使ったキャラクター移動。意図と実行の分離、地上と空中の移動、登りや滑空の状態管理、入力の先行受付、三人称カメラの調整。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="character">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html" aria-current="page">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html" aria-current="page">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>移動とカメラ</h1>
+<p class="lead">走る、登る、滑空する。オープンワールドで最も長く触れるのは移動です。入力、AI、演出の3つが同じ形でキャラクターを動かすようにすると、手触りの調整が1か所で済みます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">「したいこと」と「できること」を分ける</a>
+<a href="#s2">意図を速度に変える</a>
+<a href="#s3">手触りを決める数値</a>
+<a href="#s4">登り、泳ぎ、滑空を足す</a>
+<a href="#s5">カメラ</a>
+<a href="#s6">できたかを確かめる</a>
+</nav>
+<h2 id="s1">「したいこと」と「できること」を分ける</h2>
+<p><code>CharacterIntent</code> は、どちらへ、走って、跳びたいかだけを表します。実際に動けるかは、移動のシステムが決めます。</p>
+<figure class="code">
+<figcaption><span>書き手が誰でも同じ形になる（<code>CharacterMovement.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;「どう動きたいか」だけを表す。入力でも AI でもシーケンスでも、同じ形で書き込む。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">CharacterIntent</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">MoveDirection</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">WantsSprint</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">WantsJump</span>;
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">LocomotionTuning</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">WalkSpeed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SprintSpeed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">GroundSharpness</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">AirAcceleration</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">JumpSpeed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">TurnSharpness</span>;
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Gravity</span>;
+}</code></pre>
+</figure>
+<p>書き手は3種類あります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">書き手</th><th scope="col">書く時点</th><th scope="col">例</th></tr></thead>
+<tbody>
+<tr><td>入力</td><td>フレームの最初</td><td>スティックの向きを、カメラの向きに合わせて変換する</td></tr>
+<tr><td>AI</td><td>ゲーム進行の中</td><td>逃げる方向、巡回先への方向</td></tr>
+<tr><td><a href="sequence-runtime.html">シーケンス</a></td><td>ゲーム進行の中</td><td>会話の立ち位置まで歩かせる</td></tr>
+</tbody>
+</table>
+</div>
+<p>会話の演出で主人公を動かすのに、専用の移動処理は要りません。坂道の速さも段差の乗り越えも、普段と同じになります。</p>
+<aside class="note">
+<strong>note 同時に2人が書かないようにする</strong>
+<p>演出中は入力の変換を止めます。入力を無視する条件を移動の側に書き足していくと、止め忘れと再開し忘れが必ず起きます。「今の書き手は誰か」を1つの値で持ってください。</p>
+</aside>
+<h2 id="s2">意図を速度に変える</h2>
+<figure class="code">
+<figcaption><span>衝突の計算はパッケージに任せ、速度だけを決める（<code>CharacterMovement.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 物理が意図を使い終えた直後に、移動の意図を消す。書き手は毎フレーム書き直す約束にする。</span>
+<span class="c">/// 演出が途中で打ち切られても、最後の意図のまま歩き続けることがなくなる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">SimulationSystemGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+[<span class="t">UpdateAfter</span>(<span class="k">typeof</span>(<span class="t">FixedStepSimulationSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">CharacterIntentResetSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state) =&gt; <span class="k">new</span> <span class="t">ResetJob</span>().<span class="t">ScheduleParallel</span>();
+
+    <span class="c">// ジャンプは消さない。物理が動かなかったフレームの入力を取りこぼすため、使った側が消す</span>
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ResetJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">ref</span> <span class="t">CharacterIntent</span> intent)
+        {
+            intent.<span class="t">MoveDirection</span> = <span class="k">float3</span>.zero;
+            intent.<span class="t">WantsSprint</span> = <span class="k">false</span>;
+        }
+    }
+}
+
+<span class="c">/// &lt;summary&gt;意図を速度に変換する。衝突解決は Character Controller パッケージに任せる。&lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">KinematicCharacterPhysicsUpdateGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">CharacterVelocitySystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">VelocityJob</span> { <span class="t">DeltaTime</span> = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span> }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">VelocityJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">DeltaTime</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body,
+            <span class="k">ref</span> <span class="t">LocalTransform</span> transform,
+            <span class="k">ref</span> <span class="t">CharacterIntent</span> intent,
+            <span class="k">in</span> <span class="t">LocomotionTuning</span> tuning)
+        {
+            <span class="k">if</span> (body.<span class="t">IsGrounded</span>) <span class="t">MoveOnGround</span>(<span class="k">ref</span> body, <span class="k">ref</span> intent, tuning);
+            <span class="k">else</span> <span class="t">MoveInAir</span>(<span class="k">ref</span> body, intent, tuning);
+
+            <span class="t">CharacterControlUtilities</span>.<span class="t">SlerpRotationTowardsDirection</span>(
+                <span class="k">ref</span> transform.<span class="t">Rotation</span>, <span class="t">DeltaTime</span>, intent.<span class="t">MoveDirection</span>, tuning.<span class="t">TurnSharpness</span>);
+
+            <span class="c">// ジャンプ要求は1回だけ有効。接地していないときの入力も持ち越さない</span>
+            intent.<span class="t">WantsJump</span> = <span class="k">false</span>;
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">MoveOnGround</span>(
+            <span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body, <span class="k">ref</span> <span class="t">CharacterIntent</span> intent, <span class="k">in</span> <span class="t">LocomotionTuning</span> tuning)
+        {
+            <span class="k">var</span> speed = intent.<span class="t">WantsSprint</span> ? tuning.<span class="t">SprintSpeed</span> : tuning.<span class="t">WalkSpeed</span>;
+            <span class="t">CharacterControlUtilities</span>.<span class="t">StandardGroundMove_Interpolated</span>(
+                <span class="k">ref</span> body.<span class="t">RelativeVelocity</span>, intent.<span class="t">MoveDirection</span> * speed, tuning.<span class="t">GroundSharpness</span>,
+                <span class="t">DeltaTime</span>, body.<span class="t">GroundingUp</span>, body.<span class="t">GroundHit</span>.<span class="t">Normal</span>);
+
+            <span class="k">if</span> (!intent.<span class="t">WantsJump</span>) <span class="k">return</span>;
+            <span class="t">CharacterControlUtilities</span>.<span class="t">StandardJump</span>(
+                <span class="k">ref</span> body, body.<span class="t">GroundingUp</span> * tuning.<span class="t">JumpSpeed</span>, <span class="k">true</span>, body.<span class="t">GroundingUp</span>);
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">MoveInAir</span>(
+            <span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body, <span class="k">in</span> <span class="t">CharacterIntent</span> intent, <span class="k">in</span> <span class="t">LocomotionTuning</span> tuning)
+        {
+            <span class="t">CharacterControlUtilities</span>.<span class="t">StandardAirMove</span>(
+                <span class="k">ref</span> body.<span class="t">RelativeVelocity</span>, intent.<span class="t">MoveDirection</span> * tuning.<span class="t">AirAcceleration</span>,
+                tuning.<span class="t">SprintSpeed</span>, body.<span class="t">GroundingUp</span>, <span class="t">DeltaTime</span>, <span class="k">false</span>);
+            <span class="t">CharacterControlUtilities</span>.<span class="t">AccelerateVelocity</span>(
+                <span class="k">ref</span> body.<span class="t">RelativeVelocity</span>, tuning.<span class="t">Gravity</span>, <span class="t">DeltaTime</span>);
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>衝突の解決は自作しません。</strong> 壁ずり、段差、動く床、坂の限界は、Character Controllerパッケージが扱います。6.7ではUnity本体に同梱されました。</li>
+<li><strong>地上は「目標の速さに近づける」、空中は「少しずつ加速する」。</strong> 同じ式にすると、空中で急に止まれてしまいます。</li>
+<li><strong>移動の意図は毎フレーム消えます。</strong> 演出が途中で打ち切られても、最後の命令のまま歩き続けることがありません。</li>
+<li><strong>ジャンプだけは使った側が消します。</strong> 物理は固定間隔で動くため、1フレームに一度も動かないことがあります。フレームごとに消すと、押したのに跳ばない場合が出ます。</li>
+</ul>
+<h2 id="s3">手触りを決める数値</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">最初の値</th><th scope="col">調整の考え方</th></tr></thead>
+<tbody>
+<tr><td>歩き、走り</td><td>秒速4m、7m</td><td>世界の広さと一緒に決める。目的地まで90秒以内が目安</td></tr>
+<tr><td>地上の追従の鋭さ</td><td>15</td><td>大きいほど機敏、小さいほど重い</td></tr>
+<tr><td>重力</td><td>-25〜-30</td><td>現実の9.8では、ふわふわして見える</td></tr>
+<tr><td>ジャンプの初速</td><td>9</td><td>重力-27なら高さは約1.5m</td></tr>
+<tr><td>向きを変える鋭さ</td><td>12</td><td>見た目だけの調整。進む方向には影響しない</td></tr>
+<tr><td>踏み切りの猶予</td><td>0.1秒</td><td>崖を離れた直後でも跳べるようにする</td></tr>
+<tr><td>先行入力</td><td>0.15秒</td><td>着地の少し前に押したジャンプを受け付ける</td></tr>
+</tbody>
+</table>
+</div>
+<p>最後の2つはこのコードに含めていません。<code>CharacterIntent</code> を書く入力側に「最後に押した時刻」を、移動側に「最後に接地していた時刻」を持たせて加えます。プレイヤーは気付きませんが、ないと「反応が悪い」と感じます。</p>
+<h2 id="s4">登り、泳ぎ、滑空を足す</h2>
+<p>移動の種類は数が決まっていて、同時に2つにはなりません。<code>switch</code> で分ける小さな状態管理で十分です。<a href="sequence-overview.html">シーケンス</a>の仕組みを使う必要はありません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">状態</th><th scope="col">入る条件</th><th scope="col">出る条件</th><th scope="col">移動の決まり</th></tr></thead>
+<tbody>
+<tr><td>地上</td><td>接地した</td><td>足場がなくなった、跳んだ</td><td>地面に沿って目標の速さへ近づける</td></tr>
+<tr><td>空中</td><td>足場がない</td><td>接地した、滑空を始めた</td><td>横はゆっくり加速、縦は重力</td></tr>
+<tr><td>滑空</td><td>空中でジャンプを押した</td><td>接地した、スタミナが切れた</td><td>落ちる速さに上限を付け、風を足す</td></tr>
+<tr><td>登り</td><td>壁に向かって進み続けた</td><td>頂上に着いた、スタミナが切れた</td><td>壁の法線に張り付き、壁の面で動かす</td></tr>
+<tr><td>泳ぎ</td><td>水面が腰より上に来た</td><td>足が付いた</td><td>上下の力を水面で打ち消す</td></tr>
+</tbody>
+</table>
+</div>
+<p>登りは「壁を調べる光線を前と上に飛ばす」ことから始めます。上の光線だけが何にも当たらなければ頂上です。登れない壁は素材の種類で決め、見た目でも区別が付くようにします。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>この表は入り口です。追加した章では、状態を7つに増やし、体の動きと絵の動きの両方を作ります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">知りたいこと</th><th scope="col">章</th></tr></thead>
+<tbody>
+<tr><td>状態の一覧と、切り替えの決まり</td><td><a href="motion-overview.html#mode">動きの全体像</a></td></tr>
+<tr><td>歩幅と速さを合わせる、滑らかに止まる</td><td><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></td></tr>
+<tr><td>浮力、水面、潜る、岸へ上がる</td><td><a href="motion-swim.html">泳ぎ</a></td></tr>
+<tr><td>塀を越える、よじ登る、壁を走る</td><td><a href="motion-parkour.html">パルクール</a></td></tr>
+<tr><td>坂や段差に足を合わせる、手を届かせる</td><td><a href="motion-ik.html">IK</a></td></tr>
+<tr><td>ドアの前の点に体を合わせ、取っ手をつかんで乗る</td><td><a href="city-vehicle.html#board">乗り物</a></td></tr>
+</tbody>
+</table>
+</div>
+<p>3つ、最初につまずきやすい点があります。</p>
+<ul>
+<li><strong>体を動かす最後の処理は、自分で書きます。</strong> この章の式は「出したい速度」を決める所までです。壁や段差に当てながら実際に動かす<a href="motion-overview.html#body">最後の手順</a>が要ります</li>
+<li><strong>段差を越える設定は、切ってあります。</strong> 使っている部品では、段差を登る設定（<code>StepHandling</code>）が最初は無効です。気付かないと、5cmの縁石で止まります</li>
+<li><strong>押すのが少し早くても、遅くても受け付けます。</strong> 崖を離れた直後のジャンプと、着地の直前のジャンプは、<a href="motion-locomotion.html#forgiveness">猶予と先行入力</a>で拾います</li>
+</ul>
+</div>
+<h2 id="s5">カメラ</h2>
+<p>三人称のカメラは、Cinemachineで作れます。<code>CinemachineCamera</code> に、キャラクターの周りを回る部品と、壁にめり込むのを防ぐ部品を付けます。</p>
+<ul>
+<li><strong>キャラクターを画面の中央に置かない。</strong> 少し下に置くと、空と行き先がよく見えます。</li>
+<li><strong>走ると画角を少し広げる。</strong> 45度から50度へ変えるだけで、速く感じます。</li>
+<li><strong>壁に当たったら素早く近づき、離れるときはゆっくり戻す。</strong> 同じ速さにすると、柱の横を通るたびに揺れます。</li>
+<li><strong>戦闘中は敵と自分の両方を入れる。</strong> 距離を少し取り、上下の動きを抑えます。</li>
+<li><strong>揺れは強さと回数を選べるようにする。</strong> 酔いやすい人のために、切る設定も必ず用意します。</li>
+</ul>
+<p>アニメ調では、画角を狭めにすると顔が平たく整って見えます。会話の場面では25〜35度を使うと、設定画に近い印象になります。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>カメラの縦の画角45度は、16:9の画面での値です。この資料は、横に持つスマートフォンを基本にしています。横に長い画面では、同じ縦の画角でも左右が広く見え、人物は小さく感じられます。縦横比ごとの画角は<a href="landscape-ui.html#angle">画面の比率と画角</a>に、親指で隠れる場所を避けた置き方は<a href="landscape-ui.html#corners">4つの隅の役割</a>にまとめました。</p>
+</div>
+<h2 id="s6">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>30fpsと120fpsで、同じ操作をしたときに同じ場所へ着地する</span></label></li>
+<li><label><input type="checkbox"><span>演出で動かした後、操作に戻った瞬間に位置や速度が飛ばない</span></label></li>
+<li><label><input type="checkbox"><span>急な坂、段差、狭い隙間を10分走り回っても引っかからない</span></label></li>
+<li><label><input type="checkbox"><span>数値を変えて試すまで、再コンパイルなしで10秒以内にできる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="world-state.html" rel="prev">前: 状態の保存</a>
+<a href="landscape-ui.html" rel="next">次: 横持ちの画面と操作</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

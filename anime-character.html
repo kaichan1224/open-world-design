@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>アニメ調キャラクター</title>
+<meta name="claude:search" content="Unity URPのトゥーンシェーダー実装。ランプによる陰影、顔の影の地図、髪のハイライト、深度を使ったリムライト、輪郭線、法線の平滑化、環境光の平坦化、アニメーションの工夫。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="anime-character">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html" aria-current="page">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html" aria-current="page">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>アニメ調キャラクター</h1>
+<p class="lead">最高級のアニメ表現は「影を2色にする」だけでは作れません。どこに影を落とさないか、どの縁を光らせるか、線を何色にするか。描き手が判断していることを、1つずつデータとシェーダーに置き換えます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">写実との考え方の違い</a>
+<a href="#s2">全体の構成</a>
+<a href="#s3">影の色をランプで決める</a>
+<a href="#s4">顔の影は絵で決める</a>
+<a href="#s5">髪の輪</a>
+<a href="#s6">縁を光らせる</a>
+<a href="#s7">輪郭線</a>
+<a href="#s8">環境光を平らにする</a>
+<a href="#s9">目と表情</a>
+<a href="#s10">動きを絵に近づける</a>
+<a href="#s11">モデルを作る人への約束</a>
+<a href="#s12">できたかを確かめる</a>
+</nav>
+<h2 id="s1">写実との考え方の違い</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 205" role="img" aria-label="物理ベースの陰影とランプによる陰影の比較">
+<defs><marker id="a15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<defs><linearGradient id="lam"><stop offset="0" stop-color="#5b4a63"/><stop offset="1" stop-color="#ffe6d6"/></linearGradient><radialGradient id="ball" cx=".68" cy=".3" r=".85"><stop offset="0" stop-color="#ffe6d6"/><stop offset="1" stop-color="#5b4a63"/></radialGradient></defs>
+<text x="40" y="26" text-anchor="start" class="strong">物理ベースの陰影</text>
+<text x="480" y="26" text-anchor="start" class="strong">ランプによる陰影</text>
+<circle cx="110" cy="120" r="70" fill="url(#ball)"/>
+<rect x="215" y="80" width="200" height="26" fill="url(#lam)"/>
+<text x="215" y="130" text-anchor="start" class="sub">暗い</text>
+<text x="415" y="130" text-anchor="end" class="sub">明るい</text>
+<text x="215" y="165" text-anchor="start" class="sub">なだらかに変わり、写実的に見える</text>
+<clipPath id="cb"><circle cx="550" cy="120" r="70"/></clipPath><g clip-path="url(#cb)"><rect x="480" y="50" width="140" height="140" fill="#ffe6d6"/><path d="M455 40 Q520 150 640 175 L640 200 L450 200 Z" fill="#e8a79c"/><path d="M455 58 Q512 162 632 184 L632 200 L450 200 Z" fill="#b98098"/></g>
+<rect x="655" y="80" width="90" height="26" fill="#b98098"/><rect x="745" y="80" width="14" height="26" fill="#e8a79c"/><rect x="759" y="80" width="96" height="26" fill="#ffe6d6"/>
+<text x="655" y="130" text-anchor="start" class="sub">影の色</text>
+<text x="752" y="154" text-anchor="middle" class="sub">境目に彩度の高い色</text>
+<text x="855" y="130" text-anchor="end" class="sub">肌の色</text>
+<text x="655" y="184" text-anchor="start" class="sub">影を暗くするのではなく、別の色を塗る</text>
+</svg>
+</div>
+<figcaption>右の球には、影を暗くした色ではなく、別に選んだ色を塗っている。</figcaption>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">要素</th><th scope="col">写実的な描画</th><th scope="col">アニメ調の描画</th></tr></thead>
+<tbody>
+<tr><td>影の境目</td><td>光の角度で自然に決まる</td><td>描き手が位置と鋭さを決める</td></tr>
+<tr><td>影の色</td><td>光が減った色</td><td>彩度を上げたり、色相をずらしたりした別の色</td></tr>
+<tr><td>顔</td><td>体と同じ計算</td><td>専用の計算。鼻と頬に余計な影を出さない</td></tr>
+<tr><td>縁</td><td>材質に応じて反射する</td><td>背景から切り離すために、狙って光らせる</td></tr>
+<tr><td>形</td><td>影が立体を説明する</td><td>線と色の面が立体を説明する</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s2">全体の構成</h2>
+<figure class="code">
+<figcaption><span>キャラクター用の部品（<code>ToonCommon.hlsl</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">#ifndef OPENWORLD_TOON_COMMON_INCLUDED</span>
+<span class="k">#define OPENWORLD_TOON_COMMON_INCLUDED</span>
+
+<span class="c">// 明暗の境目。ぼかし幅を1画素の変化量より小さくしないことで、遠くでもちらつかない線になる。</span>
+<span class="k">half</span> <span class="t">ToonStep</span>(<span class="k">half</span> value, <span class="k">half</span> threshold, <span class="k">half</span> softness)
+{
+    <span class="k">half</span> width = max(softness, fwidth(value));
+    <span class="k">return</span> smoothstep(threshold - width, threshold + width, value);
+}
+
+<span class="c">// FaceDirectionPacker.Pack（C#）で詰めた顔の向きを戻す。</span>
+<span class="k">float3</span> <span class="t">UnpackFaceForward</span>(<span class="k">uint</span> packedDirection)
+{
+    <span class="k">float</span> yaw = ((packedDirection &gt;&gt; <span class="s">16</span>) / <span class="s">65535.0</span> - <span class="s">0.5</span>) * <span class="t">TWO_PI</span>;
+    <span class="k">float</span> y = (packedDirection &amp; <span class="s">0xFFFF</span>) / <span class="s">65535.0</span> * <span class="s">2.0</span> - <span class="s">1.0</span>;
+    <span class="k">float</span> horizontal = sqrt(max(<span class="s">1.0</span> - y * y, <span class="s">0.0</span>));
+    <span class="k">return</span> <span class="k">float3</span>(sin(yaw) * horizontal, y, cos(yaw) * horizontal);
+}
+
+<span class="c">// 顔の影。画像には「光が正面から何度ずれたら影になるか」を 0〜1 で描いておく。</span>
+<span class="c">// 法線を使わないため、鼻や頬に意図しない影が落ちない。</span>
+<span class="k">half</span> <span class="t">FaceLit</span>(<span class="t">TEXTURE2D_PARAM</span>(shadowMap, sampler_shadowMap), <span class="k">float2</span> uv, <span class="k">float3</span> faceForward, <span class="k">float3</span> lightDirection)
+{
+    <span class="k">float2</span> forward = normalize(faceForward.xz + <span class="k">float2</span>(<span class="s">0.0</span>, <span class="s">1e</span>-<span class="s">5</span>));
+    <span class="k">float2</span> light = normalize(lightDirection.xz + <span class="k">float2</span>(<span class="s">0.0</span>, <span class="s">1e</span>-<span class="s">5</span>));
+    <span class="k">float2</span> right = <span class="k">float2</span>(forward.y, -forward.x);
+
+    <span class="c">// 画像は左右どちらか一方だけを描き、光が反対側にあるときは反転して使う</span>
+    <span class="k">float2</span> mirroredUv = <span class="k">float2</span>(dot(light, right) &gt; <span class="s">0.0</span> ? uv.x : <span class="s">1.0</span> - uv.x, uv.y);
+    <span class="k">half</span> threshold = <span class="t">SAMPLE_TEXTURE2D</span>(shadowMap, sampler_shadowMap, mirroredUv).r;
+    <span class="k">half</span> angle = acos(clamp(dot(forward, light), -<span class="s">1.0</span>, <span class="s">1.0</span>)) * <span class="t">INV_PI</span>;
+    <span class="k">return</span> <span class="t">ToonStep</span>(threshold - angle, <span class="s">0.0</span>, <span class="s">0.01</span>);
+}
+
+<span class="c">// 髪の天使の輪。接線方向のハイライトを、視点の上下に合わせて流す。</span>
+<span class="k">half</span> <span class="t">HairRing</span>(<span class="k">half3</span> tangentWS, <span class="k">half3</span> normalWS, <span class="k">half3</span> viewWS, <span class="k">half3</span> lightWS, <span class="k">half</span> shift, <span class="k">half</span> sharpness)
+{
+    <span class="k">half3</span> shifted = normalize(tangentWS + normalWS * shift);
+    <span class="k">half3</span> halfVector = normalize(viewWS + lightWS);
+    <span class="k">half</span> alongHair = dot(shifted, halfVector);
+    <span class="k">half</span> ring = pow(sqrt(max(<span class="s">1.0</span> - alongHair * alongHair, <span class="s">0.0</span>)), sharpness);
+    <span class="k">return</span> <span class="t">ToonStep</span>(ring, <span class="s">0.5</span>, <span class="s">0.05</span>);
+}
+
+<span class="k">#endif</span></code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>本体、輪郭線、影、奥行きの4つのパス（<code>ToonCharacter.shader</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">Shader</span> <span class="s">"Open World/Toon Character"</span>
+{
+    <span class="k">Properties</span>
+    {
+        _BaseMap (<span class="s">"ベースカラー"</span>, <span class="s">2D</span>) = <span class="s">"white"</span> {}
+        _BaseColor (<span class="s">"色"</span>, <span class="t">Color</span>) = (<span class="s">1</span>, <span class="s">1</span>, <span class="s">1</span>, <span class="s">1</span>)
+        [<span class="t">NoScaleOffset</span>] _ControlMap (<span class="s">"制御 (R:影の付きやすさ G:ハイライト B:材質の行 A:発光)"</span>, <span class="s">2D</span>) = <span class="s">"gray"</span> {}
+        [<span class="t">NoScaleOffset</span>] _RampMap (<span class="s">"影の色 (横:明るさ 縦:材質)"</span>, <span class="s">2D</span>) = <span class="s">"white"</span> {}
+        [<span class="t">NoScaleOffset</span>] _FaceShadowMap (<span class="s">"顔の影"</span>, <span class="s">2D</span>) = <span class="s">"white"</span> {}
+        [<span class="t">KeywordEnum</span>(<span class="t">Body</span>, <span class="t">Face</span>, <span class="t">Hair</span>)] _Part (<span class="s">"部位"</span>, <span class="t">Float</span>) = <span class="s">0</span>
+        _RimColor (<span class="s">"リムの色"</span>, <span class="t">Color</span>) = (<span class="s">1</span>, <span class="s">0.95</span>, <span class="s">0.85</span>, <span class="s">1</span>)
+        _RimWidth (<span class="s">"リムの幅 (画素)"</span>, <span class="t">Range</span>(<span class="s">0</span>, <span class="s">12</span>)) = <span class="s">4</span>
+        _AmbientFlatness (<span class="s">"環境光の平坦さ"</span>, <span class="t">Range</span>(<span class="s">0</span>, <span class="s">1</span>)) = <span class="s">0.8</span>
+        _OutlineWidth (<span class="s">"輪郭線の太さ (画素)"</span>, <span class="t">Range</span>(<span class="s">0</span>, <span class="s">6</span>)) = <span class="s">1.6</span>
+        _OutlineColor (<span class="s">"輪郭線の色"</span>, <span class="t">Color</span>) = (<span class="s">0.32</span>, <span class="s">0.18</span>, <span class="s">0.2</span>, <span class="s">1</span>)
+    }
+
+    <span class="k">HLSLINCLUDE</span>
+<span class="k">    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"</span>
+
+    <span class="c">// すべてのパスで同じ並びにする。違うと SRP Batcher の対象から外れる。</span>
+    <span class="t">CBUFFER_START</span>(<span class="t">UnityPerMaterial</span>)
+        <span class="k">float4</span> _BaseMap_ST;
+        <span class="k">half4</span> _BaseColor;
+        <span class="k">half4</span> _RimColor;
+        <span class="k">half4</span> _OutlineColor;
+        <span class="k">half</span> _RimWidth;
+        <span class="k">half</span> _AmbientFlatness;
+        <span class="k">half</span> _OutlineWidth;
+    <span class="t">CBUFFER_END</span>
+
+    <span class="t">TEXTURE2D</span>(_BaseMap);        <span class="t">SAMPLER</span>(sampler_BaseMap);
+    <span class="t">TEXTURE2D</span>(_ControlMap);     <span class="t">SAMPLER</span>(sampler_ControlMap);
+    <span class="t">TEXTURE2D</span>(_RampMap);        <span class="t">SAMPLER</span>(sampler_RampMap);
+    <span class="t">TEXTURE2D</span>(_FaceShadowMap);  <span class="t">SAMPLER</span>(sampler_FaceShadowMap);
+    <span class="k">ENDHLSL</span>
+
+    <span class="k">SubShader</span>
+    {
+        <span class="k">Tags</span> { <span class="s">"RenderPipeline"</span> = <span class="s">"UniversalPipeline"</span> <span class="s">"RenderType"</span> = <span class="s">"Opaque"</span> <span class="s">"Queue"</span> = <span class="s">"Geometry"</span> }
+
+        <span class="k">Pass</span>
+        {
+            <span class="k">Name</span> <span class="s">"Forward"</span>
+            <span class="k">Tags</span> { <span class="s">"LightMode"</span> = <span class="s">"UniversalForwardOnly"</span> }
+
+            <span class="k">HLSLPROGRAM</span>
+<span class="k">            #pragma target 4.5</span>
+<span class="k">            #pragma vertex Vertex</span>
+<span class="k">            #pragma fragment Fragment</span>
+<span class="k">            #pragma shader_feature_local _PART_BODY _PART_FACE _PART_HAIR</span>
+<span class="k">            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN</span>
+<span class="k">            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS</span>
+<span class="k">            #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP</span>
+<span class="k">            #pragma multi_compile_fragment _ _SHADOWS_SOFT</span>
+<span class="k">            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE</span>
+<span class="k">            #pragma multi_compile _ _EXPOSURE</span>
+<span class="k">            #pragma multi_compile_instancing</span>
+<span class="k">            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"</span>
+<span class="k">            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"</span>
+<span class="k">            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"</span>
+<span class="k">            #include "ToonCommon.hlsl"</span>
+
+            <span class="k">struct</span> <span class="t">Attributes</span>
+            {
+                <span class="k">float4</span> positionOS : <span class="t">POSITION</span>;
+                <span class="k">float3</span> normalOS : <span class="t">NORMAL</span>;
+                <span class="k">float4</span> tangentOS : <span class="t">TANGENT</span>;
+                <span class="k">float2</span> uv : <span class="t">TEXCOORD0</span>;
+                <span class="t">UNITY_VERTEX_INPUT_INSTANCE_ID</span>
+            };
+
+            <span class="k">struct</span> <span class="t">Varyings</span>
+            {
+                <span class="k">float4</span> positionCS : <span class="t">SV_POSITION</span>;
+                <span class="k">float2</span> uv : <span class="t">TEXCOORD0</span>;
+                <span class="k">float3</span> positionWS : <span class="t">TEXCOORD1</span>;
+                <span class="k">half3</span> normalWS : <span class="t">TEXCOORD2</span>;
+                <span class="k">half3</span> tangentWS : <span class="t">TEXCOORD3</span>;
+                <span class="t">UNITY_VERTEX_INPUT_INSTANCE_ID</span>
+            };
+
+            <span class="t">Varyings</span> <span class="t">Vertex</span>(<span class="t">Attributes</span> input)
+            {
+                <span class="t">Varyings</span> output = (<span class="t">Varyings</span>)<span class="s">0</span>;
+                <span class="t">UNITY_SETUP_INSTANCE_ID</span>(input);
+                <span class="t">UNITY_TRANSFER_INSTANCE_ID</span>(input, output);
+
+                <span class="t">VertexPositionInputs</span> position = <span class="t">GetVertexPositionInputs</span>(input.positionOS.xyz);
+                <span class="t">VertexNormalInputs</span> normal = <span class="t">GetVertexNormalInputs</span>(input.normalOS, input.tangentOS);
+                output.positionCS = position.positionCS;
+                output.positionWS = position.positionWS;
+                output.normalWS = normal.normalWS;
+                output.tangentWS = normal.tangentWS;
+                output.uv = <span class="t">TRANSFORM_TEX</span>(input.uv, _BaseMap);
+                <span class="k">return</span> output;
+            }
+
+            <span class="k">half3</span> <span class="t">SampleRamp</span>(<span class="k">half</span> lit, <span class="k">half</span> materialRow)
+            {
+                <span class="k">return</span> <span class="t">SAMPLE_TEXTURE2D_LOD</span>(_RampMap, sampler_RampMap, <span class="k">float2</span>(lit, materialRow), <span class="s">0</span>).rgb;
+            }
+
+            <span class="c">// 環境光。法線を上向きへ寄せて受け、立体感が出過ぎて絵柄が崩れるのを防ぐ。</span>
+            <span class="k">half3</span> <span class="t">SampleFlatAmbient</span>(<span class="k">float3</span> positionWS, <span class="k">half3</span> normalWS, <span class="k">half3</span> viewWS, <span class="k">float2</span> pixel)
+            {
+                <span class="t">GIParams</span> parameters = (<span class="t">GIParams</span>)<span class="s">0</span>;
+                parameters.positionWS = positionWS;
+                parameters.normalWS = normalize(lerp(normalWS, <span class="k">half3</span>(<span class="s">0</span>, <span class="s">1</span>, <span class="s">0</span>), _AmbientFlatness));
+                parameters.viewDirWS = viewWS;
+                parameters.positionSS = pixel;
+<span class="k">                #if USE_VERTEX_SH_INTERPOLATOR</span>
+                parameters.vertexSH = <span class="t">SampleProbeSHVertex</span>(positionWS, parameters.normalWS, viewWS);
+<span class="k">                #endif</span>
+
+                <span class="t">URP_LIGHT_ACCUM3</span> ambient;
+                <span class="k">half4</span> shadowMask;
+                <span class="t">InitializeBakedGI</span>(parameters, ambient, shadowMask);
+                <span class="k">return</span> ambient;
+            }
+
+            <span class="c">// 画面上で数画素ずらした場所の奥行きと比べ、奥が抜けている縁だけを光らせる。</span>
+            <span class="c">// フレネル方式と違い、平らな面が広く光らず、線の太さがそろう。</span>
+            <span class="k">half</span> <span class="t">DepthRim</span>(<span class="k">float4</span> positionCS, <span class="k">half3</span> normalWS)
+            {
+                <span class="k">float2</span> direction = normalize(<span class="t">TransformWorldToViewDir</span>(normalWS).xy + <span class="s">1e</span>-<span class="s">5</span>);
+                <span class="k">float2</span> offset = direction * _RimWidth;
+                <span class="k">float2</span> uv = (positionCS.xy + offset) / _ScaledScreenParams.xy;
+                <span class="k">float</span> behind = <span class="t">LinearEyeDepth</span>(<span class="t">SampleSceneDepth</span>(saturate(uv)), _ZBufferParams);
+                <span class="k">return</span> step(<span class="s">0.15</span>, behind - positionCS.w);
+            }
+
+            <span class="k">half</span> <span class="t">LitAmount</span>(<span class="t">Varyings</span> input, <span class="k">half3</span> normalWS, <span class="k">half</span> shadowBias, <span class="t">Light</span> light)
+            {
+<span class="k">                #if defined(_PART_FACE)</span>
+                <span class="k">float3</span> forward = <span class="t">UnpackFaceForward</span>(unity_RendererUserValue);
+                <span class="k">return</span> <span class="t">FaceLit</span>(<span class="t">TEXTURE2D_ARGS</span>(_FaceShadowMap, sampler_FaceShadowMap), input.uv, forward, light.direction);
+<span class="k">                #else</span>
+                <span class="k">half</span> halfLambert = dot(normalWS, light.direction) * <span class="s">0.5</span> + <span class="s">0.5</span>;
+                <span class="k">return</span> <span class="t">ToonStep</span>(halfLambert * shadowBias * <span class="s">2.0</span>, <span class="s">0.5</span>, <span class="s">0.02</span>) * light.shadowAttenuation;
+<span class="k">                #endif</span>
+            }
+
+            <span class="k">half4</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input) : <span class="t">SV_Target</span>
+            {
+                <span class="t">UNITY_SETUP_INSTANCE_ID</span>(input);
+                <span class="k">half4</span> baseColor = <span class="t">SAMPLE_TEXTURE2D</span>(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+                <span class="k">half4</span> control = <span class="t">SAMPLE_TEXTURE2D</span>(_ControlMap, sampler_ControlMap, input.uv);
+                <span class="k">half3</span> normalWS = normalize(input.normalWS);
+                <span class="k">half3</span> viewWS = <span class="t">GetWorldSpaceNormalizeViewDir</span>(input.positionWS);
+
+                <span class="k">float4</span> shadowCoord = <span class="t">TransformWorldToShadowCoord</span>(input.positionWS, <span class="k">false</span>);
+                <span class="t">Light</span> mainLight = <span class="t">GetMainLight</span>(shadowCoord, <span class="k">true</span>, <span class="k">false</span>);
+                <span class="k">half</span> lit = <span class="t">LitAmount</span>(input, normalWS, control.r, mainLight);
+
+                <span class="k">float3</span> direct = <span class="t">SampleRamp</span>(lit, control.b) * mainLight.color;
+                <span class="k">float3</span> ambient = <span class="t">SampleFlatAmbient</span>(input.positionWS, normalWS, viewWS, input.positionCS.xy);
+                <span class="k">float3</span> color = baseColor.rgb * (direct + ambient);
+
+<span class="k">                #if defined(_PART_HAIR)</span>
+                <span class="k">half</span> ring = <span class="t">HairRing</span>(normalize(input.tangentWS), normalWS, viewWS, mainLight.direction, <span class="s">0.1</span>, <span class="s">60.0</span>);
+                color += ring * control.g * lit * mainLight.color * baseColor.rgb;
+<span class="k">                #endif</span>
+
+                color += <span class="t">DepthRim</span>(input.positionCS, normalWS) * lit * _RimColor.rgb * mainLight.color * baseColor.rgb;
+                color += baseColor.rgb * control.a;
+
+<span class="k">                #if defined(_ADDITIONAL_LIGHTS)</span>
+                <span class="t">InputData</span> inputData = (<span class="t">InputData</span>)<span class="s">0</span>;
+                inputData.positionWS = input.positionWS;
+                inputData.normalizedScreenSpaceUV = <span class="t">GetNormalizedScreenSpaceUV</span>(input.positionCS);
+                <span class="k">uint</span> pixelLightCount = <span class="t">GetAdditionalLightsCount</span>();
+                <span class="t">LIGHT_LOOP_BEGIN</span>(pixelLightCount)
+                    <span class="t">Light</span> light = <span class="t">GetAdditionalLight</span>(lightIndex, input.positionWS);
+                    <span class="k">half</span> amount = <span class="t">ToonStep</span>(dot(normalWS, light.direction) * <span class="s">0.5</span> + <span class="s">0.5</span>, <span class="s">0.5</span>, <span class="s">0.1</span>);
+                    color += baseColor.rgb * light.color * light.distanceAttenuation * amount;
+                <span class="t">LIGHT_LOOP_END</span>
+<span class="k">                #endif</span>
+
+                color = <span class="t">BlendDistanceFog</span>(color, input.positionCS);
+                <span class="k">return</span> <span class="k">half4</span>(<span class="t">ClampExposed</span>(<span class="t">GetPreExposureMultiplier</span>() * color), <span class="s">1</span>);
+            }
+            <span class="k">ENDHLSL</span>
+        }
+
+        <span class="k">Pass</span>
+        {
+            <span class="c">// 裏面だけを法線方向に広げて描く輪郭線。ToonOutlineFeature がこの LightMode を探して描画する。</span>
+            <span class="k">Name</span> <span class="s">"Outline"</span>
+            <span class="k">Tags</span> { <span class="s">"LightMode"</span> = <span class="s">"ToonOutline"</span> }
+            <span class="k">Cull</span> <span class="t">Front</span>
+
+            <span class="k">HLSLPROGRAM</span>
+<span class="k">            #pragma target 4.5</span>
+<span class="k">            #pragma vertex Vertex</span>
+<span class="k">            #pragma fragment Fragment</span>
+<span class="k">            #pragma multi_compile _ _EXPOSURE</span>
+<span class="k">            #pragma multi_compile_instancing</span>
+<span class="k">            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"</span>
+
+            <span class="k">struct</span> <span class="t">Attributes</span>
+            {
+                <span class="k">float4</span> positionOS : <span class="t">POSITION</span>;
+                <span class="k">float3</span> normalOS : <span class="t">NORMAL</span>;
+                <span class="k">float4</span> tangentOS : <span class="t">TANGENT</span>;
+                <span class="k">float2</span> uv : <span class="t">TEXCOORD0</span>;
+                <span class="k">float3</span> smoothNormalTS : <span class="t">TEXCOORD3</span>; <span class="c">// SmoothNormalPostprocessor で焼き込む</span>
+                <span class="k">half4</span> color : <span class="t">COLOR</span>;               <span class="c">// R: 線の太さの調整</span>
+                <span class="t">UNITY_VERTEX_INPUT_INSTANCE_ID</span>
+            };
+
+            <span class="k">struct</span> <span class="t">Varyings</span>
+            {
+                <span class="k">float4</span> positionCS : <span class="t">SV_POSITION</span>;
+                <span class="k">float2</span> uv : <span class="t">TEXCOORD0</span>;
+            };
+
+            <span class="t">Varyings</span> <span class="t">Vertex</span>(<span class="t">Attributes</span> input)
+            {
+                <span class="t">Varyings</span> output = (<span class="t">Varyings</span>)<span class="s">0</span>;
+                <span class="t">UNITY_SETUP_INSTANCE_ID</span>(input);
+
+                <span class="c">// 接空間に焼いてあるため、骨で変形した後の法線・接線を使えばそのまま追従する</span>
+                <span class="t">VertexNormalInputs</span> basis = <span class="t">GetVertexNormalInputs</span>(input.normalOS, input.tangentOS);
+                <span class="k">float3</span> normalWS = <span class="t">TransformTangentToWorld</span>(
+                    input.smoothNormalTS, <span class="k">half3x3</span>(basis.tangentWS, basis.bitangentWS, basis.normalWS));
+
+                <span class="k">float4</span> positionCS = <span class="t">TransformObjectToHClip</span>(input.positionOS.xyz);
+                <span class="k">float2</span> direction = normalize(<span class="t">TransformWorldToHClipDir</span>(normalWS).xy + <span class="s">1e</span>-<span class="s">5</span>);
+
+                <span class="c">// 画素単位の太さを保ちつつ、遠くでは細くして線がつぶれるのを防ぐ</span>
+                <span class="k">float</span> distanceFade = saturate(<span class="s">12.0</span> / max(positionCS.w, <span class="s">1.0</span>));
+                <span class="k">float2</span> pixelToClip = <span class="s">2.0</span> / _ScaledScreenParams.xy * positionCS.w;
+                positionCS.xy += direction * pixelToClip * _OutlineWidth * input.color.r * distanceFade;
+
+                output.positionCS = positionCS;
+                output.uv = <span class="t">TRANSFORM_TEX</span>(input.uv, _BaseMap);
+                <span class="k">return</span> output;
+            }
+
+            <span class="k">half4</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input) : <span class="t">SV_Target</span>
+            {
+                <span class="c">// 黒一色ではなく、下地の色を濃くした線にする</span>
+                <span class="k">half3</span> baseColor = <span class="t">SAMPLE_TEXTURE2D</span>(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                <span class="k">float3</span> color = baseColor * _OutlineColor.rgb * <span class="t">GetMainLight</span>().color;
+                <span class="k">return</span> <span class="k">half4</span>(<span class="t">ClampExposed</span>(<span class="t">GetPreExposureMultiplier</span>() * color), <span class="s">1</span>);
+            }
+            <span class="k">ENDHLSL</span>
+        }
+
+        <span class="k">Pass</span>
+        {
+            <span class="k">Name</span> <span class="s">"ShadowCaster"</span>
+            <span class="k">Tags</span> { <span class="s">"LightMode"</span> = <span class="s">"ShadowCaster"</span> }
+            <span class="t">ColorMask</span> <span class="s">0</span>
+
+            <span class="k">HLSLPROGRAM</span>
+<span class="k">            #pragma target 4.5</span>
+<span class="k">            #pragma vertex Vertex</span>
+<span class="k">            #pragma fragment Fragment</span>
+<span class="k">            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW</span>
+<span class="k">            #pragma multi_compile_instancing</span>
+<span class="k">            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"</span>
+
+            <span class="k">float3</span> _LightDirection;
+            <span class="k">float3</span> _LightPosition;
+
+            <span class="k">struct</span> <span class="t">Attributes</span>
+            {
+                <span class="k">float4</span> positionOS : <span class="t">POSITION</span>;
+                <span class="k">float3</span> normalOS : <span class="t">NORMAL</span>;
+                <span class="t">UNITY_VERTEX_INPUT_INSTANCE_ID</span>
+            };
+
+            <span class="k">float4</span> <span class="t">Vertex</span>(<span class="t">Attributes</span> input) : <span class="t">SV_POSITION</span>
+            {
+                <span class="t">UNITY_SETUP_INSTANCE_ID</span>(input);
+                <span class="k">float3</span> positionWS = <span class="t">TransformObjectToWorld</span>(input.positionOS.xyz);
+                <span class="k">float3</span> normalWS = <span class="t">TransformObjectToWorldNormal</span>(input.normalOS);
+<span class="k">                #if _CASTING_PUNCTUAL_LIGHT_SHADOW</span>
+                <span class="k">float3</span> lightDirection = normalize(_LightPosition - positionWS);
+<span class="k">                #else</span>
+                <span class="k">float3</span> lightDirection = _LightDirection;
+<span class="k">                #endif</span>
+                <span class="k">return</span> <span class="t">ApplyShadowClamping</span>(<span class="t">TransformWorldToHClip</span>(<span class="t">ApplyShadowBias</span>(positionWS, normalWS, lightDirection)));
+            }
+
+            <span class="k">half4</span> <span class="t">Fragment</span>() : <span class="t">SV_Target</span> { <span class="k">return</span> <span class="s">0</span>; }
+            <span class="k">ENDHLSL</span>
+        }
+
+        <span class="k">Pass</span>
+        {
+            <span class="c">// 奥行きと法線。リム・SSAO・Surface Cache GI がこの結果を参照する。</span>
+            <span class="k">Name</span> <span class="s">"DepthNormals"</span>
+            <span class="k">Tags</span> { <span class="s">"LightMode"</span> = <span class="s">"DepthNormalsOnly"</span> }
+
+            <span class="k">HLSLPROGRAM</span>
+<span class="k">            #pragma target 4.5</span>
+<span class="k">            #pragma vertex Vertex</span>
+<span class="k">            #pragma fragment Fragment</span>
+<span class="k">            #pragma multi_compile_instancing</span>
+<span class="k">            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"</span>
+
+            <span class="k">struct</span> <span class="t">Attributes</span>
+            {
+                <span class="k">float4</span> positionOS : <span class="t">POSITION</span>;
+                <span class="k">float3</span> normalOS : <span class="t">NORMAL</span>;
+                <span class="t">UNITY_VERTEX_INPUT_INSTANCE_ID</span>
+            };
+
+            <span class="k">struct</span> <span class="t">Varyings</span>
+            {
+                <span class="k">float4</span> positionCS : <span class="t">SV_POSITION</span>;
+                <span class="k">half3</span> normalWS : <span class="t">TEXCOORD0</span>;
+            };
+
+            <span class="t">Varyings</span> <span class="t">Vertex</span>(<span class="t">Attributes</span> input)
+            {
+                <span class="t">Varyings</span> output = (<span class="t">Varyings</span>)<span class="s">0</span>;
+                <span class="t">UNITY_SETUP_INSTANCE_ID</span>(input);
+                output.positionCS = <span class="t">TransformObjectToHClip</span>(input.positionOS.xyz);
+                output.normalWS = <span class="t">TransformObjectToWorldNormal</span>(input.normalOS);
+                <span class="k">return</span> output;
+            }
+
+            <span class="k">half4</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input) : <span class="t">SV_Target</span> { <span class="k">return</span> <span class="k">half4</span>(normalize(input.normalWS), <span class="s">0</span>); }
+            <span class="k">ENDHLSL</span>
+        }
+    }
+}</code></pre>
+</figure>
+<p>長いシェーダーですが、<code>Fragment</code> の中は「明るさを決める → 色を選ぶ → 髪の輪 → リム → 発光 → 追加の光」の順に並んでいます。1つずつ見ていきます。</p>
+<h2 id="s3">影の色をランプで決める</h2>
+<p>ランプは、横が明るさ、縦が材質の、小さな1枚の画像です。</p>
+<ul>
+<li><strong>横</strong>：左が影の色、右が明るい所の色。境目に、細く彩度の高い色を挟みます。肌なら赤みのある橙を入れると、血色が出ます。</li>
+<li><strong>縦</strong>：肌、布、金属、革、髪の行に分けます。制御テクスチャのBで、どの行を使うかを選びます。</li>
+</ul>
+<p>制御テクスチャの4つの役割は次のとおりです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">色</th><th scope="col">役割</th><th scope="col">使い方</th></tr></thead>
+<tbody>
+<tr><td>R</td><td>影の付きやすさ</td><td>首の下、服の奥を暗くして、いつも影にする。0.5が標準</td></tr>
+<tr><td>G</td><td>ハイライトの強さ</td><td>髪の輪、金属の光</td></tr>
+<tr><td>B</td><td>材質の行</td><td>ランプのどの行を使うか</td></tr>
+<tr><td>A</td><td>発光</td><td>目、宝石、紋様</td></tr>
+</tbody>
+</table>
+</div>
+<p>境目のぼかし幅は、画素の変化量より小さくならないようにしています（<code>ToonStep</code> の <code>fwidth</code>）。これで、遠くの小さなキャラクターでも影の境目がちらつきません。</p>
+<h2 id="s4">顔の影は絵で決める</h2>
+<p>顔に普通の光の計算をすると、鼻の横や頬に汚れのような影が出ます。アニメの顔の影は、光の角度ごとに<strong>決まった形</strong>をしています。</p>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 850 228" role="img" aria-label="光の角度と顔の影の形。影の形をあらかじめ絵として決めておく">
+<defs><marker id="a16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<clipPath id="f0"><path d="M50 95 Q48 30 110 28 Q172 30 170 95 Q162 160 110 182 Q58 160 50 95 Z"/></clipPath>
+<g clip-path="url(#f0)"><rect x="40" y="20" width="140" height="170" fill="#ffe6d6"/>
+</g>
+<path d="M76 92 q12 -12 24 0 M120 92 q12 -12 24 0 M107 118 l6 6 l-5 2 M98 146 q12 9 24 0" fill="none" stroke="#5a2f35" stroke-width="3" stroke-linecap="round"/>
+<text x="110" y="214" text-anchor="middle" class="strong">正面の光</text>
+<clipPath id="f1"><path d="M260 95 Q258 30 320 28 Q382 30 380 95 Q372 160 320 182 Q268 160 260 95 Z"/></clipPath>
+<g clip-path="url(#f1)"><rect x="250" y="20" width="140" height="170" fill="#ffe6d6"/>
+<path d="M240 10 L292 10 Q272 70 290 92 Q306 108 286 122 Q276 150 300 195 L240 195 Z" fill="#d9958f"/>
+
+</g>
+<path d="M286 92 q12 -12 24 0 M330 92 q12 -12 24 0 M317 118 l6 6 l-5 2 M308 146 q12 9 24 0" fill="none" stroke="#5a2f35" stroke-width="3" stroke-linecap="round"/>
+<text x="320" y="214" text-anchor="middle" class="strong">斜め45度</text>
+<clipPath id="f2"><path d="M470 95 Q468 30 530 28 Q592 30 590 95 Q582 160 530 182 Q478 160 470 95 Z"/></clipPath>
+<g clip-path="url(#f2)"><rect x="460" y="20" width="140" height="170" fill="#ffe6d6"/>
+<path d="M450 10 L534 10 Q514 70 532 92 Q548 108 528 122 Q518 150 542 195 L450 195 Z" fill="#d9958f"/>
+<path d="M536 96 L562 88 L558 110 L536 122 Z" fill="#ffe6d6"/>
+</g>
+<path d="M496 92 q12 -12 24 0 M540 92 q12 -12 24 0 M527 118 l6 6 l-5 2 M518 146 q12 9 24 0" fill="none" stroke="#5a2f35" stroke-width="3" stroke-linecap="round"/>
+<text x="530" y="214" text-anchor="middle" class="strong">真横</text>
+<clipPath id="f3"><path d="M680 95 Q678 30 740 28 Q802 30 800 95 Q792 160 740 182 Q688 160 680 95 Z"/></clipPath>
+<g clip-path="url(#f3)"><rect x="670" y="20" width="140" height="170" fill="#ffe6d6"/>
+<path d="M660 10 L776 10 Q756 70 774 92 Q790 108 770 122 Q760 150 784 195 L660 195 Z" fill="#d9958f"/>
+</g>
+<path d="M706 92 q12 -12 24 0 M750 92 q12 -12 24 0 M737 118 l6 6 l-5 2 M728 146 q12 9 24 0" fill="none" stroke="#5a2f35" stroke-width="3" stroke-linecap="round"/>
+<text x="740" y="214" text-anchor="middle" class="strong">後ろ寄り</text>
+</svg>
+</div>
+<figcaption>光が横に回るにつれて、影の形が変わる。頬の三角の光は、描き手が決めた形。</figcaption>
+</figure>
+<ol>
+<li>光の角度を変えながら、影の形を8〜10枚描く</li>
+<li>「何度まで光が当たっているか」を0〜1の明るさにして、1枚の画像に合成する</li>
+<li>シェーダーで、今の光の角度と画像の値を比べる</li>
+</ol>
+<p>左右対称の顔なら、片側だけを描いて反転できます。</p>
+<p>顔の向きは、頭の骨から渡します。</p>
+<figure class="code">
+<figcaption><span>向きを32ビットに詰めて、シェーダーに渡す（<code>FaceDirection.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 顔の向きを 32bit に詰める。上位16bitが前方向の角度、下位16bitが上下の傾き。</span>
+<span class="c">/// MaterialPropertyBlock は GPU Resident Drawer の対象から外れるため、代わりにこの値で渡す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">FaceDirectionPacker</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MaxValue</span> = <span class="s">65535f</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="k">uint</span> <span class="t">Pack</span>(<span class="k">float3</span> forward)
+    {
+        <span class="k">var</span> direction = math.normalizesafe(forward, <span class="k">new</span> <span class="k">float3</span>(<span class="s">0f</span>, <span class="s">0f</span>, <span class="s">1f</span>));
+        <span class="k">var</span> yaw = math.atan2(direction.x, direction.z) / math.<span class="t">PI2</span> + <span class="s">0.5f</span>;
+        <span class="k">var</span> pitch = direction.y * <span class="s">0.5f</span> + <span class="s">0.5f</span>;
+        <span class="k">return</span> (<span class="t">Quantize</span>(yaw) &lt;&lt; <span class="s">16</span>) | <span class="t">Quantize</span>(pitch);
+    }
+
+    <span class="c">/// &lt;summary&gt;シェーダー側の UnpackFaceForward と同じ計算。往復の誤差をテストで確かめるためにある。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">Unpack</span>(<span class="k">uint</span> packed)
+    {
+        <span class="k">var</span> yaw = ((packed &gt;&gt; <span class="s">16</span>) / <span class="t">MaxValue</span> - <span class="s">0.5f</span>) * math.<span class="t">PI2</span>;
+        <span class="k">var</span> y = (packed &amp; <span class="s">0xFFFF</span>) / <span class="t">MaxValue</span> * <span class="s">2f</span> - <span class="s">1f</span>;
+        <span class="k">var</span> horizontal = math.sqrt(math.max(<span class="s">1f</span> - y * y, <span class="s">0f</span>));
+        <span class="k">return</span> <span class="k">new</span> <span class="k">float3</span>(math.sin(yaw) * horizontal, y, math.cos(yaw) * horizontal);
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">uint</span> <span class="t">Quantize</span>(<span class="k">float</span> value) =&gt; (<span class="k">uint</span>)math.round(math.saturate(value) * <span class="t">MaxValue</span>);
+}
+
+<span class="c">/// &lt;summary&gt;頭の骨の向きを毎フレーム顔のシェーダーへ渡す。&lt;/summary&gt;</span>
+[<span class="t">ExecuteAlways</span>]
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FaceDirectionDriver</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Transform</span> _headBone;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">SkinnedMeshRenderer</span> _face;
+
+    [<span class="t">Tooltip</span>(<span class="s">"頭の骨のローカル座標で、顔が向いている方向。"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Vector3</span> _localForward = <span class="t">Vector3</span>.forward;
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">LateUpdate</span>()
+    {
+        <span class="k">if</span> (_headBone == <span class="k">null</span> || _face == <span class="k">null</span>) <span class="k">return</span>;
+        _face.<span class="t">SetShaderUserValue</span>(<span class="t">FaceDirectionPacker</span>.<span class="t">Pack</span>(_headBone.<span class="t">TransformDirection</span>(_localForward)));
+    }
+}</code></pre>
+</figure>
+<p><code>MaterialPropertyBlock</code> は使いません。使うと、GPUがまとめて描く対象から外れるためです。代わりに、Rendererごとに1つ持てる値（<code>SetShaderUserValue</code>）に詰めています。詰めて戻したときのずれが0.1度未満であることは、テストで確かめました。</p>
+<p><strong>前髪が顔に落とす影</strong>は、このコードには含めていません。前髪を少しずらして顔の上に暗く描く方法が一般的です。URPのステンシル機能で、顔の範囲だけに描きます。</p>
+<h2 id="s5">髪の輪</h2>
+<p>髪のハイライトは、毛の流れに直角な輪になります。<code>HairRing</code> は、毛の向き（接線）を使ってこの輪を作っています。</p>
+<p>きれいに出すには、データの準備が大切です。</p>
+<ul>
+<li>髪のUVを、毛先に向かって縦にそろえる。接線の向きが毛の流れと一致する</li>
+<li>輪の途切れ方は、制御テクスチャのGに描く。均一な輪は、ヘルメットに見える</li>
+<li>輪は影の中では消す。コードでは <code>lit</code> を掛けている</li>
+</ul>
+<h2 id="s6">縁を光らせる</h2>
+<p>縁の光（リム）は、法線と視線の角度で作るのが簡単です。しかしその方法では、平らな面が広く光ったり、場所によって太さが変わったりします。</p>
+<p>ここでは、<strong>画面上で数画素ずらした場所の奥行き</strong>と比べています。奥が抜けている所だけが光るので、太さのそろった線になります。<code>_RimWidth</code> は画素の数です。</p>
+<p>リムは、光の当たる側にだけ出しています。全身を囲むと、切り抜いた写真のように見えます。</p>
+<h2 id="s7">輪郭線</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 930 215" role="img" aria-label="輪郭線の途切れ。法線を平均すると角がつながる">
+<defs><marker id="a17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="26" text-anchor="start" class="strong">平均しない法線</text>
+<text x="470" y="26" text-anchor="start" class="strong">平均した法線</text>
+<path d="M60 44 h120 v16 h16 v120 h-16 v16 h-120 v-16 h-16 v-120 h16 Z" class="head"/>
+<rect x="60" y="60" width="120" height="120" class="warm" style="stroke:none"/>
+<rect x="494" y="44" width="152" height="152" class="head"/>
+<rect x="510" y="60" width="120" height="120" class="warm" style="stroke:none"/>
+<text x="225" y="90" text-anchor="start" class="sub">角の法線が別々の方向を向くため、</text>
+<text x="225" y="112" text-anchor="start" class="sub">広げた面が割れて線が途切れる。</text>
+<text x="675" y="90" text-anchor="start" class="sub">同じ位置の頂点で法線をそろえると、</text>
+<text x="675" y="112" text-anchor="start" class="sub">角まで一続きの線になる。</text>
+</svg>
+</div>
+<figcaption>四角い箱でも、鎧の角でも同じことが起きる。</figcaption>
+</figure>
+<p>体をひとまわり大きく広げ、裏側だけを描くと、縁に線が現れます。角で途切れないように、同じ位置にある頂点の法線を平均しておきます。</p>
+<figure class="code">
+<figcaption><span>平均した法線を、骨で変形しても追従する形で保存する（<code>SmoothNormals.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 輪郭線用に、同じ位置の頂点どうしで法線を平均する。</span>
+<span class="c">/// 角で法線が分かれているモデルでも、広げた裏面が途切れなくなる。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">SmoothNormals</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">PositionPrecision</span> = <span class="s">10000f</span>;
+
+    <span class="c">/// &lt;returns&gt;頂点ごとの、接空間で表した平均法線。骨で変形しても接空間なら追従する。&lt;/returns&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">Vector3</span>[] <span class="t">Calculate</span>(
+        <span class="t">IReadOnlyList</span>&lt;<span class="t">Vector3</span>&gt; positions, <span class="t">IReadOnlyList</span>&lt;<span class="t">Vector3</span>&gt; normals, <span class="t">IReadOnlyList</span>&lt;<span class="t">Vector4</span>&gt; tangents)
+    {
+        <span class="k">var</span> sums = <span class="k">new</span> <span class="t">Dictionary</span>&lt;<span class="t">Vector3Int</span>, <span class="t">Vector3</span>&gt;();
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; positions.<span class="t">Count</span>; i++)
+        {
+            <span class="k">var</span> key = <span class="t">Vector3Int</span>.<span class="t">RoundToInt</span>(positions[i] * <span class="t">PositionPrecision</span>);
+            sums[key] = sums.<span class="t">TryGetValue</span>(key, <span class="k">out</span> <span class="k">var</span> sum) ? sum + normals[i] : normals[i];
+        }
+
+        <span class="k">var</span> result = <span class="k">new</span> <span class="t">Vector3</span>[positions.<span class="t">Count</span>];
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; positions.<span class="t">Count</span>; i++)
+        {
+            <span class="k">var</span> smooth = sums[<span class="t">Vector3Int</span>.<span class="t">RoundToInt</span>(positions[i] * <span class="t">PositionPrecision</span>)].normalized;
+            result[i] = <span class="t">ToTangentSpace</span>(smooth, normals[i], tangents[i]);
+        }
+        <span class="k">return</span> result;
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="t">Vector3</span> <span class="t">ToTangentSpace</span>(<span class="t">Vector3</span> direction, <span class="t">Vector3</span> normal, <span class="t">Vector4</span> tangent)
+    {
+        <span class="k">var</span> tangentAxis = <span class="k">new</span> <span class="t">Vector3</span>(tangent.x, tangent.y, tangent.z);
+        <span class="k">var</span> bitangent = <span class="t">Vector3</span>.<span class="t">Cross</span>(normal, tangentAxis) * tangent.w;
+        <span class="k">return</span> <span class="k">new</span> <span class="t">Vector3</span>(
+            <span class="t">Vector3</span>.<span class="t">Dot</span>(direction, tangentAxis), <span class="t">Vector3</span>.<span class="t">Dot</span>(direction, bitangent), <span class="t">Vector3</span>.<span class="t">Dot</span>(direction, normal));
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>モデルを取り込むときに、自動で焼き込む（<code>SmoothNormalPostprocessor.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;名前が "_Toon" で終わるモデルの取り込み時に、輪郭線用の法線を UV3 へ焼き込む。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">SmoothNormalPostprocessor</span> : <span class="t">AssetPostprocessor</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">string</span> <span class="t">TargetSuffix</span> = <span class="s">"_Toon"</span>;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">SmoothNormalChannel</span> = <span class="s">3</span>;
+
+    <span class="c">// 計算方法を変えたときに増やすと、対象のモデルが自動で取り込み直される</span>
+    <span class="k">public</span> <span class="k">override</span> <span class="k">uint</span> <span class="t">GetVersion</span>() =&gt; <span class="s">1</span>;
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnPostprocessModel</span>(<span class="t">GameObject</span> root)
+    {
+        <span class="k">if</span> (!<span class="t">System</span>.<span class="t">IO</span>.<span class="t">Path</span>.<span class="t">GetFileNameWithoutExtension</span>(assetPath).<span class="t">EndsWith</span>(<span class="t">TargetSuffix</span>)) <span class="k">return</span>;
+
+        <span class="k">foreach</span> (<span class="k">var</span> filter <span class="k">in</span> root.<span class="t">GetComponentsInChildren</span>&lt;<span class="t">MeshFilter</span>&gt;()) <span class="t">Bake</span>(filter.sharedMesh);
+        <span class="k">foreach</span> (<span class="k">var</span> skinned <span class="k">in</span> root.<span class="t">GetComponentsInChildren</span>&lt;<span class="t">SkinnedMeshRenderer</span>&gt;()) <span class="t">Bake</span>(skinned.sharedMesh);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Bake</span>(<span class="t">Mesh</span> mesh)
+    {
+        <span class="k">if</span> (mesh.tangents.<span class="t">Length</span> == <span class="s">0</span>)
+        {
+            context.<span class="t">LogImportWarning</span>(<span class="s">$"{mesh.name} に接線がないため、輪郭線用の法線を作れません。"</span>);
+            <span class="k">return</span>;
+        }
+        mesh.<span class="t">SetUVs</span>(<span class="t">SmoothNormalChannel</span>, <span class="t">SmoothNormals</span>.<span class="t">Calculate</span>(mesh.vertices, mesh.normals, mesh.tangents));
+    }
+}</code></pre>
+</figure>
+<p>ファイル名が <code>_Toon</code> で終わるモデルだけが対象です。作業者が忘れずに押すボタンは、必ずいつか忘れられます。</p>
+<p>線を上品に見せる工夫があります。</p>
+<ul>
+<li><strong>黒を使わない。</strong> 下地の色を濃くした線にすると、肌の線は茶色、服の線は服の色になる</li>
+<li><strong>太さに強弱を付ける。</strong> 頂点カラーのRで、目の周りや指先を細くする</li>
+<li><strong>遠くでは細くする。</strong> 同じ太さのままだと、遠くのキャラクターが黒いかたまりになる</li>
+</ul>
+<h2 id="s8">環境光を平らにする</h2>
+<p>間接光をそのまま受けると、法線に沿って細かい明暗が付き、絵柄が崩れます。そこで、光を受ける向きを上向きに寄せています（<code>_AmbientFlatness</code> が0.8）。周囲の色は受け取りつつ、立体感は付け過ぎません。</p>
+<p>0にすると背景になじみ、1にすると切り絵のようになります。背景の小物は0.3、主要人物は0.8から調整を始めてください。</p>
+<h2 id="s9">目と表情</h2>
+<ul>
+<li><strong>目は顔に埋まって見えないようにする。</strong> 視差で瞳を奥に見せ、ハイライトは別の板に描いて手前に置く</li>
+<li><strong>眉と目を、髪より手前に描く。</strong> アニメでは普通の表現で、表情が読みやすくなる。ステンシルで髪の上に半透明で重ねる</li>
+<li><strong>口は形を切り替える。</strong> なめらかに混ぜるより、決まった形を数コマで切り替える方がアニメらしい</li>
+<li><strong>カメラの方向で顔を変形させる。</strong> 斜めから見たときに口や鼻を少し動かし、設定画の印象を保つ</li>
+</ul>
+<h2 id="s10">動きを絵に近づける</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">工夫</th><th scope="col">効果</th><th scope="col">注意</th></tr></thead>
+<tbody>
+<tr><td>演出の動きだけ、12〜15コマに落とす</td><td>手描きの1枚1枚の強さが出る</td><td>操作中のキャラクターとカメラは落とさない</td></tr>
+<tr><td>決めの姿勢で2〜3コマ止める</td><td>形が目に残る</td><td>当たり判定の時刻とずらさない</td></tr>
+<tr><td>速い動きに残像の絵を入れる</td><td>勢いが伝わる</td><td>1〜2コマだけ出す</td></tr>
+<tr><td>髪と布は、物理と手付けを混ぜる</td><td>揺れが自然で、形も崩れない</td><td>物理だけだと、決めの場面で形が選べない</td></tr>
+</tbody>
+</table>
+</div>
+<p>位置の更新まで落とすと、操作が重く感じます。落とすのは<strong>骨の姿勢だけ</strong>です。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>最後の行の「物理と手付けを混ぜる」は、<a href="secondary-overview.html">揺れもの</a>の3章で作り方を説明します。どれを計算で揺らし、どれを手で付けるかの仕分け、決めの姿勢で揺れを止める方法、<a href="secondary-cloth.html">スカートから脚が出ないようにする方法</a>があります。</p>
+<p>コマを落とす動きと揺れものを一緒に使うときは、揺れものも同じコマに合わせます。体だけが12コマで動き、髪が60コマで動くと、髪が別の生き物に見えます。</p>
+</div>
+<h2 id="s11">モデルを作る人への約束</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">決まり</th></tr></thead>
+<tbody>
+<tr><td>頂点数</td><td>主要人物で5〜8万。顔に1万以上を使う</td></tr>
+<tr><td>法線</td><td>顔は、簡単な形の別モデルから法線を写す。小鼻や唇の凹凸を拾わせない</td></tr>
+<tr><td>接線</td><td>必ず書き出す。髪と輪郭線に使う</td></tr>
+<tr><td>頂点カラー</td><td>R：線の太さ。残りは空けておく</td></tr>
+<tr><td>UV3</td><td>輪郭線用に自動で使う。作業者は使わない</td></tr>
+<tr><td>マテリアル</td><td>体、顔、髪の3つを基本とする</td></tr>
+</tbody>
+</table>
+</div>
+<div class="added">
+<span class="new">追記</span>
+<p>顔や体形をプレイヤーが作り替えられるようにする場合は、約束が増えます。形の差を持たせる場所、骨の追加、服の側に必要な準備は<a href="creator-face.html">顔と体の変形</a>と<a href="creator-outfit.html">服と髪を組み合わせる</a>にあります。「マテリアルは体、顔、髪の3つ」という決まりは、着せ替えても守ります。</p>
+<p>コンシューマのゲームと並べて見劣りしないモデルにするには、この表だけでは足りません。三角形を部位ごとに配る表、骨の使い道、合格の点数は<a href="model-standard.html">モデルの品質基準</a>に、頂点の色へ8つの値を4ビットずつ詰める方法と、曲げても崩れない骨は<a href="model-build.html">モデルの作り方</a>にあります。頂点数は、主役1人で<strong>スマートフォン版が約3.3万、PC版が約7.4万</strong>です。上の表の「5〜8万」は、PC版の目安と読んでください。</p>
+</div>
+<h2 id="s12">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>太陽を1周させても、顔に汚れのような影が一度も出ない</span></label></li>
+<li><label><input type="checkbox"><span>草原、洞窟、夕焼けのどこに立っても、背景から浮かず、埋もれもしない</span></label></li>
+<li><label><input type="checkbox"><span>20m離れても、線がつぶれず、誰か分かる</span></label></li>
+<li><label><input type="checkbox"><span>色を付けずに影だけを表示しても、形がきれいに見える</span></label></li>
+<li><label><input type="checkbox"><span>100人並べて、シェーダーの切り替えが増えないことをFrame Debuggerで見る</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="rendering-pipeline.html" rel="prev">前: 描画パイプライン</a>
+<a href="anime-world.html" rel="next">次: アニメ調の背景</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

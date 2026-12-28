@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>音とUI</title>
+<meta name="claude:search" content="オープンワールドゲームの音とUIの設計。緊張度で変わる音楽、環境音の作り方、同時発音数の管理、UI Toolkitによる通知の表示、画面の情報を減らす方法、読みやすさへの配慮。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="audio-ui">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html" aria-current="page">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html" aria-current="page">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>音とUI</h1>
+<p class="lead">音は、見えない場所の様子を伝え、感情の流れを作ります。UIは、世界の邪魔をせずに必要なことだけを知らせます。どちらも、ゲーム進行の側からは存在を知られていない、聞くだけの部品にします。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">途切れない音楽</a>
+<a href="#s2">場所の音</a>
+<a href="#s3">鳴らす数を抑える</a>
+<a href="#s4">毎フレーム調べないUI</a>
+<a href="#s5">画面の情報を減らす</a>
+<a href="#s6">誰でも遊べるようにする</a>
+<a href="#s7">翻訳に備える</a>
+<a href="#s8">できたかを確かめる</a>
+</nav>
+<h2 id="s1">途切れない音楽</h2>
+<p>戦闘に入るたびに曲を切り替えると、小さな敵に出会うだけで音楽が途切れます。同じ長さ、同じテンポの音源を何層か作り、重ねる量だけを変えます。</p>
+<figure class="code">
+<figcaption><span>緊張度に応じて、層を1つずつ足す（<code>AdaptiveMusic.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 同じ長さ・同じテンポで作った複数の音源を重ね、緊張度に応じて音量だけを変える。</span>
+<span class="c">/// 曲を切り替えないため、戦闘に入っても音楽が途切れない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">AdaptiveMusic</span> : <span class="t">MonoBehaviour</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">double</span> <span class="t">StartDelaySeconds</span> = <span class="s">0.1</span>;
+
+    [<span class="t">Tooltip</span>(<span class="s">"静かな層から激しい層の順に並べる。"</span>)]
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">AudioSource</span>[] _layers;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _fadePerSecond = <span class="s">0.8f</span>;
+
+    <span class="c">/// &lt;summary&gt;0〜1。毎フレーム外から書き込む。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Tension</span> { <span class="k">get</span>; <span class="k">set</span>; }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Start</span>()
+    {
+        <span class="c">// Play ではなく予約再生を使い、全層の先頭をサンプル単位でそろえる</span>
+        <span class="k">var</span> startTime = <span class="t">AudioSettings</span>.dspTime + <span class="t">StartDelaySeconds</span>;
+        <span class="k">foreach</span> (<span class="k">var</span> layer <span class="k">in</span> _layers)
+        {
+            layer.loop = <span class="k">true</span>;
+            layer.volume = <span class="s">0f</span>;
+            layer.<span class="t">PlayScheduled</span>(startTime);
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Update</span>()
+    {
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; _layers.<span class="t">Length</span>; i++)
+        {
+            _layers[i].volume = <span class="t">Mathf</span>.<span class="t">MoveTowards</span>(
+                _layers[i].volume, <span class="t">LayerVolume</span>(i, _layers.<span class="t">Length</span>, <span class="t">Tension</span>), _fadePerSecond * <span class="t">Time</span>.deltaTime);
+        }
+    }
+
+    <span class="c">/// &lt;summary&gt;最初の層は常に鳴らし、残りは緊張度に応じて順番に加える。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">LayerVolume</span>(<span class="k">int</span> index, <span class="k">int</span> count, <span class="k">float</span> tension)
+    {
+        <span class="k">if</span> (index == <span class="s">0</span> || count &lt;= <span class="s">1</span>) <span class="k">return</span> <span class="s">1f</span>;
+        <span class="k">var</span> position = math.saturate(tension) * (count - <span class="s">1</span>);
+        <span class="k">return</span> math.saturate(position - (index - <span class="s">1</span>));
+    }
+}</code></pre>
+</figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">層</th><th scope="col">楽器の例</th><th scope="col">鳴り始める緊張度（4層の場合）</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>弦の長い音、ピアノ</td><td>常に</td></tr>
+<tr><td>2</td><td>低い弦、軽い打楽器</td><td>0から</td></tr>
+<tr><td>3</td><td>太鼓、金管</td><td>0.33から</td></tr>
+<tr><td>4</td><td>合唱、主旋律</td><td>0.67から</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>PlayScheduled</code> で全層を同じ時刻に予約しているのがポイントです。<code>Play</code> を続けて呼ぶと、わずかにずれて音が濁ります。</p>
+<p>緊張度は、<a href="sequence-runtime.html">シーケンスの章</a>で作った <code>Tension</code> を使います。音楽、敵の出現、カメラが同じ値を見るので、盛り上がりがそろいます。</p>
+<p>静かな時間も大切です。探索中は曲を流し続けず、数分鳴らしたら、数分は環境音だけにします。</p>
+<h2 id="s2">場所の音</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">層</th><th scope="col">例</th><th scope="col">決め方</th></tr></thead>
+<tbody>
+<tr><td>土台</td><td>風、遠くの海</td><td>地域、時刻、<a href="environment.html">風速</a></td></tr>
+<tr><td>点</td><td>鳥、水車、焚き火</td><td>物に付ける。近い順に鳴らす</td></tr>
+<tr><td>反応</td><td>足音、草をかき分ける音</td><td>地面の種類と速さ</td></tr>
+<tr><td>響き</td><td>洞窟、谷、室内</td><td>場所ごとの残響の設定</td></tr>
+</tbody>
+</table>
+</div>
+<p>足音の種類は、地形の<a href="terrain-vegetation.html">塗り分け</a>から決めます。足元で一番割合の大きい素材を調べれば、見た目と音がずれません。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>扉をまたぐときは、外の音と中の音を<a href="city-interior.html#doorway">1つの割合</a>で入れ替えます。音ごとに別々に小さくすると、敷居の上で一瞬だけ無音になります。タイヤの音は、<a href="city-vehicle.html#effects">車輪の滑り具合</a>から煙と同時に出し、遠い車はまとめて1つの音にします。壁が壊れて開いた場所も、<a href="destruction-world.html#opening">同じ考え</a>で外の音を戻します。</p>
+</div>
+<h2 id="s3">鳴らす数を抑える</h2>
+<p>同時に鳴る音が多いと、処理が重くなるだけでなく、大事な音が埋もれます。</p>
+<ol>
+<li>種類ごとに上限を決める（足音8、打撃12、環境16など）</li>
+<li>上限を超えたら、遠い音、小さい音から止める</li>
+<li>台詞と敵の前触れは、必ず鳴らす。その間、他の音を少し下げる</li>
+<li>同じ音を同じフレームに3つ以上重ねない。大きくなるだけで、豪華には聞こえない</li>
+</ol>
+<h2 id="s4">毎フレーム調べないUI</h2>
+<figure class="code">
+<figcaption><span>出来事が届いたときだけ書き換える（<code>QuestTracker.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 追跡中のクエストを画面に出す。QuestLog を毎フレーム調べず、出来事が届いたときだけ書き換える。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">QuestTracker</span> : <span class="t">IDisposable</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Label</span> _title;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">VisualElement</span> _completedBanner;
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IDisposable</span> _subscription;
+
+    <span class="k">public</span> <span class="t">QuestTracker</span>(<span class="t">VisualElement</span> root, <span class="t">IEventSource</span>&lt;<span class="t">QuestDefinition</span>&gt; completed)
+    {
+        _title = root.<span class="t">Q</span>&lt;<span class="t">Label</span>&gt;(<span class="s">"quest-title"</span>) ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentException</span>(<span class="s">"quest-title が見つかりません。"</span>);
+        _completedBanner = root.<span class="t">Q</span>(<span class="s">"quest-completed"</span>) ?? <span class="k">throw</span> <span class="k">new</span> <span class="t">ArgumentException</span>(<span class="s">"quest-completed が見つかりません。"</span>);
+        _subscription = completed.<span class="t">Subscribe</span>(<span class="t">OnCompleted</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Track</span>(<span class="t">QuestDefinition</span> quest)
+    {
+        _title.text = quest.<span class="k">Name</span>;
+        _completedBanner.<span class="t">RemoveFromClassList</span>(<span class="s">"is-visible"</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnCompleted</span>(<span class="t">QuestDefinition</span> quest)
+    {
+        <span class="c">// 動きは USS の transition に任せ、コードは状態だけを切り替える</span>
+        <span class="k">if</span> (_title.text == quest.<span class="k">Name</span>) _completedBanner.<span class="t">AddToClassList</span>(<span class="s">"is-visible"</span>);
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>() =&gt; _subscription.<span class="t">Dispose</span>();
+}</code></pre>
+</figure>
+<p><code>Update</code> で毎回クエストの状態を調べて文字を書き直すと、変化がなくても文字列が作られ、配置の計算もやり直されます。このUIは、<a href="quest.html">完了の通知</a>が届いたときだけ動きます。</p>
+<p>動き（滑り込む、消える）は、UI ToolkitのUSSに任せます。コードは <code>is-visible</code> という状態を付け外しするだけです。デザイナーは、コードを触らずに動きを調整できます。</p>
+<figure class="code">
+<figcaption><span>状態の付け外しだけで動きを付ける（USS）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">#quest-completed {</span>
+    opacity: <span class="s">0</span>;
+    translate: <span class="s">0</span> -<span class="s">24px</span>;
+    transition: opacity <span class="s">0.25s</span> ease-<span class="k">out</span>, translate <span class="s">0.25s</span> ease-<span class="k">out</span>;
+}
+
+<span class="k">#quest-completed.is-visible {</span>
+    opacity: <span class="s">1</span>;
+    translate: <span class="s">0</span> <span class="s">0</span>;
+}</code></pre>
+</figure>
+<div class="added">
+<span class="new">追記</span>
+<p>画面のどこに置くかは、<a href="landscape-ui.html#corners">横持ちの画面と操作</a>で決めます。左下と右下は手で隠れるため、読ませたい情報は上と中央寄りに置きます。</p>
+<p>この節のUIは、遊んでいる最中に出し続けるもの（HUD）の作り方です。HUDは毎フレームの計算結果を写すだけなので、ECSの値か出来事を直接聞く、この小さな形が向いています。</p>
+<p>タイトル、設定、ポーズのように、人の操作を待つ画面は、決まりごとが多く、よく変わります。そちらは<a href="outgame-mvp.html">MVPで画面を作る</a>の形にし、画面の移動は<a href="outgame-flow.html">ステートマシンの表</a>に任せます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">HUD</th><th scope="col">操作を待つ画面</th></tr></thead>
+<tbody>
+<tr><td>例</td><td>体力、目的の文章、照準</td><td>設定、持ち物、ポーズ</td></tr>
+<tr><td>値の出どころ</td><td>ECSと、出来事の通知</td><td>画面のModel</td></tr>
+<tr><td>作り</td><td>1つのクラスが聞いて書き換える</td><td>Model、View、Presenterの3つ</td></tr>
+<tr><td>テスト</td><td>実際に動かして見る</td><td>画面なしで自動テスト</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<h2 id="s5">画面の情報を減らす</h2>
+<p>アニメ調の美しい背景も、UIで埋まっていれば見えません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">情報</th><th scope="col">出す時点</th></tr></thead>
+<tbody>
+<tr><td>体力</td><td>減っているときと、戦闘中だけ</td></tr>
+<tr><td>スタミナ</td><td>使っている間だけ、キャラクターの横に</td></tr>
+<tr><td>小さい地図</td><td>常に出すか選べるようにする</td></tr>
+<tr><td>目的の文章</td><td>変わったときに数秒。後は呼び出して見る</td></tr>
+<tr><td>敵の体力</td><td>攻撃した相手だけ</td></tr>
+<tr><td>操作の案内</td><td>初めての場面と、しばらく使っていないとき</td></tr>
+</tbody>
+</table>
+</div>
+<p>世界の中で伝えられないかを、先に考えます。風の向きは草の揺れで、敵の警戒は姿勢で、行き先は<a href="anime-world.html">目印</a>で伝えられます。</p>
+<h2 id="s6">誰でも遊べるようにする</h2>
+<ul>
+<li><strong>文字の大きさ</strong>を変えられる。テレビで離れて見る人と、携帯機の人がいる</li>
+<li><strong>色だけで区別しない。</strong> 属性は、色と形と名前の3つで示す</li>
+<li><strong>字幕</strong>に、話している人の名前と、重要な効果音を入れる</li>
+<li><strong>ボタンの割り当て</strong>を変えられる。長押しは、切り替えに変えられる</li>
+<li><strong>揺れ、点滅、動きのぼけ</strong>を個別に切れる</li>
+<li><strong>難しさ</strong>を途中で変えられる。敵の強さと、謎解きの助言を分ける</li>
+</ul>
+<p>これらは後から足すと、画面を全部作り直すことになります。最初の画面から組み込んでください。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>設定の項目の持ち方、範囲と刻み、保存の仕方は、<a href="outgame-mvp.html#model">MVPの章の設定画面</a>に動くコードがあります。揺れの強さや長押しの切り替えを、遊んでいる最中のECSへ届ける方法は<a href="outgame-overview.html#setup">管理コードの部品をECSに渡す</a>にあります。</p>
+</div>
+<h2 id="s7">翻訳に備える</h2>
+<p>文章はコードに書かず、<code>mira.request</code> のようなキーで呼び出します。シーケンスの台詞も同じ形です。</p>
+<p>日本語で作った画面は、ドイツ語にすると横に1.5倍ほど伸びることがあります。文字の入る箱は、固定の幅にしないでください。文章の途中に数値を差し込むときは、語順が変わってもよい書き方にします。</p>
+<h2 id="s8">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>戦闘に入って終わるまで、音楽が一度も途切れない</span></label></li>
+<li><label><input type="checkbox"><span>目を閉じて聞いても、森、街、洞窟の区別が付く</span></label></li>
+<li><label><input type="checkbox"><span>UIをすべて隠しても、30分は迷わずに遊べる</span></label></li>
+<li><label><input type="checkbox"><span>何も起きていない間、UIの更新時間がほぼ0になっている</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="pipeline.html" rel="prev">前: テストとビルド</a>
+<a href="talks.html" rel="next">次: 講演から取り入れたこと</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

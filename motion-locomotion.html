@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>歩く・走る・跳ぶ</title>
+<meta name="claude:search" content="歩幅合わせ 足滑り ストライド stride warping 位相 同期 歩き 走り 発進 停止 distance matching 距離合わせ 向き直り 傾き 坂 ジャンプ 着地 受け身 慣性補間 inertialization コヨーテタイム 先行入力 足音 足跡 Motion Matching モーションマッチング 移動の手触り">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="motion-locomotion">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html" aria-current="page">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html" aria-current="page">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>歩く・走る・跳ぶ</h1>
+<p class="lead">歩きが安っぽく見える原因は、ほとんどが足の滑りです。体は秒速2.4mで進んでいるのに、足は秒速1.6mぶんしか動いていない。この章では、滑る長さをcmで測り、0に近づけます。続けて、止まり方、跳び方、つなぎ目の消し方を作ります。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#stride">足が滑らない歩幅合わせ</a>
+<a href="#phase">歩きと走りの同期</a>
+<a href="#start-stop">発進、停止、向き直り</a>
+<a href="#inertia">つなぎ目を消す慣性補間</a>
+<a href="#jump">跳ぶ、落ちる、着地する</a>
+<a href="#motion-matching">Motion Matchingを使うか</a>
+<a href="#failures">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+</nav>
+<ul class="key">
+<li><strong>足の滑りは計算で出せます。</strong>見た目の印象で直さず、1歩あたり1cm未満を合格にします。</li>
+<li><strong>再生の速さと歩幅の、両方で合わせます。</strong>片方だけだと、早回しか、大股になります。</li>
+<li><strong>止まる場所を先に計算します。</strong>止まる動きは、残りの距離から時刻を選んで再生します。</li>
+<li><strong>跳べる判定に、0.1秒と0.15秒の猶予を付けます。</strong>元の章で「含めていない」とした2つを、ここで足します。</li>
+</ul>
+<script src="assets/demo-figure.js"></script>
+<figure class="demo" id="demo-motion-locomotion">
+<figcaption>「歩幅合わせをする」を入れたり切ったりして、赤い線（足がこすった跡）を見比べてください</figcaption>
+</figure>
+<h2 id="stride">足が滑らない歩幅合わせ</h2>
+<p>クリップには「この速さなら足が滑らない」という速さが1つだけあります。これを<strong>自然な速さ</strong>と呼びます。体の速さがそこからずれた分だけ、足は地面を滑ります。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 262" role="img" aria-label="片足が地面に付いている間に、体が進む長さと足が動く長さの差が、滑りになる">
+<defs><marker id="ml1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="30" class="strong">片足が地面に付いている時間 = 1周の時間 × 接地の割合</text>
+<rect x="20" y="48" width="516" height="34" rx="4" class="soft"/><text x="36" y="70">左足が付いている 60%</text>
+<rect x="536" y="48" width="344" height="34" rx="4" class="box"/><text x="552" y="70">左足が空中 40%</text>
+<path d="M20 132 H620" class="rule" marker-end="url(#ml1)"/><text x="636" y="137">体が進む長さ（速さ × 時間）</text>
+<path d="M20 172 H420" class="rule" marker-end="url(#ml1)"/><text x="636" y="177">足が動く長さ（自然な速さ × 時間）</text>
+<path d="M420 212 H620" class="hot" marker-start="url(#ml1)" marker-end="url(#ml1)"/><text x="636" y="217" class="strong">この差が、滑る長さ</text>
+<path d="M420 120 V226" class="faint"/><path d="M620 120 V226" class="faint"/>
+<text x="20" y="250" class="sub">例: 秒速2.4mで進み、自然な速さが秒速1.6mなら、（2.4 − 1.6）× 1.05秒 × 0.6 = 0.50m 滑る</text>
+</svg></div><figcaption>滑る長さは、速さの差と、足が付いている時間の掛け算です。</figcaption></figure>
+<p>直し方は2つあります。どちらか片方では足りません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">直し方</th><th scope="col">よい点</th><th scope="col">やりすぎると</th></tr></thead>
+<tbody>
+<tr><td>再生の速さを変える</td><td>動きの形が崩れない</td><td>早回しに見える。1.25倍を超えると目立つ</td></tr>
+<tr><td>歩幅を伸び縮みさせる</td><td>歩く調子が変わらない</td><td>大股で腰が沈む。1.25倍を超えると脚が伸び切る</td></tr>
+<tr><td><strong>両方で半分ずつ</strong></td><td>どちらの無理も小さい</td><td>速さが1.56倍（1.25×1.25）を超えると、別の動きが要る</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>クリップごとに測っておく値と、上限（<code>StrideMatching.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;歩きや走りの1つの動きについて、作るときに測っておく値。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">GaitClip</span>
+{
+    <span class="c">/// &lt;summary&gt;標準の体格で、足が滑らずに進む速さ（m/秒）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">NaturalSpeed</span>;
+
+    <span class="c">/// &lt;summary&gt;左右2歩で1周する時間（秒）。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">CycleSeconds</span>;
+
+    <span class="c">/// &lt;summary&gt;1周のうち、片足が地面に付いている割合。歩きは約 0.6、走りは約 0.35。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StanceShare</span>;
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">StrideLimits</span>
+{
+    <span class="c">/// &lt;summary&gt;速さの違いのうち、再生の速さで合わせる割合。残りを歩幅で合わせる。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">RateShare</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Rate</span>;
+    <span class="k">public</span> <span class="k">float2</span> <span class="t">Stride</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">StrideLimits</span> <span class="t">Standard</span> =&gt; <span class="k">new</span>()
+    {
+        <span class="t">RateShare</span> = 0.5f, <span class="t">Rate</span> = <span class="k">new</span> <span class="k">float2</span>(0.8f, 1.25f), <span class="t">Stride</span> = <span class="k">new</span> <span class="k">float2</span>(0.6f, 1.25f),
+    };
+}
+
+<span class="k">public</span> <span class="k">struct</span> <span class="t">StrideMatch</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">PlaybackRate</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StrideScale</span>;
+
+    <span class="c">/// &lt;summary&gt;1歩ごとに足が滑る長さ（m）。0 が理想で、正なら体が先に進みすぎている。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SlipPerStep</span>;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>速さの比を、再生と歩幅に分ける（<code>StrideMatching.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;param name="legScale"&gt;標準の体格に対する脚の長さの比。脚が長いほど、同じ動きで遠くへ進む。&lt;/param&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">StrideMatch</span> <span class="t">Match</span>(<span class="k">float</span> speed, <span class="k">in</span> <span class="t">GaitClip</span> clip, <span class="k">float</span> legScale, <span class="k">in</span> <span class="t">StrideLimits</span> limits)
+{
+    <span class="k">var</span> natural = clip.<span class="t">NaturalSpeed</span> * legScale;
+    <span class="k">var</span> ratio = math.max(speed / math.max(natural, 1e-4f), <span class="t">MinRatio</span>);
+
+    <span class="c">// 比を2つに分けて掛け直すと、ちょうど元の速さに戻る</span>
+    <span class="k">var</span> rate = math.clamp(math.pow(ratio, limits.<span class="t">RateShare</span>), limits.<span class="t">Rate</span>.x, limits.<span class="t">Rate</span>.y);
+    <span class="k">var</span> stride = math.clamp(ratio / rate, limits.<span class="t">Stride</span>.x, limits.<span class="t">Stride</span>.y);
+
+    <span class="c">// 歩幅が限界に達したら、残りをもう一度だけ再生の速さに戻す</span>
+    rate = math.clamp(ratio / stride, limits.<span class="t">Rate</span>.x, limits.<span class="t">Rate</span>.y);
+
+    <span class="k">var</span> stanceSeconds = clip.<span class="t">CycleSeconds</span> * clip.<span class="t">StanceShare</span> / rate;
+    <span class="k">return</span> <span class="k">new</span> <span class="t">StrideMatch</span>
+    {
+        <span class="t">PlaybackRate</span> = rate,
+        <span class="t">StrideScale</span> = stride,
+        <span class="t">SlipPerStep</span> = (speed - natural * rate * stride) * stanceSeconds,
+    };
+}</code></pre>
+</figure>
+<ul>
+<li><strong>べき乗で分けるのは、掛け直すと元に戻るからです。</strong> 1.5倍なら、√1.5 ずつに分けます。足し算で分けると、掛けたときに合いません。</li>
+<li><strong>歩幅が上限に達したら、残りを再生の速さへ戻します。</strong> それでも余った分が、本当の滑りとして <code>SlipPerStep</code> に残ります。隠さずに数字で出すので、「この速さには別のクリップが要る」と分かります。</li>
+<li><strong>脚の長さも掛けます。</strong> 脚が長い人は、同じ動きでも1歩が長くなります。<a href="creator-overview.html">キャラクタークリエイト</a>で身長を変えても、足は滑りません。</li>
+</ul>
+<p>歩幅は、足の位置を進む向きにだけ伸ばして変えます。左右の幅と、足を上げる高さは変えません。</p>
+<figure class="code">
+<figcaption><span>足の位置を、進む向きだけ伸び縮みさせる（<code>StrideMatching.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;足の位置を、進む向きにだけ伸び縮みさせる。左右の足の幅と、足を上げる高さは変えない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">WarpFoot</span>(<span class="k">float3</span> foot, <span class="k">float3</span> hip, <span class="k">float3</span> direction, <span class="k">float</span> strideScale)
+{
+    <span class="k">var</span> along = math.dot(foot - hip, direction);
+    <span class="k">return</span> foot + direction * (along * (strideScale - 1f));
+}</code></pre>
+</figure>
+<p>歩きのクリップ1本だけで、速さを変えたときの結果です。式の答えを、テストで書き出しました。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">体の速さ</th><th scope="col">補正なしの滑り</th><th scope="col">補正ありの滑り</th><th scope="col">再生の速さ</th><th scope="col">歩幅</th></tr></thead>
+<tbody>
+<tr><td>秒速1.2m</td><td>−25.2cm</td><td>0.0cm</td><td>0.87倍</td><td>0.87倍</td></tr>
+<tr><td>秒速1.6m</td><td>0.0cm</td><td>0.0cm</td><td>1.00倍</td><td>1.00倍</td></tr>
+<tr><td>秒速2.0m</td><td>25.2cm</td><td>0.0cm</td><td>1.12倍</td><td>1.12倍</td></tr>
+<tr><td>秒速2.4m</td><td>50.4cm</td><td>0.0cm</td><td>1.22倍</td><td>1.22倍</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>1cm未満を、テストで守る（<code>LocomotionTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">Test</span>]
+<span class="k">public</span> <span class="k">void</span> 歩幅合わせをすると_足の滑りが_1歩_1cm_未満になる()
+{
+    <span class="t">TestContext</span>.<span class="t">WriteLine</span>(<span class="s">"速さ(m/秒)  補正なしの滑り(cm/歩)  補正ありの滑り(cm/歩)  再生の速さ  歩幅"</span>);
+    <span class="k">foreach</span> (<span class="k">var</span> speed <span class="k">in</span> <span class="k">new</span>[] { 1.2f, 1.6f, 2.0f, 2.4f })
+    {
+        <span class="k">var</span> none = (speed - <span class="t">Walk</span>.<span class="t">NaturalSpeed</span>) * <span class="t">Walk</span>.<span class="t">CycleSeconds</span> * <span class="t">Walk</span>.<span class="t">StanceShare</span> * 100f;
+        <span class="k">var</span> match = <span class="t">StrideMatching</span>.<span class="t">Match</span>(speed, <span class="t">Walk</span>, 1f, <span class="t">StrideLimits</span>.<span class="t">Standard</span>);
+        <span class="t">TestContext</span>.<span class="t">WriteLine</span>(
+            <span class="s">$"{speed:F1}  {none:F1}  {match.SlipPerStep * 100f:F1}  {match.PlaybackRate:F2}  {match.StrideScale:F2}"</span>);
+        <span class="t">Assert</span>.<span class="t">Less</span>(math.abs(match.<span class="t">SlipPerStep</span>), 0.01f);
+    }
+}</code></pre>
+</figure>
+<aside class="note">
+<strong>似た仕組みとの違い</strong>
+<p>Unreal Engineにも、同じ目的の <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/pose-warping-in-unreal-engine">Stride Warping</a> があります。考え方は同じですが、Unityには標準で入っていません。自作しても、式は20行ほどです。</p>
+</aside>
+<h3>自然な速さの測り方</h3>
+<ol>
+<li>クリップを、その場で再生します。</li>
+<li>足が地面に付いている間に、足首が後ろへ動いた長さを測ります。</li>
+<li>その長さを、付いていた時間で割ります。これが自然な速さです。</li>
+</ol>
+<p>推測で決めないでください。測った値が0.1m/秒ずれると、1歩で6cm滑ります。</p>
+<h2 id="phase">歩きと走りの同期</h2>
+<p>歩きと走りは、1周の時間が違います。別々に再生したまま混ぜると、片方が右足、もう片方が左足を出し、足が空中で止まって見えます。</p>
+<p>そこで、時計を1つにします。0〜1で1周する<strong>位相</strong>を持ち、歩きも走りも同じ位相の姿勢を取り出します。</p>
+<figure class="code">
+<figcaption><span>足の運びの正本（<code>GaitCycle.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;足の運びの正本。Animator はこの位相を受け取って絵にするだけで、自分では進めない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">GaitState</span> : <span class="t">IComponentData</span>
+{
+    <span class="c">/// &lt;summary&gt;0〜1 で1周。0 で左足、0.5 で右足が地面に付く。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Phase</span>;
+
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Speed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">PlaybackRate</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">StrideScale</span>;
+
+    <span class="c">/// &lt;summary&gt;曲がる向きへの傾き（ラジアン）。右が正。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Lean</span>;
+}
+
+[<span class="t">Flags</span>]
+<span class="k">public</span> <span class="k">enum</span> <span class="t">FootContacts</span> : <span class="k">byte</span> { <span class="t">None</span> = 0, <span class="t">Left</span> = 1, <span class="t">Right</span> = 2 }</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>混ぜている間は、1周の時間も混ぜる（<code>GaitCycle.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;歩きと走りを混ぜている間の、1周の時間。両方の動きを、この1つの長さに合わせて再生する。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">BlendedSeconds</span>(<span class="k">in</span> <span class="t">GaitClip</span> walk, <span class="k">in</span> <span class="t">GaitClip</span> run, <span class="k">float</span> runWeight)
+{
+    <span class="k">return</span> math.lerp(walk.<span class="t">CycleSeconds</span>, run.<span class="t">CycleSeconds</span>, math.saturate(runWeight));
+}
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Advance</span>(<span class="k">float</span> phase, <span class="k">float</span> cycleSeconds, <span class="k">float</span> playbackRate, <span class="k">float</span> deltaTime)
+{
+    <span class="k">return</span> math.frac(phase + playbackRate * deltaTime / math.max(cycleSeconds, 1e-3f));
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>毎フレーム、位相を進めて足音の出来事を書き出す（<code>GaitSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+    <span class="k">ref</span> <span class="t">GaitState</span> gait,
+    <span class="k">ref</span> <span class="t">DynamicBuffer</span>&lt;<span class="t">FootContact</span>&gt; contacts,
+    <span class="k">in</span> <span class="t">KinematicCharacterBody</span> body,
+    <span class="k">in</span> <span class="t">LocalTransform</span> transform,
+    <span class="k">in</span> <span class="t">BodyMeasure</span> measure,
+    <span class="k">in</span> <span class="t">GaitTuning</span> tuning)
+{
+    contacts.<span class="t">Clear</span>();
+    gait.<span class="t">Speed</span> = math.length(body.<span class="t">RelativeVelocity</span>.xz);
+    <span class="k">if</span> (!body.<span class="t">IsGrounded</span> || gait.<span class="t">Speed</span> &lt; <span class="t">MinSpeed</span>)
+    {
+        gait.<span class="t">Lean</span> = <span class="t">MotionMath</span>.<span class="t">Approach</span>(gait.<span class="t">Lean</span>, 0f, <span class="t">LeanSharpness</span>, <span class="t">DeltaTime</span>);
+        <span class="k">return</span>;
+    }
+
+    <span class="c">// 歩きと走りの「足が滑らない速さ」の間で混ぜる。混ぜた後の1つの動きとして歩幅を合わせる</span>
+    <span class="k">var</span> legScale = measure.<span class="t">LegLength</span> / tuning.<span class="t">ClipLegLength</span>;
+    <span class="k">var</span> runWeight = math.saturate(math.unlerp(
+        tuning.<span class="t">Walk</span>.<span class="t">NaturalSpeed</span> * legScale, tuning.<span class="t">Run</span>.<span class="t">NaturalSpeed</span> * legScale, gait.<span class="t">Speed</span>));
+    <span class="k">var</span> clip = <span class="k">new</span> <span class="t">GaitClip</span>
+    {
+        <span class="t">NaturalSpeed</span> = math.lerp(tuning.<span class="t">Walk</span>.<span class="t">NaturalSpeed</span>, tuning.<span class="t">Run</span>.<span class="t">NaturalSpeed</span>, runWeight),
+        <span class="t">CycleSeconds</span> = <span class="t">GaitCycle</span>.<span class="t">BlendedSeconds</span>(tuning.<span class="t">Walk</span>, tuning.<span class="t">Run</span>, runWeight),
+        <span class="t">StanceShare</span> = math.lerp(tuning.<span class="t">Walk</span>.<span class="t">StanceShare</span>, tuning.<span class="t">Run</span>.<span class="t">StanceShare</span>, runWeight),
+    };
+    <span class="k">var</span> match = <span class="t">StrideMatching</span>.<span class="t">Match</span>(gait.<span class="t">Speed</span>, clip, legScale, tuning.<span class="t">Limits</span>);
+
+    <span class="k">var</span> previous = gait.<span class="t">Phase</span>;
+    gait.<span class="t">Phase</span> = <span class="t">GaitCycle</span>.<span class="t">Advance</span>(previous, clip.<span class="t">CycleSeconds</span>, match.<span class="t">PlaybackRate</span>, <span class="t">DeltaTime</span>);
+    gait.<span class="t">PlaybackRate</span> = match.<span class="t">PlaybackRate</span>;
+    gait.<span class="t">StrideScale</span> = match.<span class="t">StrideScale</span>;
+    <span class="t">Lean</span>(<span class="k">ref</span> gait, body.<span class="t">RelativeVelocity</span>, transform.<span class="t">Rotation</span>, tuning);
+    <span class="t">Report</span>(<span class="k">ref</span> contacts, <span class="t">GaitCycle</span>.<span class="t">Contacts</span>(previous, gait.<span class="t">Phase</span>), runWeight, body, transform, measure);
+}</code></pre>
+</figure>
+<p>クリップには、作るときに1つだけ約束を守ってもらいます。<strong>位相0で左足のかかとが付き、0.5で右足のかかとが付く。</strong> 歩き、小走り、走り、上り、下りの全部で守ると、どれを混ぜても足がそろいます。</p>
+<h3 id="footstep">足音と足跡</h3>
+<p>足音は、Animatorのイベントではなく、位相から出します。イベントは、2つのクリップを混ぜると2回鳴り、遠くで間引くと抜けます。</p>
+<figure class="code">
+<figcaption><span>境目を通り過ぎたかで判定する（<code>GaitCycle.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// この間に足が地面に付いたか。「位相が 0 に近い」で判定すると、</span>
+<span class="c">/// 30fps では飛び越して足音が抜け、120fps では2回鳴る。前回と今回の間に境目があるかで見る。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="t">FootContacts</span> <span class="t">Contacts</span>(<span class="k">float</span> previous, <span class="k">float</span> current)
+{
+    <span class="k">var</span> contacts = <span class="t">FootContacts</span>.<span class="t">None</span>;
+    <span class="k">if</span> (<span class="t">HasPassed</span>(previous, current, 0f)) contacts |= <span class="t">FootContacts</span>.<span class="t">Left</span>;
+    <span class="k">if</span> (<span class="t">HasPassed</span>(previous, current, <span class="t">RightPhase</span>)) contacts |= <span class="t">FootContacts</span>.<span class="t">Right</span>;
+    <span class="k">return</span> contacts;
+}
+
+<span class="k">private</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">HasPassed</span>(<span class="k">float</span> previous, <span class="k">float</span> current, <span class="k">float</span> mark)
+{
+    <span class="c">// 境目を 0 に合わせて回し、数字が減っていれば1周したことになる</span>
+    <span class="k">return</span> math.frac(current - mark) &lt; math.frac(previous - mark);
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>足が付いた出来事。音、足跡、土ぼこりが同じ並びを読む（<code>GaitSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;足が地面に付いた出来事。足音、足跡、土ぼこりが、同じ1つの並びを読む。&lt;/summary&gt;</span>
+[<span class="t">InternalBufferCapacity</span>(4)]
+<span class="k">public</span> <span class="k">struct</span> <span class="t">FootContact</span> : <span class="t">IBufferElementData</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Position</span>;
+    <span class="k">public</span> <span class="t">SurfaceMaterial</span> <span class="t">Surface</span>;
+
+    <span class="c">/// &lt;summary&gt;強さ。歩きで約 0.3、走りで約 0.7、着地で 1。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Strength</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsLeft</span>;
+}</code></pre>
+</figure>
+<ul>
+<li><strong>素材は、物理の材質から取ります。</strong> Unity Physicsの材質には、1バイトの自由な印（Custom Tags）が付けられます。ここに素材の番号を入れます。光線を増やさずに、草、石、木を鳴らし分けられます。</li>
+<li><strong>足跡は、柔らかい地面だけに残します。</strong> 土と砂と雪だけです。残す数はPCで200、スマートフォンで40を上限の目安にし、古いものから消します。</li>
+<li><strong>音の作り分け</strong>は、<a href="audio-ui.html">音とUI</a>の決まりに従います。同じ音が続かないよう、4種類を順番を変えて鳴らします。</li>
+</ul>
+<h2 id="start-stop">発進、停止、向き直り</h2>
+<h3 id="stop">止まる</h3>
+<p>入力を離しても、体はすぐには止まりません。元の章の「地上の追従 15」では、秒速7mから止まるまでに約41cm進みます。その距離を<strong>先に計算</strong>し、止まるクリップを、残りの距離に合う時刻から再生します。この考え方は、distance matching（距離合わせ）と呼ばれます（<a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/distance-matching-in-unreal-engine">Unreal Engineの解説</a>）。</p>
+<figure class="code">
+<figcaption><span>止まるまでの距離と、残りの距離に合う時刻（<code>DistanceMatching.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 入力を離してから止まるまでに進む距離。速さは1ステップごとに同じ割合で縮むので、</span>
+<span class="c">/// 等比数列の和で一度に求まる。物理のステップの長さを変えると答えも変わる点に注意する。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">StopDistance</span>(<span class="k">float</span> speed, <span class="k">float</span> sharpness, <span class="k">float</span> fixedStep)
+{
+    <span class="k">var</span> keep = math.exp(-math.max(sharpness, 1e-3f) * fixedStep);
+    <span class="k">return</span> speed * fixedStep * keep / (1f - keep);
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 残りの距離が remaining になる時刻。止まる動きの、終わりまでの距離を後ろから数えて探す。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">TimeForRemaining</span>(<span class="k">ref</span> <span class="t">RootTrack</span> track, <span class="k">float</span> remaining)
+{
+    <span class="k">var</span> end = <span class="t">RootTrackMath</span>.<span class="t">PositionAt</span>(<span class="k">ref</span> track, track.<span class="t">Duration</span>).z;
+    <span class="k">if</span> (remaining &lt;= 0f) <span class="k">return</span> track.<span class="t">Duration</span>;
+    <span class="k">if</span> (remaining &gt;= end) <span class="k">return</span> 0f;
+
+    <span class="k">var</span> low = 0f;
+    <span class="k">var</span> high = track.<span class="t">Duration</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">SearchSteps</span>; i++)
+    {
+        <span class="k">var</span> middle = (low + high) * 0.5f;
+        <span class="k">var</span> left = end - <span class="t">RootTrackMath</span>.<span class="t">PositionAt</span>(<span class="k">ref</span> track, middle).z;
+        <span class="k">if</span> (left &gt; remaining) low = middle;
+        <span class="k">else</span> high = middle;
+    }
+    <span class="k">return</span> high;
+}</code></pre>
+</figure>
+<ol>
+<li>入力が離れたら、<code>StopDistance</code> で止まる位置を1回だけ計算します。</li>
+<li>毎フレーム、止まる位置までの残りの距離を測ります。</li>
+<li><code>TimeForRemaining</code> で、クリップの時刻を求めて再生します。</li>
+</ol>
+<p>体の進み方は変えません。変えるのは絵の時刻だけです。だから、操作の手触りはそのままで、足だけが地面に吸い付きます。</p>
+<aside class="note">
+<strong>物理の刻みで、止まる距離は変わります</strong>
+<p>同じ数値でも、30fpsの刻みで36.0cm、60fpsで41.1cm、120fpsで43.8cmになりました。テストで実際に走らせた値です。</p>
+<p>崖の縁で止まれるかどうかが機種で変わると困るので、物理の刻みは全機種で同じ値（1/60秒）に固定します。</p>
+</aside>
+<h3 id="start">発進と向き直り</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">場面</th><th scope="col">最小構成</th><th scope="col">標準構成</th></tr></thead>
+<tbody>
+<tr><td>立ちから歩き、走り</td><td>慣性補間だけでつなぐ</td><td>発進のクリップを0.3秒だけ使い、位相0.5で走りへ渡す</td></tr>
+<tr><td>90度の向き直り</td><td>体を式で回す</td><td>足を踏み替えるクリップ。回る速さは式に合わせる</td></tr>
+<tr><td>走りながら180度</td><td>式で減速して向きを変える</td><td>踏ん張って切り返すクリップ。入る条件は、秒速4m以上で135度以上</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>発進のクリップは短く使います。</strong> 入力から体が動き出すまでは、1フレームも待たせません。クリップに「力をため込む」動きがあるなら、切り取ります。</li>
+<li><strong>途中で向きが変わったら、すぐにやめます。</strong> 発進と停止は、いつでも抜けられる動きにします。</li>
+</ul>
+<h3 id="lean">曲がるときの傾きと坂</h3>
+<figure class="code">
+<figcaption><span>傾きと、坂での速さ（<code>GaitCycle.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 曲がるときの内側への傾き。遠心力と釣り合う角度は atan(速さ × 曲がる速さ ÷ 重力)。</span>
+<span class="c">/// そのままだと倒れすぎるので、見た目用に弱め、上限で止める。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">FromTurn</span>(<span class="k">float</span> speed, <span class="k">float</span> yawRate, <span class="k">float</span> strength, <span class="k">float</span> maxRadians)
+{
+    <span class="k">var</span> angle = math.atan(speed * yawRate / <span class="t">RealGravity</span>) * strength;
+    <span class="k">return</span> math.clamp(angle, -maxRadians, maxRadians);
+}
+
+<span class="c">/// &lt;summary&gt;坂での速さの倍率。上りは遅く、下りは少しだけ速い。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">SlopeSpeed</span>(<span class="k">float3</span> groundNormal, <span class="k">float3</span> moveDirection)
+{
+    <span class="c">// 坂の面に沿って進んだときの上り下り。+1 で真上、-1 で真下</span>
+    <span class="k">var</span> along = math.normalizesafe(<span class="t">MotionMath</span>.<span class="t">ProjectOnPlane</span>(moveDirection, groundNormal));
+    <span class="k">return</span> along.y &gt;= 0f ? math.lerp(1f, 0.6f, math.saturate(along.y / 0.7f))
+                         : math.lerp(1f, 1.1f, math.saturate(-along.y / 0.5f));
+}</code></pre>
+</figure>
+<p>傾きの式は、本物の遠心力と同じです。秒速5mで1秒に90度曲がると39度も傾くので、0.4倍に弱め、12度で止めます。アニメ調では、正しさよりも「倒れそうに見えない」ことを優先します。</p>
+<p>坂では、30度の上りで約0.71倍、30度の下りで1.1倍になります。足の角度は<a href="motion-ik.html#foot">足のIK</a>が合わせるので、上りと下りのクリップは標準構成からで構いません。</p>
+<h2 id="inertia">つなぎ目を消す慣性補間</h2>
+<p>2つの動きを切り替えるとき、ふつうは両方を同時に再生して混ぜます。この方法には弱点が2つあります。混ぜている間は計算が2倍になり、足がどちらの動きでもない位置に来て滑ります。</p>
+<p>慣性補間（inertialization）は、考え方が違います。<strong>すぐに新しい動きへ切り替え、直前の姿勢との「ずれ」だけを、0へ戻していきます。</strong> 『Gears of War』の開発者が2018年に発表した方法です（<a href="https://gdcvault.com/play/1025165/Inertialization-High-Performance-Animation-Transitions">GDC 2018の講演</a>）。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 268" role="img" aria-label="混ぜ合わせと慣性補間の違い。慣性補間では、切り替えた瞬間のずれが、なめらかに0へ戻る">
+<defs><marker id="ml2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="30" y="28" class="strong">混ぜ合わせ</text><text x="480" y="28" class="strong">慣性補間</text>
+<path d="M30 90 C90 60 150 60 230 84" class="rule"/><path d="M230 84 C290 100 330 110 400 116" class="faint"/>
+<path d="M170 176 C230 190 290 196 400 170" class="rule"/><path d="M170 66 C240 80 260 180 330 190" class="hot"/>
+<rect x="170" y="46" width="160" height="166" class="faint"/><text x="250" y="236" text-anchor="middle" class="sub">この間、2つを計算する</text>
+<text x="36" y="118" class="sub">前の動き</text><text x="352" y="206" class="sub">次の動き</text>
+<path d="M480 90 C540 60 580 60 640 66" class="rule"/><path d="M640 176 C700 190 760 196 870 170" class="rule"/>
+<path d="M640 66 C690 72 720 178 800 188" class="hot"/><path d="M640 72 V170" class="rule" marker-start="url(#ml2)" marker-end="url(#ml2)"/>
+<text x="628" y="126" text-anchor="end">ずれ</text><text x="486" y="118" class="sub">前の動き</text><text x="822" y="206" class="sub">次の動き</text>
+<text x="690" y="236" text-anchor="middle" class="sub">計算するのは次の動きだけ。ずれを曲線で0へ戻す</text>
+<text x="450" y="262" text-anchor="middle" class="sub">赤い線が、画面に出る動き</text>
+</svg></div><figcaption>左は2つの動きを混ぜます。右は次の動きだけを再生し、ずれを足します。</figcaption></figure>
+<p>ずれを戻す曲線は、時間の5次式です。始まりで位置と速さがつながり、終わりで位置、速さ、加速度がどれも0になります。</p>
+<details class="more">
+<summary>ずれを0へ戻す5次の曲線（<code>Inertialization.cs</code>） <small>46行</small></summary>
+<figure class="code">
+<figcaption><span>ずれを0へ戻す5次の曲線（<code>Inertialization.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 切り替えた瞬間の「ずれ」を、決めた時間でなめらかに 0 へ戻す5次の曲線。</span>
+<span class="c">/// 位置だけでなく速さと加速度もつながるので、動きの途中で切り替えても止まって見えない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">InertialCurve</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Duration</span>;
+    <span class="k">private</span> <span class="k">float</span> _offset, _velocity, _halfAcceleration, _cubic, _quartic, _quintic;
+
+    <span class="c">/// &lt;param name="offset"&gt;切り替え前の値 − 切り替え後の値。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="velocity"&gt;そのずれが変わっていく速さ。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">InertialCurve</span> <span class="t">Create</span>(<span class="k">float</span> offset, <span class="k">float</span> velocity, <span class="k">float</span> duration)
+    {
+        <span class="k">if</span> (math.abs(offset) &lt; 1e-6f || duration &lt;= 0f) <span class="k">return</span> <span class="k">default</span>;
+
+        <span class="c">// 符号をそろえ、ずれが正の場合だけを考える</span>
+        <span class="k">var</span> sign = math.sign(offset);
+        <span class="k">var</span> x = math.abs(offset);
+        <span class="c">// ずれが広がる向きの速さは捨てる。残すと、いったん遠ざかってから戻ってくる</span>
+        <span class="k">var</span> v = math.min(velocity * sign, 0f);
+        <span class="c">// 速く縮んでいるなら短い時間で終える。長いままだと 0 を通り過ぎて反対へ振れる</span>
+        <span class="k">var</span> t = v &lt; 0f ? math.min(duration, -5f * x / v) : duration;
+
+        <span class="k">var</span> t2 = t * t;
+        <span class="k">var</span> t3 = t2 * t;
+        <span class="k">var</span> a = math.max((-8f * v * t - 20f * x) / t2, 0f);
+        <span class="k">return</span> <span class="k">new</span> <span class="t">InertialCurve</span>
+        {
+            <span class="t">Duration</span> = t,
+            _offset = offset,
+            _velocity = v * sign,
+            _halfAcceleration = 0.5f * a * sign,
+            _cubic = -(3f * a * t2 + 12f * v * t + 20f * x) / (2f * t3) * sign,
+            _quartic = (3f * a * t2 + 16f * v * t + 30f * x) / (2f * t3 * t) * sign,
+            _quintic = -(a * t2 + 6f * v * t + 12f * x) / (2f * t3 * t2) * sign,
+        };
+    }
+
+    <span class="c">/// &lt;summary&gt;切り替えてから elapsed 秒後に、新しい動きへ足す量。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">At</span>(<span class="k">float</span> elapsed)
+    {
+        <span class="k">if</span> (elapsed &gt;= <span class="t">Duration</span>) <span class="k">return</span> 0f;
+        <span class="k">var</span> t = math.max(elapsed, 0f);
+        <span class="k">return</span> ((((_quintic * t + _quartic) * t + _cubic) * t + _halfAcceleration) * t + _velocity) * t + _offset;
+    }
+}</code></pre>
+</figure>
+</details>
+<figure class="code">
+<figcaption><span>骨の回転に使う形（<code>Inertialization.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;回転のずれ。軸を1本に決め、角度だけを曲線で 0 へ戻す。骨1本につき1つ持つ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">InertialRotation</span>
+{
+    <span class="k">public</span> <span class="k">float3</span> <span class="t">Axis</span>;
+    <span class="k">public</span> <span class="t">InertialCurve</span> <span class="t">Angle</span>;
+
+    <span class="c">/// &lt;param name="before"&gt;切り替え前の動きの、1フレーム前の回転。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="last"&gt;切り替え前の動きの、最後の回転。&lt;/param&gt;</span>
+    <span class="c">/// &lt;param name="next"&gt;切り替え後の動きの、最初の回転。&lt;/param&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="t">InertialRotation</span> <span class="t">Create</span>(
+        <span class="k">quaternion</span> before, <span class="k">quaternion</span> last, <span class="k">quaternion</span> next, <span class="k">float</span> deltaTime, <span class="k">float</span> duration)
+    {
+        <span class="k">var</span> axis = <span class="t">AxisAngle</span>(math.mul(last, math.inverse(next)), <span class="k">out</span> <span class="k">var</span> angle);
+        <span class="c">// 同じ軸まわりで見たときの、1フレーム前のずれ。差を時間で割れば速さになる</span>
+        <span class="k">var</span> earlier = <span class="t">AngleAround</span>(math.mul(before, math.inverse(next)), axis);
+        <span class="k">var</span> velocity = deltaTime &gt; 0f ? <span class="t">MotionMath</span>.<span class="t">WrapAngle</span>(angle - earlier) / deltaTime : 0f;
+        <span class="k">return</span> <span class="k">new</span> <span class="t">InertialRotation</span> { <span class="t">Axis</span> = axis, <span class="t">Angle</span> = <span class="t">InertialCurve</span>.<span class="t">Create</span>(angle, velocity, duration) };
+    }
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">quaternion</span> <span class="t">Apply</span>(<span class="k">quaternion</span> animated, <span class="k">float</span> elapsed)
+    {
+        <span class="k">return</span> math.mul(<span class="k">quaternion</span>.<span class="t">AxisAngle</span>(<span class="t">Axis</span>, <span class="t">Angle</span>.<span class="t">At</span>(elapsed)), animated);
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">AxisAngle</span>(<span class="k">quaternion</span> rotation, <span class="k">out</span> <span class="k">float</span> angle)
+    {
+        <span class="k">var</span> q = rotation.value.w &lt; 0f ? -rotation.value : rotation.value;
+        angle = 2f * math.atan2(math.length(q.xyz), q.w);
+        <span class="k">return</span> math.normalizesafe(q.xyz, math.up());
+    }
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">float</span> <span class="t">AngleAround</span>(<span class="k">quaternion</span> rotation, <span class="k">float3</span> axis)
+    {
+        <span class="k">return</span> 2f * math.atan2(math.dot(rotation.value.xyz, axis), rotation.value.w);
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>ずれが広がる向きの速さは捨てます。</strong> 残すと、一度遠ざかってから戻り、体がしゃくれて見えます。</li>
+<li><strong>速く縮んでいるときは、短い時間で終えます。</strong> 長いままだと、0を通り過ぎて反対側へ振れます。</li>
+<li><strong>時間は0.2秒を基準にします。</strong> 攻撃への切り替えは0.1秒、歩きから待機は0.3秒が目安です。</li>
+</ul>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">使う場所</th><th scope="col">方法</th></tr></thead>
+<tbody>
+<tr><td>歩き ↔ 走り（ずっと混ざる）</td><td>混ぜ合わせ。位相がそろっているので滑らない</td></tr>
+<tr><td>歩き → 停止、攻撃、のけぞり</td><td>慣性補間</td></tr>
+<tr><td>飛び越し → 走り</td><td>慣性補間。最後の姿勢が毎回違うので、混ぜると足が流れる</td></tr>
+</tbody>
+</table>
+</div>
+<p>全身では、骨ごとに <code>InertialRotation</code> を1つ、腰の位置に1つ持ちます。動きが切り替わった瞬間だけ、いま見えている姿勢と次の姿勢のずれから作り直します。<a href="motion-overview.html#pipeline">姿勢の組み立て</a>では3番目の手順で、IKより前に置きます。後に置くと、床に合わせた足までずれてしまうためです。</p>
+<figure class="code">
+<figcaption><span>全身の骨の慣性補間（<code>PoseState.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 全身の慣性補間。動きが替わった瞬間に、57本の回転と腰の位置のずれを1回だけ測り、曲線で 0 へ戻す。</span>
+<span class="c">/// 混ぜる方法と違い、替わる前の動きを読み続けなくてよい。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">unsafe</span> <span class="k">struct</span> <span class="t">InertialPose</span>
+{
+    <span class="k">private</span> <span class="k">fixed</span> <span class="k">byte</span> _bones[<span class="t">Bones</span>.<span class="t">Count</span> * <span class="t">BoneSize</span>];
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">BoneSize</span> = 40;
+    <span class="k">private</span> <span class="t">InertialCurve</span> _x, _y, _z;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Elapsed</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">Longest</span>;
+
+    <span class="c">/// &lt;summary&gt;持てる形にそろえた1本ぶん。軸3つと、曲線の7つの数字。&lt;/summary&gt;</span>
+    <span class="k">private</span> <span class="k">ref</span> <span class="t">InertialRotation</span> <span class="t">Bone</span>(<span class="k">int</span> bone)
+    {
+        <span class="k">fixed</span> (<span class="k">byte</span>* p = _bones) <span class="k">return</span> <span class="k">ref</span> ((<span class="t">InertialRotation</span>*)p)[bone];
+    }
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsActive</span> =&gt; <span class="t">Elapsed</span> &lt; <span class="t">Longest</span>;
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Begin</span>(<span class="k">ref</span> <span class="t">LocalPose</span> earlier, <span class="k">ref</span> <span class="t">LocalPose</span> last, <span class="k">ref</span> <span class="t">LocalPose</span> next, <span class="k">float</span> dt, <span class="k">float</span> seconds)
+    {
+        <span class="k">for</span> (<span class="k">var</span> bone = 0; bone &lt; <span class="t">Bones</span>.<span class="t">Count</span>; bone++)
+            <span class="t">Bone</span>(bone) = <span class="t">InertialRotation</span>.<span class="t">Create</span>(earlier[bone], last[bone], next[bone], dt, seconds);
+        <span class="k">var</span> offset = last.<span class="t">Hips</span> - next.<span class="t">Hips</span>;
+        <span class="k">var</span> velocity = dt &gt; 0f ? (last.<span class="t">Hips</span> - earlier.<span class="t">Hips</span>) / dt : <span class="k">float3</span>.zero;
+        _x = <span class="t">InertialCurve</span>.<span class="t">Create</span>(offset.x, velocity.x, seconds);
+        _y = <span class="t">InertialCurve</span>.<span class="t">Create</span>(offset.y, velocity.y, seconds);
+        _z = <span class="t">InertialCurve</span>.<span class="t">Create</span>(offset.z, velocity.z, seconds);
+        <span class="t">Elapsed</span> = 0f;
+        <span class="t">Longest</span> = seconds;
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Apply</span>(<span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">int</span> count)
+    {
+        <span class="k">for</span> (<span class="k">var</span> bone = 0; bone &lt; count; bone++) pose[bone] = math.normalize(<span class="t">Bone</span>(bone).<span class="t">Apply</span>(pose[bone], <span class="t">Elapsed</span>));
+        pose.<span class="t">Hips</span> += <span class="k">new</span> <span class="k">float3</span>(_x.<span class="t">At</span>(<span class="t">Elapsed</span>), _y.<span class="t">At</span>(<span class="t">Elapsed</span>), _z.<span class="t">At</span>(<span class="t">Elapsed</span>));
+    }
+
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Stop</span>() =&gt; <span class="t">Longest</span> = 0f;
+}</code></pre>
+</figure>
+<p>歩き、攻撃、回避、よろけを無作為に混ぜて続けた試験では、骨が1コマに回った角度は最大42.5度でした。速い攻撃そのものの動きを含む値で、切り替わりで跳ねた骨はありません。</p>
+<h2 id="jump">跳ぶ、落ちる、着地する</h2>
+<p>ジャンプのクリップは3つに分けます。空中にいる時間は地形で変わるので、1本では合いません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">部分</th><th scope="col">長さ</th><th scope="col">決め方</th></tr></thead>
+<tbody>
+<tr><td>踏み切り</td><td>0.1〜0.15秒</td><td>体はすぐに上がる。しゃがむ動きは入れない</td></tr>
+<tr><td>空中</td><td>好きなだけ</td><td>縦の速度で、上りと下りの姿勢を混ぜる</td></tr>
+<tr><td>着地</td><td>0.2〜0.5秒</td><td>床までの時間を計算し、足が付く0.1秒前から構え始める</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>足が付くまでの時間（<code>DistanceMatching.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;足が地面に届くまでの時間。落ちる動きの「着地の構え」を、いつ始めるかに使う。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">SecondsToLand</span>(<span class="k">float</span> height, <span class="k">float</span> verticalSpeed, <span class="k">float</span> gravity)
+{
+    <span class="k">if</span> (height &lt;= 0f) <span class="k">return</span> 0f;
+    <span class="k">var</span> root = math.sqrt(verticalSpeed * verticalSpeed + 2f * gravity * height);
+    <span class="k">return</span> (verticalSpeed + root) / math.max(gravity, 1e-3f);
+}</code></pre>
+</figure>
+<h3 id="forgiveness">猶予と先行入力</h3>
+<p>元の章で「このコードには含めていない」とした2つです。遊ぶ人は気付きませんが、ないと「押したのに跳ばない」と感じます。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 176" role="img" aria-label="足場を離れてから0.1秒と、着地する前の0.15秒は、ジャンプを受け付ける">
+<rect x="20" y="92" width="250" height="22" class="soft"/><rect x="640" y="92" width="240" height="22" class="soft"/>
+<rect x="270" y="60" width="110" height="54" class="warm"/><rect x="480" y="60" width="160" height="54" class="warm"/>
+<path d="M20 92 H270 C380 92 420 40 480 48 C560 56 600 80 640 92 H880" class="rule"/>
+<text x="145" y="82" text-anchor="middle" class="sub">足場の上</text><text x="760" y="82" text-anchor="middle" class="sub">着地した</text>
+<text x="325" y="136" text-anchor="middle" class="strong">猶予 0.1秒</text><text x="325" y="158" text-anchor="middle" class="sub">離れた後でも跳べる</text>
+<text x="560" y="136" text-anchor="middle" class="strong">先行入力 0.15秒</text><text x="560" y="158" text-anchor="middle" class="sub">着地した瞬間に跳ぶ</text>
+</svg></div><figcaption>赤みのある間に押したジャンプも受け付けます。</figcaption></figure>
+<figure class="code">
+<figcaption><span>覚えるのは、2つの経過時間だけ（<code>JumpTiming.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;最後に接地していた時刻と、最後にジャンプを押した時刻。経過した秒で持つ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">struct</span> <span class="t">JumpMemory</span> : <span class="t">IComponentData</span>
+{
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SinceGrounded</span>;
+    <span class="k">public</span> <span class="k">float</span> <span class="t">SincePressed</span>;
+
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">bool</span> <span class="t">IsPressBuffered</span> =&gt; <span class="t">SincePressed</span> &lt;= <span class="t">JumpTiming</span>.<span class="t">BufferSeconds</span> + <span class="t">JumpTiming</span>.<span class="t">Tolerance</span>;
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">JumpMemory</span> <span class="t">Empty</span> =&gt; <span class="k">new</span>() { <span class="t">SinceGrounded</span> = <span class="t">JumpTiming</span>.<span class="t">Never</span>, <span class="t">SincePressed</span> = <span class="t">JumpTiming</span>.<span class="t">Never</span> };
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>跳んでよいかの判定（<code>JumpTiming.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Advance</span>(<span class="k">ref</span> <span class="t">JumpMemory</span> memory, <span class="k">bool</span> isGrounded, <span class="k">bool</span> isPressed, <span class="k">float</span> deltaTime)
+{
+    memory.<span class="t">SinceGrounded</span> = isGrounded ? 0f : math.min(memory.<span class="t">SinceGrounded</span> + deltaTime, <span class="t">Never</span>);
+    memory.<span class="t">SincePressed</span> = isPressed ? 0f : math.min(memory.<span class="t">SincePressed</span> + deltaTime, <span class="t">Never</span>);
+}
+
+<span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 跳んでよいか。跳んだら両方を使い切る。片方でも残すと、空中でもう一度跳べてしまう。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">TryUse</span>(<span class="k">ref</span> <span class="t">JumpMemory</span> memory)
+{
+    <span class="k">if</span> (!memory.<span class="t">IsPressBuffered</span>) <span class="k">return</span> <span class="k">false</span>;
+    <span class="k">if</span> (memory.<span class="t">SinceGrounded</span> &gt; <span class="t">CoyoteSeconds</span> + <span class="t">Tolerance</span>) <span class="k">return</span> <span class="k">false</span>;
+    memory = <span class="t">JumpMemory</span>.<span class="t">Empty</span>;
+    <span class="k">return</span> <span class="k">true</span>;
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>元の速度の計算の直前に差し込む（<code>ModeVelocity.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 踏み切りの猶予と先行入力を、歩きの速度を決める直前に差し込む。</span>
+<span class="c">/// CharacterVelocitySystem は「跳びたい」を受け取るだけのまま、変えなくてよい。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+[<span class="t">BurstCompile</span>]
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">KinematicCharacterPhysicsUpdateGroup</span>), <span class="t">OrderFirst</span> = <span class="k">true</span>)]
+[<span class="t">UpdateBefore</span>(<span class="k">typeof</span>(<span class="t">CharacterVelocitySystem</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">JumpForgivenessSystem</span> : <span class="t">ISystem</span>
+{
+    [<span class="t">BurstCompile</span>]
+    <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
+    {
+        <span class="k">new</span> <span class="t">JumpJob</span> { <span class="t">DeltaTime</span> = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span> }.<span class="t">ScheduleParallel</span>();
+    }
+
+    [<span class="t">BurstCompile</span>]
+    [<span class="t">WithDisabled</span>(<span class="k">typeof</span>(<span class="t">ModeVelocity</span>))]
+    <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">JumpJob</span> : <span class="t">IJobEntity</span>
+    {
+        <span class="k">public</span> <span class="k">float</span> <span class="t">DeltaTime</span>;
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
+            <span class="k">ref</span> <span class="t">JumpMemory</span> memory,
+            <span class="k">ref</span> <span class="t">CharacterIntent</span> intent,
+            <span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body,
+            <span class="k">in</span> <span class="t">LocomotionTuning</span> tuning)
+        {
+            <span class="t">JumpTiming</span>.<span class="t">Advance</span>(<span class="k">ref</span> memory, body.<span class="t">IsGrounded</span>, intent.<span class="t">WantsJump</span>, <span class="t">DeltaTime</span>);
+            intent.<span class="t">WantsJump</span> = <span class="t">JumpTiming</span>.<span class="t">TryUse</span>(<span class="k">ref</span> memory);
+
+            <span class="c">// 接地していれば、いつもの経路で跳ぶ。猶予の間だけは、ここで直接跳ばせる</span>
+            <span class="k">if</span> (!intent.<span class="t">WantsJump</span> || body.<span class="t">IsGrounded</span>) <span class="k">return</span>;
+            intent.<span class="t">WantsJump</span> = <span class="k">false</span>;
+            <span class="t">CharacterControlUtilities</span>.<span class="t">StandardJump</span>(
+                <span class="k">ref</span> body, body.<span class="t">GroundingUp</span> * tuning.<span class="t">JumpSpeed</span>, <span class="k">true</span>, body.<span class="t">GroundingUp</span>);
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>フレーム数ではなく、秒で持ちます。</strong> 6フレームと書くと、30fpsの機種だけ2倍甘くなります。</li>
+<li><strong>跳んだら両方を使い切ります。</strong> 片方が残ると、空中でもう一度跳べます。</li>
+<li><strong>わずかな誤差を許します。</strong> 30fpsの3フレームは、ちょうど0.1秒です。足し算の誤差で、受け付けたり外れたりしました。テストで見つかり、0.0001秒の余裕を足しました。</li>
+</ul>
+<figure class="code">
+<figcaption><span>30、60、120fpsで同じ結果になることを確かめる（<code>LocomotionTests.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code>[<span class="t">TestCase</span>(30, 0.08f, <span class="k">true</span>)]
+[<span class="t">TestCase</span>(120, 0.08f, <span class="k">true</span>)]
+[<span class="t">TestCase</span>(30, 0.15f, <span class="k">false</span>)]
+[<span class="t">TestCase</span>(120, 0.15f, <span class="k">false</span>)]
+<span class="k">public</span> <span class="k">void</span> 崖を離れたあとに押したジャンプ(<span class="k">int</span> fps, <span class="k">float</span> delay, <span class="k">bool</span> canJump)
+{
+    <span class="k">var</span> memory = <span class="t">JumpMemory</span>.<span class="t">Empty</span>;
+    <span class="t">JumpTiming</span>.<span class="t">Advance</span>(<span class="k">ref</span> memory, <span class="k">true</span>, <span class="k">false</span>, 1f / fps);
+    <span class="k">var</span> jumped = <span class="k">false</span>;
+    <span class="k">for</span> (<span class="k">var</span> i = 1; i &lt;= fps / 2; i++)
+    {
+        <span class="k">var</span> isPressed = i == (<span class="k">int</span>)math.ceil(delay * fps - 0.001f);
+        <span class="t">JumpTiming</span>.<span class="t">Advance</span>(<span class="k">ref</span> memory, <span class="k">false</span>, isPressed, 1f / fps);
+        jumped |= <span class="t">JumpTiming</span>.<span class="t">TryUse</span>(<span class="k">ref</span> memory);
+    }
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(canJump, jumped);
+}
+
+[<span class="t">TestCase</span>(30)]
+[<span class="t">TestCase</span>(120)]
+<span class="k">public</span> <span class="k">void</span> 着地の少し前に押したジャンプは_着地した瞬間に_1回だけ出る(<span class="k">int</span> fps)
+{
+    <span class="k">var</span> memory = <span class="t">JumpMemory</span>.<span class="t">Empty</span>;
+    <span class="k">var</span> jumps = 0;
+    <span class="t">JumpTiming</span>.<span class="t">Advance</span>(<span class="k">ref</span> memory, <span class="k">false</span>, <span class="k">true</span>, 1f / fps);
+    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; fps; i++)
+    {
+        <span class="k">var</span> isGrounded = i &gt;= (<span class="k">int</span>)(0.12f * fps);
+        <span class="t">JumpTiming</span>.<span class="t">Advance</span>(<span class="k">ref</span> memory, isGrounded, <span class="k">false</span>, 1f / fps);
+        <span class="k">if</span> (<span class="t">JumpTiming</span>.<span class="t">TryUse</span>(<span class="k">ref</span> memory)) jumps++;
+    }
+    <span class="t">Assert</span>.<span class="t">AreEqual</span>(1, jumps);
+}</code></pre>
+</figure>
+<h3 id="landing">着地の強さ</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">落ちた高さ（身長1.6m）</th><th scope="col">見せ方</th><th scope="col">操作できない時間</th></tr></thead>
+<tbody>
+<tr><td>軽い</td><td>1.6mまで</td><td>膝を曲げるだけ。加算で足す</td><td>0秒</td></tr>
+<tr><td>ふつう</td><td>1.6〜4.0m</td><td>着地のクリップ</td><td>0.08秒</td></tr>
+<tr><td>強い</td><td>4.0m以上</td><td>手をつく。土ぼこりと画面の揺れ</td><td>0.45秒</td></tr>
+<tr><td>受け身</td><td>1.6m以上で、走りながら押す</td><td>前へ転がる</td><td>0.35秒</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="code">
+<figcaption><span>落ちた高さから段階を選ぶ（<code>JumpTiming.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">public</span> <span class="k">enum</span> <span class="t">LandingGrade</span> : <span class="k">byte</span> { <span class="t">Soft</span>, <span class="t">Medium</span>, <span class="t">Hard</span>, <span class="t">Roll</span> }
+
+<span class="c">/// &lt;summary&gt;着地の強さ。落ちた高さを身長の何倍かで分けるので、体格が違っても同じ印象になる。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">class</span> <span class="t">Landing</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MediumHeights</span> = 1.0f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">HardHeights</span> = 2.5f;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">RollSpeed</span> = 3f;
+
+    <span class="c">/// &lt;summary&gt;落ちる速さから、落ちてきた高さを逆算する。跳び始めの高さを覚えなくてよい。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">FallHeight</span>(<span class="k">float</span> fallSpeed, <span class="k">float</span> gravity)
+    {
+        <span class="k">return</span> fallSpeed * fallSpeed / (2f * math.max(gravity, 1e-3f));
+    }
+
+    <span class="k">public</span> <span class="k">static</span> <span class="t">LandingGrade</span> <span class="t">Grade</span>(<span class="k">float</span> fallHeight, <span class="k">float</span> forwardSpeed, <span class="k">bool</span> wantsRoll, <span class="k">in</span> <span class="t">BodyMeasure</span> body)
+    {
+        <span class="k">var</span> heights = fallHeight / math.max(body.<span class="t">Height</span>, 0.1f);
+        <span class="k">if</span> (heights &lt; <span class="t">MediumHeights</span>) <span class="k">return</span> <span class="t">LandingGrade</span>.<span class="t">Soft</span>;
+
+        <span class="c">// 前へ走りながら押したときだけ受け身になる。真下に落ちて転がるのは不自然に見える</span>
+        <span class="k">if</span> (wantsRoll &amp;&amp; forwardSpeed &gt;= <span class="t">RollSpeed</span>) <span class="k">return</span> <span class="t">LandingGrade</span>.<span class="t">Roll</span>;
+        <span class="k">return</span> heights &lt; <span class="t">HardHeights</span> ? <span class="t">LandingGrade</span>.<span class="t">Medium</span> : <span class="t">LandingGrade</span>.<span class="t">Hard</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;着地後に操作を受け付けない時間（秒）。普段の着地では 0 にして、足を止めさせない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">LockSeconds</span>(<span class="t">LandingGrade</span> grade) =&gt; grade <span class="k">switch</span>
+    {
+        <span class="t">LandingGrade</span>.<span class="t">Medium</span> =&gt; 0.08f,
+        <span class="t">LandingGrade</span>.<span class="t">Hard</span> =&gt; 0.45f,
+        <span class="t">LandingGrade</span>.<span class="t">Roll</span> =&gt; 0.35f,
+        _ =&gt; 0f,
+    };
+}</code></pre>
+</figure>
+<ul>
+<li><strong>高さは、落ちる速さから逆算します。</strong> 跳び始めの高さを覚えると、動く台や坂で間違えます。</li>
+<li><strong>ふだんのジャンプでは、足を止めません。</strong> 約1.5mのジャンプは「軽い」に入るので、着地してすぐ走れます。</li>
+<li><strong>受け身は、ごほうびにします。</strong> 高い所から落ちたとき、うまく押せば「強い」着地より0.1秒早く、前へ進みながら動けます。押せなくても、罰は増えません。</li>
+</ul>
+<h2 id="motion-matching">Motion Matchingを使うか</h2>
+<p>Motion Matching（モーションマッチング）は、大量の動きの記録から、今の姿勢と行き先に最も近い瞬間を探し続ける方法です。2016年にUbisoftが発表しました（<a href="https://www.gdcvault.com/play/1022985/Motion-Matching-and-The-Road">GDC 2016の講演</a>）。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">比べる点</th><th scope="col">この章の方法</th><th scope="col">Motion Matching</th></tr></thead>
+<tbody>
+<tr><td>要る動き</td><td>標準で歩き、走り、発進、停止を合わせて10本</td><td>長時間の動きの収録</td></tr>
+<tr><td>見た目</td><td>決めた形がきれいに出る</td><td>本物の人の癖が出る</td></tr>
+<tr><td>反応の調整</td><td>数値で決められる</td><td>記録の中身に左右される</td></tr>
+<tr><td>計算</td><td>数本を混ぜるだけ</td><td>記録が増えるほど、探す時間とメモリーが増える（<a href="https://www.ubisoft.com/en-us/studio/laforge/news/6xXL85Q3bF2vEj76xmnmIu/introducing-learned-motion-matching">Ubisoftの解説</a>）</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>最初に作るのは、この章の方法です。</strong> 理由は2つあります。アニメ調の動きは、手で付けた「決めの形」が魅力です。収録した動きのなめらかさとは、目指す所が違います。もう1つは、スマートフォンのメモリーです。</p>
+<p>Motion Matchingは、この章の方法で遊べるようになってから、足りない場面にだけ足します。切り返し、狭い所での方向転換、人混みの中の歩きのように、動きの組み合わせが多過ぎて手で付けきれない場面です。5分ぶんの記録から1回選ぶ時間は、M2のMacで約15µsでした。記録を小さな網に覚えさせ、メモリーを減らす方法もあります。選ぶ手順と実測は<a href="ml-motion.html">機械学習の動き</a>にまとめました。どちらを使っても、位相、足音、IK、慣性補間の仕組みはそのまま残ります。</p>
+<h2 id="failures">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">原因</th><th scope="col">直し方</th></tr></thead>
+<tbody>
+<tr><td>走り出しだけ足が滑る</td><td>加速中の速さと、クリップの速さが違う</td><td>目標の速さではなく、<strong>今の体の速さ</strong>で歩幅を合わせる</td></tr>
+<tr><td>壁に向かって走ると、その場で全力疾走する</td><td>入力の強さで再生している</td><td>衝突の計算が終わった後の速さを使う</td></tr>
+<tr><td>足音が2回鳴る</td><td>クリップのイベントで鳴らしている</td><td>位相の境目で鳴らす</td></tr>
+<tr><td>止まるたびに少し戻る</td><td>止まる位置を毎フレーム計算し直している</td><td>離した瞬間に1回だけ計算する</td></tr>
+<tr><td>切り替えで膝がはじける</td><td>位置だけつなぎ、速さをつないでいない</td><td>慣性補間で、直前の速さも渡す</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>秒速1.2〜7mのどこで走っても、足の滑りが1歩1cm未満になっている</span></label></li>
+<li><label><input type="checkbox"><span>身長を1.4mと1.9mに変えても、滑りの数字が変わらない</span></label></li>
+<li><label><input type="checkbox"><span>崖から0.1秒以内に押したジャンプが、30fpsと120fpsの両方で出る</span></label></li>
+<li><label><input type="checkbox"><span>止まった瞬間に、足が前後へ動かない</span></label></li>
+<li><label><input type="checkbox"><span>足音の数が、30fpsと120fpsで同じになっている</span></label></li>
+<li><label><input type="checkbox"><span>切り替えの瞬間をコマ送りしても、手足が飛ばない</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="motion-overview.html" rel="prev">前: 動きの全体像</a>
+<a href="motion-swim.html" rel="next">次: 泳ぎ</a>
+</nav>
+</main>
+</div>
+<script src="demo/motion-locomotion.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

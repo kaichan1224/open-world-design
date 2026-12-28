@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>GameObjectとの橋渡し</title>
+<meta name="claude:search" content="Unity ECSとGameObjectを組み合わせるハイブリッド構成。UnityObjectRef、ICleanupComponentData、見た目の同期、一方向のデータの流れ、Bakerの役割。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="hybrid-bridge">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html" aria-current="page">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html" aria-current="page">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>GameObjectとの橋渡し</h1>
+<p class="lead">Animator、UI Toolkit、AudioSource、Cinemachineは、GameObjectの世界にあります。すべてをECSに移すのではなく、計算はECS、見た目はGameObjectと決め、間に一方通行の橋を架けます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">橋は一方通行にする</a>
+<a href="#s2">見た目を作り、写し、消す</a>
+<a href="#s3">どこまでをGameObjectにするか</a>
+<a href="#s4">台詞やカメラを頼む</a>
+<a href="#s5">Bakerの役割</a>
+<a href="#s6">よくある失敗</a>
+<a href="#s7">できたかを確かめる</a>
+</nav>
+<h2 id="s1">橋は一方通行にする</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 235" role="img" aria-label="ECSからGameObjectへの一方向の橋渡し">
+<defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect x="20" y="50" width="210" height="92" rx="6" class="box"/>
+<text x="125.0" y="81" text-anchor="middle" class="strong">ECSの世界</text>
+<text x="125.0" y="102" text-anchor="middle" class="sub">位置・状態・ステート</text>
+<text x="125.0" y="123" text-anchor="middle" class="sub">計算の正本</text>
+<rect x="345" y="20" width="210" height="62" rx="6" class="box"/>
+<text x="450.0" y="46" text-anchor="middle" class="strong">ActorViewSystem</text>
+<text x="450.0" y="67" text-anchor="middle" class="sub">位置と向きを写す</text>
+<rect x="345" y="112" width="210" height="62" rx="6" class="box"/>
+<text x="450.0" y="138" text-anchor="middle" class="strong">SequencePresentation</text>
+<text x="450.0" y="159" text-anchor="middle" class="sub">台詞・カメラを頼む</text>
+<rect x="670" y="50" width="210" height="92" rx="6" class="box"/>
+<text x="775.0" y="81" text-anchor="middle" class="strong">GameObjectの世界</text>
+<text x="775.0" y="102" text-anchor="middle" class="sub">Animator・UI・音</text>
+<text x="775.0" y="123" text-anchor="middle" class="sub">見た目だけを持つ</text>
+<path d="M230 80 L343 51" class="rule" marker-end="url(#a4)"/>
+<text x="280" y="50" text-anchor="middle" class="sub">読む</text>
+<path d="M230 112 L343 143" class="rule" marker-end="url(#a4)"/>
+<text x="280" y="150" text-anchor="middle" class="sub">読む</text>
+<path d="M555 51 L668 80" class="rule" marker-end="url(#a4)"/>
+<text x="616" y="50" text-anchor="middle" class="sub">書く</text>
+<path d="M555 143 L668 112" class="rule" marker-end="url(#a4)"/>
+<text x="616" y="150" text-anchor="middle" class="sub">書く</text>
+<path d="M775 142 L775 215 L125 215 L125 144" class="rule" marker-end="url(#a4)"/>
+<text x="450" y="207" text-anchor="middle" class="sub">戻すのは「完了した」という事実だけ</text>
+</svg>
+</div>
+<figcaption>ECSから読んでGameObjectに書く。逆方向に戻るのは「終わった」という事実だけ。</figcaption>
+</figure>
+<p>両方向に書き込めると、どちらが正しいのか分からなくなります。Animatorのルートモーションで位置が動き、ECSの物理でも動く、というずれが典型です。<strong>位置はECSだけが決めます。</strong> ルートモーションを使いたいときは、動きを曲線として書き出し、ECSの速度に変換します。</p>
+<h2 id="s2">見た目を作り、写し、消す</h2>
+<figure class="code">
+<figcaption><span>見た目の生成から破棄までを1か所で担当する（<code>ActorView.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">Unity</span>.<span class="t">Collections</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Entities</span>;
+<span class="k">using</span> <span class="t">Unity</span>.<span class="t">Transforms</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Presentation</span>
+{
+    <span class="c">/// &lt;summary&gt;見た目に使う Prefab。managed component の代わりに UnityObjectRef で参照する。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">ActorPrefab</span> : <span class="t">IComponentData</span>
+    {
+        <span class="k">public</span> <span class="t">UnityObjectRef</span>&lt;<span class="t">GameObject</span>&gt; <span class="t">Prefab</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 生成済みの見た目。ICleanupComponentData はエンティティ破棄後も残るため、</span>
+    <span class="c">/// GameObject の消し忘れが起きない。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">struct</span> <span class="t">ActorView</span> : <span class="t">ICleanupComponentData</span>
+    {
+        <span class="k">public</span> <span class="t">UnityObjectRef</span>&lt;<span class="t">GameObject</span>&gt; <span class="t">Instance</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;ECS のシミュレーション結果を GameObject の見た目へ反映する、唯一の一方通行の橋。&lt;/summary&gt;</span>
+    [<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">PresentationSystemGroup</span>))]
+    <span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">ActorViewSystem</span> : <span class="t">SystemBase</span>
+    {
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+        {
+            <span class="t">CreateViews</span>();
+            <span class="t">SyncTransforms</span>();
+            <span class="t">DestroyViews</span>();
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">CreateViews</span>()
+        {
+            <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+            <span class="k">foreach</span> (<span class="k">var</span> (prefab, transform, entity) <span class="k">in</span> <span class="t">SystemAPI</span>
+                         .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">ActorPrefab</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">LocalToWorld</span>&gt;&gt;()
+                         .<span class="t">WithNone</span>&lt;<span class="t">ActorView</span>&gt;()
+                         .<span class="t">WithEntityAccess</span>())
+            {
+                <span class="k">var</span> instance = <span class="t">Object</span>.<span class="t">Instantiate</span>(
+                    prefab.<span class="t">ValueRO</span>.<span class="t">Prefab</span>.<span class="t">Value</span>, transform.<span class="t">ValueRO</span>.<span class="t">Position</span>, transform.<span class="t">ValueRO</span>.<span class="t">Rotation</span>);
+                commands.<span class="t">AddComponent</span>(entity, <span class="k">new</span> <span class="t">ActorView</span> { <span class="t">Instance</span> = instance });
+            }
+            commands.<span class="t">Playback</span>(<span class="t">EntityManager</span>);
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">SyncTransforms</span>()
+        {
+            <span class="k">foreach</span> (<span class="k">var</span> (view, transform) <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">ActorView</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">LocalToWorld</span>&gt;&gt;())
+            {
+                view.<span class="t">ValueRO</span>.<span class="t">Instance</span>.<span class="t">Value</span>.transform.<span class="t">SetPositionAndRotation</span>(
+                    transform.<span class="t">ValueRO</span>.<span class="t">Position</span>, transform.<span class="t">ValueRO</span>.<span class="t">Rotation</span>);
+            }
+        }
+
+        <span class="k">private</span> <span class="k">void</span> <span class="t">DestroyViews</span>()
+        {
+            <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+            <span class="k">foreach</span> (<span class="k">var</span> (view, entity) <span class="k">in</span> <span class="t">SystemAPI</span>
+                         .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">ActorView</span>&gt;&gt;().<span class="t">WithNone</span>&lt;<span class="t">ActorPrefab</span>&gt;().<span class="t">WithEntityAccess</span>())
+            {
+                <span class="t">Object</span>.<span class="t">Destroy</span>(view.<span class="t">ValueRO</span>.<span class="t">Instance</span>.<span class="t">Value</span>);
+                commands.<span class="t">RemoveComponent</span>&lt;<span class="t">ActorView</span>&gt;(entity);
+            }
+            commands.<span class="t">Playback</span>(<span class="t">EntityManager</span>);
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong><code>UnityObjectRef&lt;T&gt;</code></strong> は、Unityのオブジェクトを指す構造体です。6.7ではクラスのコンポーネントが使えないため、これが標準の方法になりました。</li>
+<li><strong><code>ICleanupComponentData</code></strong> は、エンティティを破棄しても残るコンポーネントです。元の <code>ActorPrefab</code> が消えて <code>ActorView</code> だけが残ったものを探せば、消し忘れなくGameObjectを破棄できます。セルごと<a href="streaming.html">解放</a>された場合も同じ仕組みで片付きます。</li>
+<li><strong>生成と破棄はループの外</strong>で行います。走査中に構造を変えると、走査自体が無効になります。</li>
+</ul>
+<p>数が多い場合は <code>Object.Instantiate</code> をプールに置き換えます。変更するのはこのシステムの中だけで、他の機能には影響しません。</p>
+<h2 id="s3">どこまでをGameObjectにするか</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">対象</th><th scope="col">置き場所</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>主人公と主要人物</td><td>見た目はGameObject</td><td>Animator、布の揺れ、表情など、既存の機能を使いたい</td></tr>
+<tr><td>近くのNPCと敵（〜50体）</td><td>見た目はGameObject</td><td>同じ仕組みで動かせる。アニメーションの更新頻度は距離で落とす</td></tr>
+<tr><td>遠くの群衆（数百体〜）</td><td>Entities Graphics</td><td>頂点アニメーションテクスチャにすれば、Animatorが要らない</td></tr>
+<tr><td>建物、岩、木</td><td>Entities Graphics</td><td>動かず、数が多い。サブシーンごと読み書きできる</td></tr>
+<tr><td>弾、落とし物</td><td>Entities Graphics</td><td>生成と破棄が多い</td></tr>
+<tr><td>UI、音、カメラ</td><td>GameObject</td><td>数が少なく、専用の道具がそろっている</td></tr>
+</tbody>
+</table>
+</div>
+<p>境目は距離で切り替えられるようにします。50mより近づいたら <code>ActorPrefab</code> を付け、離れたら外すだけです。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>追加した分野の置き場所は、次のとおりです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">対象</th><th scope="col">計算</th><th scope="col">見た目</th></tr></thead>
+<tbody>
+<tr><td><a href="motion-ik.html">手足のIK</a></td><td>Animatorの直後のジョブ</td><td>GameObjectの骨</td></tr>
+<tr><td><a href="secondary-solver.html">揺れもの</a></td><td>ECSのジョブ。キャラクリの画面では直接呼ぶ</td><td>GameObjectの骨</td></tr>
+<tr><td><a href="destruction-structure.html">建物の破壊</a></td><td>ECSのジョブ</td><td>壊れた建物だけ、残った形を1つのメッシュに作り直してGameObjectで出す</td></tr>
+<tr><td><a href="creator-outfit.html">着せ替え</a></td><td>決定したときだけ、普通のクラス</td><td>GameObject。焼いた後は3つのマテリアル</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>IKを使う人物は、値を渡す時刻が早くなります。</strong> Animatorが姿勢を作る前に、歩幅や手の行き先を渡しておかないと、1フレーム前の目標に手を伸ばします。<a href="motion-overview.html#frame">1フレームの順番</a>に、渡す所と、骨を読み戻す所をまとめました。</p>
+</div>
+<h2 id="s4">台詞やカメラを頼む</h2>
+<p>ECSのジョブからUIを直接触ることはできません。代わりに「してほしいこと」をバッファに置き、メインスレッドのシステムが担当者に配ります。</p>
+<figure class="code">
+<figcaption><span>頼みごとを種類ごとの担当へ配る（<code>SequenceActionHandlers.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;処理1種類の実装。新しい演出を足すときは、このインターフェースの実装を1つ増やす。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">interface</span> <span class="t">ISequenceActionHandler</span>
+{
+    <span class="k">string</span> <span class="t">Type</span> { <span class="k">get</span>; }
+
+    <span class="c">/// &lt;summary&gt;ステートに入った直後に1回呼ばれる。&lt;/summary&gt;</span>
+    <span class="k">void</span> <span class="t">Begin</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action);
+
+    <span class="c">/// &lt;summary&gt;毎フレーム呼ばれる。true を返すと完了とみなす。&lt;/summary&gt;</span>
+    <span class="k">bool</span> <span class="t">IsCompleted</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action);
+}
+
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">DialogueSayHandler</span> : <span class="t">ISequenceActionHandler</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">IDialogueView</span> _view;
+
+    <span class="k">public</span> <span class="t">DialogueSayHandler</span>(<span class="t">IDialogueView</span> view) =&gt; _view = view;
+
+    <span class="k">public</span> <span class="k">string</span> <span class="t">Type</span> =&gt; <span class="s">"dialogue.say"</span>;
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Begin</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action) =&gt; _view.<span class="t">Show</span>(action.<span class="t">Target</span>.<span class="t">ToString</span>());
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsCompleted</span>(<span class="k">in</span> <span class="t">ActiveAction</span> action) =&gt; _view.<span class="t">IsDismissed</span>;
+}
+
+<span class="c">/// &lt;summary&gt;GameObject や UI を触る処理を、登録された担当へ配る。&lt;/summary&gt;</span>
+[<span class="t">UpdateInGroup</span>(<span class="k">typeof</span>(<span class="t">PresentationSystemGroup</span>))]
+<span class="k">public</span> <span class="k">partial</span> <span class="k">class</span> <span class="t">SequencePresentationSystem</span> : <span class="t">SystemBase</span>
+{
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Dictionary</span>&lt;<span class="k">uint</span>, <span class="t">ISequenceActionHandler</span>&gt; _handlers = <span class="k">new</span>();
+
+    <span class="c">/// &lt;summary&gt;起動時に Composition Root から担当を受け取る。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">void</span> <span class="t">Register</span>(<span class="t">ISequenceActionHandler</span> handler)
+    {
+        _handlers.<span class="t">Add</span>(<span class="t">StableId</span>.<span class="t">From</span>(handler.<span class="t">Type</span>).<span class="t">Value</span>, handler);
+    }
+
+    <span class="c">/// &lt;summary&gt;</span>
+    <span class="c">/// 担当のいない処理を起動時に洗い出す。1つでもあると、その処理を待つ演出が永久に止まるため。</span>
+    <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="t">IEnumerable</span>&lt;<span class="k">string</span>&gt; <span class="t">FindUnhandled</span>(<span class="t">SequenceCatalog</span> catalog, <span class="t">ICollection</span>&lt;<span class="k">string</span>&gt; handledByJobs)
+    {
+        <span class="k">return</span> catalog.<span class="t">Actions</span>
+            .<span class="t">Select</span>(action =&gt; action.<span class="t">Type</span>)
+            .<span class="t">Where</span>(type =&gt; !handledByJobs.<span class="t">Contains</span>(type) &amp;&amp; !_handlers.<span class="t">ContainsKey</span>(<span class="t">StableId</span>.<span class="t">From</span>(type).<span class="t">Value</span>));
+    }
+
+    <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
+    {
+        <span class="k">foreach</span> (<span class="k">var</span> actions <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">DynamicBuffer</span>&lt;<span class="t">ActiveAction</span>&gt;&gt;())
+        {
+            <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; actions.<span class="t">Length</span>; i++) <span class="t">Dispatch</span>(<span class="k">ref</span> actions.<span class="t">ElementAt</span>(i));
+        }
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Dispatch</span>(<span class="k">ref</span> <span class="t">ActiveAction</span> action)
+    {
+        <span class="k">if</span> (action.<span class="t">Status</span> == <span class="t">ActionStatus</span>.<span class="t">Completed</span>) <span class="k">return</span>;
+        <span class="k">if</span> (!_handlers.<span class="t">TryGetValue</span>(action.<span class="t">Type</span>, <span class="k">out</span> <span class="k">var</span> handler)) <span class="k">return</span>;
+
+        <span class="k">if</span> (action.<span class="t">Status</span> == <span class="t">ActionStatus</span>.<span class="t">Started</span>)
+        {
+            handler.<span class="t">Begin</span>(action);
+            action.<span class="t">Status</span> = <span class="t">ActionStatus</span>.<span class="t">Running</span>;
+        }
+
+        <span class="k">if</span> (action.<span class="t">Duration</span> &lt;= <span class="s">0f</span> &amp;&amp; handler.<span class="t">IsCompleted</span>(action)) action.<span class="t">Status</span> = <span class="t">ActionStatus</span>.<span class="t">Completed</span>;
+    }
+}</code></pre>
+</figure>
+<p><code>DialogueSayHandler</code> が受け取るのは <code>IDialogueView</code> だけなので、台詞の画面を作り直しても演出側は変わりません。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>担当者の登録は、Worldを作った直後に1回だけ行います。画面の部品とゲームの部品で寿命が違うため、<a href="outgame-overview.html#setup">Worldを作る場所と渡し方</a>を1つに決めました。設定の値や担当者のような普通のクラスは、そこでまとめてECSに渡します。</p>
+</div>
+<h2 id="s5">Bakerの役割</h2>
+<p>作業中はGameObjectとInspectorを使い、ビルド時にBakerがECSのデータへ変換します。</p>
+<figure class="code">
+<figcaption><span>設定の間違いを、再生前に見つける（<code>StreamingCellAuthoring.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;セル1枚分のオーサリング。シーン参照はビルドに確実に含まれる EntitySceneReference で持つ。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">StreamingCellAuthoring</span> : <span class="t">MonoBehaviour</span>
+{
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Vector2Int</span> _coordinate;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">UnityEditor</span>.<span class="t">SceneAsset</span> _scene;
+
+    <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">CellBaker</span> : <span class="t">Baker</span>&lt;<span class="t">StreamingCellAuthoring</span>&gt;
+    {
+        <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">Bake</span>(<span class="t">StreamingCellAuthoring</span> authoring)
+        {
+            <span class="k">if</span> (authoring._scene == <span class="k">null</span>)
+            {
+                <span class="t">Debug</span>.<span class="t">LogError</span>(<span class="s">$"セル {authoring._coordinate} にシーンが割り当てられていません。"</span>, authoring);
+                <span class="k">return</span>;
+            }
+
+            <span class="t">DependsOn</span>(authoring._scene);
+            <span class="k">var</span> entity = <span class="t">GetEntity</span>(<span class="t">TransformUsageFlags</span>.<span class="t">None</span>);
+            <span class="t">AddComponent</span>(entity, <span class="k">new</span> <span class="t">StreamingCell</span>
+            {
+                <span class="t">Coordinate</span> = <span class="k">new</span> int2(authoring._coordinate.x, authoring._coordinate.y),
+                <span class="t">Scene</span> = <span class="k">new</span> <span class="t">EntitySceneReference</span>(authoring._scene),
+            });
+            <span class="t">AddComponent</span>&lt;<span class="t">StreamingCellStatus</span>&gt;(entity);
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li>Bakerは<strong>変換と検査だけ</strong>を行います。計算やシーンの検索を入れると、変更した部分だけを変換し直す仕組みが正しく働きません。</li>
+<li>参照するアセットは <code>DependsOn</code> で宣言します。宣言しないと、アセットを直しても変換結果が古いまま残ります。</li>
+<li>間違った設定は、ここでエラーにします。実行時の <code>null</code> 確認を減らせます。</li>
+</ul>
+<h2 id="s6">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">何が起きるか</th><th scope="col">避け方</th></tr></thead>
+<tbody>
+<tr><td>見た目のスクリプトがECSに書き込む</td><td>正しい値が分からなくなる</td><td>書き込めるのは <code>CharacterIntent</code> のような「意図」だけにする</td></tr>
+<tr><td><code>transform</code> を1体ずつ動かす</td><td>数百体でメインスレッドが詰まる</td><td><code>TransformAccessArray</code> のジョブか、Entities Graphicsに移す</td></tr>
+<tr><td>見た目がないと動かないロジック</td><td>読み込み待ちの間、ゲームが止まる</td><td>当たり判定や完了の判断を、アニメーションイベントに頼らない</td></tr>
+<tr><td>物理の位置をそのまま写す</td><td>固定間隔の動きがカクカクして見える</td><td>補間済みの <code>LocalToWorld</code> を読む</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s7">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>見た目のPrefabを外しても、位置や戦闘の計算が正しく続く</span></label></li>
+<li><label><input type="checkbox"><span>セルを解放した後、Hierarchyに見た目のGameObjectが残らない</span></label></li>
+<li><label><input type="checkbox"><span>ECSへ書き込んでいるMonoBehaviourをすべて挙げられる</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="ecs-burst.html" rel="prev">前: ECSとBurst</a>
+<a href="town-corner.html" rel="next">次: 町の一角</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

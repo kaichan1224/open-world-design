@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>アニメ調の背景</title>
+<meta name="claude:search" content="アニメ調オープンワールドの背景表現。空気遠近のURPパス、Volumeによる地域ごとの色、アニメ調の水面、配色の設計、描き込みの密度、ランドマークの配置。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="anime-world">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html" aria-current="page">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html" aria-current="page">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>アニメ調の背景</h1>
+<p class="lead">アニメの背景画が美しいのは、細かく描いてあるからではなく、情報が整理されているからです。奥行きを色の層に分け、見せたい所にだけ描き込みを集めます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">奥行きを色で分ける</a>
+<a href="#s2">配色を決める</a>
+<a href="#s3">描き込みを集める</a>
+<a href="#s4">水</a>
+<a href="#s5">光で場面を作る</a>
+<a href="#s6">行きたくなる景色を作る</a>
+<a href="#s7">できたかを確かめる</a>
+</nav>
+<h2 id="s1">奥行きを色で分ける</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 910 226" role="img" aria-label="空気遠近の有無の比較">
+<defs><marker id="a18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="24" text-anchor="start" class="strong">空気遠近なし</text>
+<svg x="20" y="38" width="420" height="150" viewBox="0 0 1200 430" preserveAspectRatio="none"><rect width="1200" height="430" fill="#9fd0f2"/>
+<path d="M0 430 L0 193 L24 193 L48 195 L72 198 L96 203 L120 210 L144 217 L168 223 L192 225 L216 223 L240 218 L264 210 L288 200 L312 191 L336 185 L360 182 L384 182 L408 185 L432 188 L456 191 L480 192 L504 190 L528 186 L552 182 L576 177 L600 175 L624 175 L648 178 L672 182 L696 186 L720 189 L744 188 L768 185 L792 178 L816 168 L840 158 L864 148 L888 141 L912 135 L936 132 L960 131 L984 130 L1008 128 L1032 125 L1056 121 L1080 116 L1104 112 L1128 110 L1152 111 L1176 116 L1200 123 L1200 430 Z" fill="#3f7d4a" stroke="#2b5a3a" stroke-opacity="0.25" stroke-width="4"/>
+<path d="M0 430 L0 260 L24 259 L48 263 L72 263 L96 257 L120 251 L144 250 L168 253 L192 251 L216 243 L240 233 L264 228 L288 227 L312 223 L336 213 L360 202 L384 198 L408 200 L432 200 L456 197 L480 193 L504 196 L528 205 L552 214 L576 217 L600 218 L624 224 L648 235 L672 244 L696 247 L720 246 L744 248 L768 255 L792 262 L816 262 L840 259 L864 260 L888 267 L912 274 L936 276 L960 274 L984 275 L1008 282 L1032 289 L1056 289 L1080 285 L1104 282 L1128 284 L1152 286 L1176 282 L1200 272 L1200 430 Z" fill="#3f7d4a" stroke="#2b5a3a" stroke-opacity="0.25" stroke-width="4"/>
+<path d="M0 430 L0 349 L24 348 L48 348 L72 349 L96 351 L120 355 L144 360 L168 365 L192 368 L216 369 L240 367 L264 365 L288 361 L312 358 L336 356 L360 353 L384 349 L408 344 L432 337 L456 330 L480 323 L504 318 L528 316 L552 316 L576 317 L600 318 L624 319 L648 319 L672 319 L696 319 L720 321 L744 324 L768 328 L792 331 L816 333 L840 333 L864 331 L888 329 L912 328 L936 328 L960 329 L984 332 L1008 335 L1032 337 L1056 338 L1080 339 L1104 340 L1128 342 L1152 346 L1176 352 L1200 358 L1200 430 Z" fill="#3f7d4a" stroke="#2b5a3a" stroke-opacity="0.25" stroke-width="4"/>
+</svg>
+<text x="470" y="24" text-anchor="start" class="strong">空気遠近あり</text>
+<svg x="470" y="38" width="420" height="150" viewBox="0 0 1200 430" preserveAspectRatio="none"><rect width="1200" height="430" fill="#c6e3f7"/>
+<path d="M0 430 L0 193 L24 193 L48 195 L72 198 L96 203 L120 210 L144 217 L168 223 L192 225 L216 223 L240 218 L264 210 L288 200 L312 191 L336 185 L360 182 L384 182 L408 185 L432 188 L456 191 L480 192 L504 190 L528 186 L552 182 L576 177 L600 175 L624 175 L648 178 L672 182 L696 186 L720 189 L744 188 L768 185 L792 178 L816 168 L840 158 L864 148 L888 141 L912 135 L936 132 L960 131 L984 130 L1008 128 L1032 125 L1056 121 L1080 116 L1104 112 L1128 110 L1152 111 L1176 116 L1200 123 L1200 430 Z" fill="#9cc6e4" stroke="#2b5a3a" stroke-opacity="0" stroke-width="4"/>
+<path d="M0 430 L0 260 L24 259 L48 263 L72 263 L96 257 L120 251 L144 250 L168 253 L192 251 L216 243 L240 233 L264 228 L288 227 L312 223 L336 213 L360 202 L384 198 L408 200 L432 200 L456 197 L480 193 L504 196 L528 205 L552 214 L576 217 L600 218 L624 224 L648 235 L672 244 L696 247 L720 246 L744 248 L768 255 L792 262 L816 262 L840 259 L864 260 L888 267 L912 274 L936 276 L960 274 L984 275 L1008 282 L1032 289 L1056 289 L1080 285 L1104 282 L1128 284 L1152 286 L1176 282 L1200 272 L1200 430 Z" fill="#5fa08f" stroke="#2b5a3a" stroke-opacity="0" stroke-width="4"/>
+<path d="M0 430 L0 349 L24 348 L48 348 L72 349 L96 351 L120 355 L144 360 L168 365 L192 368 L216 369 L240 367 L264 365 L288 361 L312 358 L336 356 L360 353 L384 349 L408 344 L432 337 L456 330 L480 323 L504 318 L528 316 L552 316 L576 317 L600 318 L624 319 L648 319 L672 319 L696 319 L720 321 L744 324 L768 328 L792 331 L816 333 L840 333 L864 331 L888 329 L912 328 L936 328 L960 329 L984 332 L1008 335 L1032 337 L1056 338 L1080 339 L1104 340 L1128 342 L1152 346 L1176 352 L1200 358 L1200 430 Z" fill="#3f7d4a" stroke="#2b5a3a" stroke-opacity="0" stroke-width="4"/>
+</svg>
+<text x="20" y="214" text-anchor="start" class="sub">同じ緑が並び、どれが手前か分かりにくい</text>
+<text x="470" y="214" text-anchor="start" class="sub">遠いほど空の色に近づき、層として見分けられる</text>
+</svg>
+</div>
+<figcaption>輪郭線がなくても、色の差だけで手前と奥が分かる。</figcaption>
+</figure>
+<p>遠いほど空の色に近づく現象を、空気遠近と呼びます。写実的なゲームでは霧として扱いますが、アニメの背景では<strong>色を選んで塗り分け</strong>ます。</p>
+<figure class="code">
+<figcaption><span>奥行きに応じて、2色の空気を重ねる（<code>AerialPerspective.shader</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">Shader</span> <span class="s">"Hidden/Open World/Aerial Perspective"</span>
+{
+    <span class="k">SubShader</span>
+    {
+        <span class="k">Tags</span> { <span class="s">"RenderPipeline"</span> = <span class="s">"UniversalPipeline"</span> }
+        <span class="t">ZTest</span> <span class="t">Always</span> <span class="t">ZWrite</span> <span class="t">Off</span> <span class="k">Cull</span> <span class="t">Off</span>
+
+        <span class="k">Pass</span>
+        {
+            <span class="k">Name</span> <span class="s">"Aerial Perspective"</span>
+
+            <span class="k">HLSLPROGRAM</span>
+<span class="k">            #pragma vertex Vert</span>
+<span class="k">            #pragma fragment Fragment</span>
+<span class="k">            #pragma multi_compile _ _EXPOSURE</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"</span>
+
+            <span class="k">float4</span> _AerialRange; <span class="c">// x: 始まる距離  y: 1 / 範囲  z: 強さ</span>
+            <span class="k">half4</span> _AerialMiddleColor;
+            <span class="k">half4</span> _AerialFarColor;
+
+            <span class="k">half4</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input) : <span class="t">SV_Target</span>
+            {
+                <span class="t">UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX</span>(input);
+                <span class="k">half4</span> source = <span class="t">SAMPLE_TEXTURE2D_X_LOD</span>(_BlitTexture, sampler_LinearClamp, input.texcoord, <span class="s">0</span>);
+                <span class="k">float</span> rawDepth = <span class="t">SampleSceneDepth</span>(input.texcoord);
+
+                <span class="c">// 空には掛けない。空の色は空のシェーダーが決める。</span>
+                <span class="k">if</span> (rawDepth == <span class="t">UNITY_RAW_FAR_CLIP_VALUE</span>) <span class="k">return</span> source;
+
+                <span class="k">float</span> eyeDepth = <span class="t">LinearEyeDepth</span>(rawDepth, _ZBufferParams);
+                <span class="k">half</span> amount = saturate((eyeDepth - _AerialRange.x) * _AerialRange.y);
+
+                <span class="c">// 平方根で近くから薄く掛かり始めるようにし、遠景の層をはっきり分ける</span>
+                amount = sqrt(amount);
+                <span class="k">half3</span> air = lerp(_AerialMiddleColor.rgb, _AerialFarColor.rgb, amount);
+                <span class="k">return</span> <span class="k">half4</span>(lerp(source.rgb, air, amount * _AerialRange.z), source.a);
+            }
+            <span class="k">ENDHLSL</span>
+        }
+    }
+}</code></pre>
+</figure>
+<figure class="code">
+<figcaption><span>Volumeで調整できる、追加の描画パス（<code>AerialPerspectiveFeature.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">using</span> <span class="t">System</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>.<span class="t">Rendering</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>.<span class="t">Rendering</span>.<span class="t">RenderGraphModule</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>.<span class="t">Rendering</span>.<span class="t">RenderGraphModule</span>.<span class="t">Util</span>;
+<span class="k">using</span> <span class="t">UnityEngine</span>.<span class="t">Rendering</span>.<span class="t">Universal</span>;
+
+<span class="k">namespace</span> <span class="t">OpenWorld</span>.<span class="t">Rendering</span>
+{
+    <span class="c">/// &lt;summary&gt;空気遠近の設定。地域や時間帯ごとに Volume で切り替え、間は自動で補間される。&lt;/summary&gt;</span>
+    [<span class="t">Serializable</span>]
+    [<span class="t">VolumeComponentMenu</span>(<span class="s">"Open World/Aerial Perspective"</span>)]
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">AerialPerspective</span> : <span class="t">VolumeComponent</span>
+    {
+        <span class="k">public</span> <span class="t">ClampedFloatParameter</span> intensity = <span class="k">new</span>(<span class="s">0f</span>, <span class="s">0f</span>, <span class="s">1f</span>);
+        <span class="k">public</span> <span class="t">MinFloatParameter</span> startDistance = <span class="k">new</span>(<span class="s">80f</span>, <span class="s">0f</span>);
+        <span class="k">public</span> <span class="t">MinFloatParameter</span> fullDistance = <span class="k">new</span>(<span class="s">2500f</span>, <span class="s">1f</span>);
+
+        [<span class="t">Tooltip</span>(<span class="s">"近景と遠景の間に入る色。彩度を残すと絵の具で塗ったような奥行きになる。"</span>)]
+        <span class="k">public</span> <span class="t">ColorParameter</span> middleColor = <span class="k">new</span>(<span class="k">new</span> <span class="t">Color</span>(<span class="s">0.55f</span>, <span class="s">0.72f</span>, <span class="s">0.95f</span>));
+
+        [<span class="t">Tooltip</span>(<span class="s">"最遠景の色。地平線付近の空の色に合わせる。"</span>)]
+        <span class="k">public</span> <span class="t">ColorParameter</span> farColor = <span class="k">new</span>(<span class="k">new</span> <span class="t">Color</span>(<span class="s">0.80f</span>, <span class="s">0.90f</span>, <span class="s">1.00f</span>));
+
+        <span class="k">public</span> <span class="k">bool</span> <span class="t">IsActive</span> =&gt; intensity.value &gt; <span class="s">0f</span>;
+    }
+
+    <span class="c">/// &lt;summary&gt;奥行きに応じて2色の空気を重ねる全画面パス。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">AerialPerspectiveFeature</span> : <span class="t">ScriptableRendererFeature</span>
+    {
+        [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">Shader</span> _shader;
+
+        <span class="k">private</span> <span class="t">Material</span> _material;
+        <span class="k">private</span> <span class="t">AerialPerspectivePass</span> _pass;
+
+        <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">Create</span>()
+        {
+            <span class="k">if</span> (_shader == <span class="k">null</span>) <span class="k">return</span>;
+            _material = <span class="t">CoreUtils</span>.<span class="t">CreateEngineMaterial</span>(_shader);
+            _pass = <span class="k">new</span> <span class="t">AerialPerspectivePass</span>(_material)
+            {
+                <span class="c">// 半透明より先に掛け、エフェクトや水面が空気に埋もれないようにする</span>
+                renderPassEvent = <span class="t">RenderPassEvent</span>.<span class="t">BeforeRenderingTransparents</span>,
+            };
+        }
+
+        <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">AddRenderPasses</span>(<span class="t">ScriptableRenderer</span> renderer, <span class="k">ref</span> <span class="t">RenderingData</span> renderingData)
+        {
+            <span class="k">var</span> settings = <span class="t">VolumeManager</span>.instance.stack.<span class="t">GetComponent</span>&lt;<span class="t">AerialPerspective</span>&gt;();
+            <span class="k">if</span> (_pass == <span class="k">null</span> || settings == <span class="k">null</span> || !settings.<span class="t">IsActive</span>) <span class="k">return</span>;
+            <span class="k">if</span> (renderingData.cameraData.cameraType <span class="k">is</span> not (<span class="t">CameraType</span>.<span class="t">Game</span> or <span class="t">CameraType</span>.<span class="t">SceneView</span>)) <span class="k">return</span>;
+
+            _pass.<span class="t">ConfigureInput</span>(<span class="t">ScriptableRenderPassInput</span>.<span class="t">Depth</span>);
+            renderer.<span class="t">EnqueuePass</span>(_pass);
+        }
+
+        <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">Dispose</span>(<span class="k">bool</span> disposing) =&gt; <span class="t">CoreUtils</span>.<span class="t">Destroy</span>(_material);
+
+        <span class="k">private</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">AerialPerspectivePass</span> : <span class="t">ScriptableRenderPass</span>
+        {
+            <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">RangeId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_AerialRange"</span>);
+            <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">MiddleColorId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_AerialMiddleColor"</span>);
+            <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">FarColorId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_AerialFarColor"</span>);
+
+            <span class="k">private</span> <span class="k">readonly</span> <span class="t">Material</span> _material;
+
+            <span class="k">public</span> <span class="t">AerialPerspectivePass</span>(<span class="t">Material</span> material)
+            {
+                _material = material;
+                requiresIntermediateTexture = <span class="k">true</span>;
+            }
+
+            <span class="k">public</span> <span class="k">override</span> <span class="k">void</span> <span class="t">RecordRenderGraph</span>(<span class="t">RenderGraph</span> renderGraph, <span class="t">ContextContainer</span> frameData)
+            {
+                <span class="k">var</span> resources = frameData.<span class="t">Get</span>&lt;<span class="t">UniversalResourceData</span>&gt;();
+                <span class="k">if</span> (resources.isActiveTargetBackBuffer) <span class="k">return</span>;
+
+                <span class="k">var</span> settings = <span class="t">VolumeManager</span>.instance.stack.<span class="t">GetComponent</span>&lt;<span class="t">AerialPerspective</span>&gt;();
+                <span class="k">var</span> range = <span class="t">Mathf</span>.<span class="t">Max</span>(settings.fullDistance.value - settings.startDistance.value, <span class="s">1f</span>);
+                _material.<span class="t">SetVector</span>(<span class="t">RangeId</span>,
+                    <span class="k">new</span> <span class="t">Vector4</span>(settings.startDistance.value, <span class="s">1f</span> / range, settings.intensity.value));
+                _material.<span class="t">SetColor</span>(<span class="t">MiddleColorId</span>, settings.middleColor.value);
+                _material.<span class="t">SetColor</span>(<span class="t">FarColorId</span>, settings.farColor.value);
+
+                <span class="k">var</span> source = resources.activeColorTexture;
+                <span class="k">var</span> description = renderGraph.<span class="t">GetTextureDesc</span>(source);
+                description.name = <span class="s">"Aerial Perspective"</span>;
+                description.clearBuffer = <span class="k">false</span>;
+                <span class="k">var</span> destination = renderGraph.<span class="t">CreateTexture</span>(description);
+
+                <span class="k">var</span> blit = <span class="k">new</span> <span class="t">RenderGraphUtils</span>.<span class="t">BlitMaterialParameters</span>(source, destination, _material, <span class="s">0</span>);
+                renderGraph.<span class="t">AddBlitPass</span>(blit, <span class="s">"Aerial Perspective"</span>);
+
+                <span class="c">// 書き戻しの複写を省き、以降のパスには新しい方を使わせる</span>
+                resources.cameraColor = destination;
+            }
+        }
+    }
+}</code></pre>
+</figure>
+<p>普通の霧との違いは3つあります。</p>
+<ul>
+<li><strong>中間の色を別に持つ。</strong> 近景から遠景へ直接混ぜると、途中が灰色に濁る。彩度を残した色を挟むと、絵の具で塗ったように見える</li>
+<li><strong>平方根で掛ける。</strong> 近くから薄く掛かり始め、層がはっきり分かれる</li>
+<li><strong>空には掛けない。</strong> 空の色は<a href="environment.html">空のシェーダー</a>だけが決める</li>
+</ul>
+<p>Volumeの設定なので、地域に入ると自動で切り替わり、間は補間されます。<code>farColor</code> は、地平線の空の色と合わせてください。ずれると、山の輪郭が切り絵のように浮きます。</p>
+<h2 id="s2">配色を決める</h2>
+<p>地域ごとに、使う色を先に決めます。後から調整でまとめるのは、とても難しくなります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">地域</th><th scope="col">主な色（7割）</th><th scope="col">支える色（2割）</th><th scope="col">目を引く色（1割）</th></tr></thead>
+<tbody>
+<tr><td>風車の草原</td><td>黄緑、空色</td><td>白い石、薄茶の道</td><td>赤い屋根</td></tr>
+<tr><td>霧の森</td><td>青緑、藍</td><td>苔の黄緑</td><td>光るきのこの橙</td></tr>
+<tr><td>雪の峠</td><td>白、薄い青</td><td>濃紺の岩</td><td>旗の朱色</td></tr>
+<tr><td>夕暮れの港</td><td>橙、桃色</td><td>紫の影</td><td>店の明かり</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>目を引く色は、進んでほしい場所と、触れるものにだけ使います。</strong> 同じ赤を飾りにも使うと、どこへ行けばよいか分からなくなります。</p>
+<p>キャラクターの色と背景の色がぶつからないように、背景の彩度を少し下げます。主人公が必ず一番鮮やかに見えるようにします。</p>
+<h2 id="s3">描き込みを集める</h2>
+<p>背景画家は、画面全体を均一に描き込みません。</p>
+<ul>
+<li><strong>道の先、入口、人のいる場所</strong>に、小物と模様を集める</li>
+<li><strong>広い壁や空</strong>は、大きな色の面のまま残す</li>
+<li><strong>輪郭になる所</strong>（屋根の端、木の形）は丁寧に作り、内側は単純にする</li>
+<li>同じ岩を使い回すときは、向きと大きさより、<strong>周りに置く草や小石</strong>を変える</li>
+</ul>
+<p>テクスチャの作り方も変わります。写真を素材にせず、大きな筆の跡、面の角の明るい縁、手で描いたひびを使います。法線マップは弱めにして、光で模様がちらつかないようにします。</p>
+<h2 id="s4">水</h2>
+<figure class="code">
+<figcaption><span>色の深さ、きらめき、波打ち際の3つで水を表す（<code>ToonWater.shader</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">Shader</span> <span class="s">"Open World/Toon Water"</span>
+{
+    <span class="k">Properties</span>
+    {
+        _ShallowColor (<span class="s">"浅い色"</span>, <span class="t">Color</span>) = (<span class="s">0.36</span>, <span class="s">0.86</span>, <span class="s">0.84</span>, <span class="s">0.35</span>)
+        _DeepColor (<span class="s">"深い色"</span>, <span class="t">Color</span>) = (<span class="s">0.05</span>, <span class="s">0.32</span>, <span class="s">0.58</span>, <span class="s">0.92</span>)
+        _DepthRange (<span class="s">"深い色になる水深"</span>, <span class="t">Float</span>) = <span class="s">6</span>
+        _FoamWidth (<span class="s">"波打ち際の幅"</span>, <span class="t">Float</span>) = <span class="s">0.6</span>
+        [<span class="t">NoScaleOffset</span>] _NormalMap (<span class="s">"さざ波"</span>, <span class="s">2D</span>) = <span class="s">"bump"</span> {}
+        [<span class="t">NoScaleOffset</span>] _FoamMap (<span class="s">"泡"</span>, <span class="s">2D</span>) = <span class="s">"black"</span> {}
+    }
+
+    <span class="k">SubShader</span>
+    {
+        <span class="k">Tags</span> { <span class="s">"RenderPipeline"</span> = <span class="s">"UniversalPipeline"</span> <span class="s">"Queue"</span> = <span class="s">"Transparent"</span> <span class="s">"RenderType"</span> = <span class="s">"Transparent"</span> }
+        <span class="t">Blend</span> <span class="t">One</span> <span class="t">OneMinusSrcAlpha</span>
+        <span class="t">ZWrite</span> <span class="t">Off</span>
+
+        <span class="k">Pass</span>
+        {
+            <span class="k">Name</span> <span class="s">"Forward"</span>
+            <span class="k">Tags</span> { <span class="s">"LightMode"</span> = <span class="s">"UniversalForwardOnly"</span> }
+
+            <span class="k">HLSLPROGRAM</span>
+<span class="k">            #pragma target 4.5</span>
+<span class="k">            #pragma vertex Vertex</span>
+<span class="k">            #pragma fragment Fragment</span>
+<span class="k">            #pragma multi_compile _ _EXPOSURE</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"</span>
+<span class="k">            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"</span>
+
+            <span class="t">TEXTURE2D</span>(_NormalMap);  <span class="t">SAMPLER</span>(sampler_NormalMap);
+            <span class="t">TEXTURE2D</span>(_FoamMap);    <span class="t">SAMPLER</span>(sampler_FoamMap);
+
+            <span class="t">CBUFFER_START</span>(<span class="t">UnityPerMaterial</span>)
+                <span class="k">half4</span> _ShallowColor;
+                <span class="k">half4</span> _DeepColor;
+                <span class="k">float</span> _DepthRange;
+                <span class="k">float</span> _FoamWidth;
+            <span class="t">CBUFFER_END</span>
+
+            <span class="k">struct</span> <span class="t">Varyings</span>
+            {
+                <span class="k">float4</span> positionCS : <span class="t">SV_POSITION</span>;
+                <span class="k">float3</span> positionWS : <span class="t">TEXCOORD0</span>;
+            };
+
+            <span class="t">Varyings</span> <span class="t">Vertex</span>(<span class="k">float3</span> positionOS : <span class="t">POSITION</span>)
+            {
+                <span class="t">Varyings</span> output;
+                output.positionWS = <span class="t">TransformObjectToWorld</span>(positionOS);
+                output.positionCS = <span class="t">TransformWorldToHClip</span>(output.positionWS);
+                <span class="k">return</span> output;
+            }
+
+            <span class="k">half3</span> <span class="t">SampleRipple</span>(<span class="k">float2</span> positionXZ)
+            {
+                <span class="c">// 速さと向きの違う2枚を重ね、同じ模様の繰り返しに見えないようにする</span>
+                <span class="k">half3</span> a = <span class="t">UnpackNormal</span>(<span class="t">SAMPLE_TEXTURE2D</span>(_NormalMap, sampler_NormalMap, positionXZ * <span class="s">0.08</span> + _Time.y * <span class="s">0.02</span>));
+                <span class="k">half3</span> b = <span class="t">UnpackNormal</span>(<span class="t">SAMPLE_TEXTURE2D</span>(_NormalMap, sampler_NormalMap, positionXZ * <span class="s">0.13</span> - _Time.y * <span class="k">float2</span>(<span class="s">0.03</span>, <span class="s">0.01</span>)));
+                <span class="k">return</span> normalize(<span class="k">half3</span>(a.xy + b.xy, a.z * b.z)).xzy;
+            }
+
+            <span class="k">half4</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input) : <span class="t">SV_Target</span>
+            {
+                <span class="k">float2</span> screenUv = <span class="t">GetNormalizedScreenSpaceUV</span>(input.positionCS);
+                <span class="k">float</span> floorDepth = <span class="t">LinearEyeDepth</span>(<span class="t">SampleSceneDepth</span>(screenUv), _ZBufferParams);
+                <span class="k">float</span> waterDepth = max(floorDepth - input.positionCS.w, <span class="s">0.0</span>);
+
+                <span class="k">half3</span> normalWS = <span class="t">SampleRipple</span>(input.positionWS.xz);
+                <span class="k">half3</span> viewWS = <span class="t">GetWorldSpaceNormalizeViewDir</span>(input.positionWS);
+                <span class="t">Light</span> light = <span class="t">GetMainLight</span>();
+
+                <span class="k">half4</span> tint = lerp(_ShallowColor, _DeepColor, saturate(waterDepth / _DepthRange));
+                <span class="k">half</span> fresnel = pow(<span class="s">1.0</span> - saturate(dot(normalWS, viewWS)), <span class="s">5.0</span>);
+                <span class="k">float3</span> reflection = <span class="t">GlossyEnvironmentReflection</span>(
+                    reflect(-viewWS, normalWS), input.positionWS, <span class="s">0.1</span>, <span class="s">1.0</span>, <span class="k">true</span>);
+
+                <span class="c">// きらめきは強さではなく形で見せる。しきい値で切って、粒のそろった光にする</span>
+                <span class="k">half</span> sparkle = step(<span class="s">0.98</span>, dot(normalWS, normalize(viewWS + light.direction)));
+
+                <span class="k">half</span> foamPattern = <span class="t">SAMPLE_TEXTURE2D</span>(_FoamMap, sampler_FoamMap, input.positionWS.xz * <span class="s">0.2</span> + _Time.y * <span class="s">0.01</span>).r;
+                <span class="k">half</span> foam = step(waterDepth / _FoamWidth, foamPattern);
+
+                <span class="k">half</span> alpha = saturate(tint.a + fresnel + foam);
+                <span class="k">float3</span> color = tint.rgb * tint.a * light.color;
+                color = lerp(color, reflection, fresnel) + (sparkle + foam) * light.color;
+                color = <span class="t">BlendDistanceFog</span>(color, input.positionCS);
+                <span class="k">return</span> <span class="k">half4</span>(<span class="t">ClampExposed</span>(<span class="t">GetPreExposureMultiplier</span>() * color), alpha);
+            }
+            <span class="k">ENDHLSL</span>
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>浅い所と深い所の色を選びます。</strong> 奥行きの差から水深を求め、2色を混ぜます。</li>
+<li><strong>きらめきは、強さではなく形で見せます。</strong> なめらかな反射をしきい値で切り、粒のそろった光にします。</li>
+<li><strong>波打ち際に泡の線を描きます。</strong> 地面との境目がはっきりし、浅瀬の形が伝わります。</li>
+</ul>
+<p>水面の反射は、反射用のプローブを使っています。画面内の反射（SSR）は、URP 6.7に追加機能として用意されています。鏡のような湖を見せ場にするなら試す価値がありますが、画面の外の物は映らないため、空の色を基本にしておくと破綻しません。</p>
+<p>このシェーダーは、奥行きの差を視線の方向に測っています。斜めから見ると実際より深く出ますが、浅瀬の色づけには十分です。</p>
+<h2 id="s5">光で場面を作る</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">表現</th><th scope="col">作り方</th><th scope="col">使う場面</th></tr></thead>
+<tbody>
+<tr><td>木漏れ日</td><td>太陽に模様（Light Cookie）を付け、ゆっくり動かす</td><td>森の道</td></tr>
+<tr><td>光の筋</td><td>板に描いた光を置く。または霧の機能を使う</td><td>洞窟の入口、教会</td></tr>
+<tr><td>窓明かり</td><td>発光する色と、小さな光源</td><td>夜の街。遠くは発光だけにする</td></tr>
+<tr><td>照り返し</td><td>地面の色を下から弱く当てる</td><td>雪原、砂浜</td></tr>
+</tbody>
+</table>
+</div>
+<p>板に描いた光は古い方法ですが、形を選べるのでアニメ調に合います。カメラが近づいたら薄くすると、板だと気付かれません。</p>
+<h2 id="s6">行きたくなる景色を作る</h2>
+<p>オープンワールドの背景には、<strong>案内板</strong>の役割もあります。</p>
+<ol>
+<li><strong>どこからでも見える目印</strong>を、地域に1つ置く。塔、大樹、特別な形の山</li>
+<li><strong>丘を越えるたびに、次の目的地が見える</strong>ように地形を作る</li>
+<li><strong>40秒歩くごとに、気になるものが1つ</strong>見えるようにする</li>
+<li>目印は、空を背にして立たせる。山を背にすると埋もれる</li>
+</ol>
+<p>目印の見え方は、<a href="streaming.html">インポスター</a>の段階で確かめます。近くで美しくても、遠くで形が分からなければ目印になりません。</p>
+<h2 id="s7">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>画面を小さく縮めても、近景、中景、遠景が3つの色に分かれて見える</span></label></li>
+<li><label><input type="checkbox"><span>画面を白黒にしても、道と目印が分かる</span></label></li>
+<li><label><input type="checkbox"><span>どの地域の画像を見せても、作った人が地域の名前を当てられる</span></label></li>
+<li><label><input type="checkbox"><span>1枚の背景画として飾れる場所が、地域ごとに5か所ある</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="anime-character.html" rel="prev">前: アニメ調キャラクター</a>
+<a href="vfx-post.html" rel="next">次: エフェクトとポスト</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

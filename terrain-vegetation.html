@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>地形と植生</title>
+<meta name="claude:search" content="Unity URPでのオープンワールドの地形と草の描画。コンピュートシェーダーによる草の配置とカリング、RenderMeshIndirect、風の表現、地形の塗り分け、GPU Resident Drawer。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="terrain-vegetation">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html" aria-current="page">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html" aria-current="page">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>地形と植生</h1>
+<p class="lead">風が草原を渡っていく景色は、アニメ調オープンワールドの印象を決めます。数十万本の草を1本ずつCPUで扱うことはできないので、配置から描画までをGPUの中で終わらせます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">地形のデータ</a>
+<a href="#s2">アニメ調の塗り分け</a>
+<a href="#s3">草をGPUだけで描く</a>
+<a href="#s4">風が渡る表現</a>
+<a href="#s5">木と岩</a>
+<a href="#s6">できたかを確かめる</a>
+</nav>
+<h2 id="s1">地形のデータ</h2>
+<p>8km四方を1mの細かさで持つと、高さだけで8,193×8,193点、16ビットで約134MBになります。色や塗り分けを加えると数倍に膨らむため、地形も<a href="streaming.html">セル</a>ごとに分けます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">データ</th><th scope="col">細かさの目安</th><th scope="col">使い道</th></tr></thead>
+<tbody>
+<tr><td>高さ</td><td>1m（遠景は8m）</td><td>形、当たり判定、草の根元の位置</td></tr>
+<tr><td>塗り分け</td><td>0.5〜1m</td><td>草地、土、岩、砂の割合</td></tr>
+<tr><td>草の密度</td><td>1m</td><td>生やす量。道や建物の周りは0にする</td></tr>
+<tr><td>色むら</td><td>4m以上</td><td>同じ草地でも場所ごとに色を変え、繰り返しを隠す</td></tr>
+</tbody>
+</table>
+</div>
+<p>UnityのTerrainは編集の道具として優秀ですが、GameObjectの部品なので、サブシーンのエンティティとは別に読み書きします。選び方は2つあります。</p>
+<ul>
+<li><strong>Terrainを使い続ける。</strong> 編集してすぐ確かめられます。セルごとのシーンに置き、サブシーンと同じ時点で読み書きします。</li>
+<li><strong>ビルド時にメッシュへ変換する。</strong> 地形もエンティティとして扱え、LODや遮蔽の判定を他の物と共通にできます。変換ツールを保守する手間が増えます。</li>
+</ul>
+<p>最初はTerrainで始め、計測して負荷が問題になってから変換を検討するのが安全です。</p>
+<h2 id="s2">アニメ調の塗り分け</h2>
+<p>写実的な地形は、細かい模様で情報を増やします。アニメ調では逆に<strong>情報を減らし、色の面で見せます。</strong></p>
+<ol>
+<li>テクスチャの細かい凹凸を弱め、大きな筆の跡のようなむらだけを残す</li>
+<li>草地と土の境目を、なだらかに混ぜずにくっきり切る。境目の形は、ノイズで手描きらしく崩す</li>
+<li>地面の色と草の根元の色をそろえる。草が途切れる場所が目立たなくなる</li>
+<li>急な斜面は自動で岩にする。塗り忘れがなくなり、形の説明にもなる</li>
+</ol>
+<p>4は地形の法線の上向き成分を見るだけで実現できます。塗る作業を減らしたいときに、最初に入れる機能です。</p>
+<h2 id="s3">草をGPUだけで描く</h2>
+<p>CPUは毎フレーム「このカメラの周りに草を描いて」と1回頼むだけです。</p>
+<ol>
+<li>コンピュートシェーダーが、カメラの周りの格子を1マスずつ調べる</li>
+<li>密度の地図、距離、画面に入るかを見て、描く草だけをバッファに積む</li>
+<li>積んだ本数を、そのまま描画命令の本数として使う</li>
+</ol>
+<figure class="code">
+<figcaption><span>配置と間引きを1回の計算で済ませる（<code>GrassCull.compute</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">#pragma kernel CullGrass</span>
+
+<span class="k">struct</span> <span class="t">Blade</span>
+{
+    <span class="k">float3</span> position;
+    <span class="k">float</span> facing;
+    <span class="k">float3</span> groundNormal;
+    <span class="k">float</span> height;
+};
+
+<span class="t">AppendStructuredBuffer</span>&lt;<span class="t">Blade</span>&gt; _Blades;
+<span class="t">Texture2D</span>&lt;<span class="k">float</span>&gt; _HeightMap;
+<span class="t">Texture2D</span>&lt;<span class="k">float</span>&gt; _DensityMap;
+<span class="t">SamplerState</span> sampler_LinearClamp;
+
+<span class="k">float4</span> _FrustumPlanes[<span class="s">6</span>];
+<span class="k">float3</span> _CameraPosition;
+<span class="k">float4</span> _Grid;      <span class="c">// x: 間隔  y: 描画距離  z: 1辺の本数</span>
+<span class="k">float3</span> _WorldSize;
+
+<span class="k">float2</span> <span class="t">Hash</span>(<span class="k">float2</span> p)
+{
+    <span class="k">float3</span> q = frac(<span class="k">float3</span>(p.xyx) * <span class="k">float3</span>(<span class="s">0.1031</span>, <span class="s">0.1030</span>, <span class="s">0.0973</span>));
+    q += dot(q, q.yzx + <span class="s">33.33</span>);
+    <span class="k">return</span> frac((q.xx + q.yz) * q.zy);
+}
+
+<span class="k">float</span> <span class="t">SampleHeight</span>(<span class="k">float2</span> worldXZ)
+{
+    <span class="k">return</span> _HeightMap.<span class="t">SampleLevel</span>(sampler_LinearClamp, worldXZ / _WorldSize.xz, <span class="s">0</span>) * _WorldSize.y;
+}
+
+<span class="k">bool</span> <span class="t">IsVisible</span>(<span class="k">float3</span> position, <span class="k">float</span> radius)
+{
+    <span class="k">for</span> (<span class="k">int</span> i = <span class="s">0</span>; i &lt; <span class="s">6</span>; i++)
+    {
+        <span class="k">if</span> (dot(_FrustumPlanes[i].xyz, position) + _FrustumPlanes[i].w &lt; -radius) <span class="k">return</span> <span class="k">false</span>;
+    }
+    <span class="k">return</span> <span class="k">true</span>;
+}
+
+[numthreads(<span class="s">8</span>, <span class="s">8</span>, <span class="s">1</span>)]
+<span class="k">void</span> <span class="t">CullGrass</span>(<span class="k">uint3</span> id : <span class="t">SV_DispatchThreadID</span>)
+{
+    <span class="k">if</span> (any(id.xy &gt;= (<span class="k">uint</span>)_Grid.z)) <span class="k">return</span>;
+
+    <span class="c">// 格子をワールドに固定する。カメラに固定すると、歩くたびに草が滑って見える。</span>
+    <span class="k">float2</span> origin = floor(_CameraPosition.xz / _Grid.x) - _Grid.z * <span class="s">0.5</span>;
+    <span class="k">float2</span> cell = origin + id.xy;
+    <span class="k">float2</span> random = <span class="t">Hash</span>(cell);
+    <span class="k">float2</span> worldXZ = (cell + random) * _Grid.x;
+
+    <span class="k">float</span> distanceToCamera = distance(worldXZ, _CameraPosition.xz);
+    <span class="k">float</span> density = _DensityMap.<span class="t">SampleLevel</span>(sampler_LinearClamp, worldXZ / _WorldSize.xz, <span class="s">0</span>);
+
+    <span class="c">// 遠いほど本数を減らす。乱数で比べるため、境目が輪の形に見えない。</span>
+    <span class="k">float</span> keep = density * saturate(<span class="s">1.0</span> - distanceToCamera / _Grid.y);
+    <span class="k">if</span> (random.x &gt;= keep) <span class="k">return</span>;
+
+    <span class="k">float3</span> position = <span class="k">float3</span>(worldXZ.x, <span class="t">SampleHeight</span>(worldXZ), worldXZ.y);
+    <span class="k">if</span> (!<span class="t">IsVisible</span>(position, <span class="s">1.0</span>)) <span class="k">return</span>;
+
+    <span class="k">const</span> <span class="k">float</span> step = <span class="s">1.0</span>;
+    <span class="k">float</span> slopeX = <span class="t">SampleHeight</span>(worldXZ + <span class="k">float2</span>(step, <span class="s">0</span>)) - position.y;
+    <span class="k">float</span> slopeZ = <span class="t">SampleHeight</span>(worldXZ + <span class="k">float2</span>(<span class="s">0</span>, step)) - position.y;
+
+    <span class="t">Blade</span> blade;
+    blade.position = position;
+    blade.facing = random.y * <span class="s">6.2831853</span>;
+    blade.groundNormal = normalize(<span class="k">float3</span>(-slopeX, step, -slopeZ));
+    blade.height = lerp(<span class="s">0.5</span>, <span class="s">1.0</span>, random.y) * lerp(<span class="s">1.0</span>, <span class="s">0.6</span>, distanceToCamera / _Grid.y);
+    _Blades.<span class="t">Append</span>(blade);
+}</code></pre>
+</figure>
+<p>格子はカメラではなく<strong>ワールドに固定</strong>しています。カメラに合わせて動かすと、歩くたびに草が地面を滑って見えます。</p>
+<p>遠くを減らすときは、距離で一律に切らず、1本ごとの乱数と比べます。境目が輪の形に見えなくなります。</p>
+<figure class="code">
+<figcaption><span>CPU側の仕事は、設定を渡して2回命令するだけ（<code>GrassRenderer.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 草を GPU だけで配置・間引き・描画する。CPU は毎フレーム1回の Dispatch と1回の描画指示しか行わない。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">GrassRenderer</span> : <span class="t">MonoBehaviour</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">ThreadGroupSize</span> = <span class="s">8</span>;
+    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">BladeStride</span> = <span class="k">sizeof</span>(<span class="k">float</span>) * <span class="s">8</span>;
+
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">ComputeShader</span> _cullShader;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Mesh</span> _bladeMesh;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Material</span> _material;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Texture2D</span> _heightMap;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Texture2D</span> _densityMap;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _areaSize = <span class="s">160f</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _spacing = <span class="s">0.25f</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Vector3</span> _worldSize = <span class="k">new</span>(<span class="s">8192f</span>, <span class="s">600f</span>, <span class="s">8192f</span>);
+
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">BladesId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_Blades"</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">CameraPositionId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_CameraPosition"</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">FrustumPlanesId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_FrustumPlanes"</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">GridId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_Grid"</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">WorldSizeId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_WorldSize"</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">HeightMapId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_HeightMap"</span>);
+    <span class="k">private</span> <span class="k">static</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">DensityMapId</span> = <span class="k">Shader</span>.<span class="t">PropertyToID</span>(<span class="s">"_DensityMap"</span>);
+
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Plane</span>[] _planes = <span class="k">new</span> <span class="t">Plane</span>[<span class="s">6</span>];
+    <span class="k">private</span> <span class="k">readonly</span> <span class="t">Vector4</span>[] _planeVectors = <span class="k">new</span> <span class="t">Vector4</span>[<span class="s">6</span>];
+
+    <span class="k">private</span> <span class="t">GraphicsBuffer</span> _blades;
+    <span class="k">private</span> <span class="t">GraphicsBuffer</span> _arguments;
+    <span class="k">private</span> <span class="t">MaterialPropertyBlock</span> _properties;
+
+    <span class="k">private</span> <span class="k">int</span> <span class="t">CellsPerSide</span> =&gt; <span class="t">Mathf</span>.<span class="t">CeilToInt</span>(_areaSize / _spacing);
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEnable</span>()
+    {
+        _blades = <span class="k">new</span> <span class="t">GraphicsBuffer</span>(
+            <span class="t">GraphicsBuffer</span>.<span class="t">Target</span>.<span class="t">Append</span>, <span class="t">CellsPerSide</span> * <span class="t">CellsPerSide</span>, <span class="t">BladeStride</span>);
+        _arguments = <span class="k">new</span> <span class="t">GraphicsBuffer</span>(
+            <span class="t">GraphicsBuffer</span>.<span class="t">Target</span>.<span class="t">IndirectArguments</span>, <span class="s">1</span>, <span class="t">GraphicsBuffer</span>.<span class="t">IndirectDrawIndexedArgs</span>.size);
+        _arguments.<span class="t">SetData</span>(<span class="k">new</span>[]
+        {
+            <span class="k">new</span> <span class="t">GraphicsBuffer</span>.<span class="t">IndirectDrawIndexedArgs</span> { indexCountPerInstance = _bladeMesh.<span class="t">GetIndexCount</span>(<span class="s">0</span>) },
+        });
+
+        _properties = <span class="k">new</span> <span class="t">MaterialPropertyBlock</span>();
+        _properties.<span class="t">SetBuffer</span>(<span class="t">BladesId</span>, _blades);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>()
+    {
+        _blades?.<span class="t">Dispose</span>();
+        _arguments?.<span class="t">Dispose</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">LateUpdate</span>()
+    {
+        <span class="k">var</span> camera = <span class="t">Camera</span>.main;
+        <span class="k">if</span> (camera == <span class="k">null</span>) <span class="k">return</span>;
+
+        <span class="t">DispatchCulling</span>(camera);
+        <span class="k">var</span> parameters = <span class="k">new</span> <span class="t">RenderParams</span>(_material)
+        {
+            worldBounds = <span class="k">new</span> <span class="t">Bounds</span>(camera.transform.position, <span class="t">Vector3</span>.one * _areaSize),
+            matProps = _properties,
+            shadowCastingMode = <span class="t">ShadowCastingMode</span>.<span class="t">Off</span>,
+            receiveShadows = <span class="k">true</span>,
+        };
+        <span class="t">Graphics</span>.<span class="t">RenderMeshIndirect</span>(parameters, _bladeMesh, _arguments);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">DispatchCulling</span>(<span class="t">Camera</span> camera)
+    {
+        <span class="t">GeometryUtility</span>.<span class="t">CalculateFrustumPlanes</span>(camera, _planes);
+        <span class="k">for</span> (<span class="k">var</span> i = <span class="s">0</span>; i &lt; _planes.<span class="t">Length</span>; i++)
+        {
+            <span class="k">var</span> normal = _planes[i].normal;
+            _planeVectors[i] = <span class="k">new</span> <span class="t">Vector4</span>(normal.x, normal.y, normal.z, _planes[i].distance);
+        }
+
+        <span class="k">const</span> <span class="k">int</span> kernel = <span class="s">0</span>;
+        _blades.<span class="t">SetCounterValue</span>(<span class="s">0</span>);
+        _cullShader.<span class="t">SetVector</span>(<span class="t">CameraPositionId</span>, camera.transform.position);
+        _cullShader.<span class="t">SetVectorArray</span>(<span class="t">FrustumPlanesId</span>, _planeVectors);
+        _cullShader.<span class="t">SetVector</span>(<span class="t">GridId</span>, <span class="k">new</span> <span class="t">Vector4</span>(_spacing, _areaSize * <span class="s">0.5f</span>, <span class="t">CellsPerSide</span>));
+        _cullShader.<span class="t">SetVector</span>(<span class="t">WorldSizeId</span>, _worldSize);
+        _cullShader.<span class="t">SetTexture</span>(kernel, <span class="t">HeightMapId</span>, _heightMap);
+        _cullShader.<span class="t">SetTexture</span>(kernel, <span class="t">DensityMapId</span>, _densityMap);
+        _cullShader.<span class="t">SetBuffer</span>(kernel, <span class="t">BladesId</span>, _blades);
+
+        <span class="k">var</span> groups = <span class="t">Mathf</span>.<span class="t">CeilToInt</span>(<span class="t">CellsPerSide</span> / (<span class="k">float</span>)<span class="t">ThreadGroupSize</span>);
+        _cullShader.<span class="t">Dispatch</span>(kernel, groups, groups, <span class="s">1</span>);
+        <span class="t">GraphicsBuffer</span>.<span class="t">CopyCount</span>(
+            _blades, _arguments, dstOffsetBytes: <span class="k">sizeof</span>(<span class="k">uint</span>)); <span class="c">// instanceCount の位置</span>
+    }
+}</code></pre>
+</figure>
+<p>この設定では1辺640マス、最大409,600本分のバッファを確保します。1本32バイトなので、約13MBです。描画距離を2倍にすると4倍になります。</p>
+<aside class="note">
+<strong>note 計測してから増やす</strong>
+<p>草は画面を何重にも塗り重ねるため、頂点の数よりも<strong>塗る面積</strong>が負荷になります。1本を細い三角形で作り、透明の切り抜きを使わないだけで大きく変わります。</p>
+</aside>
+<h2 id="s4">風が渡る表現</h2>
+<figure class="code">
+<figcaption><span>風のむらを草原全体で共有する（<code>ToonGrass.shader</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="k">Shader</span> <span class="s">"Open World/Toon Grass"</span>
+{
+    <span class="k">Properties</span>
+    {
+        _RootColor (<span class="s">"根元の色"</span>, <span class="t">Color</span>) = (<span class="s">0.16</span>, <span class="s">0.42</span>, <span class="s">0.24</span>, <span class="s">1</span>)
+        _TipColor (<span class="s">"先端の色"</span>, <span class="t">Color</span>) = (<span class="s">0.62</span>, <span class="s">0.86</span>, <span class="s">0.36</span>, <span class="s">1</span>)
+        _WindMap (<span class="s">"風のむら"</span>, <span class="s">2D</span>) = <span class="s">"gray"</span> {}
+        _WindStrength (<span class="s">"風の強さ"</span>, <span class="t">Range</span>(<span class="s">0</span>, <span class="s">1</span>)) = <span class="s">0.35</span>
+    }
+
+    <span class="k">SubShader</span>
+    {
+        <span class="k">Tags</span> { <span class="s">"RenderPipeline"</span> = <span class="s">"UniversalPipeline"</span> <span class="s">"Queue"</span> = <span class="s">"Geometry"</span> }
+        <span class="k">Cull</span> <span class="t">Off</span>
+
+        <span class="k">Pass</span>
+        {
+            <span class="k">Name</span> <span class="s">"Forward"</span>
+            <span class="k">Tags</span> { <span class="s">"LightMode"</span> = <span class="s">"UniversalForwardOnly"</span> }
+
+            <span class="k">HLSLPROGRAM</span>
+<span class="k">            #pragma target 4.5</span>
+<span class="k">            #pragma vertex Vertex</span>
+<span class="k">            #pragma fragment Fragment</span>
+<span class="k">            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE</span>
+<span class="k">            #pragma multi_compile_fragment _ _SHADOWS_SOFT</span>
+<span class="k">            #pragma multi_compile _ _EXPOSURE</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"</span>
+<span class="k">            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"</span>
+<span class="k">            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"</span>
+<span class="k">            #define UNITY_INDIRECT_DRAW_ARGS IndirectDrawIndexedArgs</span>
+<span class="k">            #include "UnityIndirect.cginc"</span>
+
+            <span class="k">struct</span> <span class="t">Blade</span>
+            {
+                <span class="k">float3</span> position;
+                <span class="k">float</span> facing;
+                <span class="k">float3</span> groundNormal;
+                <span class="k">float</span> height;
+            };
+
+            <span class="t">StructuredBuffer</span>&lt;<span class="t">Blade</span>&gt; _Blades;
+            <span class="t">TEXTURE2D</span>(_WindMap);
+            <span class="t">SAMPLER</span>(sampler_WindMap);
+
+            <span class="t">CBUFFER_START</span>(<span class="t">UnityPerMaterial</span>)
+                <span class="k">float4</span> _WindMap_ST;
+                <span class="k">half4</span> _RootColor;
+                <span class="k">half4</span> _TipColor;
+                <span class="k">half</span> _WindStrength;
+            <span class="t">CBUFFER_END</span>
+
+            <span class="k">struct</span> <span class="t">Varyings</span>
+            {
+                <span class="k">float4</span> positionCS : <span class="t">SV_POSITION</span>;
+                <span class="k">float3</span> positionWS : <span class="t">TEXCOORD0</span>;
+                <span class="k">half3</span> normalWS : <span class="t">TEXCOORD1</span>;
+                <span class="k">half</span> tip : <span class="t">TEXCOORD2</span>;
+                <span class="k">half</span> gust : <span class="t">TEXCOORD3</span>;
+            };
+
+            <span class="t">Varyings</span> <span class="t">Vertex</span>(<span class="k">float3</span> positionOS : <span class="t">POSITION</span>, <span class="k">uint</span> drawInstanceId : <span class="t">SV_InstanceID</span>)
+            {
+                <span class="t">InitIndirectDrawArgs</span>(<span class="s">0</span>);
+                <span class="t">Blade</span> blade = _Blades[<span class="t">GetIndirectInstanceID</span>(drawInstanceId)];
+
+                <span class="k">float</span> sine, cosine;
+                sincos(blade.facing, sine, cosine);
+                <span class="k">float3</span> local = positionOS * <span class="k">float3</span>(<span class="s">1</span>, blade.height, <span class="s">1</span>);
+                local.xz = mul(<span class="k">float2x2</span>(cosine, -sine, sine, cosine), local.xz);
+
+                <span class="c">// 風のむらを草原全体で共有し、波が渡っていくように見せる</span>
+                <span class="k">float2</span> windUv = blade.position.xz * _WindMap_ST.xy + _Time.y * _WindMap_ST.zw;
+                <span class="k">half</span> gust = <span class="t">SAMPLE_TEXTURE2D_LOD</span>(_WindMap, sampler_WindMap, windUv, <span class="s">0</span>).r;
+                <span class="k">half</span> tip = saturate(positionOS.y);
+                local.xz += tip * tip * (gust - <span class="s">0.3</span>) * _WindStrength;
+
+                <span class="t">Varyings</span> output;
+                output.positionWS = blade.position + local;
+                output.positionCS = <span class="t">TransformWorldToHClip</span>(output.positionWS);
+                output.normalWS = blade.groundNormal; <span class="c">// 草の法線ではなく地面の法線を使い、明暗を草原全体でそろえる</span>
+                output.tip = tip;
+                output.gust = gust;
+                <span class="k">return</span> output;
+            }
+
+            <span class="k">half4</span> <span class="t">Fragment</span>(<span class="t">Varyings</span> input) : <span class="t">SV_Target</span>
+            {
+                <span class="k">float4</span> shadowCoord = <span class="t">TransformWorldToShadowCoord</span>(input.positionWS, <span class="k">false</span>);
+                <span class="t">Light</span> light = <span class="t">GetMainLight</span>(shadowCoord, <span class="k">true</span>, <span class="k">false</span>);
+                <span class="k">half</span> lit = smoothstep(<span class="s">0.45</span>, <span class="s">0.55</span>, dot(input.normalWS, light.direction) * <span class="s">0.5</span> + <span class="s">0.5</span>) * light.shadowAttenuation;
+
+                <span class="k">half3</span> albedo = lerp(_RootColor.rgb, _TipColor.rgb, input.tip);
+                albedo += input.tip * smoothstep(<span class="s">0.6</span>, <span class="s">0.9</span>, input.gust) * <span class="s">0.15</span>; <span class="c">// 風の通り道を明るく見せる</span>
+                <span class="k">float3</span> color = albedo * (light.color * lerp(<span class="s">0.45</span>, <span class="s">1.0</span>, lit) + <span class="t">SampleSHVertex</span>(input.normalWS));
+
+                color = <span class="t">BlendDistanceFog</span>(color, input.positionCS);
+                <span class="k">return</span> <span class="k">half4</span>(<span class="t">ClampExposed</span>(<span class="t">GetPreExposureMultiplier</span>() * color), <span class="s">1</span>);
+            }
+            <span class="k">ENDHLSL</span>
+        }
+    }
+}</code></pre>
+</figure>
+<ul>
+<li><strong>1枚の「風のむら」を全体で共有します。</strong> 1本ずつ乱数で揺らすと、ざわざわするだけで風に見えません。</li>
+<li><strong>風が通った場所を明るくします。</strong> 草が倒れて葉の裏が見える様子を、色だけで表しています。遠くから見ても風の通り道が分かります。</li>
+<li><strong>法線は地面のものを使います。</strong> 草ごとの法線で光を計算すると、明暗が細かくちらつきます。地面とそろえると、草原全体が1枚の面として塗られます。</li>
+<li>風の強さは、<a href="environment.html">天候</a>の <code>WindSpeed</code> から渡します。旗や髪の揺れにも同じ値を使うと、世界がまとまって見えます。</li>
+</ul>
+<p>プレイヤーが通った跡で草を倒すには、足元の動きを小さなテクスチャに描き、少しずつ元に戻していきます。草のシェーダーは、そのテクスチャを読んで倒す量を加えるだけです。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>ここまでの草は、仕組みが分かる最小の形です。製品に使う草は、<a href="world-field.html#meadow">世界の場</a>にあります。壁の陰で立ち、路地で寝て、人が踏むと倒れ、剣で刈れ、火で焦げます。髪と服も<a href="secondary-solver.html#wind">同じ場を読む</a>ので、草の波が足元に届いた瞬間に揺れます。</p>
+<aside class="note">
+<strong>この最小の草を使い続けるなら、波の進む向きを直す</strong>
+<p>上のシェーダーでは、葉は x と z の両方の正の向きへ倒れます。一方、むらの画像は <code>_WindMap_ST</code> の z と w（ずらす速さ）が正だと、逆の向きへ流れます。z と w に負の値を入れると、波が風下へ進みます。</p>
+</aside>
+<p>木や柵も壊せるようにする場合は、<a href="destruction-overview.html">破壊の設定</a>を付けます。まとめて描いている間は1本ずつの状態を持てないので、傷が付いた物だけを取り出して、別に描きます。</p>
+<p><strong>草に触れた跡を残すと、世界が返事をします。</strong> 大作では、草の動きを次の4つに分けています。どれも、足元を上から見た小さな表に書き、草が読むだけで実現できます。上の3つは<a href="world-field.html#meadow">世界の場</a>に実装があり、雪と泥はまだありません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">動き</th><th scope="col">描くもの</th><th scope="col">戻り方</th></tr></thead>
+<tbody>
+<tr><td>風の波</td><td>大きなむらと、細かいむらの2枚</td><td>流れ続ける</td></tr>
+<tr><td>押し分ける</td><td>足と体の丸い形</td><td>1〜2秒で揺り返しながら戻る</td></tr>
+<tr><td>斬る</td><td>武器の通った帯と、斬った高さ</td><td>セルを読み直すまで戻らない</td></tr>
+<tr><td>積もる、へこむ</td><td>雪や泥の深さ</td><td>降っている間だけ、少しずつ戻る</td></tr>
+</tbody>
+</table>
+</div>
+<p>『Ghost of Yōtei』は、武器を振った跡を<a href="https://blog.playstation.com/?p=411201">「斬った場所」の画像に描き、草を短くして、そこから草の切れ端を飛ばします</a>。前作では、草、木、布、縄が<a href="https://blog.playstation.com/2021/01/12/how-stunning-visual-effects-bring-ghost-of-tsushima-to-life/">同じ風の入力を読んでいました</a>。風を1か所にまとめる理由は、速さではなく、<strong>全部が同時に揺れること</strong>です。</p>
+</div>
+<h2 id="s5">木と岩</h2>
+<p>動かない物は、URPの<strong>GPU Resident Drawer</strong>に任せます。同じメッシュをまとめて描く処理と、隠れた物を省く処理をGPUで行います。</p>
+<p>使うための条件があります。</p>
+<ul>
+<li>レンダリングパスを <strong>Forward+</strong> か <strong>Deferred+</strong> にする</li>
+<li>SRP Batcherを有効にし、Graphics設定のBatchRendererGroup Variantsを <strong>Keep All</strong> にする</li>
+<li><code>MaterialPropertyBlock</code> で色を変えない。変えた物だけが、まとめる対象から外れる</li>
+</ul>
+<p>木の葉は、板を何枚も重ねた形にします。アニメ調では葉の法線を<strong>木全体を包む球の向き</strong>に書き換えます。葉がばらばらに光らず、丸いかたまりとして塗られ、手描きの木に近づきます。</p>
+<div class="added">
+<span class="new">追記</span>
+<p><strong>遠くの木と岩は、「何を描くか」を決める所までGPUに任せます。</strong> 『Ghost of Yōtei』の遠景では、100万を超える木、岩、低い草木の候補を、GPUで約6万まで絞ってから描く例が示されています。この資料の構成では、GPU Resident Drawerが同じ役目をします。候補の数ではなく、<strong>絞った後に残る数</strong>を場面ごとに記録してください。遮る物のない高台が、いつも一番重い場所になります。</p>
+</div>
+<div class="added">
+<span class="new">追記</span>
+<p>街路樹と生け垣には、もう1つ仕事があります。<a href="city-crowd.html#town">長い直線の見通しを切る位置</a>に置くと、同時に見える人と建物が減り、描く重さも下がります。きれいに並べるより先に、どこからどこまで見えてしまうかを調べて置きます。</p>
+</div>
+<h2 id="s6">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>草原を見渡したとき、CPUの描画準備の時間が草の本数で変わらない</span></label></li>
+<li><label><input type="checkbox"><span>カメラを回しても、画面の端で草が遅れて現れない</span></label></li>
+<li><label><input type="checkbox"><span>塗り分けの境目を近くで見ても、ぼやけた混ざり方をしていない</span></label></li>
+<li><label><input type="checkbox"><span>地面と草の根元の色が、昼、夕方、夜のどれでもそろっている</span></label></li>
+</ul>
+<nav class="pager" aria-label="前後のページ">
+<a href="streaming.html" rel="prev">前: ストリーミング</a>
+<a href="world-field.html" rel="next">次: 世界の場</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

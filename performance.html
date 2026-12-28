@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>性能予算と計測</title>
+<meta name="claude:search" content="Unityオープンワールドゲームの性能予算と計測方法。60fpsの16.6ミリ秒の配分、メモリ予算、Profilerでの原因の調べ方、引っかかりの対策、品質を自動で調整する方法。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="performance">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html" aria-current="page">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html" aria-current="page">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>性能予算と計測</h1>
+<p class="lead">性能は、最後に調整するものではなく、最初に配るものです。1フレームの時間を機能ごとに分け、超えたら知らせ、原因を順番にたどる。この習慣があれば、終盤の作り直しを避けられます。</p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#s1">16.6ミリ秒を分ける</a>
+<a href="#s2">数の予算</a>
+<a href="#s3">メモリの予算</a>
+<a href="#s4">超えたら記録する</a>
+<a href="#s5">原因のたどり方</a>
+<a href="#s6">引っかかりの原因</a>
+<a href="#s7">自動で品質を調整する</a>
+<a href="#s8">できたかを確かめる</a>
+</nav>
+<h2 id="s1">16.6ミリ秒を分ける</h2>
+<figure class="fig">
+<div tabindex="0">
+<svg viewBox="0 0 900 190" role="img" aria-label="60fpsの1フレーム16.6ミリ秒の配分例。メインスレッドとGPUのそれぞれに余裕を残す">
+<defs><marker id="a19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<text x="20" y="30" text-anchor="start" class="strong">メインスレッド</text>
+<rect x="20" y="42" width="152.422" height="44" class="warm"/>
+<text x="96.7108" y="61" text-anchor="middle" class="sub">ゲーム進行</text>
+<text x="96.7108" y="79" text-anchor="middle" class="sub">3.0</text>
+<rect x="175.422" y="42" width="152.422" height="44" class="soft"/>
+<text x="252.133" y="61" text-anchor="middle" class="sub">描画の準備</text>
+<text x="252.133" y="79" text-anchor="middle" class="sub">3.0</text>
+<rect x="330.843" y="42" width="100.614" height="44" class="warm"/>
+<text x="381.651" y="61" text-anchor="middle" class="sub">見た目への反映</text>
+<text x="381.651" y="79" text-anchor="middle" class="sub">2.0</text>
+<rect x="434.458" y="42" width="74.7108" height="44" class="soft"/>
+<text x="472.313" y="61" text-anchor="middle" class="sub">UI・音</text>
+<text x="472.313" y="79" text-anchor="middle" class="sub">1.5</text>
+<rect x="512.169" y="42" width="74.7108" height="44" class="warm"/>
+<text x="550.024" y="61" text-anchor="middle" class="sub">読み込み</text>
+<text x="550.024" y="79" text-anchor="middle" class="sub">1.5</text>
+<rect x="590" y="42" width="290" height="44" class="faint"/>
+<text x="734.94" y="70" text-anchor="middle" class="sub">余裕 5.6</text>
+<text x="20" y="122" text-anchor="start" class="strong">GPU</text>
+<rect x="20" y="134" width="110.976" height="44" class="soft"/>
+<text x="75.988" y="153" text-anchor="middle" class="sub">影</text>
+<text x="75.988" y="171" text-anchor="middle" class="sub">2.2</text>
+<rect x="133.976" y="134" width="126.518" height="44" class="warm"/>
+<text x="197.735" y="153" text-anchor="middle" class="sub">GI・AO</text>
+<text x="197.735" y="171" text-anchor="middle" class="sub">2.5</text>
+<rect x="263.494" y="134" width="230.133" height="44" class="soft"/>
+<text x="379.06" y="153" text-anchor="middle" class="sub">不透明・草</text>
+<text x="379.06" y="171" text-anchor="middle" class="sub">4.5</text>
+<rect x="496.627" y="134" width="90.253" height="44" class="warm"/>
+<text x="542.253" y="153" text-anchor="middle" class="sub">水・効果</text>
+<text x="542.253" y="171" text-anchor="middle" class="sub">1.8</text>
+<rect x="589.88" y="134" width="126.518" height="44" class="soft"/>
+<text x="653.639" y="153" text-anchor="middle" class="sub">ポスト・拡大</text>
+<text x="653.639" y="171" text-anchor="middle" class="sub">2.5</text>
+<rect x="719" y="134" width="161" height="44" class="faint"/>
+<text x="799.699" y="162" text-anchor="middle" class="sub">余裕 3.1</text>
+</svg>
+</div>
+<figcaption>60fpsで動かす場合の配分例。単位はミリ秒。最初の目安なので、対象の機種で測って直す。</figcaption>
+</figure>
+<p>60fpsなら1フレームは16.6ミリ秒、30fpsなら33.3ミリ秒です。CPUとGPUは並んで動くため、<strong>遅い方</strong>がフレームレートを決めます。</p>
+<p>最初から全部を使い切らず、CPUで3割、GPUで2割ほどを残しておきます。天気が荒れ、敵が増え、機種が熱を持ったときに使う分です。</p>
+<p>ワーカースレッドの時間は、合計ではなく「メインスレッドが待たされたか」で見ます。ジョブが並列に動き、必要になる前に終わっていれば、合計が長くても問題ありません。</p>
+<div class="added">
+<span class="new">追記</span>
+<p>追加した分野の取り分は、上の配分の中から出します。新しい枠は増やしません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">分野</th><th scope="col">メインスレッド</th><th scope="col">ワーカー</th><th scope="col">上の図のどこから出すか</th></tr></thead>
+<tbody>
+<tr><td><a href="motion-overview.html#budget">動き</a>（歩き、泳ぎ、IK）</td><td>1.0ms</td><td>1.5ms</td><td>見た目への反映</td></tr>
+<tr><td><a href="secondary-overview.html#budget">揺れもの</a></td><td>ほぼ0</td><td>1.0ms</td><td>ワーカー。メインスレッドは待つだけ</td></tr>
+<tr><td><a href="destruction-overview.html">破壊</a>（何も壊れていない間）</td><td>0.3ms</td><td>ほぼ0</td><td>ゲーム進行</td></tr>
+<tr><td>破壊（大きな物が崩れる瞬間）</td><td>1フレームに2.0msまで</td><td>残りの時間</td><td>余裕。終わらない分は次のフレームへ回す</td></tr>
+<tr><td><a href="city-overview.html">生きている街</a>（住民、車、反応）</td><td>0.5ms</td><td>2.0ms</td><td>ゲーム進行。<a href="npc-ai.html">NPCの考える時間</a>を含む</td></tr>
+<tr><td><a href="hair-strand.html">1本ずつの髪</a>（会話とキャラクリの間だけ）</td><td>ほぼ0</td><td>0.3ms</td><td>ワーカー。住民の計算を減らす場面に限る</td></tr>
+<tr><td><a href="ml-motion.html">機械学習の動き</a>（主人公だけ）</td><td>ほぼ0</td><td>動きの1.5msに含む</td><td>動きの枠の中でやりくりする</td></tr>
+<tr><td><a href="creator-outfit.html">着せ替えた人物</a></td><td>描画の準備に含む</td><td>なし</td><td>1人につき描画4回まで</td></tr>
+<tr><td><a href="outgame-overview.html">画面と、部品の組み立て</a></td><td>画面が動かなければ0ms</td><td>なし</td><td>UI・音。組み立ては暗転の間だけ</td></tr>
+</tbody>
+</table>
+</div>
+<p>人物の三角形は、輪郭線の分を足して、スマートフォンの1画面で合計52万までにします（奥行きだけを先に描く分は、別に約24万）。<a href="model-standard.html#lod">誰に何枚配るか</a>の内訳があります。</p>
+<p>銃声の瞬間だけは、街の反応が枠を超えます。470人で測ると、いちばん重い1回が0.7〜1.9msでした（M2のMac）。<a href="city-reaction.html#system">2フレームに分ける</a>前提で、余りを残しておきます。</p>
+<p>どれもスマートフォンで60fpsを目指すときの目安で、実機ではまだ測っていません。Macで測れた値は、それぞれの章に書いてあります。</p>
+</div>
+<h2 id="s2">数の予算</h2>
+<p>時間だけでなく、数にも上限を決めます。作る人が自分で確かめられるようにするためです。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">項目</th><th scope="col">高（PC）</th><th scope="col">低（スマートフォン）</th></tr></thead>
+<tbody>
+<tr><td>画面に出る三角形</td><td>1,000万</td><td>100万</td></tr>
+<tr><td>近くのキャラクター</td><td>50体</td><td>15体</td></tr>
+<tr><td>群衆を含む合計</td><td>1,000体</td><td>150体</td></tr>
+<tr><td>影を落とす追加の光源</td><td>4</td><td>0〜1</td></tr>
+<tr><td>1セルのエンティティ</td><td>5,000</td><td>2,000</td></tr>
+<tr><td>1フレームの生成と破棄</td><td>200</td><td>50</td></tr>
+<tr><td>揺れものの点（全員の合計） <span class="new">追記</span></td><td>2,000</td><td>400</td></tr>
+<tr><td>考えている住民（細かく＋粗く） <span class="new">追記</span></td><td>70＋400</td><td>15＋135</td></tr>
+<tr><td>走っている車 <span class="new">追記</span></td><td>120</td><td>40</td></tr>
+<tr><td>停まっている車 <span class="new">追記</span></td><td>600</td><td>150</td></tr>
+<tr><td>同時に読んでおく部屋 <span class="new">追記</span></td><td>6部屋</td><td>2部屋</td></tr>
+<tr><td>1部屋の小物 <span class="new">追記</span></td><td>300個</td><td>80個</td></tr>
+<tr><td>1本ずつの髪 <span class="new">追記</span></td><td>主人公2万本</td><td>寄りの1人だけ、細い帯4,000本まで</td></tr>
+<tr><td>揺らす人数の上限 <span class="new">追記</span></td><td>12人</td><td>5人</td></tr>
+<tr><td>物理で倒れている人 <span class="new">追記</span></td><td>8人</td><td>3人</td></tr>
+<tr><td>学習した変形を使う部位 <span class="new">追記</span></td><td>主人公の全部位</td><td>主人公の肘と膝だけ（約2MB）</td></tr>
+<tr><td>同時に動く破片 <span class="new">追記</span></td><td>300</td><td>60</td></tr>
+<tr><td>着せ替えた人物1人の描画（1つの描き方あたり） <span class="new">追記</span></td><td>4回</td><td>4回</td></tr>
+<tr><td>毎フレームのGC割り当て</td><td>0バイト</td><td>0バイト</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="s3">メモリの予算</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">用途</th><th scope="col">8GBを使える場合</th><th scope="col">2.5GBを使える場合</th></tr></thead>
+<tbody>
+<tr><td>テクスチャ</td><td>3.0GB</td><td>0.8GB</td></tr>
+<tr><td>メッシュと地形</td><td>1.2GB</td><td>0.35GB</td></tr>
+<tr><td>描画用の作業領域</td><td>1.0GB</td><td>0.25GB</td></tr>
+<tr><td>アニメーション</td><td>0.5GB</td><td>0.15GB</td></tr>
+<tr><td>音</td><td>0.4GB</td><td>0.1GB</td></tr>
+<tr><td>ECSのチャンク</td><td>0.5GB</td><td>0.15GB</td></tr>
+<tr><td>エンジンとコード</td><td>0.6GB</td><td>0.4GB</td></tr>
+<tr><td>余裕</td><td>0.8GB</td><td>0.3GB</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="streaming.html">セルの読み書き</a>で一時的に増える分は、余裕から使います。新しいセルを読んでから古いセルを解放するので、<strong>両方が同時に載る瞬間</strong>の大きさで考えてください。</p>
+<h2 id="s4">超えたら記録する</h2>
+<figure class="code">
+<figcaption><span>予算を超えた場所と時間を残す（<code>FrameBudgetMonitor.cs</code>）</span><button type="button">コピー</button></figcaption>
+<pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
+<span class="c">/// 決めた予算を超えたフレームを記録する。平均値では隠れてしまう「引っかかり」を、</span>
+<span class="c">/// 発生した場所と一緒に残すためのもの。開発ビルドで常に動かしておく。</span>
+<span class="c">/// &lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">FrameBudgetMonitor</span> : <span class="t">MonoBehaviour</span>
+{
+    <span class="k">private</span> <span class="k">const</span> <span class="k">double</span> <span class="t">NanosecondsToMilliseconds</span> = <span class="s">1e</span>-<span class="s">6</span>;
+
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _mainThreadBudgetMs = <span class="s">12f</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _gpuBudgetMs = <span class="s">15f</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">long</span> _gcBudgetBytes;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="k">float</span> _reportInterval = <span class="s">5f</span>;
+
+    <span class="k">private</span> <span class="t">ProfilerRecorder</span> _mainThread;
+    <span class="k">private</span> <span class="t">ProfilerRecorder</span> _gpu;
+    <span class="k">private</span> <span class="t">ProfilerRecorder</span> _gcAllocated;
+    <span class="k">private</span> <span class="k">float</span> _nextReportTime;
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnEnable</span>()
+    {
+        _mainThread = <span class="t">ProfilerRecorder</span>.<span class="t">StartNew</span>(<span class="t">ProfilerCategory</span>.<span class="t">Internal</span>, <span class="s">"Main Thread"</span>);
+        _gpu = <span class="t">ProfilerRecorder</span>.<span class="t">StartNew</span>(<span class="t">ProfilerCategory</span>.<span class="t">Render</span>, <span class="s">"GPU Frame Time"</span>);
+        _gcAllocated = <span class="t">ProfilerRecorder</span>.<span class="t">StartNew</span>(<span class="t">ProfilerCategory</span>.<span class="t">Memory</span>, <span class="s">"GC Allocated In Frame"</span>);
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnDisable</span>()
+    {
+        _mainThread.<span class="t">Dispose</span>();
+        _gpu.<span class="t">Dispose</span>();
+        _gcAllocated.<span class="t">Dispose</span>();
+    }
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">Update</span>()
+    {
+        <span class="c">// 記録そのものが負荷にならないよう、報告の間隔を空ける</span>
+        <span class="k">if</span> (<span class="t">Time</span>.unscaledTime &lt; _nextReportTime) <span class="k">return</span>;
+
+        <span class="k">var</span> mainThread = _mainThread.<span class="t">LastValue</span> * <span class="t">NanosecondsToMilliseconds</span>;
+        <span class="k">var</span> gpu = _gpu.<span class="t">LastValue</span> * <span class="t">NanosecondsToMilliseconds</span>;
+        <span class="k">var</span> allocated = _gcAllocated.<span class="t">LastValue</span>;
+        <span class="k">if</span> (mainThread &lt;= _mainThreadBudgetMs &amp;&amp; gpu &lt;= _gpuBudgetMs &amp;&amp; allocated &lt;= _gcBudgetBytes) <span class="k">return</span>;
+
+        _nextReportTime = <span class="t">Time</span>.unscaledTime + _reportInterval;
+        <span class="t">Debug</span>.<span class="t">LogWarning</span>(<span class="t">FormattableString</span>.<span class="t">Invariant</span>(
+            <span class="s">$"予算超過 CPU {mainThread:F1}ms GPU {gpu:F1}ms GC {allocated}B 位置 {transform.position}"</span>), <span class="k">this</span>);
+    }
+}</code></pre>
+</figure>
+<p>平均が60fpsでも、2秒に1回50ミリ秒かかるフレームがあれば、プレイヤーは「カクカクする」と感じます。平均ではなく、<strong>超えたフレーム</strong>を記録します。</p>
+<p>位置を一緒に残しているので、記録を地図に重ねると、重い場所が一目で分かります。毎晩、決まった道を自動で走らせ、前日と比べるようにすると、悪くなった日の変更を特定できます。</p>
+<p>GPUの時間は、Player SettingsのFrame Timing Statsを有効にしないと、機種によっては0になります。</p>
+<h2 id="s5">原因のたどり方</h2>
+<p>最初に「CPUとGPUのどちらが遅いか」を決めます。ここを飛ばすと、関係のない所を直してしまいます。</p>
+<ol>
+<li>Profilerで <code>Gfx.WaitForPresentOnGfxThread</code> を見る。長ければGPUが遅い</li>
+<li><strong>GPUが遅い場合</strong>：描画の倍率を半分にする</li>
+</ol>
+<p>   - 速くなった：塗る面積が原因。半透明、影、ポストを順に切る   - 変わらない：頂点か、描く物の数が原因。距離と密度を減らす</p>
+<ol>
+<li><strong>CPUが遅い場合</strong>：Timelineでメインスレッドを見る</li>
+</ol>
+<p>   - <code>Complete</code> で待っている：ジョブの順番が悪い   - 1つの処理が長い：Burstの対象か、メインスレッドで動く必要があるかを確かめる   - 描画の準備が長い：まとめて描けていない物を、Frame Debuggerで探す</p>
+<ol>
+<li>直したら、同じ場所で測り直す</li>
+</ol>
+<p>エディタの数値は、実際より遅く出ます。<strong>判断は必ず、対象の機種の開発ビルドで行います。</strong></p>
+<h2 id="s6">引っかかりの原因</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">症状</th><th scope="col">原因</th><th scope="col">対策</th></tr></thead>
+<tbody>
+<tr><td>初めての敵や魔法で止まる</td><td>シェーダーの準備</td><td>Graphics State Collectionで先に準備する</td></tr>
+<tr><td>歩いていると時々止まる</td><td>セルの統合、まとめての解放</td><td>1フレームの量に上限を付ける</td></tr>
+<tr><td>数十秒に1回止まる</td><td>GCの回収</td><td>割り当てをなくす。Incremental GCを有効にする</td></tr>
+<tr><td>画面を開くと止まる</td><td>UIの作成、テクスチャの読み込み</td><td>先に作って隠しておく</td></tr>
+<tr><td>大きな建物が壊れた瞬間に止まる <span class="new">追記</span></td><td>破片と当たり判定を、1フレームで全部作っている</td><td><a href="destruction-fracture.html">割った形を先に用意し</a>、出す数を分ける</td></tr>
+<tr><td>キャラクリの「決定」で止まる <span class="new">追記</span></td><td>画像の圧縮を1フレームで行っている</td><td><a href="creator-texture.html">1枚ずつ分けて焼く</a></td></tr>
+<tr><td>ポーズを閉じた直後に重い <span class="new">追記</span></td><td>止まっていた時間を、固定の刻みがまとめて追いかけている</td><td><a href="outgame-overview.html#world">時計も一緒に止める</a></td></tr>
+<tr><td>長く遊ぶと遅くなる</td><td>解放漏れ、熱</td><td>30分の自動走行でメモリと温度を測る</td></tr>
+</tbody>
+</table>
+</div>
+<p>GCの割り当ては、原因の行まで特定できます。Profilerで <code>GC.Alloc</code> を選び、Call Stacksを有効にします。よくある原因は、LINQ、文字列の結合、<code>foreach</code> での箱詰め、変数を取り込むラムダ式です。</p>
+<p>この資料のコードでも、エディタ用の検証や生成ではLINQを使っています。毎フレーム動く処理では使っていません。<strong>読みやすさを優先する場所と、速さを優先する場所を分ける</strong>ことが大切です。</p>
+<h2 id="s7">自動で品質を調整する</h2>
+<p>重くなったときに、描画の倍率を少しずつ下げます。上げるときはゆっくり、下げるときは素早く動かすと、行ったり来たりしません。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">段階</th><th scope="col">落とすもの</th><th scope="col">気付かれにくさ</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>描画の倍率を85%へ</td><td>高い</td></tr>
+<tr><td>2</td><td>影の距離と解像度</td><td>高い</td></tr>
+<tr><td>3</td><td>草の距離と本数</td><td>中</td></tr>
+<tr><td>4</td><td>群衆の人数、遠くの更新頻度</td><td>中</td></tr>
+<tr><td>4 <span class="new">追記</span></td><td>揺れものの人数、破片の寿命と数</td><td>中</td></tr>
+<tr><td>5</td><td>60fpsから30fpsへ</td><td>低い。設定として選ばせる</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="rendering-pipeline.html">絵柄を決める要素</a>は、最後まで落としません。</p>
+<h2 id="s8">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>一番重い場所を聞かれて、数値と一緒に答えられる</span></label></li>
+<li><label><input type="checkbox"><span>予算の表を、美術と企画の担当者も見ている</span></label></li>
+<li><label><input type="checkbox"><span>毎晩の自動計測があり、悪くなると通知が来る</span></label></li>
+<li><label><input type="checkbox"><span>対象の中で一番弱い機種が、机の上にある</span></label></li>
+</ul>
+<div class="added">
+<span class="new">追記</span>
+<p><strong>熱は、時計より先に見ます。</strong> スマートフォンは、熱くなると速さを自分で落とします。最初の5分は60fpsでも、20分後に45fpsになるのはこのためです。Androidには、<a href="https://developer.android.com/games/optimize/adpf">熱の余裕を0〜1で返し、下がる前に知らせる仕組み</a>があります。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">熱の余裕の使い方</th><th scope="col">すること</th></tr></thead>
+<tbody>
+<tr><td>余裕がある</td><td>何もしない。余った力を使い切らない</td></tr>
+<tr><td>上がり続けている</td><td>描く画素の数を1段下げる。気付かれにくく、いちばん効く</td></tr>
+<tr><td>もうすぐ下がる</td><td>影の更新、住民の人数、髪の本数を1段下げる</td></tr>
+<tr><td>下がってしまった</td><td>60fpsをあきらめ、30fpsで一定にする。揺れるより、低く一定の方が遊びやすい</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>上げるときは、下げるときの3倍待ちます。</strong> 上げ下げを繰り返すと、画面の見た目がちらつきます</li>
+<li><strong>計測の数字は、15分遊んだ後に取ります。</strong> 冷えた端末の数字は、遊ぶ人の体験と違います</li>
+<li><strong>30fpsの設定を、最初から用意します。</strong> 電池を長持ちさせたい人が選べるようにします</li>
+</ul>
+</div>
+<nav class="pager" aria-label="前後のページ">
+<a href="elements.html" rel="prev">前: 要素分解の一覧</a>
+<a href="pipeline.html" rel="next">次: テストとビルド</a>
+</nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

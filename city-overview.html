@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>GTA 6の水準を分解する</title>
+<meta name="claude:search" content="グランド・セフト・オートVIの街が生きて見える理由を、公式の発言、第三者の検証、報道と推測に分けて読み、密度、多様さ、反応、つながり、手触りの5つに分解します。小さな班が200m四方の1区画から届かせる作戦、そろえる量、街の採点表を決めます。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo-kit.js"></script>
+</head>
+<body data-page="city-overview">
+<a class="skip" href="#main">本文へ移動</a>
+<div class="shell">
+<div class="side">
+<details class="menu">
+<summary>章の一覧</summary>
+<ul class="top">
+<li><a href="index.html">目次</a></li>
+</ul>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html" aria-current="page">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</details>
+<nav aria-label="章の一覧">
+<a class="brand" href="index.html">オープンワールド設計書</a>
+<p class="group-title">設計の土台</p>
+<ul>
+<li><a href="architecture.html">全体設計</a></li>
+<li><a href="solid.html">SOLIDと読めるコード</a></li>
+<li><a href="ecs-burst.html">ECSとBurst</a></li>
+<li><a href="hybrid-bridge.html">GameObjectとの橋渡し</a></li>
+<li><a href="town-corner.html">町の一角</a></li>
+</ul>
+<p class="group-title">アウトゲームとDI</p>
+<ul>
+<li><a href="outgame-overview.html">分け方と境目</a></li>
+<li><a href="outgame-flow.html">画面のステートマシン</a></li>
+<li><a href="outgame-mvp.html">MVPで画面を作る</a></li>
+<li><a href="di-container.html">自作DIコンテナ</a></li>
+<li><a href="di-internals.html">DIコンテナの中身と速さ</a></li>
+</ul>
+<p class="group-title">ワールド</p>
+<ul>
+<li><a href="streaming.html">ストリーミング</a></li>
+<li><a href="terrain-vegetation.html">地形と植生</a></li>
+<li><a href="world-field.html">世界の場</a></li>
+<li><a href="environment.html">時間・天候・空</a></li>
+<li><a href="world-state.html">状態の保存</a></li>
+</ul>
+<p class="group-title">ゲームプレイ</p>
+<ul>
+<li><a href="character.html">移動とカメラ</a></li>
+<li><a href="landscape-ui.html">横持ちの画面と操作</a></li>
+<li><a href="combat.html">戦闘と属性</a></li>
+<li><a href="npc-ai.html">NPCと群衆</a></li>
+<li><a href="quest.html">クエスト</a></li>
+</ul>
+<p class="group-title">生きている街</p>
+<ul>
+<li><a href="city-overview.html" aria-current="page">GTA 6の水準を分解する</a></li>
+<li><a href="city-crowd.html">住民と群衆</a></li>
+<li><a href="city-traffic.html">交通</a></li>
+<li><a href="city-vehicle.html">乗り物</a></li>
+<li><a href="city-reaction.html">反応と警察</a></li>
+<li><a href="city-interior.html">入れる建物と触れる物</a></li>
+</ul>
+<p class="group-title">キャラクターの動き</p>
+<ul>
+<li><a href="motion-overview.html">動きの全体像</a></li>
+<li><a href="motion-locomotion.html">歩く・走る・跳ぶ</a></li>
+<li><a href="motion-swim.html">泳ぎ</a></li>
+<li><a href="motion-parkour.html">パルクール</a></li>
+<li><a href="motion-ik.html">IK</a></li>
+<li><a href="motion-reaction.html">物理と混ぜる動き</a></li>
+<li><a href="ml-motion.html">機械学習の動き</a></li>
+<li><a href="ml-deform.html">機械学習の変形</a></li>
+</ul>
+<p class="group-title">揺れもの</p>
+<ul>
+<li><a href="secondary-overview.html">仕分けと準備</a></li>
+<li><a href="secondary-solver.html">揺れの計算</a></li>
+<li><a href="secondary-cloth.html">服と髪の作り方</a></li>
+<li><a href="hair-strand.html">1本ずつの髪を動かす</a></li>
+<li><a href="hair-render.html">1本ずつの髪を描く</a></li>
+</ul>
+<p class="group-title">破壊</p>
+<ul>
+<li><a href="destruction-overview.html">全体像と設定</a></li>
+<li><a href="destruction-structure.html">つながりと崩れ方</a></li>
+<li><a href="destruction-fracture.html">割れ方と破片</a></li>
+<li><a href="destruction-world.html">世界とのつなぎ込み</a></li>
+</ul>
+<p class="group-title">キャラクタークリエイト</p>
+<ul>
+<li><a href="creator-overview.html">全体像と項目</a></li>
+<li><a href="creator-face.html">顔と体の変形</a></li>
+<li><a href="creator-texture.html">肌・化粧・髪の色</a></li>
+<li><a href="creator-outfit.html">服と髪の組み合わせ</a></li>
+<li><a href="creator-mobile.html">スマートフォンで動かす</a></li>
+</ul>
+<p class="group-title">キャラクターモデル</p>
+<ul>
+<li><a href="model-standard.html">モデルの品質基準</a></li>
+<li><a href="model-build.html">モデルの作り方</a></li>
+</ul>
+<p class="group-title">シーケンス</p>
+<ul>
+<li><a href="sequence-overview.html">全体像</a></li>
+<li><a href="sequence-runtime.html">実行系</a></li>
+<li><a href="sequence-editor.html">グラフエディタ</a></li>
+<li><a href="sequence-ai.html">AIによる生成</a></li>
+<li><a href="sequence-cookbook.html">作例集</a></li>
+</ul>
+<p class="group-title">グラフィクス</p>
+<ul>
+<li><a href="rendering-pipeline.html">描画パイプライン</a></li>
+<li><a href="anime-character.html">アニメ調キャラクター</a></li>
+<li><a href="anime-world.html">アニメ調の背景</a></li>
+<li><a href="vfx-post.html">エフェクトとポスト</a></li>
+</ul>
+<p class="group-title">制作と運用</p>
+<ul>
+<li><a href="production-bar.html">作り込みの深さ</a></li>
+<li><a href="elements.html">要素分解の一覧</a></li>
+<li><a href="performance.html">性能予算と計測</a></li>
+<li><a href="pipeline.html">テストとビルド</a></li>
+<li><a href="audio-ui.html">音とUI</a></li>
+<li><a href="talks.html">講演から取り入れたこと</a></li>
+<li><a href="roadmap.html">進め方と用語集</a></li>
+</ul>
+</nav>
+</div>
+<main id="main">
+<h1>GTA 6の水準を分解する</h1>
+<p class="lead">街を大きくしても、生きては見えません。きれいな建物が並ぶ無人の街より、パン屋の前で3人が立ち話をしている一角のほうが、ずっと生きて見えます。この章では、2026年に発売された『グランド・セフト・オートVI』（以下、GTA 6）の街を手本に、「生きて見える」を作れる大きさまで分解します。</p>
+<p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
+<nav class="scroll" aria-label="このページの見出し">
+<a href="#facts">公開されている情報を読む</a>
+<a href="#five">5つに分ける</a>
+<a href="#slice">1区画から始める</a>
+<a href="#order">足す順番</a>
+<a href="#budget">使ってよい時間</a>
+<a href="#score">街を採点する</a>
+<a href="#mobile">スマートフォンでの割り切り</a>
+<a href="#respect">写してはいけないもの</a>
+<a href="#failures">よくある失敗</a>
+<a href="#check">できたかを確かめる</a>
+<a href="#sources">出典</a>
+</nav>
+<ul class="key">
+<li><strong>全体の量では、届きません。</strong> GTA 6の開発元は、4,000人を超えると伝えられています。同じ広さを同じ密度で作る計画は、立てません。</li>
+<li><strong>1区画なら、届きます。</strong> 200m四方だけを、先に同じ密度まで仕上げます。広げるのは、そのあとです。</li>
+<li><strong>「すごい」を5つに分けます。</strong> 密度、多様さ、反応、つながり、手触り。足りない所が、言葉で分かるようになります。</li>
+<li><strong>量を増やす前に、続きを作ります。</strong> 事が起きたあとに何かが残る街は、人が少なくても生きて見えます。</li>
+</ul>
+<figure class="demo" id="demo-city-overview">
+<figcaption>「空っぽ」から「音」まで、要素を1つずつ足していきます。時刻のつまみで朝と夜を見比べ、「驚かせる」で反応を確かめてください</figcaption>
+</figure>
+<p>「人」まで足した所で、一度止めて見てください。56人が歩いているのに、まだ作り物に見えます。行き先がないからです。「日課」を足すと、同じ56人のままで、街に昼と夜が生まれます。<strong>増やすより、理由を与えるほうが効きます。</strong> この章からの6章は、この図の順番に沿って進みます。</p>
+<h2 id="facts">公開されている情報を読む</h2>
+<p>先に、手本について分かっていることを整理します。出どころの確かさが違うので、3つに分けました。</p>
+<aside class="note">
+<strong>読んだ範囲</strong>
+<p>ここに挙げた話は、どれも記事やまとめを通して読んだものです。開発元のRockstar Gamesのページやインタビューの原文は、確かめられていません。数字を企画書へ写すときは、もう一度原典に当たってください。</p>
+</aside>
+<h3 id="official">公式の発言として伝えられていること</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">伝えられていること</th><th scope="col">この資料での読み方</th></tr></thead>
+<tbody>
+<tr><td>固有の住民を33,000人より多く作った</td><td>作った人数であり、同時に出る人数ではない。見た目の部品の数が問題になる</td></tr>
+<tr><td>入れる建物が1,000軒より多く、バーだけで100軒より多い</td><td>「入れる」が例外ではなく、ふだんの状態になっている</td></tr>
+<tr><td>動きは60万より多い。GTA Vは5.5万、『レッド・デッド・リデンプション2』は30万</td><td>人の種類と、場面ごとの専用の動きに使う量。まねできない</td></tr>
+<tr><td>街は手作業で設計し、自動生成ではない</td><td>決まりで並べた街は、歩くと見抜かれるという判断</td></tr>
+<tr><td>地域ごとに住人が違い、年齢、身長、体格、タトゥーにも個体差がある</td><td>多様さは、顔の数ではなく「その場所らしさ」で作る</td></tr>
+<tr><td>肩がぶつかると、性格によって、引く、言い返す、武器を出すに分かれる</td><td>反応の入り口は、いちばん小さな出来事に置く</td></tr>
+<tr><td>撃たずに、武器を向けて脅せる。挨拶と挑発も前作から広げた</td><td>遊ぶ人が使える「弱い手」を増やすと、反応の種類が生きる</td></tr>
+<tr><td>部屋ごとに、だれがどこに座り、何を飲み、机に何が残るかまで考える</td><td>室内は、家具ではなく人から作る</td></tr>
+<tr><td>警察が、外見で相手を特定することがある</td><td>服や車を替えることに、意味が生まれる</td></tr>
+</tbody>
+</table>
+</div>
+<p>以上は、<a href="https://www.leonidash.com/news/gta-6-world-density-npcs">Leonidashの記事</a>がまとめた開発者の発言です。同じ記事は、群衆の密度、日課の数、記憶の長さについては、公表された数字がないとしています。</p>
+<h3 id="measured">第三者の検証</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">検証されたこと</th><th scope="col">だれが</th></tr></thead>
+<tbody>
+<tr><td>内部の解像度は、およそ2560×1440と推定。30fpsはほぼ安定し、CPUとGPUをほぼ使い切って密度を上げている</td><td><a href="https://mobidevices.com/en/digital-foundry-gta-6">Digital Foundryの分析を紹介した記事</a></td></tr>
+<tr><td>光の回り込みにレイトレーシングを使っている兆しがあり、影の多くはシャドウマップ</td><td>同上</td></tr>
+<tr><td>映像の1つの場面で、102人まで数えられた</td><td><a href="https://en.gamegpu.com/news/igry/grand-theft-auto-vi-pokazala-rekordnuyu-plotnost-npc-v-stsene-s-102-personazhami">ファンの集計を伝えた記事</a></td></tr>
+</tbody>
+</table>
+</div>
+<p>ここから言えるのは、<strong>据え置き機を使い切って、1画面に約100人</strong>という規模です。スマートフォンで同じ100人を目指すなら、1人に使える計算は桁違いに少なくなります。</p>
+<h3 id="rumor">報道と推測</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">言われていること</th><th scope="col">扱い</th></tr></thead>
+<tbody>
+<tr><td>住民の性格は、気質、攻撃性、縄張り、目にしたこと、遊ぶ人の接し方の5つで決まる（雑誌の特集とされる）</td><td>考え方だけを借りる。<a href="city-crowd.html#personality">住民の性格</a>に使う</td></tr>
+<tr><td>手配度は6段階で、行動の癖を5段階で覚える（<a href="https://en.wikipedia.org/wiki/Grand_Theft_Auto_VI">Wikipedia</a>）</td><td>段の数は写さない。<a href="city-reaction.html">街の反応</a>で決め直す</td></tr>
+<tr><td>住民が、何時間もあとまで遊ぶ人を覚えている</td><td>掲示板の推測。根拠にしない</td></tr>
+<tr><td>道路を、点と線のつながりで持つ<a href="https://patents.google.com/patent/US11684855B2/en">特許</a></td><td>発売元の特許だが、GTA 6で使われているかは分からない。つながりで持つ方法自体は、広く使われている</td></tr>
+<tr><td>開発元の人数は、2018年の2,441人から4,711人へ増えた</td><td>人数の差として、次の節で使う</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="five">5つに分ける</h2>
+<p>「GTA 6みたいな街」という言葉は、人によって指すものが違います。5つに分けると、いま足りないのがどれかを話し合えます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">分け方</th><th scope="col">遊ぶ人が感じること</th><th scope="col">足りないときの見え方</th></tr></thead>
+<tbody>
+<tr><td><strong>密度</strong></td><td>人、車、物が、途切れずに目に入る</td><td>広場がいつも空いている。机の上に何もない</td></tr>
+<tr><td><strong>多様さ</strong></td><td>同じ人、同じ店に二度と会わない</td><td>同じ顔が並んで歩く。どの通りも同じ</td></tr>
+<tr><td><strong>反応</strong></td><td>自分のしたことに、街が気付く</td><td>ぶつかっても、撃っても、だれも見ない</td></tr>
+<tr><td><strong>つながり</strong></td><td>起きたことに、続きがある</td><td>事故の車が、振り向くと消えている</td></tr>
+<tr><td><strong>手触り</strong></td><td>触った物が、思ったとおりに動く</td><td>椅子に座れない。扉が絵になっている</td></tr>
+</tbody>
+</table>
+</div>
+<p>このうち、<strong>密度だけは機械の力に比例します</strong>。残りの4つは、機械が弱くても作れます。スマートフォンで狙うのは、密度を下げたぶんを、反応とつながりで取り返す街です。</p>
+<h3 id="targets">要素ごとに、どこまでそろえるか</h3>
+<p>量は、断りがなければ<a href="#slice">1区画</a>あたりです。手本の実際の数は公表されていないので、右端に「どうやって近づけるか」を書きました。要素の名前から、担当の章へ進めます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">要素</th><th scope="col">PCでの量</th><th scope="col">スマートフォン</th><th scope="col">少人数で届かせる方法</th></tr></thead>
+<tbody>
+<tr><td>密度: <a href="city-crowd.html">1区画に住む人</a></td><td>270人</td><td>110人</td><td>見えない人は、時刻から居場所を計算するだけ</td></tr>
+<tr><td>密度: <a href="city-crowd.html#draw">同時に描く人（画面全体）</a></td><td>470人</td><td>150人</td><td>遠い人は、骨の動きを画像から読む</td></tr>
+<tr><td>密度: <a href="city-traffic.html">走る車、停まった車</a></td><td>街で120台、600台</td><td>街で40台、150台</td><td>停まった車は、ただの置物。触ったときだけ車になる</td></tr>
+<tr><td>密度: <a href="city-interior.html#props">室内の小物</a></td><td>1部屋300個</td><td>1部屋80個</td><td>手で置くのは主役だけ。残りは決まりで散らす</td></tr>
+<tr><td>多様さ: <a href="city-crowd.html#looks">顔、髪、服、配色</a></td><td>12、10、12、16種</td><td>8、8、8、12種</td><td>掛け合わせる。似た人どうしを、同じ場所へ置かない</td></tr>
+<tr><td>多様さ: <a href="city-crowd.html#where">日課</a></td><td>8種</td><td>8種</td><td>5〜7行の表。個人差は、計算でずらす</td></tr>
+<tr><td>反応: <a href="city-reaction.html">気付く出来事</a></td><td>12種</td><td>12種</td><td>出来事を1つの形で流し、受け手が選ぶ</td></tr>
+<tr><td>反応: <a href="city-crowd.html#stages">近くで演技をする人</a></td><td>70人</td><td>15人</td><td>近い人だけ、体も会話も本物にする</td></tr>
+<tr><td>つながり: <a href="city-reaction.html">出来事の続き</a></td><td>3段先まで</td><td>3段先まで</td><td>事故→野次馬→救急、のように表でつなぐ</td></tr>
+<tr><td>つながり: <a href="destruction-world.html">残る跡</a></td><td>3種類</td><td>同じ</td><td>壊れた物、散らばった物、閉まった店の3つを、<a href="world-state.html">世界の状態</a>に番号だけ残す</td></tr>
+<tr><td>手触り: <a href="city-interior.html">入れる建物</a></td><td>20軒</td><td>8軒</td><td>扉の手前で読む。残りの窓は、偽物の部屋</td></tr>
+<tr><td>手触り: <a href="city-interior.html#spot">使える物</a></td><td>60か所</td><td>30か所</td><td>椅子も自販機も、同じ「使える口」1つで作る</td></tr>
+<tr><td>手触り: <a href="city-vehicle.html">乗れる車</a></td><td>全部</td><td>全部</td><td>近い車だけ、本物の物理に替える</td></tr>
+</tbody>
+</table>
+</div>
+<p>顔12種と髪10種、服12種と配色16種を掛けると、23,040通りになります。33,000人を1人ずつ作らなくても、<a href="city-crowd.html#looks">配り方</a>を工夫すれば、通りで「さっきの人だ」と思われずに済みます。</p>
+<h2 id="slice">1区画から始める</h2>
+<p>量の話は、正直に書いておきます。手本の開発元は4,000人を超えるとされ、期間も年単位です。10人の班が同じ広さを作ると、どこも薄い街になります。そこで、<strong>縦切り</strong>にします。</p>
+<figure class="fig"><div tabindex="0"><svg viewBox="0 0 900 330" role="img" aria-label="600m四方の街を9つの区画に分けた図。中央の1区画だけを先に最後まで仕上げ、隣の4区画は歩けるだけ、角の4区画は遠くから見えるだけにする。">
+<rect x="20" y="16" width="298" height="298" rx="6" class="box"/>
+<g><rect x="30" y="26" width="86" height="86" rx="4" class="faint" fill="none"/><rect x="222" y="26" width="86" height="86" rx="4" class="faint" fill="none"/><rect x="30" y="218" width="86" height="86" rx="4" class="faint" fill="none"/><rect x="222" y="218" width="86" height="86" rx="4" class="faint" fill="none"/></g>
+<rect x="126" y="26" width="86" height="86" rx="4" class="soft"/><rect x="30" y="122" width="86" height="86" rx="4" class="soft"/><rect x="222" y="122" width="86" height="86" rx="4" class="soft"/><rect x="126" y="218" width="86" height="86" rx="4" class="soft"/>
+<rect x="126" y="122" width="86" height="86" rx="4" class="hot-fill"/>
+<text x="169" y="160" text-anchor="middle" class="strong" style="fill:#fff">1区画</text><text x="169" y="184" text-anchor="middle" class="sub" style="fill:#fff">200m四方</text>
+<text x="169" y="74" text-anchor="middle">歩ける</text><text x="73" y="170" text-anchor="middle">歩ける</text><text x="265" y="170" text-anchor="middle">歩ける</text><text x="169" y="266" text-anchor="middle">歩ける</text>
+<text x="73" y="74" text-anchor="middle" class="sub">遠景</text><text x="265" y="74" text-anchor="middle" class="sub">遠景</text><text x="73" y="266" text-anchor="middle" class="sub">遠景</text><text x="265" y="266" text-anchor="middle" class="sub">遠景</text>
+<path d="M340 165 L380 165" class="rule"/>
+<rect x="392" y="28" width="488" height="84" rx="6" class="warm"/><text x="412" y="60" class="strong">最初の1区画に、5つを全部入れる</text><text x="412" y="88" class="sub">日課、交通、反応、入れる8軒、小物、音。ここで手本と見比べる</text>
+<rect x="392" y="122" width="488" height="84" rx="6" class="soft"/><text x="412" y="154" class="strong">隣の4区画は、道と人だけ</text><text x="412" y="182" class="sub">日課と交通は、街全体で1つの計算。広げても、作る手間は増えない</text>
+<rect x="392" y="216" width="488" height="84" rx="6" class="box"/><text x="412" y="248" class="strong">角の4区画は、見えるだけ</text><text x="412" y="276" class="sub">遠景の建物と、窓の明かり。人は入れない</text>
+</svg></div><figcaption>街は600m四方、区画9つで考えます。街の住民2,400人は、この9区画の合計です。</figcaption></figure>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">比べる点</th><th scope="col">横に広げる</th><th scope="col">縦に切る（こちらにする）</th></tr></thead>
+<tbody>
+<tr><td>半年後に見せられる物</td><td>広いが、どこも歩くだけの街</td><td>狭いが、手本と並べて見られる一角</td></tr>
+<tr><td>分かること</td><td>移動と読み込みの重さ</td><td>1区画に、何人日と何MBかかるか</td></tr>
+<tr><td>重さの問題が見つかる時期</td><td>最後</td><td>最初</td></tr>
+<tr><td>作り直しの痛さ</td><td>全区画をやり直す</td><td>1区画だけ</td></tr>
+</tbody>
+</table>
+</div>
+<p>縦切りの最大の利点は、<strong>1区画の値段が分かる</strong>ことです。値段が分かれば、残りの8区画をどこまで仕上げるかを、希望ではなく計算で決められます。</p>
+<h3 id="contents">1区画に入れる物</h3>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">物</th><th scope="col">最初の1区画（スマートフォンの量）</th><th scope="col">決め方</th></tr></thead>
+<tbody>
+<tr><td>角</td><td>交差点3つ、曲がった路地2本</td><td>長い直線を作らない。理由は<a href="city-crowd.html#town">街の形</a>で</td></tr>
+<tr><td>目的のある場所</td><td>仕事場2、食べる所3、買う所4、休む所2、家は残り全部</td><td>日課の行き先になる。1つでも欠けると、人が素通りする</td></tr>
+<tr><td>入れる建物</td><td>8軒（いつでも4、時間帯で3、任務で1）</td><td><a href="city-interior.html#kinds">仕分けの表</a></td></tr>
+<tr><td>いつもいる人</td><td>名前のある人5人、店員8人</td><td>毎日会う顔があると、残りの人も住民に見える</td></tr>
+<tr><td>起きる出来事</td><td>小さな事6種、大きな事2種</td><td>小さな事ほど回数が多い</td></tr>
+<tr><td>音</td><td>遠くの音3つ、近くの音は物ごと</td><td>見えない所の音が、街を広く感じさせる</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="order">足す順番</h2>
+<p>上の図の順番は、効き目の大きい順ではなく、<strong>後のものが前のものを使う順</strong>です。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">順番</th><th scope="col">足すもの</th><th scope="col">前のものを、どう使うか</th><th scope="col">終わったと言える条件</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>人</td><td>—</td><td>1,000人の居場所を、毎フレーム計算しても重くない</td></tr>
+<tr><td>2</td><td>日課</td><td>人に行き先を与える</td><td>つまみで時刻を動かすと、混む場所が移る</td></tr>
+<tr><td>3</td><td>交通</td><td>横断する人を見て、車が止まる</td><td>10分放っておいても、詰まったままにならない</td></tr>
+<tr><td>4</td><td>反応</td><td>人と車の両方が、同じ出来事を受け取る</td><td>物音1つで、3種類の違う動きが同時に見える</td></tr>
+<tr><td>5</td><td>室内</td><td>日課の行き先に、本物の部屋ができる</td><td>店に入るまでに、読み込みの待ちがない</td></tr>
+<tr><td>6</td><td>小物</td><td>人が使う場所の印になる</td><td>目を閉じて開けたとき、だれがいた場所か分かる</td></tr>
+<tr><td>7</td><td>音</td><td>見えない人と車を、耳に届ける</td><td>目を閉じても、朝か夜かが分かる</td></tr>
+</tbody>
+</table>
+</div>
+<p>小物を先に置きたくなりますが、がまんします。日課が決まる前に置いたベンチは、だれも座らない場所に残ります。</p>
+<h2 id="budget">使ってよい時間</h2>
+<p>街の計算は、<a href="performance.html">性能予算</a>の「ゲーム進行 3.0ms」の中から分けてもらいます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">担当</th><th scope="col">メインスレッド</th><th scope="col">ワーカー（合計）</th><th scope="col">主な中身</th></tr></thead>
+<tbody>
+<tr><td>住民</td><td>0.2ms</td><td>1.0ms</td><td>居場所の式、段の割り当て、近い人の考え</td></tr>
+<tr><td>交通</td><td>0.15ms</td><td>0.6ms</td><td>車の流れ、信号、近い車の物理</td></tr>
+<tr><td>反応</td><td>0.15ms</td><td>0.4ms</td><td>出来事を配る、続きを選ぶ</td></tr>
+<tr><td><strong>街の合計</strong></td><td><strong>0.5ms</strong></td><td><strong>2.0ms</strong></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>描く時間は別です。人の三角形は<a href="motion-overview.html#lod">体の細かさ</a>、車と建物は<a href="performance.html">描画の予算</a>に入れます。<strong>考える人数と、描く細かさを、別の表で決める</strong>のが要点です。混ぜると、「見えているのに考えていない人」と「見えないのに考えている人」が増えます。</p>
+<h2 id="score">街を採点する</h2>
+<p>「生きて見えるか」は、好みの話になりがちです。60秒歩いて数えれば、比べられる数字になります。手本の映像も、同じ数え方で採点できます。</p>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">数えるもの</th><th scope="col">数え方</th><th scope="col">最初の1区画の目標</th></tr></thead>
+<tbody>
+<tr><td>目に入った人</td><td>10秒ごとに画面を止め、6枚の平均を取る</td><td>PC 35人、スマートフォン 15人</td></tr>
+<tr><td>同じ人を見た回数</td><td>顔と服がどちらも同じ人に、二度会った回数</td><td>0回</td></tr>
+<tr><td>用事のある人の割合</td><td>歩く以外の、何をしているか言える人</td><td>半分以上</td></tr>
+<tr><td>気付かれた割合</td><td>10人にぶつかり、何か返した人の数</td><td>10人中9人</td></tr>
+<tr><td>続きがあった割合</td><td>出来事を3つ起こし、2分後に跡が残っていた数</td><td>3つ中2つ</td></tr>
+<tr><td>入れた扉の割合</td><td>目に付いた扉10枚のうち、開いた数</td><td>10枚中4枚</td></tr>
+<tr><td>使えた物の割合</td><td>椅子、機械、棚を10個触って、動いた数</td><td>10個中5個</td></tr>
+</tbody>
+</table>
+</div>
+<p>採点は、作った人以外の3人に頼みます。点が低い行が、次に作るものです。</p>
+<h2 id="mobile">スマートフォンでの割り切り</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">削るもの</th><th scope="col">削らないもの</th><th scope="col">理由</th></tr></thead>
+<tbody>
+<tr><td>住民の数を2,400人から1,000人へ</td><td>日課の種類</td><td>人が減っても、時刻で街が変わることは伝わる</td></tr>
+<tr><td>近い人を70人から15人へ</td><td>近い人の反応</td><td>小さな画面では、奥の人の表情は見えない</td></tr>
+<tr><td>走る車を120台から40台へ</td><td>信号と横断</td><td>車の数より、止まって待つ姿が街に見せる</td></tr>
+<tr><td>同時に読む部屋を6つから2つへ</td><td>入れる店そのもの</td><td>一度に入れる店は、1軒だけ</td></tr>
+<tr><td>小物を300個から80個へ</td><td>手で置いた主役の小物</td><td>目が行くのは、机の上の3つまで</td></tr>
+</tbody>
+</table>
+</div>
+<p>横持ちの画面は横に広く、人が横に並んで見えます。人を減らすときは、奥ではなく、<strong>左右の端に来る場所</strong>から減らすと目立ちません。</p>
+<aside class="note">
+<strong>実機ではまだ測っていません</strong>
+<p>スマートフォンの人数と時間は、PCで測った値と公開されている資料から決めた目安です。最初の1区画ができたら、実機で測り直します。</p>
+</aside>
+<h2 id="respect">写してはいけないもの</h2>
+<p>手本にするのは、作り方と密度だけです。</p>
+<ul>
+<li>名前、台詞、看板の絵、登場人物、車の形は写さない。</li>
+<li>実在の街を元にするときも、店の名前と商標は自分で作る。</li>
+<li>宣伝で「GTA級」のように名前を使わない。</li>
+<li>住民の個体差を作るとき、特定の人種や体型を、危ない人や笑いの役に固めて割り当てない。割り当ては表で見返す。</li>
+</ul>
+<h2 id="failures">よくある失敗</h2>
+<div class="table" tabindex="0">
+<table>
+<thead><tr><th scope="col">失敗</th><th scope="col">起きること</th><th scope="col">避け方</th></tr></thead>
+<tbody>
+<tr><td>街の広さから決める</td><td>移動時間だけが長い、薄い街になる</td><td><a href="#slice">1区画</a>を終えるまで、地図を広げない</td></tr>
+<tr><td>人の数だけを増やす</td><td>人混みなのに、だれも生きていない</td><td>人を足す前に、行き先を足す</td></tr>
+<tr><td>反応を最後に回す</td><td>人と車が別々に作られ、同じ出来事を受け取れない</td><td>4番目までに、出来事の形を決める</td></tr>
+<tr><td>全部の扉を開けようとする</td><td>同じ部屋が何十も並ぶ</td><td>入れる店を絞り、<a href="city-interior.html#window">偽物の窓</a>で埋める</td></tr>
+<tr><td>噂を仕様書に書く</td><td>実在しない機能を追いかける</td><td><a href="#facts">3つの表</a>のどれに載る話かを、必ず書く</td></tr>
+<tr><td>手本と、自分の街の昼間だけを比べる</td><td>夜と雨の街が、空のまま残る</td><td>朝、昼、夜、雨の4回採点する</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="check">できたかを確かめる</h2>
+<ul class="checklist">
+<li><label><input type="checkbox"><span>街の要素の表に、量、章、代わりの方法が全部埋まっている。</span></label></li>
+<li><label><input type="checkbox"><span>最初の1区画の場所と、入れる8軒が決まっている。</span></label></li>
+<li><label><input type="checkbox"><span>図の7つの段を、開発中の街でも1つずつ切り替えて見せられる。</span></label></li>
+<li><label><input type="checkbox"><span>60秒の採点を、手本の映像と自分の街の両方で行い、点を並べた。</span></label></li>
+<li><label><input type="checkbox"><span>1区画にかかった人日とメモリを書き残した。</span></label></li>
+<li><label><input type="checkbox"><span>街の計算が、メイン0.5ms、ワーカー2.0msの中に収まっている。</span></label></li>
+</ul>
+<h2 id="sources">出典</h2>
+<ul>
+<li><a href="https://www.leonidash.com/news/gta-6-world-density-npcs">GTA 6の密度と住民についてのまとめ</a>（Leonidash）: 開発者の発言。人数、建物、動きの数、個体差、室内の作り方。</li>
+<li><a href="https://mobidevices.com/en/digital-foundry-gta-6">Digital Foundryの分析の紹介</a>（mobiDevices）: 解像度、30fps、光と影の推定。</li>
+<li><a href="https://en.gamegpu.com/news/igry/grand-theft-auto-vi-pokazala-rekordnuyu-plotnost-npc-v-stsene-s-102-personazhami">1場面102人の集計</a>（GameGPU）: ファンが数えたもので、公式の数字ではない。</li>
+<li><a href="https://en.wikipedia.org/wiki/Grand_Theft_Auto_VI">Grand Theft Auto VI</a>、<a href="https://en.wikipedia.org/wiki/Development_of_Grand_Theft_Auto_VI">開発の経緯</a>（Wikipedia）: 発売日、手配の仕組み、開発の規模。</li>
+<li><a href="https://patents.google.com/patent/US11684855B2/en">道路をつながりで持つ特許</a>（Take-Two Interactive）と、<a href="https://www.videogameschronicle.com/news/gta6-npc-improvements-patent/">それを伝えた記事</a>（VGC）: GTA 6で使われているかは不明。</li>
+</ul>
+<p>住民の人数と段の考え方は、公開されている別の講演から取り入れました。そちらは<a href="city-crowd.html#cases">住民と群衆</a>にまとめています。</p>
+<nav class="pager" aria-label="前後のページ">
+<a href="quest.html" rel="prev">前: クエスト</a>
+<a href="city-crowd.html" rel="next">次: 住民と群衆</a>
+</nav>
+</main>
+</div>
+<script src="demo/city-overview.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
