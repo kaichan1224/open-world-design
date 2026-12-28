@@ -1,0 +1,24 @@
+Harbor Relay / Character Creator
+
+人物データ
+MakeHuman Team と makehuman_system の CC0 1.0 素材を基に、
+57本の骨への接続、外見の合成、頭部の細分化、部品分割、
+材質と変形の調整を行っています。ゲーム各社のモデルは使用していません。
+
+MakeHuman base hm08, morph targets, expression units and rig weights
+https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.md
+https://creativecommons.org/publicdomain/zero/1.0/
+
+MakeHuman system assets / makehuman_system — CC0 1.0
+https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+Skin: young_caucasian_female2
+Eyes: high-poly, brown, green, deepblue, grey
+Eyebrows and lashes: eyebrow001, eyebrow002, eyebrow009, eyelashes02
+Hair: ponytail01, bob01, short02, short04, short01, short03, braid01
+Wardrobe: male_casualsuit05, male_casualsuit01, male_worksuit01, shoes05
+
+WebGL
+Three.js r180 (MIT), including GLTFLoader and BufferGeometryUtils
+https://github.com/mrdoob/three.js/tree/r180
+See vendor/LICENSE-three.txt

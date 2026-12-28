@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d191e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230d191e' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%2397f8db' stroke-width='4' d='m6 16 10-6 10 6M6 24l10-6 10 6'/%3E%3C/svg%3E">
+  <title>キャラクタークリエイト | Harbor Relay</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%2351dcae' d='M2 13 12 7l10 6V9L12 3 2 9Zm0 8 10-6 10 6v-4l-10-6-10 6Z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./atelier.css">
+  <link rel="modulepreload" href="./vendor/build/three.core.min.js">
+  <link rel="modulepreload" href="./vendor/build/three.module.min.js">
+  <script type="importmap">{"imports":{"three":"./vendor/build/three.module.min.js"}}</script>
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="3Dプレビュー">
+    <div class="studio"></div>
+    <canvas id="portrait" tabindex="0" aria-label="人物の向きと距離。ドラッグで回転、ホイールまたはピンチで拡大縮小。矢印キーとプラス、マイナスでも操作できます。"></canvas>
+    <header>
+      <a href="../../town-corner.html" class="icon glass" aria-label="町の一角に戻る" title="町の一角に戻る" data-icon="back"></a>
+      <div class="brand">
+        <span class="en"><span data-icon="mark"></span> Harbor Relay</span>
+        <h1>キャラクタークリエイト</h1>
+      </div>
+      <div class="tools">
+        <div class="glass switch" id="light" role="group" aria-label="照明">
+          <button class="icon" data-icon="light" aria-pressed="true" title="スタジオ" aria-label="スタジオ"></button>
+          <button class="icon" data-icon="sunset" aria-pressed="false" title="夕暮れ" aria-label="夕暮れ"></button>
+          <button class="icon" data-icon="night" aria-pressed="false" title="夜の埠頭" aria-label="夜の埠頭"></button>
+        </div>
+        <button class="icon glass" id="capture" data-icon="camera" title="今の写真を保存" aria-label="今の写真を保存"></button>
+      </div>
+    </header>
+    <nav id="categories" aria-label="編集する項目"></nav>
+    <div id="compareFlag" class="en" hidden>編集前</div>
+    <div id="view">
+      <button class="icon glass" id="smile" data-icon="smile" aria-pressed="false" title="笑顔を試す" aria-label="笑顔を試す" hidden></button>
+      <div class="glass switch" id="framing" role="group" aria-label="カメラの距離">
+        <button data-icon="head" aria-pressed="true">顔</button>
+        <button data-icon="bust" aria-pressed="false">上半身</button>
+        <button data-icon="body" aria-pressed="false">全身</button>
+      </div>
+      <button class="icon glass" id="front" data-icon="front" title="正面に戻す" aria-label="正面に戻す"></button>
+    </div>
+    <div class="hint" aria-hidden="true"><span data-icon="orbit"></span>ドラッグで回転 <i></i> <span data-icon="zoom"></span>ホイール・ピンチで拡大</div>
+    <div id="loading" role="status">
+      <span data-icon="mark"></span>
+      <span id="progress">モデルを読み込んでいます</span>
+      <progress max="100"></progress>
+      <button id="retry" type="button" hidden>再読み込み</button>
+    </div>
+  </section>
+
+  <section id="panel" aria-label="外見の編集">
+    <div id="heading">
+      <div>
+        <div class="en" id="chapter">01 &nbsp; / &nbsp; Base</div>
+        <h2 id="section">ベースを選ぶ</h2>
+      </div>
+      <div class="actions">
+        <button class="icon" id="undo" data-icon="undo" title="元に戻す" aria-label="元に戻す" disabled></button>
+        <button class="icon" id="redo" data-icon="redo" title="やり直す" aria-label="やり直す" disabled></button>
+        <button class="icon" id="reset" data-icon="reset" title="編集前に戻す" aria-label="編集前に戻す" disabled></button>
+      </div>
+    </div>
+    <div id="scroll">
+      <div id="base">
+        <p>ベースを選ぶと、すべての項目が切り替わります。</p>
+        <div id="presets"></div>
+        <button id="shuffle" data-icon="shuffle">ランダムに作成</button>
+      </div>
+      <div id="controls" hidden></div>
+    </div>
+    <footer>
+      <button class="plain" id="compare" data-icon="compare" aria-pressed="false" disabled>比べる</button>
+      <button class="plain" id="share" data-icon="code">共有コード</button>
+      <button class="primary" id="save" data-icon="check">保存する</button>
+    </footer>
+  </section>
+</main>
+<dialog id="exchange" aria-labelledby="exchangeTitle">
+  <div class="row">
+    <h2 id="exchangeTitle">共有コード</h2>
+    <button class="icon" id="close" aria-label="閉じる" data-icon="close"></button>
+  </div>
+  <p>今の外見を Unity で使うには、このコードをコピーします。別の外見を試すときは、コードを貼り付けて「読み込む」を押してください。</p>
+  <textarea id="code" spellcheck="false" autocapitalize="characters" aria-label="外見のコード"></textarea>
+  <button class="plain" id="export" data-icon="download">このコードの3Dモデルを保存（GLB）</button>
+  <p id="message" role="status"></p>
+  <div class="row">
+    <button class="plain" id="read" data-icon="download">読み込む</button>
+    <button class="primary" id="copy" data-icon="copy">コピー</button>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./atelier.js"></script>
+<noscript>キャラクタークリエイトを使うには、JavaScript を有効にしてください。</noscript>
+</body>
+</html>
