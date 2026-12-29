@@ -370,3 +370,15 @@ h1, h2, h3, .lead { line-break: strict; word-break: auto-phrase; }
 
 /* 作成中の印。まだ確かめていない所を、読む人に伝える */
 .todo { color: var(--muted); font-size: 0.875rem; padding-left: 0.8rem; border-left: 3px solid var(--line); }
+/* Release dashboard */
+a.release-entry {display:flex;align-items:center;gap:1.1em;margin:1.4em 0 1.8em;padding:1.15em 1.3em;border-radius:16px;color:#f8fffc;background:linear-gradient(108deg,#10323e 0%,#104b53 76%,#0d5a5b);text-decoration:none;border:1px solid #27606a;box-shadow:0 4px 18px #0e344018;line-height:1.55}
+a.release-entry:hover,a.release-entry:focus-visible{background:#10505b;color:white;outline:3px solid #57cdb5;outline-offset:3px}
+.release-entry .release-mark{display:grid;place-items:center;width:64px;height:64px;border-radius:15px;background:#a7edd425;color:#9ff4db;flex:none}
+.release-entry small,.release-entry strong,.release-entry span span {display:block}
+.release-entry small{font-size:.77em;font-weight:600;color:#93e4ce;letter-spacing:.08em}
+.release-entry strong{font-size:1.3em;color:#fff}
+.release-entry span span{color:#d0ebe9;font-size:.9em}
+.release-entry b{color:#b7f6e4;font-size:1.5em;margin-left:auto}
+.atelier-archive {margin:1em 0;padding:.7em 1em;border:1px solid #8aa6a6;border-radius:.8em}
+.atelier-archive summary{cursor:pointer;font-weight:bold}
+@media(max-width:580px){a.release-entry{gap:.65em;padding:1em}.release-entry .release-mark{display:none}.release-entry strong{font-size:1.15em}.release-entry b{font-size:1.2em}}

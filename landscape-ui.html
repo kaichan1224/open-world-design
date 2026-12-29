@@ -268,23 +268,23 @@
 <figcaption>「置き方」を「画面の割合で置く」にし、画面を「タブレット」に替えてください。赤い印のボタンには親指が届きません。左半分をなぞると歩き、右半分をなぞるとカメラが回ります。</figcaption>
 </figure>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 0 / 9</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 2 / 9</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>指の動きを、主人公の歩きの意図へ書く（<code>TouchIntentSystem.cs</code>）。型が通っただけで、場面では動かしていない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>横長画面で移動、視点、配達、観測、設定を確認。片手を離した場合と実機での操作を調整中。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>配置と指の動きを見る窓（<code>TouchLayoutWindow.cs</code>、<code>TouchWatchWindow.cs</code>）。開いて使っていない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth na">対象外</span></td><td>焼き込むデータがありません</td></tr>
 <tr><td>実データの量</td><td><span class="depth na">対象外</span></td><td>一度に見る指は5本までです</td></tr>
 <tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>6本目からの指は受けない（<code>TouchRouter.cs</code>）。前の版の試験には通った。今の版は試していない</td></tr>
 <tr><td>品質の段</td><td><span class="depth na">対象外</span></td><td>端末の強さで変える所がありません。画面の大きさへの対応は、画面の項目に入れます</td></tr>
 <tr><td>負荷の分散</td><td><span class="depth no">無い</span></td><td>重さを測っていない。変わった所だけを描き直す工夫も、確かめていない（<code>TouchOverlay.cs</code>）</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>歩き、運転、場面ごとのボタンへつないだ（<code>ContextButton.cs</code>、<code>TouchDriveSystem.cs</code>）。通した試験はない</td></tr>
-<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>遊ぶ人が直した配置を、版つきで残す（<code>LayoutProfile.cs</code>、<code>LayoutEditor.cs</code>）。読み直しは試していない</td></tr>
-<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>指の記録と再生、遅れの計測（<code>TouchRecord.cs</code>、<code>TouchWatch.cs</code>）。動かしていない</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>画面の外、近すぎ、小さすぎの配置を見つける（<code>TouchLayoutCheck.cs</code>）。古い版の配置は、標準の値を足して読む（<code>LayoutProfile.cs</code>）。今の版では試していない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>試験45件は前の版で通った（<code>TouchInputTests.cs</code>）。今の版と、長時間は試していない</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>歩き、戦闘、ぶら下がり、運転で操作を切り替える。<code>TouchInputTests.cs</code> で移動と視点、攻撃の同時入力を確認。</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td><code>TouchToolsTests.cs</code> で現在の配置の保存と復元、旧版からの移行、壊れた値の標準化を確認。</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>指の動きの記録、再生、遅れの計測ができる。実機で入力から表示までの時間を測る必要がある。</td></tr>
+<tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>小さすぎる配置の拒否、画面の端まで引いた時の安全領域、密度の不明な画面、着信による入力の中断からの復帰を確認。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>入力・配置・編集の60件が合格。実機の長時間プレイで誤入力と発熱の確認が残る。</td></tr>
 </tbody>
 </table>
 </div>
@@ -561,7 +561,7 @@
         <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Jump</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(31.5f, 29f), 11f, isFrequent: <span class="k">true</span>),
         <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Skill</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(37f, 15.5f), 11f, isFrequent: <span class="k">false</span>),
         <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Low</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(6f, 38.5f), 11f, isFrequent: <span class="k">false</span>),
-        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Aim</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(28f, 43f), 10f, isFrequent: <span class="k">false</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Aim</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(26.5f, 43.5f), 10f, isFrequent: <span class="k">false</span>),
         <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Menu</span>, <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>, <span class="k">new</span> <span class="k">float2</span>(6f, 6.5f), 8f, isFrequent: <span class="k">false</span>),
         <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Map</span>, <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>, <span class="k">new</span> <span class="k">float2</span>(17f, 6.5f), 8f, isFrequent: <span class="k">false</span>),
     };

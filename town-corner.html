@@ -241,7 +241,7 @@
 <p class="lead">分野ごとの章は、どれも単体で動きます。けれど、<strong>単体で動く物を並べても、ゲームにはなりません。</strong> 家が壊れても住民が振り向かず、車が爆発しても草に火が移らない。作り物に見える原因は、たいてい1つ1つの出来ではなく、分野の境目にあります。</p>
 <p class="todo">作成中の章です。コードには、最新の版でまだ試していない所があります。<a href="index.html#s4">いまの確認状況</a></p>
 <nav class="scroll" aria-label="このページの見出し">
-<a href="#atelier">自分で作った主人公を町に置く</a>
+<a href="#atelier">主人公の試作記録</a>
 <a href="#contents">町の中身</a>
 <a href="#layers">約束1: 当たり判定の層</a>
 <a href="#person">約束2: 人の置き方</a>
@@ -255,16 +255,10 @@
 <a href="#pitfalls">よくある失敗</a>
 <a href="#check">できたかを確かめる</a>
 </nav>
-<section class="keeper-story" aria-label="灯台の返事">
-<video controls playsinline preload="none" poster="demo/atelier/akari-poster.jpg" width="1536" height="864" aria-label="灯が振り向いて桟橋を駆け、灯台に手を振る。日本語字幕付きの無音動画" src="demo/atelier/akari.mp4"><a href="demo/atelier/akari.mp4">字幕付きの動画を見る</a></video>
-<div class="atelier-copy"><small>HARBOR RELAY　/　11.8 秒</small><strong>灯台の返事</strong>
-<span>「ねえ、あの光、見えた？」<br>港の観測員、灯（あかり）が桟橋を駆けてくる。3Dで開くと、視点を変えたり、髪を揺らす潮風の強さを試したりできます。</span>
-<a class="keeper-open" href="demo/atelier/akari.html">灯を3Dで見る　↗</a>
-<div><a href="demo/atelier/akari.html#greet">灯を呼ぶ</a>　<a href="demo/atelier/akari.mp4">字幕動画</a>　<a href="demo/atelier/akari.glb" download="Akari-Beacon.glb">動き付きGLB</a></div></div>
-</section>
-<a class="atelier-link" href="demo/atelier/">
-<span class="atelier-portraits"><img src="assets/img/atelier-nagi.jpg" width="520" height="604" alt="夕方の光を浴びる凪"><img src="assets/img/atelier-gaku.jpg" width="520" height="604" alt="スタジオ照明の岳"><img src="assets/img/atelier-mio.jpg" width="520" height="604" alt="夜の照明で見る澪"></span>
-<span class="atelier-copy"><small>HARBOR RELAY　/　3D</small><strong>町の主人公を作る</strong><span>6人の見本から顔や体格を調整。完成した主人公で4つの場面を演じられます。</span><b>キャラクタークリエイトを開く　↗</b></span>
+<a class="release-entry" href="progress.html">
+<span class="release-mark" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 38h32M12 30V20m11 10V12m11 18V7"/><path d="m7 13 9-7"/></svg></span>
+<span><small>潮見区　/　開発記録</small><strong>リリース進捗を見る</strong><span>機能と部品ごとの達成率、試験結果、次の作業を確認できます。</span></span>
+<b aria-hidden="true">→</b>
 </a>
 <p>この章では、全分野を1つの場面へ入れ、同時に動かします。1辺220m の町の一角を、ボタン1回で組み立てます。</p>
 <ul class="key">
@@ -277,7 +271,22 @@
 <figcaption>触った所で爆発が起きます。「受け取る」を1つ切ると、その分野だけが無反応になり、ほかはそのまま動きます。図は見やすいように、爆発の範囲を実際の約2倍に広げています</figcaption>
 </figure>
 <p>爆発する側のコードは、どの場合も同じ1行です。<strong>受け取る側を足しても、起こす側は1文字も変わりません。</strong></p>
-<h2 id="atelier">自分で作った主人公を町に置く</h2>
+<h2 id="atelier">主人公の試作記録</h2>
+<details class="atelier-archive">
+<summary>以前の人物テストを見る　灯の短編と3D編集画面</summary>
+<section class="keeper-story" aria-label="灯台の返事">
+<video controls playsinline preload="none" poster="demo/atelier/akari-poster.jpg" width="1536" height="864" aria-label="灯が振り向いて桟橋を駆け、灯台に手を振る。日本語字幕付きの無音動画" src="demo/atelier/akari.mp4"><a href="demo/atelier/akari.mp4">字幕付きの動画を見る</a></video>
+<div class="atelier-copy"><small>HARBOR RELAY　/　11.8 秒</small><strong>灯台の返事</strong>
+<span>「ねえ、あの光、見えた？」<br>港の観測員、灯（あかり）が桟橋を駆けてくる。3Dで開くと、視点を変えたり、髪を揺らす潮風の強さを試したりできます。</span>
+<a class="keeper-open" href="demo/atelier/akari.html">灯を3Dで見る　↗</a>
+<div><a href="demo/atelier/akari.html#greet">灯を呼ぶ</a>　<a href="demo/atelier/akari.mp4">字幕動画</a>　<a href="demo/atelier/akari.glb" download="Akari-Beacon.glb">動き付きGLB</a></div></div>
+</section>
+
+<a class="atelier-link" href="demo/atelier/">
+<span class="atelier-portraits"><img src="assets/img/atelier-nagi.jpg" width="520" height="604" alt="夕方の光を浴びる凪"><img src="assets/img/atelier-gaku.jpg" width="520" height="604" alt="スタジオ照明の岳"><img src="assets/img/atelier-mio.jpg" width="520" height="604" alt="夜の照明で見る澪"></span>
+<span class="atelier-copy"><small>HARBOR RELAY　/　3D</small><strong>人物の編集テスト</strong><span>6人の見本から顔や体格を調整。完成した主人公で4つの場面を演じられます。</span><b>キャラクタークリエイトを開く　↗</b></span>
+</a>
+</details>
 <p><a href="demo/atelier/">3Dの編集画面</a>で6人から主人公を選びます。モデルと物理データは合わせて約38 MBです。3D表示には WebGL 2 が必要です。</p>
 <ul>
 <li><a href="demo/atelier/#film">港の四景を連続上映する</a>　再会、気配、決意、強がりを、今の主人公が日本語字幕に合わせて演じます。<a href="demo/atelier/performances.mp4">4人の動画で見る</a>こともできます。</li>
@@ -1272,7 +1281,7 @@
         <span class="t">SliceKit</span>.<span class="t">Wire</span>(streets.<span class="t">GetComponent</span>&lt;<span class="t">RoadSketchAuthoring</span>&gt;(), (<span class="s">"_sketch"</span>, <span class="t">SliceRoads</span>.<span class="t">Sketch</span>()));
 
         <span class="k">var</span> player = <span class="k">new</span> <span class="t">GameObject</span>(<span class="s">"主人公"</span>, <span class="k">typeof</span>(<span class="t">PersonAuthoring</span>));
-        player.<span class="t">GetComponent</span>&lt;<span class="t">PersonAuthoring</span>&gt;().<span class="t">SetPlayerLook</span>(<span class="t">AtelierBuilder</span>.<span class="t">Make</span>(kit), <span class="t">AtelierBuilder</span>.<span class="t">PreferPlayerLook</span>);
+        <span class="t">GuestPlayer</span>.<span class="t">Assign</span>(player.<span class="t">GetComponent</span>&lt;<span class="t">PersonAuthoring</span>&gt;(), kit);
         player.transform.<span class="t">SetParent</span>(root, <span class="k">false</span>);
         player.transform.position = <span class="t">SliceMap</span>.<span class="t">PlayerStart</span>;
         player.<span class="t">GetComponent</span>&lt;<span class="t">PersonAuthoring</span>&gt;().<span class="t">Set</span>(<span class="k">null</span>, isPlayer: <span class="k">true</span>);

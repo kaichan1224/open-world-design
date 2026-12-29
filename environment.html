@@ -571,7 +571,7 @@
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>空、雲、雨、雪、濡れを描く（<code>SkyHost.cs</code>、<code>RainView.cs</code>）。画像で見たのは昼の空1枚だけ</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>昼の空と光のほか、日の出と日没で主光源を切り替える際の減光を確認。天候が重なる時間帯の見え方を調整中。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>時刻と天気を試す窓（<code>SkyWindow.cs</code>）。人の手で使っていない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>屋根の表を作る（<code>RoofMap.cs</code>）。壊れた屋根での作り直しは、試していない</td></tr>
 <tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>計算は平均 0.003ms（M2 の Mac の編集画面）。描画の時間は測っていない</td></tr>
@@ -582,7 +582,7 @@
 <tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>時刻と天気を、保存の名簿に入れる（<code>SaveSystem.cs</code>、<code>SaveHost.cs</code>）。読み直しは試していない</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>この先5日の予報を帯で見て、その時刻へ送れる（<code>SkyWindow.cs</code>）。直近の巻き戻しはない</td></tr>
 <tr><td>戻り道</td><td><span class="depth no">無い</span></td><td>シェーダーが使えない端末での代わりがない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>季節をまたいで回す試験は、計算だけ。描画と一緒には回していない（<code>SkyTests.cs</code>）</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td><code>SkyTests.cs</code> で気象と季節変化、雪解け後の濡れを確認。描画を含む連続試験は未実施。</td></tr>
 </tbody>
 </table>
 </div>

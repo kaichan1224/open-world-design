@@ -453,23 +453,23 @@
 <span class="new">追記</span>
 <h3 id="depth-camera">カメラの今の深さ</h3>
 <p>カメラは、計算の部品だけを先に書きました。場面に置いて動かす所は、これから作ります。</p>
-<p><strong>深さ 0 / 11</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 1 / 11</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth no">無い</span></td><td>計算の部品だけがある（<code>CameraCore.cs</code>）。場面に置く部品と、毎フレーム動かす仕組みがない</td></tr>
-<tr><td>作る道具</td><td><span class="depth no">無い</span></td><td>構えの数字を直す画面がない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>CameraHost.cs</code> を置き、<code>GameCameraSystem.cs</code> で追従・戦闘・乗車を切り替える。港の実行版で歩行と戦闘を確認し、狭い屋内での見切れを調整中。</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td><code>CameraHostEditor.cs</code> で構え別の距離と角度を編集し、値の範囲を検査する。実際の構図と比較する機能が残る。</td></tr>
 <tr><td>焼き込み</td><td><span class="depth na">対象外</span></td><td>焼き込むデータがありません</td></tr>
-<tr><td>実データの量</td><td><span class="depth no">無い</span></td><td>狭い路地や大勢の敵の中で、動かしていない</td></tr>
-<tr><td>あふれ</td><td><span class="depth no">無い</span></td><td>壁を調べる光線の上限は、まだ決めていない</td></tr>
-<tr><td>品質の段</td><td><span class="depth no">無い</span></td><td>端末ごとの段がない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth no">無い</span></td><td>光線の数と、重さを測っていない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>敵を画面に収める計算と、固定する相手の選び方がある（<code>LockOn.cs</code>、<code>CameraStance.cs</code>）。戦闘とはつないでいない</td></tr>
-<tr><td>読み込みと保存</td><td><span class="depth no">無い</span></td><td>瞬間移動と場面の切り替えで、置き直す仕組みがない</td></tr>
-<tr><td>見える化</td><td><span class="depth no">無い</span></td><td>カメラの中身を重ねて見る画面がない</td></tr>
-<tr><td>戻り道</td><td><span class="depth no">無い</span></td><td>壁に囲まれて行き場がないときの代わりを、試していない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>試験がない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td><code>CameraWorkTests.cs</code> で混雑時にも固定した相手を候補に残し、路地と追跡を切り替えた。製品規模の実機負荷は未測定。</td></tr>
+<tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td><code>CameraWatch.cs</code> で候補を12～32人、視線の判定を3～12本に制限。固定した相手を優先して、時間が足りない時は次のフレームから巡回する。</td></tr>
+<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>調べる相手、壁を探る本数、時間の上限を4段階で切り替える。実機での確認が残る。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>判定をフレームに分け、使った本数と時間を残す。最低性能の端末で最長時間を確認する必要がある。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>LockOn.cs</code> で相手を決め、戦闘時の追跡と移動に反映。乗り降りと戦闘が重なった時の確認が残る。</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td><code>CameraPreferences.cs</code> に感度や揺れなど8項目を保存し、設定が壊れた時は前回分に戻す。別の起動での操作確認が残る。</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>F7で候補数、判定時間、遮蔽、視野角を確認。直前600フレームの記録を止めて見返せる。</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>壁が近い時の引き寄せと異常値からの復帰を確認。狭い階段と天井の組み合わせは未確認。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td><code>CameraWorkTests.cs</code> で30分相当の108,000フレームを計算。実機で描画を含む連続走行が残る。</td></tr>
 </tbody>
 </table>
 </div>

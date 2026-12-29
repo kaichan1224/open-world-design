@@ -682,23 +682,23 @@
 <span class="new">追記</span>
 <h3 id="depth-enemy">敵の考えの今の深さ</h3>
 <p>街の人は<a href="city-crowd.html#depth">住民の章</a>で扱います。ここは、戦う敵の分です。</p>
-<p><strong>深さ 0 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 1 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>見つける、囲む、順番に攻める所まで書いた（<code>EnemyThinkSystem.cs</code>、<code>AttackDirectorSystem.cs</code>）。場面で動かしていない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>EnemyTests.cs</code> で視野、音、包囲、攻撃の順番を確認。町の実行版での集団戦は調整が残る。</td></tr>
 <tr><td>作る道具</td><td><span class="depth no">無い</span></td><td>場面に敵を置く部品と、考えを直す画面がない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>敵の性格を表に持つ（<code>EnemyProfile.cs</code>）。資産に焼く道はない</td></tr>
-<tr><td>実データの量</td><td><span class="depth no">無い</span></td><td>60体で動かす計測をしていない</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>同時に攻めてよい人数を、札で決める（<code>AttackDirectorSystem.cs</code>）。試験は走らせていない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>戦闘の計測で近距離20体と遠距離200体を処理。60体が同時に目の前に集まる条件は未計測。</td></tr>
+<tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td><code>EnemyTests.cs</code> で、人数が増えても同時攻撃の許可数を超えず、画面外から攻撃を始めないことを確認。</td></tr>
 <tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>近い敵の数、考える回数、道を調べる回数の上限が、段で変わる（<code>FighterComponents.cs</code>）。替えて試していない</td></tr>
 <tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>道を調べる数と、考える数に、1フレームの上限がある（<code>FighterComponents.cs</code>）。体の物理は減らないので、大勢では重い見込み</td></tr>
 <tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>道の網へ問い合わせる（<code>EnemyPathSystem.cs</code>）。壊れた壁の後の道とは、試していない</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth no">無い</span></td><td>倒した敵と、気づいている敵の保存がない</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>考えた理由の番号を残す（<code>EnemyBrain.cs</code>）。見る画面がない</td></tr>
 <tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>道が見つからないときは、失敗と印を付けて返す（<code>EnemyPathSystem.cs</code>）。そのあとの動きは試していない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>試験は書いた（<code>EnemyTests.cs</code>）。走らせていない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>戦闘試験で20体と30分相当の連戦を確認。経路を繰り返し塞ぐ場合の長期試験が残る。</td></tr>
 </tbody>
 </table>
 </div>

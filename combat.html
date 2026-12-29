@@ -447,23 +447,23 @@
 <span class="new">追記</span>
 <h3 id="depth-combat">製品版の今の深さ</h3>
 <p>この章の上の説明は、考え方をつかむための小さな形です。製品の土台にするコードは別に書き進めています。今どこまで来ているかを、<a href="production-bar.html#items">12の項目</a>で示します。</p>
-<p><strong>深さ 0 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 1 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth no">無い</span></td><td>技、当たり、よろけの計算まで。刃の軌跡、火花、音のつなぎがない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>Windows版で攻撃の予告、回避、命中を確認。全技の軌跡、効果音、火花の調整が残る。</td></tr>
 <tr><td>作る道具</td><td><span class="depth no">無い</span></td><td>技の時間の線を直す画面がない。表（<code>StandardMoves.cs</code>）を手で書いている</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>技の表を実行用に焼き、元が変わったかを番号で見分ける（<code>MoveBaker.cs</code>）。古い焼き込みを断る所は確かめていない</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>大勢で戦う試験を書いた（<code>SoakTests.cs</code>）。走らせていない</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>弾と当たりに上限があり、捨てた数を数える（<code>CombatEvents.cs</code>、<code>ShotSystem.cs</code>）。試験は走らせていない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td><code>SoakTests.cs</code> で近くに20体、遠くに200体の戦闘を計測。Windows編集画面で平均0.763ms、最長5.613ms。実機計測は未実施。</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>上限超過時は主人公の攻撃を優先し、除外した件数が記録されることを <code>HitTests.cs</code> で確認。弾の同時発射は追加確認が必要。</td></tr>
 <tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>4段の上限の表がある（<code>FighterComponents.cs</code>）。替える試験は、走らせていない</td></tr>
 <tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>草や壁を調べる回数に、1刻みの上限がある（<code>SwingWorldSystem.cs</code>）。最悪は測っていない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>草、火、風、爆発へ頼みを出し、歩きの意図を受け取る（<code>SwingWorldSystem.cs</code>、<code>PlayerIntentLink.cs</code>）。町の一角で一緒に動かす試験が残る</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>Windows版の町で移動、視点追従と近接戦を確認。草や風、火、爆発を組み合わせた試験が残る。</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>戦いの途中の保存は決めていない。入力の記録だけが残せる（<code>CombatTape.cs</code>）</td></tr>
-<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>直近10秒の当たりを控える（<code>CombatTrace.cs</code>）。重ねて見る画面がない</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td><code>CombatTape.cs</code> から30秒間を再生し、入力を1か所変更した時の不一致を検出。実行版での比較画面が残る。</td></tr>
 <tr><td>戻り道</td><td><span class="depth no">無い</span></td><td>動きが無い技の代わりを、戦闘の側では決めていない（<code>PoseLink.cs</code>）</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>自動で戦わせる試験を書いた（<code>FightBot.cs</code>、<code>SoakTests.cs</code>）。走らせていない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td><code>SoakTests.cs</code> で20体と30分相当の連戦を完了。247体撃破、進行停止・壊れた状態の修復ともに0件。同じ条件で再現を確認。</td></tr>
 </tbody>
 </table>
 </div>

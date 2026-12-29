@@ -757,17 +757,17 @@
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>区画の出し入れと入れ替えの見た目（<code>StreamHost.cs</code>、<code>StreamFadeSystem.cs</code>）。本物のサブシーンの試験は、途中で止まったまま</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>単独の読み込み試験で時速60km、700mを走行。67件を読み込み24件を解放、失敗0件。他の試験に続けて走らせた時の停止を調査中。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>世界を区画へ切り分ける道具と、地図の窓（<code>StreamSlicer.cs</code>、<code>StreamMapWindow.cs</code>）。人の手で使っていない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>変わった区画だけを切り直す検査は通った（<code>StreamSceneTests.cs</code>）。大きな世界では試していない</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>30分・37km を、偽物の読み込みで測った（<code>StreamTests.cs</code>）。本物のファイルの速さは測っていない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>3段階で30分相当の37.1kmを模擬。実際のファイルを使う試験は700mで実施。製品マップでの測定が残る。</td></tr>
 <tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>メモリーの上限を超えると、遠い区画から追い出す（<code>StreamPlan.cs</code>、<code>StreamTests.cs</code>）</td></tr>
 <tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>低・中・高の段で、範囲と上限が変わる（<code>StreamProfile.cs</code>）。実行中の切り替えは試していない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>1フレームの上限はある（<code>StreamSystems.cs</code>）。最悪が 1.5〜6.0ms で、目標の 1ms を超えた</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>読み込みの制限時間に実時間を使用。<code>StreamSceneTests.cs</code> で実ファイル走行中の主スレッドは最長4.70ms（Windows編集画面）。目標の1msを超える。</td></tr>
 <tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>保存、破壊、住民とは、区画の番号でつなぐ（<code>StreamMember.cs</code>）。一緒に動かした試験はない</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>瞬間移動、取り消し、原点の移動（<code>StreamWarp.cs</code>、<code>WorldOrigin.cs</code>、<code>StreamTests.cs</code>）</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>読み込みの記録と、地図の窓（<code>StreamRecorder.cs</code>、<code>StreamMapWindow.cs</code>）。窓は開いて使っていない</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>読めない区画に、仮の床を張る（<code>StreamFloor.cs</code>）。坂の上で、地面の下へ落ちる例が残っている</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>全区画が読めない坂で時速120km、40秒の単独試験を実施。仮の床12か所、沈み込み0.00m、救出0回。連続実行時は走行距離の判定に失敗。</td></tr>
 <tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>30分相当は、偽物の読み込みで通した（<code>StreamTests.cs</code>）。本物の場面では回していない</td></tr>
 </tbody>
 </table>

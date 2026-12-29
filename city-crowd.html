@@ -1719,7 +1719,7 @@
     }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>たとえば、店の開店を1時間遅らせた時は、出勤と来店の予定をやり直します。建物の形まで変わる必要はありません。<code>PlanTests.cs</code> では、変えた段だけが更新されるかと、不正な設定を入れても前回のデータが残るかを調べます。</p>
 <p>試験用の街（2,400人、道を60mおきに引いた420m四方）で数えると、次のようになりました。1日分の計算は5〜82msです（M2のMac、Burst）。</p>
 <div class="table" tabindex="0">
 <table>
@@ -2675,7 +2675,7 @@
 }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>切り替えの途中を確認するには、同じ人の歩幅が最大になる瞬間に、遠い表現と近い表現の足先を比べます。<code>BodySwapTests.cs</code> では、途中でカメラが引き返した時にも、同じ人が二重に出たり消えたりしないかを調べます。</p>
 <h2 id="near">近い人が、自分で選ぶ</h2>
 <p>「近い」になった人は、日課を受け皿にして、まわりを見て寄り道を選びます。選ぶのは1人0.25秒に1回です。</p>
 <p>任務の相手のように、台本のある人物は<a href="npc-ai.html">NPCのAI</a>が動かします。ここで扱うのは、名前のない街の人です。</p>
@@ -3260,7 +3260,7 @@
 }</code></pre>
 </figure>
 <p>中くらいの人も、同じ式でよけます。0.5〜2.5秒先にぶつかる相手だけを見て、横へずれます。立ち止まった人のまわりは、流れが分かれます。</p>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>店の前の列を観察すると、避ける相手が分かりやすくなります。並んでいる人は順番を保ち、通り過ぎる人だけが列の外へ回ります。<code>MindTests.cs</code> では列と会話の輪の両方を調べます。</p>
 <h3 id="carry">傘と、風と、荷物</h3>
 <p>手に持つ物は、日課から決まります。仕事へ行く朝は鞄、買い物の帰りは紙袋、雨の日は傘です。傘は、降り始めて開き、屋内へ入る前に閉じます。</p>
 <p>風は、<a href="world-field.html">共通の場</a>から、その人の位置の値を読みます。街角を曲がった瞬間に、傘がふっと傾くのは、建物の陰から出たからです。</p>
@@ -3370,7 +3370,7 @@
 }</code></pre>
 </figure>
 </details>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>同じ人物を違う距離から見た時に、風が変わって見えないことが重要です。距離の切り替え前後で、頭の傾き、裾の向き、歩く周期の順に比べてください。</p>
 <h3 id="crosswalk">横断歩道を渡る</h3>
 <p>住民は、横断歩道の上にいる間だけ <code>CrosswalkUse</code> を付けます。車はこれを読んで止まります。住民の側は、車のことを知りません。</p>
 <details class="more">
@@ -3859,7 +3859,7 @@
 <li><strong>予定は、居場所と同じ式で作ります。</strong> 画面用に別の計算を書くと、いつか食い違います。</li>
 <li><strong>記録しても、街の動きは変わりません。</strong> 記録ありとなしの街を40秒動かし、1,000人の位置が1mmも違わないことを、テストで確かめています。</li>
 </ul>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>調べたい人を選んだ瞬間から記録すると、迷い始めた原因が分かりません。<code>InspectorTests.cs</code> で確認するのは、選ぶ前の行動までさかのぼれることと、記録した街の人の動きが変わらないことです。</p>
 <h2 id="looks">見た目を配る</h2>
 <p>顔12種、髪10種、服12種、配色16種、体格4種でも、乱数で配ると、同じ食堂に同じ服の人が並びます。人は、<strong>隣にいる人</strong>との一致にだけ気付きます。そこで、居合わせる人どうしを先に調べます。</p>
 <figure class="code">
@@ -4232,7 +4232,7 @@
 <li><strong>同じ人を、2回描きません。</strong> 近い体、中くらいの絵、遠い箱。1人は、必ずどれか1つです。テストで、全員について数えています。</li>
 <li>塔から降りても、人の流れは変わりません。3つとも、同じ居場所の式を読んでいるからです。</li>
 </ul>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>塔から遠くを見る時は、先に渡した人だけで密度を判断しないようにします。<code>TowerTests.cs</code> では、何回かに分けて描く人を送った場合にも、送り終えた時の人数と位置を比べます。</p>
 <h2 id="draw">群衆を描く</h2>
 <p>「中くらい」の人は、骨つきのモデルでは描きません。骨の動きを先に画像へ焼いておき、GPUに読ませます。</p>
 <div class="table" tabindex="0">
@@ -4739,7 +4739,7 @@ float3x4 <span class="t">LoadPose</span>(<span class="k">uint</span> bone, <span
     <span class="k">half3</span> <span class="k">base</span>, shade;
     <span class="t">ReadPalette</span>(input.paletteCell, <span class="k">base</span>, shade);
     <span class="k">half3</span> color = <span class="t">LightCrowd</span>(<span class="k">base</span>, shade, input.normalWS, input.positionWS);
-    <span class="k">return</span> <span class="k">half4</span>(<span class="t">BlendDistanceFog</span>(color, input.positionCS), 1.0);
+    <span class="k">return</span> <span class="k">half4</span>(<span class="t">OwDistanceFog</span>(color, input.positionCS), 1.0);
 }</code></pre>
 </figure>
 </details>
@@ -5007,7 +5007,7 @@ float3x4 <span class="t">LoadPose</span>(<span class="k">uint</span> bone, <span
 </div>
 <p>街の人数が2,400人でも、セーブに増えるのは「変わった人」の分だけです。1人8バイトなら、100人と関わっても1KBに届きません。</p>
 <h2 id="budget">かかった時間</h2>
-<p class="todo">準備中：確かめた結果を、ここに載せます。</p>
+<p>予定の作り直しと、遊んでいる間の更新は別々に計測します。前者は2,400人の4日分を早送りし、後者は近い人を描く処理も含めて1フレームずつ測ります。30分相当の移動を重ねた後に、体と記録が増え続けないかも調べます。<a href="progress.html">リリース進捗</a>の「住民と群衆」で直近の試験結果を確認できます。</p>
 <h2 id="mobile">スマートフォンでの作り</h2>
 <ul>
 <li><strong>住民は1,000人、近い人は15人、描く人は合わせて150人まで。</strong></li>
