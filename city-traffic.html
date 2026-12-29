@@ -273,23 +273,23 @@
 </figure>
 <p>信号を消してみてください。街は固まりません。それどころか、通る台数は増えます。信号は、車を速く流すためではなく、<strong>歩く人が渡れる時間と、街の拍子を作るため</strong>にあります。</p>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 0 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 2 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>部品を1つ置くと、走る車と停車が描かれる。描画の試験は合格した（<code>CityTrafficView.cs</code>、<code>VehicleRenderTests.cs</code>）。その後に直した、線路と物理の入れ替えは、試験をやり直していない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>VehicleRenderTests</code> で昼夜の街を確認。港でも乗車・運転・降車を通しました。車と歩行者が密集する実機画面の確認はこれからです。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>道を線で引き、早送りで試す画面はある（<code>RoadSketchEditor.cs</code>、<code>RoadTrial.cs</code>）。人が開いて使う確認が残る</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>版の番号、変わった交差点だけの作り直し、悪い道の報告がある（<code>RoadSketchAuthoring.cs</code>）。行き止まりが出た不具合を直した後の試験が残る</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>走る車120台、停車600台、470人を同時に動かして測った。測った端末は Mac だけ。その後に直したので、測り直しが残る</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>停車、物理、道の物、行き先の枠に上限があり、捨てた数を窓に出す（<code>CityRecorder.cs</code>）。上限を超えさせる試験は、まだ通していない</td></tr>
-<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>4段の表と、実行中の切り替えを書いた（<code>CityQuality.cs</code>、<code>CityLifeTests.cs</code>）。試験はまだ走らせていない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>1フレームの入れ替えは2台まで。30分の早送りで、最悪47msのフレームが1回以上あり、原因を調べていない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>風、火、爆発、落ちた塊を、共通の場と部品でつないだ。焼いた横断歩道を、住民の地図はまだ読んでいない</td></tr>
-<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>乗り捨てた車と空いた枠を、世界の保存の窓口へ登録した（<code>CitySave.cs</code>）。読み直しの試験は、まだ走らせていない</td></tr>
-<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>車が止まった理由と、直近30秒の巻き戻し（<code>CityReplayWindow.cs</code>）。窓を開いて確かめていない</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>置き場を読めない端末の描き方、古い版の道、壊れた値の戻し方を書いた（<code>VehicleRenderer.cs</code>、<code>TrafficSystem.cs</code>）。3つとも試していない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>30分の早送りで実体は増えなかった（<code>CityLoadTests.cs</code>）。このとき警察が1度も出ていなかったので、測り直しが残る</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td><code>CityLoadTests</code> で走行120台、駐車592台、周囲の人470人を同時に計測。端末で同じ量を表示した計測が残ります。</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td><code>VehicleBlastTests</code> で爆発時も物理車の上限を守り、残りは傷のみに切り替わります。道路や駐車枠の限界は別途検査します。</td></tr>
+<tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td>4段の設定を <code>TierTests</code> で照合し、<code>CityLifeTests</code> でプレイ中の引き下げと復帰に合わせて車が徐々に増減することを確認しました。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td><code>CityLoadTests</code> で車の入れ替えを1フレーム2台に制限。Windowsの編集環境で30分相当の中央値は1.92ms、遅い1%は3.90ms、最長は228.13msでした。長い停止を調査します。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>TrafficSimulationTests</code> で横断中の歩行者を待つ車、<code>HandoffWorldTests</code> で近距離の物理への交代を検査。複合事故の見直しが残ります。</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td><code>CityLifeTests</code> で別の世界に読み込み、放置車と手配、目撃の記憶を復元。移動と保存を同時に繰り返す試験は残ります。</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td><code>CityLoadTests</code> で車66台・300回分の履歴を6.2MBで保持し、約30秒前まで戻れることを確認。編集画面の操作性は要確認です。</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td><code>CityLifeTests</code> で不正な車と地面を抜けた車だけが安全な地点へ戻りました。古い道路データの互換性は検査中です。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td><code>CityLoadTests</code> で30分相当の交通と手配を検査。実体数は5分後229、15分後229、30分後231で、長時間の停止車と解除されない手配の検査を通過しました。</td></tr>
 </tbody>
 </table>
 </div>
@@ -1076,7 +1076,15 @@
     <span class="k">public</span> <span class="k">readonly</span> <span class="t">SignalLight</span> <span class="t">At</span>(<span class="k">int</span> group, <span class="k">double</span> time, <span class="k">out</span> <span class="k">float</span> remaining)
     {
         <span class="k">var</span> cycle = <span class="t">Cycle</span>;
-        <span class="k">var</span> now = (<span class="k">float</span>)((time + <span class="t">Offset</span>) % cycle);
+        <span class="k">if</span> (!(cycle &gt; 0f) || !math.isfinite(cycle) || !math.isfinite(time) || !math.isfinite(<span class="t">Offset</span>))
+        {
+            remaining = <span class="k">float</span>.<span class="t">MaxValue</span>;
+            <span class="k">return</span> <span class="t">SignalLight</span>.<span class="t">Red</span>;
+        }
+        <span class="c">// 巻き戻しや負の開始オフセットでも、同じ位相を再現する。</span>
+        <span class="k">var</span> elapsed = (time + <span class="t">Offset</span>) % cycle;
+        <span class="k">var</span> now = (<span class="k">float</span>)(elapsed &lt; 0.0 ? elapsed + cycle : elapsed);
+        <span class="k">if</span> (now &gt;= cycle) now = 0f;
         <span class="k">var</span> start = 0f;
         <span class="k">var</span> wait = <span class="k">float</span>.<span class="t">MaxValue</span>;
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">Phases</span>.<span class="t">Length</span>; i++)
@@ -1121,6 +1129,7 @@
     <span class="k">var</span> car = <span class="t">Cars</span>[index];
     <span class="k">ref</span> <span class="k">var</span> crossing = <span class="k">ref</span> graph.<span class="t">Lanes</span>[car.<span class="t">Next</span>];
     <span class="k">ref</span> <span class="k">var</span> junction = <span class="k">ref</span> graph.<span class="t">Junctions</span>[crossing.<span class="t">Junction</span>];
+    <span class="k">if</span> (crossing.<span class="t">Junction</span> == <span class="t">HoldJunction</span> &amp;&amp; !car.<span class="t">HasSiren</span>) <span class="k">return</span> <span class="t">PermitDenial</span>.<span class="t">Signal</span>;
 
     <span class="c">// 1. 信号。黄色で止まり切れない車は、そのまま行かせる</span>
     <span class="k">if</span> (junction.<span class="t">HasSignals</span> &amp;&amp; !car.<span class="t">HasSiren</span>)
@@ -1269,6 +1278,10 @@
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;時刻ごとの混み具合。朝7〜9時と夕方17〜19時に山、深夜に谷がある。&lt;/summary&gt;</span>
 <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">ByHour</span>(<span class="k">float</span> hour)
 {
+    <span class="c">// セーブや早送りから通算時刻が来ても、同じ一日の交通量に戻す。</span>
+    <span class="k">if</span> (!math.isfinite(hour)) hour = 0f;
+    hour %= 24f;
+    <span class="k">if</span> (hour &lt; 0f) hour += 24f;
     <span class="k">var</span> morning = <span class="t">Bump</span>(hour, 8f, 1.6f);
     <span class="k">var</span> evening = <span class="t">Bump</span>(hour, 18f, 2f);
     <span class="k">var</span> day = math.smoothstep(5f, 8f, hour) * (1f - math.smoothstep(20f, 24f, hour));
@@ -1276,6 +1289,8 @@
 }
 
 <span class="c">/// &lt;summary&gt;道の種類ごとの、1kmあたりの台数の比。裏道には、めったに車が来ない。&lt;/summary&gt;</span>
+<span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">Target</span>(<span class="k">int</span> capacity, <span class="k">float</span> hour) =&gt; (<span class="k">int</span>)(math.max(0, capacity) * <span class="t">ByHour</span>(hour));
+
 <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">ByRoad</span>(<span class="t">RoadKind</span> kind) =&gt; kind <span class="k">switch</span>
 {
     <span class="t">RoadKind</span>.<span class="t">Highway</span> =&gt; 1f,
@@ -1732,6 +1747,7 @@
     <span class="k">private</span> <span class="t">VehicleImpactSystem</span> _impactSource;
     <span class="k">private</span> <span class="t">ReactionSystem</span> _reactions;
     <span class="k">private</span> <span class="t">VehicleColliders</span> _colliders;
+    <span class="k">private</span> <span class="t">VehicleColliderRelease</span> _release;
     <span class="k">private</span> <span class="t">BlobAssetReference</span>&lt;<span class="t">VehicleCatalog</span>&gt; _catalog;
     <span class="k">private</span> <span class="t">NativeList</span>&lt;<span class="t">VehicleImpact</span>&gt; _impacts;
     <span class="k">private</span> <span class="t">NativeList</span>&lt;<span class="t">VehicleEvent</span>&gt; _events;
@@ -1761,6 +1777,7 @@
         _traffic = <span class="t">World</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">TrafficSystem</span>&gt;();
         _impactSource = <span class="t">World</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">VehicleImpactSystem</span>&gt;();
         _reactions = <span class="t">World</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">ReactionSystem</span>&gt;();
+        _release = <span class="t">World</span>.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">VehicleColliderRelease</span>&gt;();
         _impacts = <span class="k">new</span> <span class="t">NativeList</span>&lt;<span class="t">VehicleImpact</span>&gt;(<span class="t">VehicleImpactSystem</span>.<span class="t">Capacity</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
         _events = <span class="k">new</span> <span class="t">NativeList</span>&lt;<span class="t">VehicleEvent</span>&gt;(64, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
         _threats = <span class="k">new</span> <span class="t">NativeList</span>&lt;<span class="t">Threat</span>&gt;(32, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
@@ -1877,7 +1894,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>物理の車を、線路の計画どおりに走らせる（<code>RailDriver.cs</code>） <small>21行</small></summary>
+<summary>物理の車を、線路の計画どおりに走らせる（<code>RailDriver.cs</code>） <small>26行</small></summary>
 <figure class="code">
 <figcaption><span>物理の車を、線路の計画どおりに走らせる（<code>RailDriver.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -1888,6 +1905,11 @@
 {
     <span class="k">var</span> speed = math.max(0f, body.<span class="t">ForwardSpeed</span>);
     <span class="k">var</span> target = <span class="t">PointAhead</span>(<span class="k">ref</span> graph, car, 4f + speed * 0.55f);
+    <span class="k">if</span> (car.<span class="t">HasSiren</span> &amp;&amp; car.<span class="t">StopLane</span> == car.<span class="t">Lane</span> &amp;&amp; car.<span class="t">StopAlong</span> - car.<span class="t">Along</span> &lt; 16f)
+    {
+        <span class="t">LaneMath</span>.<span class="t">Position</span>(graph.<span class="t">Lanes</span>[car.<span class="t">Lane</span>],car.<span class="t">Along</span>,<span class="k">out</span> <span class="k">var</span> forward);
+        target += <span class="t">LaneMath</span>.<span class="t">RightOf</span>(forward) * car.<span class="t">StopSide</span>;
+    }
     <span class="k">return</span> <span class="k">new</span> <span class="t">VehicleInput</span> { <span class="t">Steer</span> = <span class="t">SteerTo</span>(spec, body, target), <span class="t">Throttle</span> = <span class="t">Throttle</span>(spec, speed, acceleration), <span class="t">Brake</span> = <span class="t">Brake</span>(spec, acceleration) };
 }
 
@@ -2237,16 +2259,16 @@
     <span class="k">ref</span> <span class="k">var</span> lane = <span class="k">ref</span> graph.<span class="t">Lanes</span>[car.<span class="t">Lane</span>];
     <span class="k">var</span> target = 0f;
     <span class="k">var</span> slowest = 0f;
-    <span class="k">if</span> (car.<span class="t">HasSiren</span> &amp;&amp; lane.<span class="t">Junction</span> &lt; 0) target = lane.<span class="t">Left</span> &lt; 0 ? 1.1f : -1.1f; <span class="c">// 空けてもらった真ん中</span>
+    <span class="k">if</span> (car.<span class="t">StopLane</span> == car.<span class="t">Lane</span> &amp;&amp; car.<span class="t">StopAlong</span> - car.<span class="t">Along</span> &lt; 14f)
+    {
+        target = car.<span class="t">StopSide</span>;
+        slowest = car.<span class="t">StopSide</span> == 0f ? 0f : 0.5f; <span class="c">// サイレンの車も、停車の直前は路肩へ寄る</span>
+    }
+    <span class="k">else</span> <span class="k">if</span> (car.<span class="t">HasSiren</span> &amp;&amp; lane.<span class="t">Junction</span> &lt; 0) target = lane.<span class="t">Left</span> &lt; 0 ? 1.1f : -1.1f; <span class="c">// 空けてもらった真ん中</span>
     <span class="k">else</span> <span class="k">if</span> (<span class="t">LaneSpace</span>.<span class="t">MustYield</span>(car, <span class="t">YieldUntil</span>, <span class="t">YieldFrom</span>, <span class="t">Now</span>) &amp;&amp; lane.<span class="t">Junction</span> &lt; 0)
     {
         target = lane.<span class="t">Left</span> &lt; 0 ? -1.1f : 1.1f;
         slowest = 0.3f; <span class="c">// 渋滞の中でも、ハンドルを切って少しずつ寄せる</span>
-    }
-    <span class="k">else</span> <span class="k">if</span> (car.<span class="t">StopLane</span> == car.<span class="t">Lane</span> &amp;&amp; car.<span class="t">StopAlong</span> - car.<span class="t">Along</span> &lt; 14f)
-    {
-        target = car.<span class="t">StopSide</span>;
-        slowest = car.<span class="t">StopSide</span> == 0f ? 0f : 0.5f; <span class="c">// 停める直前は、切り返しながら路肩へ入る</span>
     }
     <span class="k">var</span> rate = math.max(slowest, math.min(1.3f, car.<span class="t">Speed</span> * 0.35f));
     car.<span class="t">Side</span> = <span class="t">DriveMath</span>.<span class="t">MoveTowards</span>(car.<span class="t">Side</span>, target, rate * <span class="t">DeltaTime</span>);
@@ -2276,7 +2298,7 @@
         {
             <span class="t">Graph</span> = _graph, <span class="t">Cars</span> = _cars, <span class="t">Entries</span> = _entries, <span class="t">Ranges</span> = _ranges, <span class="t">Flow</span> = _flow,
             <span class="t">GoalTimes</span> = _goalTimes, <span class="t">Occupied</span> = _occupied, <span class="t">BusyCrosswalks</span> = _busyCrosswalks, <span class="t">Now</span> = now,
-            <span class="t">DeltaTime</span> = step, <span class="t">Thoughts</span> = _thoughts,
+            <span class="t">DeltaTime</span> = step, <span class="t">Thoughts</span> = _thoughts, <span class="t">HoldJunction</span> = <span class="t">HoldJunction</span>,
         }.<span class="t">Schedule</span>(dependency);
 
         dependency = <span class="k">new</span> <span class="t">ThinkJob</span>
@@ -2323,6 +2345,7 @@
 
     <span class="c">/// &lt;summary&gt;読み込んだ道が、今の決まりより古い版で焼かれているか。&lt;/summary&gt;</span>
     <span class="k">public</span> <span class="k">bool</span> <span class="t">IsStale</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">int</span> <span class="t">HoldJunction</span> { <span class="k">get</span>; <span class="k">set</span>; } = -1;
 
     <span class="c">/// &lt;summary&gt;保存した停車を戻す。次のフレームで、周りを瞬間移動と同じ手順で作り直す。&lt;/summary&gt;</span>
     <span class="k">public</span> <span class="k">void</span> <span class="t">Restore</span>(<span class="t">ParkedSaveSection</span> saved)
@@ -2343,6 +2366,13 @@
     <span class="k">protected</span> <span class="k">override</span> <span class="k">void</span> <span class="t">OnUpdate</span>()
     {
         _running.<span class="t">Complete</span>();
+        <span class="k">var</span> graph = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">LaneGraphReference</span>&gt;().<span class="t">Value</span>;
+        <span class="k">var</span> catalog = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">VehicleCatalogReference</span>&gt;().<span class="t">Value</span>;
+        <span class="k">if</span> (!graph.<span class="t">IsCreated</span> || graph.<span class="t">Value</span>.<span class="t">Lanes</span>.<span class="t">Length</span> == 0 || !catalog.<span class="t">IsCreated</span> || catalog.<span class="t">Value</span>.<span class="t">Shapes</span>.<span class="t">Length</span> == 0)
+        {
+            <span class="t">Clear</span>();
+            <span class="k">return</span>;
+        }
         <span class="k">var</span> view = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">TrafficViewComponent</span>&gt;().<span class="t">Value</span>;
         <span class="k">var</span> hour = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">WorldClock</span>&gt;().<span class="t">Hour</span>;
         <span class="k">var</span> quality = <span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">CityQuality</span>&gt;(<span class="k">out</span> <span class="k">var</span> wanted) ? wanted : <span class="t">CityQuality</span>.<span class="t">Of</span>(<span class="t">CityTier</span>.<span class="t">Desktop</span>);
@@ -2359,6 +2389,7 @@
         <span class="k">else</span> _city.<span class="t">Update</span>(view, hour, <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>);
         _lastView = view.<span class="t">Position</span>;
         <span class="t">MarkCrosswalks</span>();
+        _city.<span class="t">Traffic</span>.<span class="t">HoldJunction</span> = <span class="t">HoldJunction</span>;
         _running = _city.<span class="t">Step</span>(<span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>, <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>);
     }
 
@@ -2638,7 +2669,7 @@
 </details>
 <p>シーンに置くのは、この部品1つです。</p>
 <details class="more">
-<summary>計算と画面をつなぐ、ただ1か所（<code>CityTrafficView.cs</code>） <small>57行</small></summary>
+<summary>計算と画面をつなぐ、ただ1か所（<code>CityTrafficView.cs</code>） <small>61行</small></summary>
 <figure class="code">
 <figcaption><span>計算と画面をつなぐ、ただ1か所（<code>CityTrafficView.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -2658,6 +2689,10 @@
     [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Shader</span> _puffShader;
     [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">Shader</span> _officerShader;
     [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">CityTier</span> _tier = <span class="t">CityTier</span>.<span class="t">Desktop</span>;
+    [<span class="t">SerializeField</span>] <span class="k">private</span> <span class="t">WantedSettings</span> _wanted = <span class="t">WantedSettings</span>.<span class="t">Standard</span>;
+    <span class="k">private</span> <span class="k">bool</span> _refreshWanted;
+
+    <span class="k">private</span> <span class="k">void</span> <span class="t">OnValidate</span>() =&gt; _refreshWanted = <span class="k">true</span>;
 
     <span class="k">private</span> <span class="t">World</span> _world;
     <span class="k">private</span> <span class="t">VehicleModelSet</span> _usedModels;

@@ -302,7 +302,7 @@
 <tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>塊は遠い順、破片と風源は優先度順、炎は遠い順に捨てる。草は密度を下げる。捨てた数は見張りに出る</td></tr>
 <tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td>PC・スマートフォン高・中・低の4段と「止める」。実行中に替えられる（<code>FieldProfile.cs</code>）</td></tr>
 <tr><td>負荷の分散</td><td><span class="depth yes">有る</span></td><td>1フレームに作る塊と三角形に上限がある。最悪のフレームも測った</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>髪・布・草・炎・破片は、この場だけを読む。雨と水しぶき、音の回り込みは、まだ読んでいない</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>SliceWorldTests</code> で地形が261フレームで揃い、家の爆発、9m先の風と住民の反応を同時に確認。炎、水しぶき、音を含むすべての組み合わせは確認が残ります。</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>燃え跡と焦げを保存し、読み直すと戻る。セルの出入り、1kmの瞬間移動、置き場の切り替えを試した（<code>HeatSave.cs</code>）</td></tr>
 <tr><td>見える化</td><td><span class="depth yes">有る</span></td><td>距離・風・当たりやすさ・焦げの断面、矢印、直近10秒の巻き戻し（<code>FieldDebugView.cs</code>）</td></tr>
 <tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>対応しない端末、段の「止める」、GPUの中身が消えたとき、値が壊れたときに、大域の風で続ける</td></tr>
@@ -541,7 +541,7 @@
 <p>#include "Field.hlsl"</p>
 <p>float3 wind = FieldWind(positionWS);float gap = FieldDistance(positionWS); // 地形までの距離(m)```</p>
 <details class="more">
-<summary>CPU から風を読む（<code>FieldAirReader.cs</code>） <small>64行</small></summary>
+<summary>CPU から風を読む（<code>FieldAirReader.cs</code>） <small>67行</small></summary>
 <figure class="code">
 <figcaption><span>CPU から風を読む（<code>FieldAirReader.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -587,9 +587,12 @@
 
     <span class="k">public</span> <span class="k">readonly</span> <span class="k">float4</span> <span class="t">Sample</span>(<span class="k">float3</span> position)
     {
+        <span class="c">// 移動や生成直後の無効な座標を整数へキャストすると int.MinValue になる。</span>
+        <span class="k">if</span> (!math.all(math.isfinite(position))) <span class="k">return</span> <span class="k">new</span> <span class="k">float4</span>(0f, 0f, 0f, 1f);
         <span class="k">var</span> far = <span class="k">new</span> <span class="k">float4</span>(<span class="t">Global</span>.<span class="t">At</span>(position), 1f);
-        <span class="k">if</span> (!<span class="t">HasView</span>) <span class="k">return</span> far;
+        <span class="k">if</span> (!<span class="t">HasView</span> || !(<span class="t">CellSize</span> &gt; 0f) || math.any(<span class="t">Size</span> &lt; 2)) <span class="k">return</span> far;
         <span class="k">var</span> inWindow = position / <span class="t">CellSize</span> - <span class="t">Origin</span>;
+        <span class="k">if</span> (!math.all(inWindow &gt;= 0.5f &amp; inWindow &lt; (<span class="k">float3</span>)<span class="t">Size</span> - 0.5f)) <span class="k">return</span> far;
         <span class="k">var</span> edge = math.min(inWindow, <span class="t">Size</span> - inWindow) - 0.5f;
         <span class="k">var</span> inside = math.saturate(math.cmin(edge) / <span class="t">BlendCells</span>);
         <span class="k">return</span> inside &lt;= 0f ? far : math.lerp(far, <span class="t">Trilinear</span>(inWindow - 0.5f), inside);
@@ -597,7 +600,7 @@
 
     <span class="k">private</span> <span class="k">readonly</span> <span class="k">float4</span> <span class="t">Trilinear</span>(<span class="k">float3</span> grid)
     {
-        <span class="k">var</span> cell = (<span class="k">int3</span>)math.floor(grid);
+        <span class="k">var</span> cell = math.clamp((<span class="k">int3</span>)math.floor(grid), 0, <span class="t">Size</span> - 2);
         <span class="k">var</span> t = grid - cell;
         <span class="k">var</span> index = cell.x + <span class="t">Size</span>.x * (cell.y + <span class="t">Size</span>.y * cell.z);
         <span class="k">int</span> up = <span class="t">Size</span>.x, back = <span class="t">Size</span>.x * <span class="t">Size</span>.y;
@@ -1680,7 +1683,7 @@
 
     <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">GustAt</span>(<span class="k">float2</span> positionXZ)
     {
-        <span class="k">if</span> (!<span class="t">Map</span>.<span class="t">IsCreated</span>) <span class="k">return</span> 1f;
+        <span class="k">if</span> (!<span class="t">Map</span>.<span class="t">IsCreated</span> || <span class="t">Map</span>.<span class="t">Length</span> &lt; <span class="t">GustMap</span>.<span class="t">Size</span> * <span class="t">GustMap</span>.<span class="t">Size</span> || !math.all(math.isfinite(positionXZ))) <span class="k">return</span> 1f;
         <span class="k">var</span> coarse = <span class="t">Read</span>(positionXZ / <span class="t">GustTile</span> - <span class="t">Scroll</span>.xy);
         <span class="k">var</span> fine = <span class="t">Read</span>(positionXZ / <span class="t">FineTile</span> - <span class="t">Scroll</span>.zw);
         <span class="k">return</span> math.max(0f, 1f + <span class="t">Gustiness</span> * (1.4f * coarse + 0.6f * fine - 1f));

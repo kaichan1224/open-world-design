@@ -1012,7 +1012,7 @@
     <span class="c">/// &lt;summary&gt;数える名前を持つ建物だけに印を付ける。壺や、名前のない家には何も足さない。&lt;/summary&gt;</span>
     <span class="k">private</span> <span class="k">void</span> <span class="t">AddMarks</span>()
     {
-        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
         <span class="k">foreach</span> (<span class="k">var</span> (structure, settings, shape, chunks, entity) <span class="k">in</span> <span class="t">SystemAPI</span>
                      .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">Structure</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">Destructible</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">ShapeChanged</span>&gt;, <span class="t">DynamicBuffer</span>&lt;<span class="t">ChunkHealth</span>&gt;&gt;()
                      .<span class="t">WithPresent</span>&lt;<span class="t">ShapeChanged</span>&gt;().<span class="t">WithDisabled</span>&lt;<span class="t">NeedsFill</span>&gt;().<span class="t">WithNone</span>&lt;<span class="t">DestroyedMark</span>, <span class="t">Debris</span>&gt;().<span class="t">WithEntityAccess</span>())

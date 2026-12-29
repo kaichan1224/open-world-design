@@ -752,23 +752,23 @@
 <span class="new">追記</span>
 <h3 id="depth-stream">製品版の今の深さ</h3>
 <p>この章の上の説明は、考え方をつかむための小さな形です。製品の土台にするコードは別に書き進めています。今どこまで来ているかを、<a href="production-bar.html#items">12の項目</a>で示します。</p>
-<p><strong>深さ 2 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 4 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>単独の読み込み試験で時速60km、700mを走行。67件を読み込み24件を解放、失敗0件。他の試験に続けて走らせた時の停止を調査中。</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>StreamSceneTests.cs</code> で時速60km、実際の街区を700m走行。67件を読み込み24件を解放し、読込失敗0件。横画面の他の試験に続けても完走しました。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>世界を区画へ切り分ける道具と、地図の窓（<code>StreamSlicer.cs</code>、<code>StreamMapWindow.cs</code>）。人の手で使っていない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>変わった区画だけを切り直す検査は通った（<code>StreamSceneTests.cs</code>）。大きな世界では試していない</td></tr>
 <tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>3段階で30分相当の37.1kmを模擬。実際のファイルを使う試験は700mで実施。製品マップでの測定が残る。</td></tr>
 <tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>メモリーの上限を超えると、遠い区画から追い出す（<code>StreamPlan.cs</code>、<code>StreamTests.cs</code>）</td></tr>
-<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>低・中・高の段で、範囲と上限が変わる（<code>StreamProfile.cs</code>）。実行中の切り替えは試していない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>読み込みの制限時間に実時間を使用。<code>StreamSceneTests.cs</code> で実ファイル走行中の主スレッドは最長4.70ms（Windows編集画面）。目標の1msを超える。</td></tr>
+<tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td><code>StreamProfile.cs</code> で範囲と上限を4段階に設定。<code>TierTests.cs</code> で手動切替と後から追加した読み込み設定への反映を確認。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td><code>StreamSceneTests.cs</code> で実ファイルの走行時に主スレッド最長4.85msを計測。1msの目標を超えており、読み込み完了時の仕事の分散が必要です。</td></tr>
 <tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>保存、破壊、住民とは、区画の番号でつなぐ（<code>StreamMember.cs</code>）。一緒に動かした試験はない</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>瞬間移動、取り消し、原点の移動（<code>StreamWarp.cs</code>、<code>WorldOrigin.cs</code>、<code>StreamTests.cs</code>）</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>読み込みの記録と、地図の窓（<code>StreamRecorder.cs</code>、<code>StreamMapWindow.cs</code>）。窓は開いて使っていない</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>全区画が読めない坂で時速120km、40秒の単独試験を実施。仮の床12か所、沈み込み0.00m、救出0回。連続実行時は走行距離の判定に失敗。</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>30分相当は、偽物の読み込みで通した（<code>StreamTests.cs</code>）。本物の場面では回していない</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td><code>StreamSceneTests.cs</code> で時速120kmの坂を40.02秒、2,402フレーム走行。12か所の仮の床で沈み込み0.00m、救出0回。通信断からの再読込も個別に確認しました。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td><code>StreamTests.cs</code> の3段階各37.1km・30分相当の試験に加え、<code>StreamSceneTests.cs</code> で実街区と全件読込失敗時の走行を確認。実街区での30分走行は引き続き必要です。</td></tr>
 </tbody>
 </table>
 </div>

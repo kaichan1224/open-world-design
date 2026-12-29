@@ -268,7 +268,7 @@
 <tr><td>画面まで通る</td><td><span class="depth na">対象外</span></td><td>画面を持たない部品です</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>依存の図を出す窓（<code>WiringPicture.cs</code>、<code>OutGameWindow.cs</code>）。開いて使っていない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>組み立ての順を先に作る生成器がある（<code>GeneratedWiringTests.cs</code> が .NET で通った）。Unity の製品の組み立てでは、確かめていない</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>登録300件を、手書きとリフレクションと比べる測定を書いた（<code>SpeedTests.cs</code>）。数字は、まだない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td><code>WiringTests.cs</code> で全画面の登録を検査。<code>SessionTests.cs</code> で開始と終了を300回繰り返し、ワールド数が元に戻ることを確認。製品規模での起動時間は要計測です。</td></tr>
 <tr><td>あふれ</td><td><span class="depth na">対象外</span></td><td>登録の数は、起動のときに決まります</td></tr>
 <tr><td>品質の段</td><td><span class="depth na">対象外</span></td><td>端末の強さで変える所がありません</td></tr>
 <tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>重い部品の用意を、非同期で順に始める（<code>Scope.cs</code>）。起動の重さは測っていない</td></tr>
@@ -276,7 +276,7 @@
 <tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>範囲を閉じると、作った逆の順に片付ける（<code>Scope.cs</code>）。場面の出し入れをくり返す試験は、走らせていない</td></tr>
 <tr><td>見える化</td><td><span class="depth yes">有る</span></td><td>循環、未登録、寿命の逆転を、名前つきで一度に報告する（<code>WiringReport.cs</code>、<code>WiringReportTests.cs</code>）</td></tr>
 <tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>試験や道具のために、部品を差し替えられる（<code>Swaps.cs</code>、<code>InjectionTests.cs</code>）</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>開け閉めをくり返す試験は書いた（<code>LongRunTests.cs</code>）。走らせていない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td><code>LongRunTests.cs</code> で画面遷移1万周を確認。実際のUIを1,000周して部品は増えませんでした。長時間の負荷と端末別の検証は残ります。</td></tr>
 </tbody>
 </table>
 </div>

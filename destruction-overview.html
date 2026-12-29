@@ -268,23 +268,23 @@
 </figure>
 <p>石の家は、撃った所のれんがが抜け、しばらくして重さに負けた壁が崩れます。木の家は板が抜けても粘ります。ガラスは1発で広く割れ、金属は砲弾を何発も受け止めます。この4つの違いは、すべて<a href="#materials">素材の表</a>の数字から出ています。図は横から見た平面の計算ですが、損傷、島、荷重の式はゲーム側の C# と同じです。</p>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 2 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 6 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>建物を割り、穴をあけ、崩すところまで Unity の試験を通した（<code>StructureWorldTests.cs</code>）。本物の焼き込みを通した場面と、音は未確認</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>SliceWorldTests</code> で家の壁と火、落下後の破片を確認。<code>StructureWorldTests</code> で崩壊と着地を追跡しました。音と演出の調整は残っています。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>取り込み、試し撃ち、割り直し、前の版との比較の画面（<code>StructureStudio.cs</code>）。中身の試験はあるが、窓を人の手で使っていない</td></tr>
-<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>割った形を資産に焼き、変わった壁だけを割り直す（<code>StructureBake.cs</code>、<code>PartCache.cs</code>）。部品を置いて焼く道筋の試験は、まだ通していない</td></tr>
-<tr><td>実データの量</td><td><span class="depth no">無い</span></td><td>部品1,000個の1軒は測った。200軒と60軒の試験は、結果が出る前に止まった（<code>DestructionLoadTests.cs</code>）</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>上限で捨てた物は、種類ごとに必ず数える（<code>DestructionMonitor.cs</code>）。読み出しは、直した後に試していない</td></tr>
+<tr><td>焼き込み</td><td><span class="depth yes">有る</span></td><td><code>StructureBakingTests</code> でシーンに配置した家と樽を焼き込み、穴を通れること、樽が爆発を要求することを検証。<code>StructureToolTests</code> で再生成も確認しました。</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>PC設定で200軒×992部品、スマホ設定で60軒×396部品を読み込み、8軒を同時に破壊。Windows上での負荷試験です。実機での追試が必要です。</td></tr>
+<tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td><code>DestructionLoadTests</code> の同時破壊で動く破片はPC最大300、スマホ上位100、下位30。いずれも設定の上限内でした。</td></tr>
 <tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td>重いと段が下がり、軽くなると遅れて戻る（<code>DestructionMonitor.cs</code>、<code>DestructionTimingTests.cs</code>）</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>荷重の計算を小分けにして次のフレームへ回す（<code>LoadWork.cs</code>）。最悪のフレームは、まだ測れていない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>爆発、火、風、道、人とつなぐコードはある（<code>StructureFieldLink.cs</code>、<code>StructureNavigation.cs</code>）。全部を一緒に動かした試験は、まだ合格していない</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td><code>StructureContinuityTests</code> で計算を分けても同じ壊れ方になることを照合。8軒の同時崩壊で破壊処理の全スレッドの合計はPC設定で最長10.19msでした。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>SliceWorldTests</code> で1回の爆発により家の部品が445個から193個に減り、9m先の風が16.1m/秒、住民の出来事の記録が0件から1件になりました。異なる地形での確認は残ります。</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>壊れた形の保存と読み直し、離れた後の修復、瞬間移動の前の待ち（<code>StructureSave.cs</code>、<code>StructureSaveTests.cs</code>）</td></tr>
-<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>つなぎ目と荷重の重ね表示、壊れ方の記録（<code>DestructionOverlay.cs</code>、<code>DamageLog.cs</code>）。記録の当て直しが本物と合わない例が3件残る</td></tr>
+<tr><td>見える化</td><td><span class="depth yes">有る</span></td><td><code>StructureReplayTests</code> で短い記録と長い記録をともに当て直し、実際の耐久値との一致と重ね表示での巻き戻しを確認。</td></tr>
 <tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>部品の分け方が変わった古い記録は、番号を読み違えないように読み替える（<code>StructureSave.cs</code>）。シェーダーが使えない端末での代わりは、確かめていない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>長く回す試験は書いたが、まだ合格していない（<code>StructureReplayTests.cs</code>）</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td><code>DestructionLoadTests</code> で54,000フレーム、攻撃2,142回、再読込225回、修復149軒。9分時537.5MBから30分時550.5MBへ約2.4%増。残留した破片と衝突形状は0でした。</td></tr>
 </tbody>
 </table>
 </div>

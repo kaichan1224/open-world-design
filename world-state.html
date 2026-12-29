@@ -513,23 +513,23 @@
 <span class="new">追記</span>
 <h3 id="depth-save">製品版の今の深さ</h3>
 <p>この章の上の説明は、考え方をつかむための小さな形です。製品の土台にするコードは別に書き進めています。今どこまで来ているかを、<a href="production-bar.html#items">12の項目</a>で示します。</p>
-<p><strong>深さ 1 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 2 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>場面に置いて使う部品がある（<code>SaveHost.cs</code>）。置いてから読み直すまでの往復は、試していない</td></tr>
-<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>中身を見る窓（<code>SaveWindow.cs</code>）。人の手で使っていない</td></tr>
-<tr><td>焼き込み</td><td><span class="depth no">無い</span></td><td>保存の名簿を、組み立てのときに検査する仕組みがない</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>1年分で 25,737件、199KB、読み込み 6ms（M2 の Mac の編集画面）。スマートフォンでは測っていない（<code>SaveTests.cs</code>）</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>港で進行を記録し、別の起動から再開しました。ほかの場面や端末の間で引き継ぐ試験は残っています。</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td><code>SaveWindow</code> で世代、保存の進み具合、予算超過、直前のエラーを確認できます。操作手順の評価はこれからです。</td></tr>
+<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td><code>SaveFormat</code> と <code>SaveTests</code> で保存区画の名前・版・重複を検査。配布前の古い版との互換性チェックは一部です。</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>Windowsの編集環境で365日×600件を書き込み、4,096区画・25,737件を復元しました。対象機でのメモリー計測が残ります。</td></tr>
 <tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>記録は6万件まで。超えたら、期限切れ、大事でない古い物の順に忘れる（<code>WorldRecord.cs</code>）。遊びながらの確認はない</td></tr>
-<tr><td>品質の段</td><td><span class="depth no">無い</span></td><td>端末ごとの段がない。書き込みの間隔だけは、決まりの表で変えられる（<code>SaveDirector.cs</code>）</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>書き込みは別のスレッド（<code>SaveStore.cs</code>）。写す仕事の最悪が 2.28ms で、目標の 1ms を超えた</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>空、主人公、破壊、街が、同じ名簿へ登録する（<code>SaveSystem.cs</code>）。全部を一緒に戻す試験はない</td></tr>
+<tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td><code>TierSystem</code> と <code>SaveSystem.BudgetFor</code> で1フレームの準備を0.18、0.30、0.40、0.50msに設定。途中参加と4段の反映を <code>TierTests</code> で確認しました。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>準備を区画単位で分け、書き込みは別スレッドで実行。約22万件を変更した試験で主スレッドが1msを超える回があります。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>SaveTests</code> で区画の差し替え、再試行と復元を確認。港の実行版で配達後の位置、所持金、目的地と設定を引き継ぎました。端末上での強制終了は未確認です。</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>書き込み中の電源断、容量切れ、版上げから戻る（<code>SaveStore.cs</code>、<code>SaveTests.cs</code>）</td></tr>
-<tr><td>見える化</td><td><span class="depth part">一部</span></td><td>保存の中身を一覧で見る（<code>SaveWindow.cs</code>）。人の手で使っていない</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>3世代のファイルを持つ（<code>SaveStore.cs</code>）。壊れたファイルから前の世代へ戻る試験は、合格していない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>1年分をくり返す試験は通った（<code>SaveTests.cs</code>）。遊びながらの30分は回していない</td></tr>
+<tr><td>見える化</td><td><span class="depth part">一部</span></td><td><code>SaveWindow</code> に区画別の記録数と保存時間、直近の結果を表示。過去の状態を時系列で追う表示は未対応です。</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td><code>SaveTests</code> で199通りの書き込み中断から完全な世代へ復旧。全世代が破損した場合の利用者への案内は調整中です。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>365日分の更新と世代交代、容量切れ、旧版の読み込みを検査済み。端末上で遊びながら30分以上の連続試験が残ります。</td></tr>
 </tbody>
 </table>
 </div>

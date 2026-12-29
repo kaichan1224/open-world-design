@@ -693,7 +693,13 @@
     <span class="c">/// &lt;param name="halfLife"&gt;放した後、元の動きに戻る速さ。&lt;/param&gt;</span>
     <span class="k">public</span> <span class="k">float3</span> <span class="t">Update</span>(<span class="k">float3</span> foot, <span class="k">bool</span> isDown, <span class="k">float</span> reach, <span class="k">float</span> halfLife, <span class="k">float</span> dt)
     {
-        <span class="k">if</span> (<span class="t">IsLocked</span> &amp;&amp; (!isDown || math.distance(foot, <span class="t">Place</span>) &gt; reach)) <span class="t">Release</span>(foot);
+        <span class="k">if</span> (<span class="t">IsLocked</span> &amp;&amp; (!isDown || math.distance(foot, <span class="t">Place</span>) &gt; reach))
+        {
+            <span class="t">Release</span>(foot);
+            <span class="c">// 保持できる範囲を超えた瞬間も、荷重が残る足裏を横に弾かない。</span>
+            <span class="c">// 移動床のぶんを含む最後の位置から、次のコマで元の軌道へ戻す。</span>
+            <span class="k">if</span> (isDown) <span class="k">return</span> <span class="t">Place</span>;
+        }
         <span class="k">else</span> <span class="k">if</span> (!<span class="t">IsLocked</span> &amp;&amp; isDown &amp;&amp; math.length(<span class="t">Offset</span>) &lt; reach * 0.5f) <span class="t">Hold</span>(foot);
 
         <span class="k">if</span> (<span class="t">IsLocked</span>) <span class="k">return</span> <span class="t">Place</span>;

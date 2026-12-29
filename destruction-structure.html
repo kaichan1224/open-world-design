@@ -340,6 +340,7 @@
     <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">int</span>&gt; <span class="t">Source</span>;          <span class="c">// 破片だけが持つ。元の建物での部品の番号。空なら、番号は同じ</span>
     <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">int</span>&gt; <span class="t">SourceBond</span>;      <span class="c">// 同じく、つながりの番号</span>
     <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">ushort</span>&gt; <span class="t">Group</span>;        <span class="c">// 2m 角の固まりの番号。遠景の形と、火の広がりで使う。空なら、固まりは持たない</span>
+    <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Thickness</span>;     <span class="c">// 割る前の壁・柱の厚さ。破片の外接箱に含まれる空気を受圧面に数えない</span>
     <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="k">float</span>&gt; <span class="t">Breadth</span>;       <span class="c">// その部品を切り出した壁や柱の、2番目に長い辺（m）。爆風は、幅の広い面ほど長く押す</span>
     <span class="k">public</span> <span class="t">BlobArray</span>&lt;<span class="t">LayoutRemap</span>&gt; <span class="t">Remaps</span>;  <span class="c">// 前に焼いた版の番号を、今の番号へ直す表</span>
 
@@ -615,7 +616,7 @@
 <h3 id="route">重さの通り道を決める</h3>
 <p>重さは、太くて短くて強いつながりを多く流れます。電気が、抵抗の小さい道を多く流れるのと同じです。根元からの「たどりにくさ」を部品ごとに求め、遠い部品から順に、近い部品へ重さを渡します。</p>
 <details class="more">
-<summary>根元までの、たどりにくさを求める（<code>LoadSolver.cs</code>） <small>72行</small></summary>
+<summary>根元までの、たどりにくさを求める（<code>LoadSolver.cs</code>） <small>74行</small></summary>
 <figure class="code">
 <figcaption><span>根元までの、たどりにくさを求める（<code>LoadSolver.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -631,7 +632,7 @@
         {
             <span class="k">var</span> isRoot = blob.<span class="t">Chunks</span>[i].<span class="t">IsAnchor</span> &amp;&amp; chunkHealth[i] &gt; 0;
             work.<span class="t">Resistance</span>[i] = isRoot ? 0f : <span class="k">float</span>.<span class="t">PositiveInfinity</span>;
-            work.<span class="t">Place</span>[i] = <span class="t">NotQueued</span>;
+            work.<span class="t">Place</span>[i] = chunkHealth[i] &gt; 0 ? <span class="t">NotQueued</span> : <span class="t">Removed</span>;
             <span class="k">if</span> (isRoot) <span class="t">Push</span>(<span class="k">ref</span> work, <span class="k">ref</span> cursor, i);
         }
     }
@@ -650,6 +651,8 @@
 
             <span class="k">ref</span> <span class="k">var</span> bond = <span class="k">ref</span> blob.<span class="t">Bonds</span>[link];
             <span class="k">var</span> other = bond.<span class="t">A</span> == chunk ? bond.<span class="t">B</span> : bond.<span class="t">A</span>;
+            <span class="c">// 消えた部品には荷重が伝わらない。残った接合の強さだけでは判定できない。</span>
+            <span class="k">if</span> (work.<span class="t">Place</span>[other] == <span class="t">Removed</span>) <span class="k">continue</span>;
             <span class="k">var</span> next = work.<span class="t">Resistance</span>[chunk] + 1f / <span class="t">Conductance</span>(<span class="k">ref</span> blob, materials, link);
             <span class="k">if</span> (!(next &lt; work.<span class="t">Resistance</span>[other])) <span class="k">continue</span>;
 
@@ -965,7 +968,7 @@
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; blob.<span class="t">Bonds</span>.<span class="t">Length</span>; i++) <span class="t">AddArea</span>(<span class="k">ref</span> blob, bondHealth, islands, levels, i, sections);
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; stress.<span class="t">Length</span>; i++)
         {
-            <span class="k">if</span> (bondHealth[i] &lt;= 0 || islands[blob.<span class="t">Bonds</span>[i].<span class="t">A</span>] != <span class="t">IslandFinder</span>.<span class="t">Grounded</span>) <span class="k">continue</span>;
+            <span class="k">if</span> (bondHealth[i] &lt;= 0 || islands[blob.<span class="t">Bonds</span>[i].<span class="t">A</span>] != <span class="t">IslandFinder</span>.<span class="t">Grounded</span> || islands[blob.<span class="t">Bonds</span>[i].<span class="t">B</span>] != <span class="t">IslandFinder</span>.<span class="t">Grounded</span>) <span class="k">continue</span>;
             stress[i] = math.max(stress[i], <span class="t">Stress</span>(<span class="k">ref</span> blob, materials, i, levels, sections));
         }
     }
@@ -1011,7 +1014,7 @@
         <span class="k">ref</span> <span class="t">StructureBlob</span> blob, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; bondHealth, <span class="t">NativeArray</span>&lt;<span class="k">int</span>&gt; islands, <span class="k">in</span> <span class="t">Levels</span> levels, <span class="k">int</span> index, <span class="t">NativeArray</span>&lt;<span class="t">Section</span>&gt; sections)
     {
         <span class="k">ref</span> <span class="k">var</span> bond = <span class="k">ref</span> blob.<span class="t">Bonds</span>[index];
-        <span class="k">if</span> (bondHealth[index] &lt;= 0 || islands[bond.<span class="t">A</span>] != <span class="t">IslandFinder</span>.<span class="t">Grounded</span>) <span class="k">return</span>;
+        <span class="k">if</span> (bondHealth[index] &lt;= 0 || islands[bond.<span class="t">A</span>] != <span class="t">IslandFinder</span>.<span class="t">Grounded</span> || islands[bond.<span class="t">B</span>] != <span class="t">IslandFinder</span>.<span class="t">Grounded</span>) <span class="k">return</span>;
         <span class="k">var</span> crossed = levels.<span class="t">Crossed</span>(<span class="k">ref</span> blob, index);
         <span class="k">var</span> p = bond.<span class="t">Center</span>.xz;
         <span class="k">for</span> (<span class="k">var</span> level = crossed.x; level &lt;= crossed.y; level++)
@@ -1078,14 +1081,22 @@
     <span class="k">const</span> <span class="k">float</span> <span class="t">SlowestStep</span> = 0.1f;
     <span class="k">const</span> <span class="k">float</span> <span class="t">FastestStep</span> = 0.4f;
     <span class="k">var</span> overloaded = 0;
+    <span class="k">var</span> greatest = 1f;
     worst = -1;
     <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; stress.<span class="t">Length</span>; i++)
     {
-        <span class="k">if</span> (!(stress[i] &gt; 1f) || bondHealth[i] &lt;= 0 || blob.<span class="t">IsUnbreakable</span>(i)) <span class="k">continue</span>;
-        <span class="k">if</span> (worst &lt; 0 || stress[i] &gt; stress[worst]) worst = i;
-
-        <span class="k">var</span> share = math.clamp((stress[i] - 1f) * 0.5f, <span class="t">SlowestStep</span>, <span class="t">FastestStep</span>);
-        bondHealth[i] -= math.max(1, (<span class="k">int</span>)(<span class="t">StructureBuilder</span>.<span class="t">BondMax</span>(<span class="k">ref</span> blob, i, materials, toughness) * share));
+        <span class="k">if</span> (!(stress[i] &gt; 0f) || bondHealth[i] &lt;= 0 || blob.<span class="t">IsUnbreakable</span>(i)) <span class="k">continue</span>;
+        <span class="c">// ひびが入った接合は残った面で支える。圧縮や曲げの負担は有効断面に反比例する。</span>
+        <span class="c">// 破片の物理演算を間引いた端末でも、自重で壊れる判定を共有する。</span>
+        <span class="k">var</span> full = <span class="t">StructureBuilder</span>.<span class="t">BondMax</span>(<span class="k">ref</span> blob, i, materials, toughness);
+        <span class="c">// 破断前は圧縮を伝える接触面が残る。表面の微小な残量で応力を発散させない。</span>
+        <span class="k">const</span> <span class="k">float</span> contactFraction = 1f / 3f;
+        <span class="k">var</span> area = math.clamp((<span class="k">float</span>)bondHealth[i] / full, contactFraction, 1f);
+        <span class="k">var</span> load = stress[i] / area;
+        <span class="k">if</span> (load &lt;= 1f) <span class="k">continue</span>;
+        <span class="k">if</span> (load &gt; greatest) (worst, greatest) = (i, load);
+        <span class="k">var</span> share = math.clamp((load - 1f) * 0.5f, <span class="t">SlowestStep</span>, <span class="t">FastestStep</span>);
+        bondHealth[i] -= math.max(1, (<span class="k">int</span>)(full * share));
         overloaded++;
     }
     <span class="k">return</span> overloaded;
@@ -2031,7 +2042,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>今フレームに計算する建物を選ぶ（<code>StructureSolve.cs</code>） <small>124行</small></summary>
+<summary>今フレームに計算する建物を選ぶ（<code>StructureSolve.cs</code>） <small>126行</small></summary>
 <figure class="code">
 <figcaption><span>今フレームに計算する建物を選ぶ（<code>StructureSolve.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;計算を待つ建物を近い順に並べ、席と計算量を配る。落ち着いた建物は、ここにも出てこない。&lt;/summary&gt;</span>
@@ -2070,12 +2081,14 @@
         table.<span class="t">Fit</span>(budget.<span class="t">MaxSolvers</span>, largest.x, largest.y);
         <span class="t">FreeSlots</span>(<span class="k">ref</span> state, <span class="k">ref</span> table);
 
-        <span class="k">var</span> grants = <span class="k">new</span> <span class="t">NativeList</span>&lt;<span class="k">int</span>&gt;(requests.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Temp</span>);
-        <span class="t">SolveQueue</span>.<span class="t">Share</span>(requests, budget.<span class="t">WorkPerFrame</span>, grants);
+        <span class="c">// 途中まで解いた建物に全ての席が埋まることがある。席のない</span>
+        <span class="c">// 依頼へ先に予算を配ると、どの建物も次の一歩を計算できない。</span>
+        requests.<span class="t">Sort</span>();
         <span class="k">var</span> used = 0;
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; requests.<span class="t">Length</span>; i++)
         {
-            <span class="k">var</span> slot = grants[i] &gt; 0 ? <span class="t">Seat</span>(<span class="k">ref</span> table, requests[i].<span class="t">Entity</span>) : -1;
+            <span class="k">var</span> grant = math.min(requests[i].<span class="t">Work</span>, budget.<span class="t">WorkPerFrame</span> - used);
+            <span class="k">var</span> slot = grant &gt; 0 ? <span class="t">Seat</span>(<span class="k">ref</span> table, requests[i].<span class="t">Entity</span>) : -1;
             <span class="k">if</span> (slot &lt; 0)
             {
                 meter.<span class="t">Add</span>(<span class="t">DestructionCount</span>.<span class="t">SolvesWaiting</span>);
@@ -2085,10 +2098,10 @@
             <span class="k">var</span> isQuiet = <span class="t">SystemAPI</span>.<span class="t">IsComponentEnabled</span>&lt;<span class="t">QuietCollapse</span>&gt;(requests[i].<span class="t">Entity</span>);
             <span class="k">var</span> dirty = <span class="t">SystemAPI</span>.<span class="t">GetComponentRW</span>&lt;<span class="t">StructureDirty</span>&gt;(requests[i].<span class="t">Entity</span>);
             entry.<span class="t">IsIslandsOnly</span> = requests[i].<span class="t">Distance</span> &gt; budget.<span class="t">LoadDistance</span> &amp;&amp; !isQuiet &amp;&amp; !dirty.<span class="t">ValueRO</span>.<span class="t">MustLoad</span>;
-            entry.<span class="t">Grant</span> = entry.<span class="t">Restarts</span> &gt;= <span class="t">MostRestarts</span> ? <span class="k">int</span>.<span class="t">MaxValue</span> : grants[i]; <span class="c">// 撃たれ続けても、いつかは終わらせる</span>
+            entry.<span class="t">Grant</span> = entry.<span class="t">Restarts</span> &gt;= <span class="t">MostRestarts</span> ? <span class="k">int</span>.<span class="t">MaxValue</span> : grant; <span class="c">// 撃たれ続けても、いつかは終わらせる</span>
             table.<span class="t">Slots</span>[slot] = entry;
             dirty.<span class="t">ValueRW</span>.<span class="t">Since</span> = now;
-            used += grants[i];
+            used += grant;
         }
         <span class="k">if</span> (used &lt; budget.<span class="t">WorkPerFrame</span> / 2) <span class="t">PayOwedLoad</span>(<span class="k">ref</span> state, now);
     }

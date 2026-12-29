@@ -578,7 +578,7 @@
 <tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>雨粒の数は段ごとに決まっている（<code>RainView.cs</code>）。足りないときの見え方は、見ていない</td></tr>
 <tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>雨粒の数、雲の細かさ、屋根の表の大きさが、段で変わる（<code>SkyHost.cs</code>、<code>RoofMap.cs</code>）。替えて試していない</td></tr>
 <tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>屋根の表は、1フレームに調べる光線の数を決めている（<code>RoofMap.cs</code>）。最悪は測っていない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>風の向きと雨が、風の場と濡れへ伝わる（<code>WorldInfluenceSystem.cs</code>）。住民の傘も同じ予報を見る（<code>CityCalendar.cs</code>）。一緒に動かした試験はない</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>SliceWorldTests</code> で晴れから雨に移り、降水0.62、路面の濡れ0.39、風5.5m/秒、傘12本を同時に確認しました。屋内外の移動を含めた検査はこれからです。</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>時刻と天気を、保存の名簿に入れる（<code>SaveSystem.cs</code>、<code>SaveHost.cs</code>）。読み直しは試していない</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>この先5日の予報を帯で見て、その時刻へ送れる（<code>SkyWindow.cs</code>）。直近の巻き戻しはない</td></tr>
 <tr><td>戻り道</td><td><span class="depth no">無い</span></td><td>シェーダーが使えない端末での代わりがない</td></tr>

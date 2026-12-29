@@ -271,23 +271,23 @@
 </figure>
 <p>「荒っぽい人の割合」を上げて、もう一度同じことをしてください。逃げる人が減り、撮る人と、向かってくる人が増えます。</p>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 0 / 11</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 1 / 11</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>計算、隊員の人形、星と特徴の画面まで書いた（<code>DispatchSystem.cs</code>、<code>OfficerView.cs</code>、<code>CityHudView.cs</code>）。隊員と画面は、目で見ていない</td></tr>
-<tr><td>作る道具</td><td><span class="depth no">無い</span></td><td>性格、反応の点、手配の段を、コードを触らずに変える画面がない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>VehicleRenderTests</code> で夜の街に隊員とパトカーを表示。<code>PoliceTests</code> で通報から到着、降車、捜索、解除までを確認。手配の見せ方は要評価です。</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td><code>CityTrafficView</code> の「通報と警察の対応」で、手配の上がり方、到着、視認と捜索・解除までの8項目を編集できます。個々の住民の性格と反応の調整は残ります。</td></tr>
 <tr><td>焼き込み</td><td><span class="depth na">対象外</span></td><td>焼き込むデータを持たない</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>470人の反応を測った。銃声の瞬間も0.23ms（光線を除く、Mac）。警察が出ている間の量は測っていない</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>光線、見る組、呼び出し、隊員に上限があり、持ち越しと捨てた数を窓に出す（<code>CityRecorder.cs</code>）</td></tr>
-<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>4段で、光線、見る組、警察の車と隊員の数が変わる（<code>CityQuality.cs</code>）。切り替えの試験は、まだ走らせていない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>銃声の瞬間の反応を、次のフレームへ分けた（<code>CrowdReactions.cs</code>）。街全体では、銃声のフレームに最悪5.8msがあった</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>爆発、火、交通、保存とつないだ。住民の手の動きと、街の記憶を、住民の側がまだ読んでいない</td></tr>
-<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>手配と街の記憶を、世界の保存の窓口へ登録した（<code>CitySave.cs</code>）。読み直しの試験は、まだ走らせていない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td><code>CityLoadTests</code> で470人と200人に対して、連続した12回の銃声から捜索までを計測。端末上の所要時間とメモリーを追加確認します。</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td><code>CrowdReactionTests</code> で1フレームの視線判定の上限を守り、同時に通報する人は最大2人、通報先の受理は1回に制限しました。</td></tr>
+<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td><code>TierTests</code> で4段の設定、<code>CityLoadTests</code> でPCとスマホ中設定の判断量を検査。追跡の途中で切り替える場合が残ります。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td><code>CityLoadTests</code> で12回の銃声直後、PC設定で最長5.72ms、スマホ中設定で4.98ms。後続の捜索では中設定で18.92msの回がありました。編集環境での数値です。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>PoliceTests</code> で通報から到着、降車、捜索と帰還、道路がない場合の捜索、発見後に止まっている相手の確保を確認。実行版で住人の行動と通して確認します。</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td><code>CityLifeTests</code> と <code>CrowdReactionTests</code> で手配と街の記憶を復元。追跡中の保存からは捜索に戻り、警察が突然目の前に出ないことを確認しました。</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>証人、通報、警察の知識、捜索の地図を重ねる（<code>CityReplayWindow.cs</code>）。窓を開いて確かめていない</td></tr>
-<tr><td>戻り道</td><td><span class="depth no">無い</span></td><td>値が壊れたとき、道の網がないときの代わりを、まだ決めていない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>出来事を60回くり返しても、反応は必ず終わる（<code>CrowdReactionTests.cs</code>）。警察を出したままの30分は、まだ走らせていない</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td><code>WantedRules</code> で不正な座標の通報を取り除き、<code>WantedSaveSection</code> は切れたデータや未知の形式を現在の手配に反映しません。道路の再読込と配車の切り替えは実行版での確認が残ります。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td><code>CityLoadTests</code> の30分相当で18回配車、手配は最長97秒。最後に残る隊員と呼び出しは0でした。<code>CrowdReactionTests</code> でも反応の解除を検査しました。</td></tr>
 </tbody>
 </table>
 </div>
@@ -1577,7 +1577,7 @@
     <span class="c">/// &lt;summary&gt;警官の気づきの目盛り（0〜1）。画面にそのまま出す。&lt;/summary&gt;</span>
     <span class="k">public</span> <span class="k">float</span> <span class="t">Notice</span>;
 
-    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Stars</span> =&gt; <span class="t">Heat</span> &lt;= 0f ? 0 : <span class="t">Heat</span> &lt; 0.5f ? 1 : <span class="t">Heat</span> &lt; 1.2f ? 2 : <span class="t">Heat</span> &lt; 2.5f ? 3 : <span class="t">Heat</span> &lt; 4.5f ? 4 : 5;
+    <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Stars</span> =&gt; !math.isfinite(<span class="t">Heat</span>) || <span class="t">Heat</span> &lt;= 0f ? 0 : <span class="t">Heat</span> &lt; 0.5f ? 1 : <span class="t">Heat</span> &lt; 1.2f ? 2 : <span class="t">Heat</span> &lt; 2.5f ? 3 : <span class="t">Heat</span> &lt; 4.5f ? 4 : 5;
 
     <span class="c">/// &lt;summary&gt;捜している円の半径（m）。最後に見てからの時間で広がり、段ごとの広さで止まる。&lt;/summary&gt;</span>
     <span class="k">public</span> <span class="k">readonly</span> <span class="k">float</span> <span class="t">SearchRadius</span> =&gt; math.min(30f + <span class="t">SinceSeen</span> * 6f, 60f + <span class="t">Stars</span> * 60f);
@@ -1602,18 +1602,25 @@
 <span class="c">/// 今の場所ではないので、すぐ離れれば、警察は空の現場へ着く。</span>
 <span class="c">/// &lt;/summary&gt;</span>
 <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Receive</span>(<span class="k">ref</span> <span class="t">WantedState</span> state, <span class="k">in</span> <span class="t">Report</span> report, <span class="k">float</span> policeDistance)
+    =&gt; <span class="t">Receive</span>(<span class="k">ref</span> state, report, policeDistance, <span class="t">WantedSettings</span>.<span class="t">Standard</span>);
+
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Receive</span>(<span class="k">ref</span> <span class="t">WantedState</span> state, <span class="k">in</span> <span class="t">Report</span> report, <span class="k">float</span> policeDistance, <span class="k">in</span> <span class="t">WantedSettings</span> settings)
 {
+    <span class="k">if</span> (!<span class="t">Valid</span>(state)) state = <span class="k">default</span>;
+    <span class="k">if</span> (!<span class="t">Valid</span>(report)) <span class="k">return</span>;
+    <span class="k">var</span> policy = settings.<span class="t">Resolve</span>();
+    <span class="k">if</span> (!math.isfinite(policeDistance)) policeDistance = 220f;
     <span class="k">var</span> crime = <span class="t">IncidentTraits</span>.<span class="t">Of</span>(report.<span class="t">Incident</span>.<span class="t">Kind</span>).<span class="t">Crime</span>;
     <span class="k">if</span> (crime &lt; 0.3f &amp;&amp; state.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Clear</span>) <span class="k">return</span>; <span class="c">// 事故やけんかは、救急か注意で済ませる</span>
-    state.<span class="t">Heat</span> += crime;
+    state.<span class="t">Heat</span> = math.min(state.<span class="t">Heat</span> + crime * policy.<span class="t">Severity</span>, 1000f);
     state.<span class="t">Suspect</span>.<span class="t">Add</span>(report.<span class="t">Suspect</span>);
-    state.<span class="t">Remaining</span> = math.max(state.<span class="t">Remaining</span>, <span class="t">SearchSeconds</span>(state.<span class="t">Stars</span>));
+    state.<span class="t">Remaining</span> = math.max(state.<span class="t">Remaining</span>, policy.<span class="t">SearchSeconds</span>(state.<span class="t">Stars</span>));
     <span class="k">if</span> (state.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Chase</span>) <span class="k">return</span>;
     state.<span class="t">LastSeen</span> = report.<span class="t">Incident</span>.<span class="t">Position</span>;
     state.<span class="t">SinceSeen</span> = 0f;
     <span class="k">if</span> (state.<span class="t">Phase</span> <span class="k">is</span> <span class="t">WantedPhase</span>.<span class="t">Search</span> <span class="k">or</span> <span class="t">WantedPhase</span>.<span class="t">Responding</span>) <span class="k">return</span>;
     state.<span class="t">Phase</span> = <span class="t">WantedPhase</span>.<span class="t">Responding</span>;
-    state.<span class="t">Arrival</span> = 6f + policeDistance / 14f;
+    state.<span class="t">Arrival</span> = policy.<span class="t">ArriveIn</span>(policeDistance);
 }</code></pre>
 </figure>
 <figure class="code">
@@ -1621,14 +1628,24 @@
 <pre tabindex="0"><code><span class="c">/// &lt;param name="clarity"&gt;いちばんよく見えている警官から、どれだけはっきり見えるか。誰からも見えなければ 0。&lt;/param&gt;</span>
 <span class="c">/// &lt;param name="seen"&gt;今の見た目。&lt;/param&gt;</span>
 <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Step</span>(<span class="k">ref</span> <span class="t">WantedState</span> state, <span class="k">float</span> clarity, <span class="k">in</span> <span class="t">SuspectTraits</span> seen, <span class="k">float3</span> position, <span class="k">float</span> deltaTime)
-{
-    <span class="k">if</span> (state.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Clear</span>) <span class="k">return</span>;
-    state.<span class="t">SinceSeen</span> += deltaTime;
+    =&gt; <span class="t">Step</span>(<span class="k">ref</span> state, clarity, seen, position, deltaTime, <span class="t">WantedSettings</span>.<span class="t">Standard</span>);
 
-    <span class="k">if</span> (state.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Chase</span>) <span class="t">Chase</span>(<span class="k">ref</span> state, clarity, seen, position);
+<span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Step</span>(<span class="k">ref</span> <span class="t">WantedState</span> state, <span class="k">float</span> clarity, <span class="k">in</span> <span class="t">SuspectTraits</span> seen, <span class="k">float3</span> position,
+    <span class="k">float</span> deltaTime, <span class="k">in</span> <span class="t">WantedSettings</span> settings)
+{
+    <span class="k">if</span> (!<span class="t">Valid</span>(state)) state = <span class="k">default</span>;
+    <span class="k">if</span> (!math.isfinite(deltaTime) || deltaTime &lt;= 0f) <span class="k">return</span>;
+    <span class="k">if</span> (!math.isfinite(clarity) || !math.all(math.isfinite(position)) || (seen.<span class="t">Known</span> &amp; ~<span class="t">TraitMask</span>.<span class="t">All</span>) != 0)
+        clarity = 0f;
+    clarity = math.saturate(clarity);
+    <span class="k">if</span> (state.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Clear</span>) <span class="k">return</span>;
+    <span class="k">var</span> policy = settings.<span class="t">Resolve</span>();
+    state.<span class="t">SinceSeen</span> = math.min(state.<span class="t">SinceSeen</span> + deltaTime, 86400f);
+
+    <span class="k">if</span> (state.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Chase</span>) <span class="t">Chase</span>(<span class="k">ref</span> state, clarity, seen, position, policy);
     <span class="k">else</span>
     {
-        <span class="t">Notice</span>(<span class="k">ref</span> state, clarity, seen, position, deltaTime);
+        <span class="t">Notice</span>(<span class="k">ref</span> state, clarity, seen, position, deltaTime, policy.<span class="t">Recognition</span>);
         <span class="k">if</span> (state.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Chase</span>) <span class="k">return</span>;
     }
 
@@ -1640,7 +1657,7 @@
             <span class="k">break</span>;
         <span class="k">case</span> <span class="t">WantedPhase</span>.<span class="t">Search</span>:
             state.<span class="t">Remaining</span> -= deltaTime;
-            <span class="k">if</span> (state.<span class="t">Remaining</span> &lt;= 0f) { state.<span class="t">Phase</span> = <span class="t">WantedPhase</span>.<span class="t">Cooling</span>; state.<span class="t">Remaining</span> = 20f; }
+            <span class="k">if</span> (state.<span class="t">Remaining</span> &lt;= 0f) { state.<span class="t">Phase</span> = <span class="t">WantedPhase</span>.<span class="t">Cooling</span>; state.<span class="t">Remaining</span> = policy.<span class="t">StandDown</span>; }
             <span class="k">break</span>;
         <span class="k">case</span> <span class="t">WantedPhase</span>.<span class="t">Cooling</span>:
             state.<span class="t">Remaining</span> -= deltaTime;
@@ -1711,11 +1728,11 @@
 <figure class="code">
 <figcaption><span>いっぱいになって、初めて追いかける（<code>WantedLevel.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;目盛りがいっぱいになって、初めて追いかけ始める。途中で隠れれば、ゆっくり減る。&lt;/summary&gt;</span>
-<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Notice</span>(<span class="k">ref</span> <span class="t">WantedState</span> state, <span class="k">float</span> clarity, <span class="k">in</span> <span class="t">SuspectTraits</span> seen, <span class="k">float3</span> position, <span class="k">float</span> deltaTime)
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Notice</span>(<span class="k">ref</span> <span class="t">WantedState</span> state, <span class="k">float</span> clarity, <span class="k">in</span> <span class="t">SuspectTraits</span> seen, <span class="k">float3</span> position, <span class="k">float</span> deltaTime, <span class="k">float</span> recognition)
 {
     <span class="k">var</span> rate = <span class="t">Senses</span>.<span class="t">RecognizeRate</span>(clarity, <span class="t">SuspectTraits</span>.<span class="t">Match</span>(state.<span class="t">Suspect</span>, seen));
-    state.<span class="t">Notice</span> = math.saturate(state.<span class="t">Notice</span> + (rate &gt; 0f ? rate : -0.25f) * deltaTime);
-    <span class="k">if</span> (state.<span class="t">Notice</span> &lt; 1f) <span class="k">return</span>;
+    state.<span class="t">Notice</span> = math.saturate(state.<span class="t">Notice</span> + (rate &gt; 0f ? rate * recognition : -0.25f) * deltaTime);
+    <span class="k">if</span> (rate &lt;= 0f || state.<span class="t">Notice</span> &lt; 1f) <span class="k">return</span>;
     state.<span class="t">Phase</span> = <span class="t">WantedPhase</span>.<span class="t">Chase</span>;
     state.<span class="t">LastSeen</span> = position;
     state.<span class="t">SinceSeen</span> = 0f;
@@ -1931,7 +1948,11 @@
     {
         _events.<span class="t">Clear</span>();
         <span class="k">var</span> city = _traffic.<span class="t">Finish</span>();
-        <span class="k">if</span> (city == <span class="k">null</span>) <span class="k">return</span>;
+        <span class="c">// 配車は交通よりも先に更新される。区画が消えた当フレームも、前の道路へ配車しない。</span>
+        <span class="k">if</span> (city != <span class="k">null</span> &amp;&amp; (!<span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">LaneGraphReference</span>&gt;(<span class="k">out</span> <span class="k">var</span> road)
+            || !road.<span class="t">Value</span>.<span class="t">IsCreated</span> || road.<span class="t">Value</span> != city.<span class="t">Traffic</span>.<span class="t">Graph</span>
+            || !<span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">VehicleCatalogReference</span>&gt;(<span class="k">out</span> <span class="k">var</span> catalog)
+            || !catalog.<span class="t">Value</span>.<span class="t">IsCreated</span> || catalog.<span class="t">Value</span> != city.<span class="t">Catalog</span>)) city = <span class="k">null</span>;
         <span class="t">CompleteDependency</span>();
         <span class="k">if</span> (_city != city) <span class="t">Reset</span>(city);
         <span class="k">var</span> view = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">TrafficViewComponent</span>&gt;().<span class="t">Value</span>;
@@ -1940,11 +1961,26 @@
         <span class="k">var</span> wanted = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">WantedState</span>&gt;();
 
         <span class="t">Forget</span>();
-        <span class="t">Listen</span>(<span class="k">ref</span> wanted);
-        <span class="k">var</span> seen = <span class="t">ReadSuspect</span>(deltaTime);
+        <span class="k">var</span> settings = <span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">WantedSettings</span>&gt;(<span class="k">out</span> <span class="k">var</span> tuned) ? tuned : <span class="t">WantedSettings</span>.<span class="t">Standard</span>;
+        <span class="k">if</span> (!<span class="t">WantedRules</span>.<span class="t">Valid</span>(wanted)) wanted = <span class="k">default</span>;
+        <span class="t">Listen</span>(<span class="k">ref</span> wanted, settings);
         <span class="k">var</span> before = wanted.<span class="t">Phase</span>;
-        <span class="t">BestClarity</span> = wanted.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Clear</span> ? 0f : <span class="t">LookAround</span>(world);
-        <span class="t">WantedRules</span>.<span class="t">Step</span>(<span class="k">ref</span> wanted, <span class="t">BestClarity</span>, seen, _quarry.<span class="t">Position</span>, deltaTime);
+        <span class="t">SuspectTraits</span> seen = <span class="k">default</span>;
+        <span class="k">var</span> tracked = city != <span class="k">null</span> &amp;&amp; <span class="t">ReadSuspect</span>(deltaTime, <span class="k">out</span> seen);
+        <span class="k">if</span> (!tracked)
+        {
+            <span class="c">// 道の読み込み中や相手の退場後は、最後に確認した地点を捜す。誤認逮捕もしない。</span>
+            _hold = 0f;
+            _quarry = <span class="k">new</span> <span class="t">Quarry</span> { <span class="t">Position</span> = wanted.<span class="t">LastSeen</span>, <span class="t">Forward</span> = math.forward() };
+            <span class="k">if</span> (wanted.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Chase</span>) { wanted.<span class="t">Phase</span> = <span class="t">WantedPhase</span>.<span class="t">Search</span>; wanted.<span class="t">Notice</span> = 0f; }
+        }
+        <span class="t">BestClarity</span> = !tracked || wanted.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Clear</span> ? 0f : <span class="t">LookAround</span>(world);
+        <span class="t">WantedRules</span>.<span class="t">Step</span>(<span class="k">ref</span> wanted, <span class="t">BestClarity</span>, seen, _quarry.<span class="t">Position</span>, deltaTime, settings);
+        <span class="k">if</span> (city == <span class="k">null</span>)
+        {
+            <span class="t">SystemAPI</span>.<span class="t">SetSingleton</span>(wanted);
+            <span class="k">return</span>;
+        }
         <span class="t">ReadPhase</span>(before, <span class="k">ref</span> wanted);
         <span class="t">KeepMap</span>(world, wanted, deltaTime);
 
@@ -1952,7 +1988,7 @@
         <span class="t">Assign</span>(wanted, deltaTime);
         <span class="k">for</span> (<span class="k">var</span> i = _units.<span class="t">Length</span> - 1; i &gt;= 0; i--) <span class="t">Run</span>(i, world, view, wanted, deltaTime);
         <span class="t">Command</span>(world, view, wanted, deltaTime);
-        <span class="t">TryArrest</span>(<span class="k">ref</span> wanted, deltaTime);
+        <span class="k">if</span> (tracked) <span class="t">TryArrest</span>(<span class="k">ref</span> wanted, deltaTime);
         <span class="t">Block</span>(world, view, wanted, deltaTime);
         <span class="t">SystemAPI</span>.<span class="t">SetSingleton</span>(wanted);
         <span class="k">new</span> <span class="t">OfficerMoveJob</span> { <span class="t">World</span> = world, <span class="t">DeltaTime</span> = deltaTime }.<span class="t">Run</span>();
@@ -2477,7 +2513,7 @@
             <span class="k">continue</span>;
         }
         <span class="k">if</span> (at &lt; 0) <span class="t">WalkAway</span>(<span class="k">ref</span> officer, place, view);
-        <span class="k">else</span> <span class="k">if</span> (_units[at].<span class="t">Task</span> == <span class="t">UnitTask</span>.<span class="t">Leave</span> || officer.<span class="t">Task</span> == <span class="t">OfficerTask</span>.<span class="t">Return</span>) <span class="t">GoBack</span>(<span class="k">ref</span> officer, _units[at], wanted);
+        <span class="k">else</span> <span class="k">if</span> (_units[at].<span class="t">Task</span> == <span class="t">UnitTask</span>.<span class="t">Leave</span> || officer.<span class="t">Task</span> == <span class="t">OfficerTask</span>.<span class="t">Return</span>) <span class="t">GoBack</span>(<span class="k">ref</span> officer, _units[at], place);
         <span class="k">else</span> <span class="k">if</span> (officer.<span class="t">Duty</span> == <span class="t">VehicleDuty</span>.<span class="t">Police</span>) <span class="t">Police</span>(<span class="k">ref</span> officer, <span class="k">ref</span> _units.<span class="t">ElementAt</span>(at), place, wanted, isKnown, all.<span class="t">Length</span>, <span class="k">ref</span> chasing);
         <span class="k">else</span> <span class="t">Rescue</span>(<span class="k">ref</span> officer, <span class="k">ref</span> _units.<span class="t">ElementAt</span>(at), place);
 
@@ -2774,7 +2810,7 @@
 </table>
 </div>
 <details class="more">
-<summary>手配の保存（<code>WantedLevel.cs</code>） <small>36行</small></summary>
+<summary>手配の保存（<code>WantedLevel.cs</code>） <small>43行</small></summary>
 <figure class="code">
 <figcaption><span>手配の保存（<code>WantedLevel.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;手配の保存。位置と特徴と残り時間だけ。追跡中に保存したら、捜索から再開する。&lt;/summary&gt;</span>
@@ -2787,6 +2823,7 @@
 
     <span class="k">public</span> <span class="k">void</span> <span class="t">Write</span>(<span class="t">BinaryWriter</span> writer)
     {
+        <span class="k">if</span> (!<span class="t">WantedRules</span>.<span class="t">Valid</span>(<span class="t">State</span>)) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidDataException</span>(<span class="s">"手配の状態を記録できません。"</span>);
         writer.<span class="t">Write</span>((<span class="k">byte</span>)(<span class="t">State</span>.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Chase</span> ? <span class="t">WantedPhase</span>.<span class="t">Search</span> : <span class="t">State</span>.<span class="t">Phase</span>));
         writer.<span class="t">Write</span>(<span class="t">State</span>.<span class="t">Heat</span>);
         writer.<span class="t">Write</span>(<span class="t">State</span>.<span class="t">LastSeen</span>.x);
@@ -2801,16 +2838,22 @@
 
     <span class="k">public</span> <span class="k">void</span> <span class="t">Read</span>(<span class="t">BinaryReader</span> reader, <span class="k">int</span> version)
     {
-        <span class="t">State</span> = <span class="k">new</span> <span class="t">WantedState</span> { <span class="t">Phase</span> = (<span class="t">WantedPhase</span>)reader.<span class="t">ReadByte</span>(), <span class="t">Heat</span> = reader.<span class="t">ReadSingle</span>() };
-        <span class="t">State</span>.<span class="t">LastSeen</span> = <span class="k">new</span> <span class="k">float3</span>(reader.<span class="t">ReadSingle</span>(), reader.<span class="t">ReadSingle</span>(), reader.<span class="t">ReadSingle</span>());
-        <span class="t">State</span>.<span class="t">SinceSeen</span> = reader.<span class="t">ReadSingle</span>();
-        <span class="t">State</span>.<span class="t">Arrival</span> = reader.<span class="t">ReadSingle</span>();
-        <span class="t">State</span>.<span class="t">Remaining</span> = reader.<span class="t">ReadSingle</span>();
+        <span class="k">if</span> (version != <span class="t">Version</span>) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidDataException</span>(<span class="s">"未対応の手配情報です。"</span>);
+        <span class="c">// 全項目を読み終えるまで、今の町の手配を壊さない。</span>
+        <span class="k">var</span> next = <span class="k">new</span> <span class="t">WantedState</span> { <span class="t">Phase</span> = (<span class="t">WantedPhase</span>)reader.<span class="t">ReadByte</span>(), <span class="t">Heat</span> = reader.<span class="t">ReadSingle</span>() };
+        next.<span class="t">LastSeen</span> = <span class="k">new</span> <span class="k">float3</span>(reader.<span class="t">ReadSingle</span>(), reader.<span class="t">ReadSingle</span>(), reader.<span class="t">ReadSingle</span>());
+        next.<span class="t">SinceSeen</span> = reader.<span class="t">ReadSingle</span>();
+        next.<span class="t">Arrival</span> = reader.<span class="t">ReadSingle</span>();
+        next.<span class="t">Remaining</span> = reader.<span class="t">ReadSingle</span>();
         <span class="k">var</span> bytes = reader.<span class="t">ReadBytes</span>(7);
-        <span class="t">State</span>.<span class="t">Suspect</span> = <span class="k">new</span> <span class="t">SuspectTraits</span>
+        <span class="k">if</span> (bytes.<span class="t">Length</span> != 7) <span class="k">throw</span> <span class="k">new</span> <span class="t">EndOfStreamException</span>(<span class="s">"手配情報が途中で切れています。"</span>);
+        next.<span class="t">Suspect</span> = <span class="k">new</span> <span class="t">SuspectTraits</span>
         {
             <span class="t">Outfit</span> = bytes[0], <span class="t">Hair</span> = bytes[1], <span class="t">Face</span> = bytes[2], <span class="t">Vehicle</span> = bytes[3], <span class="t">VehicleColor</span> = bytes[4], <span class="t">Companions</span> = bytes[5], <span class="t">Known</span> = (<span class="t">TraitMask</span>)bytes[6],
         };
+        <span class="k">if</span> (!<span class="t">WantedRules</span>.<span class="t">Valid</span>(next)) <span class="k">throw</span> <span class="k">new</span> <span class="t">InvalidDataException</span>(<span class="s">"手配情報に不正な値があります。"</span>);
+        <span class="k">if</span> (next.<span class="t">Phase</span> == <span class="t">WantedPhase</span>.<span class="t">Chase</span>) next.<span class="t">Phase</span> = <span class="t">WantedPhase</span>.<span class="t">Search</span>;
+        <span class="t">State</span> = next;
     }
 }</code></pre>
 </figure>

@@ -269,23 +269,23 @@
 </figure>
 <p>灰色の点は、だれも動かしていません。それでも、朝になれば住宅地から仕事場へ流れます。時刻のつまみを大きく動かしても、全員がすぐに正しい場所へ現れるのは、前のフレームの位置を使っていないからです。</p>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 0 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 5 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>計算から描画までの部品はそろった（<code>TownRenderer.cs</code>）。作り直したあとの試験を、まだ通していない</td></tr>
-<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>衣装を焼く画面がある（<code>WardrobeSourceEditor.cs</code>）。街の計画と24時間の早送りの画面が残っている</td></tr>
-<tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>版、材料の指紋、失敗の一覧を持つ（<code>WardrobeBaker.cs</code>）。試験を通していない</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>PC 2,400人とスマートフォン1,000人は、作り直す前の計測。作り直したあとの計測と、実機が残っている</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>席は上限で止まる（<code>ResidentMindSystem.cs</code>）。捨てた数の試験が残っている</td></tr>
-<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>4段を実行中に替える口がある（<code>TownQuality.cs</code>）。試験を通していない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>考える仕事は分けた（<code>ThinkJob.cs</code>）。並べ直しの最悪フレームを測り直していない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>風と横断歩道を読む（<code>ResidentWind.cs</code>、<code>ResidentCrossing.cs</code>）。試験を通していない</td></tr>
-<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>居場所は時刻の式なので、保存なしで戻る（<code>RoutineSolver.cs</code>）。セルの出し入れは試していない</td></tr>
-<tr><td>見える化</td><td><span class="depth no">無い</span></td><td>1人の予定と、選んだ理由を見る表示が無い</td></tr>
-<tr><td>戻り道</td><td><span class="depth no">無い</span></td><td>対応しない端末での代わりを、まだ試していない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>30分相当の試験が無い</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>CrowdRenderTests</code> と <code>BodySwapTests</code> で遠近の表示、衣装、体格の切り替えを確認。実機で密集時の見え方を調整します。</td></tr>
+<tr><td>作る道具</td><td><span class="depth yes">有る</span></td><td><code>CityPlannerWindow</code> で日課や混雑を早送りし、問題のある場所を探せます。<code>WardrobeSourceEditor</code> で衣装を設定できます。</td></tr>
+<tr><td>焼き込み</td><td><span class="depth yes">有る</span></td><td><code>WardrobeTests</code> と <code>PlanTests</code> で元データが同じ時の再利用、変更分だけの再生成、失敗箇所の報告と前の出力の保持を確認しました。</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td><code>TowerTests</code> でPC設定2,400人・表示上限470人、高設定1,000人・表示上限150人の街をWindowsで検査。スマホのメモリー計測が残ります。</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td><code>ResidentTests</code> でPCの近距離は通常70人、入れ替え用の枠を含め最大82人。<code>TowerTests</code> で30分に1,553回の着替えを実行し、体が足りない例は0人でした。</td></tr>
+<tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td><code>TierTests</code> で4段の指定、<code>BodySwapTests</code> で動作中に段を替えても二重表示や体の消し忘れがないことを確認しました。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>Windowsの編集環境で5ワーカーを使い、PC設定2,400人の表示更新を計測。99%が0.77ms以内で、上位スマホ設定1,000人では0.58ms以内でした。端末上の処理時間は未計測です。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>雨や強風、銃声から行動を変えた後の日課への復帰を <code>MindTests</code> で確認。横断と避難が重なる場面の検査が残ります。</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td><code>ResidentTests</code> で日付をまたぐ移動、<code>BodySwapTests</code> で街を歩いた時の姿の重複がないことを確認。別の起動から全員を戻す試験は未確認です。</td></tr>
+<tr><td>見える化</td><td><span class="depth yes">有る</span></td><td><code>TownInspector</code> と <code>InspectorTests</code> で、選んだ住人の一日の予定、現在地、行動を選んだ理由と直近の履歴を確認できます。</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td><code>BodySwapTests</code> で切り替え途中の取り消しや品質変更に対応。描画方法が使えない端末での代替表示は未確認です。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td><code>MindTests</code> と <code>TowerTests</code> で30分相当の行動と衣装の切り替えを検査し、席や行列、表示する体が増え続けないことを確認しました。</td></tr>
 </tbody>
 </table>
 </div>
@@ -2247,7 +2247,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>骨つきの体。位相を受け取り、首と目で相手を追う（<code>ResidentBodyView.cs</code>） <small>153行</small></summary>
+<summary>骨つきの体。位相を受け取り、首と目で相手を追う（<code>ResidentBodyView.cs</code>） <small>155行</small></summary>
 <figure class="code">
 <figcaption><span>骨つきの体。位相を受け取り、首と目で相手を追う（<code>ResidentBodyView.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;骨つきの体1つ。人が替わっても、骨と Animator はそのままで、服と配色だけを着替える。&lt;/summary&gt;</span>
@@ -2399,6 +2399,8 @@
     <span class="k">public</span> <span class="k">void</span> <span class="t">Dispose</span>()
     {
         <span class="k">if</span> (_graph.<span class="t">IsValid</span>()) _graph.<span class="t">Destroy</span>();
+        <span class="c">// 編集時や一度も表示しなかった住人では OnDisable が呼ばれない。</span>
+        <span class="k">if</span> (_ik != <span class="k">null</span>) _ik.<span class="t">Release</span>();
         <span class="t">UnityEngine</span>.<span class="t">Object</span>.<span class="t">DestroyImmediate</span>(_material);
         <span class="t">UnityEngine</span>.<span class="t">Object</span>.<span class="t">DestroyImmediate</span>(_root);
     }
@@ -3504,7 +3506,7 @@
 
     <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">MindSample</span>&gt; <span class="t">Samples</span>;     <span class="c">// [席 × Length + 刻み]</span>
     <span class="k">public</span> <span class="k">int</span> <span class="t">Seats</span>, <span class="t">Written</span>;
-    <span class="k">public</span> <span class="k">float</span> <span class="t">NextAt</span>;
+    <span class="k">public</span> <span class="k">double</span> <span class="t">NextAt</span>;
 
     <span class="k">public</span> <span class="k">readonly</span> <span class="k">int</span> <span class="t">Bytes</span> =&gt; <span class="t">Samples</span>.<span class="t">Length</span> * <span class="t">Unity</span>.<span class="t">Collections</span>.<span class="t">LowLevel</span>.<span class="t">Unsafe</span>.<span class="t">UnsafeUtility</span>.<span class="t">SizeOf</span>&lt;<span class="t">MindSample</span>&gt;();
 
@@ -3561,9 +3563,16 @@
     <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
     {
         <span class="k">ref</span> <span class="k">var</span> trace = <span class="k">ref</span> <span class="t">SystemAPI</span>.<span class="t">GetSingletonRW</span>&lt;<span class="t">MindTrace</span>&gt;().<span class="t">ValueRW</span>;
-        <span class="k">var</span> now = (<span class="k">float</span>)<span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>;
-        <span class="k">if</span> (now &lt; trace.<span class="t">NextAt</span> &amp;&amp; trace.<span class="t">NextAt</span> - now &lt;= <span class="t">MindTrace</span>.<span class="t">Step</span>) <span class="k">return</span>;
-        trace.<span class="t">NextAt</span> = now + <span class="t">MindTrace</span>.<span class="t">Step</span>;
+        <span class="k">var</span> elapsed = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">ElapsedTime</span>;
+        <span class="c">// 実際に記録したコマから測り直すと、丸めで1コマずつ遅れて30秒を越えてしまう。</span>
+        <span class="c">// 予定時刻に刻みを足す。停止・早送り・巻き戻しをまたいで同じ値を何度も書かない。</span>
+        <span class="k">const</span> <span class="k">double</span> tolerance = 1e-5;
+        <span class="k">var</span> lag = elapsed - trace.<span class="t">NextAt</span>;
+        <span class="k">if</span> (lag &lt; -tolerance &amp;&amp; lag &gt;= -<span class="t">MindTrace</span>.<span class="t">Step</span>-tolerance) <span class="k">return</span>;
+        <span class="k">if</span> (lag &lt; -<span class="t">MindTrace</span>.<span class="t">Step</span>-tolerance) trace.<span class="t">Written</span> = 0;
+        <span class="k">if</span> (trace.<span class="t">Written</span> == 0 || lag &gt;= <span class="t">MindTrace</span>.<span class="t">Step</span>) trace.<span class="t">NextAt</span> = elapsed;
+        trace.<span class="t">NextAt</span> += <span class="t">MindTrace</span>.<span class="t">Step</span>;
+        <span class="k">var</span> now = (<span class="k">float</span>)elapsed;
 
         state.<span class="t">EntityManager</span>.<span class="t">CompleteDependencyBeforeRW</span>&lt;<span class="t">TownMind</span>&gt;();
         state.<span class="t">CompleteDependency</span>();
@@ -4021,6 +4030,7 @@
     <span class="k">public</span> <span class="k">int</span> <span class="t">Faces</span>, <span class="t">Rows</span>;
     <span class="k">public</span> <span class="k">bool</span> <span class="t">IsEveryone</span>;     <span class="c">// 絵も体も使えないときは、近い人もここで描く</span>
     [<span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="t">FarInstance</span>&gt; <span class="t">People</span>;
+    [<span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; <span class="t">LastSample</span>;
     [<span class="t">NativeDisableParallelForRestriction</span>] <span class="k">public</span> <span class="t">NativeArray</span>&lt;<span class="k">byte</span>&gt; <span class="t">IsDirty</span>;
 
     <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">in</span> <span class="t">ResidentNumber</span> number, <span class="k">in</span> <span class="t">CrowdLook</span> look, <span class="k">in</span> <span class="t">ResidentMotion</span> motion, <span class="k">in</span> <span class="t">ResidentStage</span> stage, <span class="k">in</span> <span class="t">ResidentFall</span> fall)
@@ -4038,10 +4048,29 @@
             <span class="c">// 塔から見える大きさでは、倒れる途中は見えない。立っているか、寝ているかだけを送る</span>
             <span class="k">var</span> row = (<span class="k">uint</span>)((look.<span class="t">Colors</span> * <span class="t">Faces</span> + look.<span class="t">Face</span>) % <span class="t">Rows</span>);
             <span class="k">if</span> (fall.<span class="t">IsDown</span>) row |= <span class="t">FarInstance</span>.<span class="t">Lying</span> | (fall.<span class="t">IsFaceDown</span> ? <span class="t">FarInstance</span>.<span class="t">FaceDown</span> : 0u);
-            <span class="k">if</span> (before.<span class="t">PaletteRow</span> == row &amp;&amp; math.all(before.<span class="t">Position</span> == motion.<span class="t">Position</span>) &amp;&amp; before.<span class="t">Yaw</span> == motion.<span class="t">Yaw</span>) <span class="k">return</span>;
+            <span class="k">if</span> (before.<span class="t">PaletteRow</span> == row &amp;&amp; math.all(<span class="t">LastSample</span>[number.<span class="t">Value</span>] == motion.<span class="t">Position</span>) &amp;&amp; before.<span class="t">Yaw</span> == motion.<span class="t">Yaw</span>) <span class="k">return</span>;
+            <span class="t">LastSample</span>[number.<span class="t">Value</span>] = motion.<span class="t">Position</span>;
+            <span class="k">var</span> here = motion.<span class="t">Position</span>;
+            <span class="k">var</span> velocity = fall.<span class="t">IsDown</span> ? <span class="k">float2</span>.zero : motion.<span class="t">Velocity</span>.xz;
+            <span class="c">// 遠くの人を1秒先まで予測した途中で曲がっても、差分を一気に戻さない。</span>
+            <span class="c">// 次の予定地点を目指す速さに直す。送る回数は元の住民の更新頻度を保つ。</span>
+            <span class="k">if</span> (before.<span class="t">PaletteRow</span> == row &amp;&amp; !fall.<span class="t">IsDown</span> &amp;&amp; <span class="t">Seconds</span> &gt; before.<span class="t">WrittenAt</span>)
+            {
+                <span class="k">var</span> dt = math.clamp(<span class="t">Seconds</span>-before.<span class="t">WrittenAt</span>,0f,1.2f);
+                <span class="k">var</span> predicted = before.<span class="t">Position</span>.xz+before.<span class="t">Velocity</span>*dt;
+                <span class="k">var</span> error = here.xz-predicted;
+                <span class="k">var</span> distance = math.length(error);
+                <span class="k">if</span> (distance &gt; 0.18f &amp;&amp; distance &lt; 6f)
+                {
+                    <span class="k">var</span> residual = error*(1f-0.18f/distance);
+                    here.xz -= residual;
+                    velocity += residual/math.clamp(dt,0.45f,1.2f);
+                    velocity *= math.min(1f,3.5f/math.max(0.01f,math.length(velocity)));
+                }
+            }
             <span class="t">People</span>[number.<span class="t">Value</span>] = <span class="k">new</span> <span class="t">FarInstance</span>
             {
-                <span class="t">Position</span> = motion.<span class="t">Position</span>, <span class="t">Yaw</span> = motion.<span class="t">Yaw</span>, <span class="t">Velocity</span> = fall.<span class="t">IsDown</span> ? <span class="k">float2</span>.zero : motion.<span class="t">Velocity</span>.xz, <span class="t">WrittenAt</span> = <span class="t">Seconds</span>, <span class="t">PaletteRow</span> = row,
+                <span class="t">Position</span> = here, <span class="t">Yaw</span> = motion.<span class="t">Yaw</span>, <span class="t">Velocity</span> = velocity, <span class="t">WrittenAt</span> = <span class="t">Seconds</span>, <span class="t">PaletteRow</span> = row,
             };
         }
         <span class="t">IsDirty</span>[number.<span class="t">Value</span> / <span class="t">ResidentNumber</span>.<span class="t">GroupSize</span>] = 1;
@@ -4131,7 +4160,7 @@
 </figure>
 </details>
 <details class="more">
-<summary>変わった組だけを送る（<code>FarCrowd.cs</code>） <small>91行</small></summary>
+<summary>変わった組だけを送る（<code>FarCrowd.cs</code>） <small>94行</small></summary>
 <figure class="code">
 <figcaption><span>変わった組だけを送る（<code>FarCrowd.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;塔や屋上からの人混み。描く命令は1回。送るのは、1フレームに1〜数組（1組1.3KB）だけ。&lt;/summary&gt;</span>
@@ -4143,6 +4172,7 @@
     <span class="k">private</span> <span class="k">readonly</span> <span class="k">int</span> _faces, _rows;
     <span class="k">private</span> <span class="k">readonly</span> <span class="k">bool</span> _isEveryone;
     <span class="k">private</span> <span class="t">NativeArray</span>&lt;<span class="t">FarInstance</span>&gt; _people;
+    <span class="k">private</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt; _lastSample;
     <span class="k">private</span> <span class="t">NativeArray</span>&lt;<span class="k">byte</span>&gt; _isDirty;
     <span class="k">private</span> <span class="t">CrowdTable</span>&lt;<span class="t">FarInstance</span>&gt; _table;
     <span class="k">private</span> <span class="t">JobHandle</span> _running;
@@ -4166,7 +4196,7 @@
         _running.<span class="t">Complete</span>();
         _seconds = seconds;
         <span class="t">Resize</span>(people);
-        <span class="k">return</span> <span class="k">new</span> <span class="t">FillFarJob</span> { <span class="t">Eye</span> = eye, <span class="t">Distance</span> = _distance, <span class="t">Seconds</span> = seconds, <span class="t">Faces</span> = _faces, <span class="t">Rows</span> = _rows, <span class="t">IsEveryone</span> = _isEveryone, <span class="t">People</span> = _people, <span class="t">IsDirty</span> = _isDirty };
+        <span class="k">return</span> <span class="k">new</span> <span class="t">FillFarJob</span> { <span class="t">Eye</span> = eye, <span class="t">Distance</span> = _distance, <span class="t">Seconds</span> = seconds, <span class="t">Faces</span> = _faces, <span class="t">Rows</span> = _rows, <span class="t">IsEveryone</span> = _isEveryone, <span class="t">People</span> = _people, <span class="t">LastSample</span> = _lastSample, <span class="t">IsDirty</span> = _isDirty };
     }
 
     <span class="k">internal</span> <span class="k">void</span> <span class="t">Wait</span>(<span class="t">JobHandle</span> running) =&gt; _running = running;
@@ -4177,6 +4207,7 @@
         <span class="k">if</span> (_isDirty.<span class="t">IsCreated</span> &amp;&amp; _isDirty.<span class="t">Length</span> == groups) <span class="k">return</span>;
         <span class="t">Release</span>();
         _people = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">FarInstance</span>&gt;(groups * <span class="t">ResidentNumber</span>.<span class="t">GroupSize</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
+        _lastSample = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">float3</span>&gt;(_people.<span class="t">Length</span>, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
         _isDirty = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="k">byte</span>&gt;(groups, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; _people.<span class="t">Length</span>; i++) _people[i] = <span class="k">new</span> <span class="t">FarInstance</span> { <span class="t">PaletteRow</span> = <span class="t">FarInstance</span>.<span class="t">Hidden</span> };
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; groups; i++) _isDirty[i] = 1;
@@ -4214,6 +4245,7 @@
     <span class="k">private</span> <span class="k">void</span> <span class="t">Release</span>()
     {
         <span class="k">if</span> (_people.<span class="t">IsCreated</span>) _people.<span class="t">Dispose</span>();
+        <span class="k">if</span> (_lastSample.<span class="t">IsCreated</span>) _lastSample.<span class="t">Dispose</span>();
         <span class="k">if</span> (_isDirty.<span class="t">IsCreated</span>) _isDirty.<span class="t">Dispose</span>();
         _table?.<span class="t">Dispose</span>();
     }

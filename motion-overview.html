@@ -272,18 +272,18 @@
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>姿勢を棒の人に着せて写真に撮れる（<code>PosePhotoTests.cs</code>）。足が動かない不具合は直った。本物の人の体では、まだ見ていない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>仮配役LYRAの54本の骨を町の姿勢制御につなぎ、Windows版で歩行・運転と復帰を確認。段差や地面との接触には調整が残ります。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>一覧、印付け、候補の地図、つなぎ目の試し再生の計算は試験済み（<code>MotionStudioTests.cs</code>）。窓は、まだ人の目で開いていない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth yes">有る</span></td><td>版の番号、変わった1本だけの作り直し、失敗の報告、アニメーションの資産からの取り込み（<code>MotionBaker.cs</code>、<code>MotionBakeTests.cs</code>、<code>RigTests.cs</code>）</td></tr>
 <tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>PCの172本と収録60分、人数の上限で、大きさと最悪のフレームを Mac で測った（<code>PoseSoakTests.cs</code>）。動きは式で作った物。スマートフォンの実機は、まだ</td></tr>
 <tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td>候補が席より多いと、近い人から座らせ、あふれた人は群衆に回す（<code>PosePool.cs</code>、<code>PoseWorldTests.cs</code>）</td></tr>
 <tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td>4段の表と、重いときに自動で下げる仕組み。遊んでいる間に替えても姿勢は続く（<code>PoseQuality.cs</code>、<code>PoseWorldTests.cs</code>）</td></tr>
 <tr><td>負荷の分散</td><td><span class="depth yes">有る</span></td><td>時間の上限に近付いたら、手順を減らし、残りの人を次のフレームへ送る（<code>PosePool.cs</code>、<code>PoseSoakTests.cs</code>）</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>歩きの足音、泳ぎ、はしご、扉、風、狙い、縁、壁への手付きは1人の体でつながる（<code>PoseWorldTests.cs</code>、<code>PoseTouchTests.cs</code>）。壁際で押し倒すと、骨が壁へ最大28cm入る</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>PoseWorldTests</code> で壁際の転倒、泳ぎ、はしご、縁、足音、視線を確認。壁に向けて押し倒す試験では最も近い骨も壁から2.5cm手前に収まりました。さまざまな体格での確認は残っています。</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>塀を越える途中で保存しても、安全な場所から立って始まる（<code>HeroMotionSection.cs</code>、<code>PoseWorldTests.cs</code>）</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>直近10秒の作り直しは 0.000mm で一致（<code>PoseReplay.cs</code>、<code>PoseWorldTests.cs</code>）。重ね表示の画面は、まだ人の目で見ていない</td></tr>
 <tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>壊れた数、足りない動き、古いデータ、途中で切れたデータ（<code>PosePipelineTests.cs</code>、<code>MotionStudioTests.cs</code>、<code>PoseWorldTests.cs</code>）</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>でたらめな操作の2分相当（<code>PoseSoakTests.cs</code>）が不合格。30分相当は、まだ回していない</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td><code>PoseSoakTests</code> の30分相当、12人・108,000フレームで足滑りは2.68cm/秒。腰が離れた例が1件、復帰の最長17.5秒、メモリ増加10.8MBで未合格です。基準はそれぞれ0件、14秒未満、8MB未満です。</td></tr>
 </tbody>
 </table>
 </div>
@@ -562,6 +562,17 @@
     <span class="k">if</span> (pose.<span class="t">IsSound</span>())
     {
         <span class="k">for</span> (<span class="k">var</span> bone = 0; bone &lt; count; bone++) pose[bone] = math.normalize(pose[bone]);
+        <span class="c">// 段差を越えて立ち上がる途中で基準点が動いても、補間した腰が体から離れないようにする。</span>
+        <span class="k">var</span> reach = context.<span class="t">Skeleton</span>.<span class="t">Value</span>.<span class="t">HipHeight</span> * 2.1f;
+        <span class="k">var</span> over = math.lengthsq(pose.<span class="t">Hips</span>) &gt; reach * reach;
+        <span class="k">if</span> (over) pose.<span class="t">Hips</span> = math.normalizesafe(pose.<span class="t">Hips</span>) * reach;
+        <span class="k">if</span> ((state.<span class="t">IsReady</span> &amp;&amp; !input.<span class="t">IsTeleported</span> &amp;&amp; <span class="t">SmoothTransition</span>(input, <span class="k">ref</span> state, <span class="k">ref</span> pose, count, context.<span class="t">Skeleton</span>.<span class="t">Value</span>.<span class="t">HipHeight</span>)) || over)
+        {
+            <span class="t">PoseMath</span>.<span class="t">Forward</span>(<span class="k">ref</span> context.<span class="t">Skeleton</span>.<span class="t">Value</span>, <span class="k">ref</span> pose, input.<span class="t">Root</span>, <span class="k">ref</span> world, count);
+            <span class="c">// 回転の補間でも手足が動く。最終姿勢で壁との接触を再検査する。</span>
+            <span class="k">if</span> (state.<span class="t">WasBody</span> &amp;&amp; <span class="t">Has</span>(input, <span class="t">PoseFeatures</span>.<span class="t">Body</span>))
+                <span class="t">ClearWalls</span>(input, <span class="k">ref</span> pose, <span class="k">ref</span> world, count, context.<span class="t">Skeleton</span>.<span class="t">Value</span>.<span class="t">HipHeight</span>);
+        }
         state.<span class="t">Safe</span> = pose;
         <span class="k">return</span>;
     }
@@ -968,6 +979,7 @@
 
     [<span class="t">BurstCompile</span>]
     [<span class="t">WithPresent</span>(<span class="k">typeof</span>(<span class="t">ModeVelocity</span>))]
+    [<span class="t">WithNone</span>(<span class="k">typeof</span>(<span class="t">RidingBodyBackup</span>))]
     <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ApplyJob</span> : <span class="t">IJobEntity</span>
     {
         <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(
@@ -1088,7 +1100,12 @@
 
     <span class="k">var</span> handle = <span class="t">Rank</span>(quality, governor, dt, <span class="t">Dependency</span>);
     handle = <span class="t">Evaluation</span>().<span class="t">Schedule</span>(_due, 1, handle);
-    handle = <span class="k">new</span> <span class="t">ShowJob</span> { <span class="t">Pool</span> = _pool, <span class="t">DeltaTime</span> = dt, <span class="t">Skeletons</span> = <span class="t">GetComponentLookup</span>&lt;<span class="t">PoseBody</span>&gt;(<span class="k">true</span>), <span class="t">Standard</span> = _standard, <span class="t">Transforms</span> = <span class="t">GetComponentLookup</span>&lt;<span class="t">LocalToWorld</span>&gt;(<span class="k">true</span>) }
+    handle = <span class="k">new</span> <span class="t">ShowJob</span>
+    {
+        <span class="t">Pool</span> = _pool, <span class="t">DeltaTime</span> = dt, <span class="t">Skeletons</span> = <span class="t">GetComponentLookup</span>&lt;<span class="t">PoseBody</span>&gt;(<span class="k">true</span>), <span class="t">Standard</span> = _standard,
+        <span class="t">Transforms</span> = <span class="t">GetComponentLookup</span>&lt;<span class="t">LocalToWorld</span>&gt;(<span class="k">true</span>), <span class="t">Riders</span> = <span class="t">GetComponentLookup</span>&lt;<span class="t">Riding</span>&gt;(<span class="k">true</span>),
+        <span class="t">Hands</span> = <span class="t">GetComponentLookup</span>&lt;<span class="t">RidingHands</span>&gt;(<span class="k">true</span>),
+    }
         .<span class="t">Schedule</span>(_pool.<span class="t">Seats</span>.<span class="t">Length</span>, 4, handle);
     handle = <span class="k">new</span> <span class="t">PublishJob</span>
     {
@@ -1554,7 +1571,11 @@
     {
         <span class="k">var</span> hasLibrary = <span class="t">SystemAPI</span>.<span class="t">TryGetSingleton</span>&lt;<span class="t">PoseLibrary</span>&gt;(<span class="k">out</span> <span class="k">var</span> library);
         <span class="k">if</span> (hasLibrary) state.<span class="t">Dependency</span> = <span class="k">new</span> <span class="t">ActJob</span> { <span class="t">Library</span> = library.<span class="t">Value</span>, <span class="t">DeltaTime</span> = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span> }.<span class="t">ScheduleParallel</span>(state.<span class="t">Dependency</span>);
-        state.<span class="t">Dependency</span> = <span class="k">new</span> <span class="t">ReactJob</span> { <span class="t">DeltaTime</span> = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span> }.<span class="t">ScheduleParallel</span>(state.<span class="t">Dependency</span>);
+        state.<span class="t">Dependency</span> = <span class="k">new</span> <span class="t">ReactJob</span>
+        {
+            <span class="t">DeltaTime</span>=<span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>,
+            <span class="t">Sockets</span>=<span class="t">SystemAPI</span>.<span class="t">GetComponentLookup</span>&lt;<span class="t">PoseSockets</span>&gt;(<span class="k">true</span>)
+        }.<span class="t">ScheduleParallel</span>(state.<span class="t">Dependency</span>);
     }
 
     <span class="c">/// &lt;summary&gt;動きのデータの「根元の移動」で体を進める。踏み込みの長さは、動きを作った人が決めたまま出る。&lt;/summary&gt;</span>
@@ -1584,10 +1605,11 @@
     <span class="k">private</span> <span class="k">partial</span> <span class="k">struct</span> <span class="t">ReactJob</span> : <span class="t">IJobEntity</span>
     {
         <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">MaxChase</span> = 9f;
+        [<span class="t">ReadOnly</span>] <span class="k">public</span> <span class="t">ComponentLookup</span>&lt;<span class="t">PoseSockets</span>&gt; <span class="t">Sockets</span>;
 
         <span class="k">public</span> <span class="k">float</span> <span class="t">DeltaTime</span>;
 
-        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body, <span class="k">ref</span> <span class="t">LocalTransform</span> transform, <span class="k">in</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">ReactionOutput</span> output, <span class="k">in</span> <span class="t">PointBody</span> points)
+        <span class="k">private</span> <span class="k">void</span> <span class="t">Execute</span>(<span class="t">Entity</span> entity,<span class="k">ref</span> <span class="t">KinematicCharacterBody</span> body, <span class="k">ref</span> <span class="t">LocalTransform</span> transform, <span class="k">in</span> <span class="t">Reaction</span> reaction, <span class="k">in</span> <span class="t">ReactionOutput</span> output, <span class="k">in</span> <span class="t">PointBody</span> points)
         {
             <span class="k">switch</span> (reaction.<span class="t">Stage</span>)
             {
@@ -1597,7 +1619,12 @@
                     <span class="k">break</span>;
                 <span class="k">case</span> <span class="t">ReactionStage</span>.<span class="t">Falling</span>:
                     <span class="c">// 倒れた体を、カプセルが追う。起き上がる場所と、当たり判定の場所が、見えている体と離れない</span>
-                    <span class="k">var</span> to = (points[<span class="t">BodyPoint</span>.<span class="t">Hips</span>] - transform.<span class="t">Position</span>).xz;
+                    <span class="k">var</span> hips=points[<span class="t">BodyPoint</span>.<span class="t">Hips</span>];
+                    <span class="c">// 壁際では、実際の背丈を考慮して押し戻した腰を追う。差し替えたばかりの古い席は無視する。</span>
+                    <span class="k">if</span> ((points.<span class="t">AgeA</span>&gt;0 || points.<span class="t">AgeB</span>&gt;0) &amp;&amp; <span class="t">Sockets</span>.<span class="t">TryGetComponent</span>(entity,<span class="k">out</span> <span class="k">var</span> sockets)
+                        &amp;&amp; math.lengthsq(sockets.<span class="t">Hips</span>.rot.value)&gt;0.9f &amp;&amp; math.distancesq(hips,sockets.<span class="t">Hips</span>.pos)&lt;1.05f*1.05f)
+                        hips=sockets.<span class="t">Hips</span>.pos;
+                    <span class="k">var</span> to = (hips - transform.<span class="t">Position</span>).xz;
                     <span class="k">var</span> speed = to / math.max(<span class="t">DeltaTime</span>, 1e-3f);
                     speed *= math.min(1f, <span class="t">MaxChase</span> / math.max(math.length(speed), 1e-3f));
                     body.<span class="t">RelativeVelocity</span>.x = speed.x;

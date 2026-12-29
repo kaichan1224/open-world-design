@@ -280,23 +280,23 @@
 <figcaption>矢印3本の太さを保つことが、この章の目的。4本目を足したくなったら、どちらかの置き場所を間違えている合図。</figcaption>
 </figure>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 1 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 4 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>画面12枚の行き来は .NET の試験に通った。見た目（UI Toolkit）は書いたが、描いた画面を1枚も見ていない（<code>ScreenHost.cs</code>）</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>PictureTests</code> で4つの画面寸法と日本語、英語、ドイツ語、長い表記を組み合わせ、文字サイズ150%までの重なりと見切れを検査。実機での読みやすさは要確認です。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>画面の一覧作りと、流れと部品を見る窓（<code>OutGameWindow.cs</code>）。開いて使っていない</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>画面の一覧を資産へ書き出す（<code>ScreenAssetsMaker.cs</code>）。動かしていない</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>持ち物1,000件と、画面の行き来1万周の試験を書いた（<code>LongRunTests.cs</code>）。まだ走らせていない</td></tr>
+<tr><td>実データの量</td><td><span class="depth yes">有る</span></td><td><code>PictureTests.cs</code> で持ち物1,000件を7行で表示。<code>LongRunTests.cs</code> は画面を1万周、実際のUIは1,000周して部品数199個を維持。メモリーの増加はありませんでした。</td></tr>
 <tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>知らせは3つまで見せ、8つまで待たせる（<code>Toasts.cs</code>）。画面で見ていない</td></tr>
-<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>1つの段から7分野へ配る（<code>TierSystem.cs</code>）。型が通っただけで、動かしていない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>一覧は、見えている行だけを作る（<code>RowList.cs</code>）。スクロールの重さは測っていない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>インゲームとの受け渡しは1か所にまとめた（<code>EcsGameSession.cs</code>、<code>GameWiring.cs</code>）。本物の場面を通す試験はない</td></tr>
+<tr><td>品質の段</td><td><span class="depth yes">有る</span></td><td><code>TierTests.cs</code> で低・中・高・PCの4段階、起動後に加わった機能への反映、自動と手動の切替、破壊処理の負荷調整を確認。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td><code>PictureTests.cs</code> で1,000件の一覧をスクロールし、7行だけを再利用。行の入れ替え時の割り当ては表示上0.0バイト。最も遅い端末で再計測します。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>SessionTests.cs</code> で開始条件と設定の受け渡し、一度だけ届く通知、移動中の中止、300回の開始と破棄を確認。全場面での実行版試験は残ります。</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td>設定の版上げ、中断した所からの復帰（<code>ResumePoint.cs</code>、<code>SaveVersionTests.cs</code>）</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>直近64回の画面の移り変わりを残す（<code>FlowLog.cs</code>）。巻き戻しはない</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>通信の再試行、時間切れ、二重送信の防止は試験に通った（<code>RemoteGate.cs</code>、<code>RemoteTests.cs</code>）。壊れたセーブの代わりは、動かしていない（<code>SlotStore.cs</code>）</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>長く回す試験は書いた（<code>LongRunTests.cs</code>）。走らせていない</td></tr>
+<tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td><code>RemoteTests.cs</code> で通信断、時間切れと二重送信を確認。<code>SlotStoreTests.cs</code> で破損時の復旧、新しい版の保護、旧版の引き継ぎを確認。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td><code>LongRunTests.cs</code> で7万回の画面移動、<code>PictureTests.cs</code> で実画面7,000回の移動を完了。通信や中断を含む30分間の実機検証が残ります。</td></tr>
 </tbody>
 </table>
 </div>
@@ -896,7 +896,13 @@
     <span class="k">public</span> <span class="k">void</span> <span class="t">Configure</span>(<span class="t">World</span> world)
     {
         _materials = <span class="t">DefaultMaterials</span>.<span class="t">Create</span>(<span class="t">Allocator</span>.<span class="t">Persistent</span>);
-        <span class="t">DestructionInstaller</span>.<span class="t">Install</span>(world.<span class="t">EntityManager</span>, <span class="t">DestructionBudget</span>.<span class="t">For</span>(_device.<span class="t">Row</span>.<span class="t">Destruction</span>), _materials);
+        <span class="k">var</span> ceiling = _device.<span class="t">Row</span>.<span class="t">Destruction</span>;
+        <span class="k">var</span> owner = <span class="t">DestructionInstaller</span>.<span class="t">Install</span>(world.<span class="t">EntityManager</span>, <span class="t">DestructionBudget</span>.<span class="t">For</span>(ceiling), _materials);
+        world.<span class="t">EntityManager</span>.<span class="t">AddComponentData</span>(owner, <span class="k">new</span> <span class="t">DestructionQuality</span>
+        {
+            <span class="t">Tier</span> = ceiling, <span class="t">Highest</span> = ceiling, <span class="t">IsAutomatic</span> = _device.<span class="t">IsAutomatic</span>,
+            <span class="t">LimitMilliseconds</span> = ceiling == <span class="t">DestructionTier</span>.<span class="t">Desktop</span> ? 4f : 2f,
+        });
         world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">StructurePersistenceSystem</span>&gt;().<span class="t">Initialize</span>(_broken);
         world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">StructureRepairSystem</span>&gt;().<span class="t">Initialize</span>(_broken);
         world.<span class="t">GetOrCreateSystemManaged</span>&lt;<span class="t">StructureViewSystem</span>&gt;().<span class="t">Initialize</span>(_views);
@@ -954,6 +960,7 @@
     <span class="k">private</span> <span class="k">readonly</span> <span class="k">bool</span> _isPhone;
 
     <span class="k">public</span> <span class="t">WorldTier</span> <span class="t">Tier</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsAutomatic</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; } = <span class="k">true</span>;
     <span class="k">public</span> <span class="t">TierRow</span> <span class="t">Row</span> =&gt; <span class="t">TierRow</span>.<span class="t">Of</span>(<span class="t">Tier</span>);
     <span class="k">public</span> <span class="k">event</span> <span class="t">Action</span> <span class="t">Changed</span>;
 
@@ -974,8 +981,10 @@
             <span class="s">"high"</span> =&gt; _isPhone ? <span class="t">WorldTier</span>.<span class="t">MobileHigh</span> : <span class="t">WorldTier</span>.<span class="t">Pc</span>,
             _ =&gt; _automatic,
         };
-        <span class="k">if</span> (tier == <span class="t">Tier</span>) <span class="k">return</span>;
+        <span class="k">bool</span> automatic = quality != <span class="s">"low"</span> &amp;&amp; quality != <span class="s">"middle"</span> &amp;&amp; quality != <span class="s">"high"</span>;
+        <span class="k">if</span> (tier == <span class="t">Tier</span> &amp;&amp; automatic == <span class="t">IsAutomatic</span>) <span class="k">return</span>;
         <span class="t">Tier</span> = tier;
+        <span class="t">IsAutomatic</span> = automatic;
         <span class="t">Changed</span>?.<span class="t">Invoke</span>();
     }
 

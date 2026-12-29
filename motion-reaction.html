@@ -786,6 +786,10 @@
     {
         <span class="k">var</span> before = body;
         <span class="t">Fall</span>(<span class="k">ref</span> body, h);
+        <span class="c">// 壁に押された姿勢で骨の長さを直すと、その補正が次の速度に乗ってしまう。</span>
+        <span class="c">// 重力を加えた直後の運動エネルギーを上限にする。壁から離れた後は通常の転倒へ戻る。</span>
+        <span class="k">var</span> againstWall = body.<span class="t">AgeA</span> &gt; 0 || body.<span class="t">AgeB</span> &gt; 0;
+        <span class="k">var</span> energy = againstWall ? <span class="t">Kinetic</span>(body) : 0f;
         <span class="k">if</span> (stiffness &gt; 0f) <span class="t">HoldPose</span>(<span class="k">ref</span> body, pose, 1f - math.exp(-stiffness * 40f * h));
         <span class="k">for</span> (<span class="k">var</span> pass = 0; pass &lt; <span class="t">Passes</span>; pass++)
         {
@@ -795,6 +799,13 @@
         }
         <span class="k">var</span> touching = <span class="t">KeepAbove</span>(<span class="k">ref</span> body, before, shape.<span class="t">Radius</span>, floor);
         <span class="t">UpdateVelocity</span>(<span class="k">ref</span> body, before, touching, h);
+        <span class="k">if</span> (againstWall)
+        {
+            <span class="k">var</span> after = <span class="t">Kinetic</span>(body);
+            <span class="k">if</span> (after &lt;= energy) <span class="k">continue</span>;
+            <span class="k">var</span> ratio = math.sqrt(energy / after);
+            <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointCount</span>; i++) body.<span class="t">Points</span>.<span class="t">ElementAt</span>(i).<span class="t">Velocity</span> *= ratio;
+        }
     }
 }</code></pre>
 </figure>
@@ -905,19 +916,33 @@
         {
             <span class="k">if</span> (reaction.<span class="t">Stage</span> != <span class="t">ReactionStage</span>.<span class="t">Falling</span> || body.<span class="t">Points</span>.<span class="t">Length</span> != <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>) <span class="k">return</span>;
             <span class="k">var</span> center = transform.<span class="t">Position</span> + math.up() * (measure.<span class="t">Height</span> * <span class="t">LowCenter</span>);
+            body.<span class="t">BeginContacts</span>(math.distancesq(body[<span class="t">BodyPoint</span>.<span class="t">Hips</span>],center)&gt;<span class="t">Teleport</span>*<span class="t">Teleport</span>);
             <span class="t">Follow</span>(<span class="k">ref</span> body, reaction, center);
             <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>; i++)
             {
                 <span class="k">ref</span> <span class="k">var</span> point = <span class="k">ref</span> body.<span class="t">Points</span>.<span class="t">ElementAt</span>(<span class="t">Order</span>[i]);
                 <span class="k">var</span> from = i == 0 ? center : body.<span class="t">Points</span>[<span class="t">From</span>[i]].<span class="t">Position</span>;
                 <span class="k">var</span> way = math.normalizesafe(point.<span class="t">Position</span> - from);
-                <span class="k">var</span> hit = <span class="t">World</span>.<span class="t">Cast</span>(from, point.<span class="t">Position</span> + way * shape.<span class="t">Radius</span>);
+                <span class="c">// 頭やつま先は点を結んだ線より出ることがある。既存の光線を少し延ばして近い壁も伝える。</span>
+                <span class="k">var</span> hit = <span class="t">World</span>.<span class="t">Cast</span>(from, point.<span class="t">Position</span> + way * (shape.<span class="t">Radius</span>+0.27f));
                 <span class="k">if</span> (!hit.<span class="t">IsFound</span>) <span class="k">continue</span>;
+                body.<span class="t">Wall</span>(hit.<span class="t">Point</span>,hit.<span class="t">Normal</span>);
+                <span class="k">if</span> (math.distancesq(hit.<span class="t">Point</span>,from)&gt;math.distancesq(point.<span class="t">Position</span>+way*shape.<span class="t">Radius</span>,from)) <span class="k">continue</span>;
                 <span class="k">var</span> depth = math.dot(hit.<span class="t">Point</span> - point.<span class="t">Position</span>, hit.<span class="t">Normal</span>) + shape.<span class="t">Radius</span>;
                 <span class="k">if</span> (depth &lt;= 0f) <span class="k">continue</span>;
                 point.<span class="t">Position</span> += hit.<span class="t">Normal</span> * depth;
                 point.<span class="t">Velocity</span> -= hit.<span class="t">Normal</span> * math.min(math.dot(point.<span class="t">Velocity</span>, hit.<span class="t">Normal</span>), 0f);
                 point.<span class="t">Velocity</span> *= <span class="t">Rub</span>; <span class="c">// 面をこする分だけ、勢いを失う</span>
+            }
+            <span class="c">// 壁と平行に折れ曲がった腕や首には、骨に沿う光線だけでは壁が当たらない。</span>
+            <span class="c">// 転倒中だけ、胸の高さで実寸の背骨が届く範囲も見る。見た目の補正だけに使う。</span>
+            center.y=math.max(center.y,body[<span class="t">BodyPoint</span>.<span class="t">Chest</span>].y);
+            <span class="k">float</span> span=math.min(1.3f,measure.<span class="t">Height</span>*0.64f);
+            <span class="k">for</span> (<span class="k">int</span> i=0;i&lt;4;i++)
+            {
+                <span class="k">var</span> step=(i&lt;2?math.right():math.forward())*((i&amp;1)==0 ? span:-span);
+                <span class="k">var</span> hit=<span class="t">World</span>.<span class="t">Cast</span>(center,center+step);
+                <span class="k">if</span> (hit.<span class="t">IsFound</span> &amp;&amp; math.dot(hit.<span class="t">Normal</span>,step)&lt;-0.25f) body.<span class="t">Wall</span>(hit.<span class="t">Point</span>,hit.<span class="t">Normal</span>);
             }
         }
 
@@ -1059,7 +1084,9 @@
     <span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="k">int</span> count)
 {
     <span class="k">ref</span> <span class="k">var</span> skeleton = <span class="k">ref</span> context.<span class="t">Skeleton</span>.<span class="t">Value</span>;
-    <span class="k">var</span> isBody = input.<span class="t">Handover</span> &gt; 0.5f &amp;&amp; input.<span class="t">Points</span>.<span class="t">Points</span>.<span class="t">Length</span> == <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>;
+    <span class="c">// 復帰や転送直後に、旧位置の物理点で新しい体を引き戻さない。</span>
+    <span class="k">var</span> isBody = input.<span class="t">Handover</span> &gt; 0.5f &amp;&amp; input.<span class="t">Points</span>.<span class="t">Points</span>.<span class="t">Length</span> == <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>
+        &amp;&amp; math.distancesq(input.<span class="t">Points</span>[<span class="t">BodyPoint</span>.<span class="t">Hips</span>], input.<span class="t">Root</span>.pos) &lt; math.pow(1.85f * skeleton.<span class="t">HipHeight</span>, 2f);
     <span class="k">if</span> (!isBody)
     {
         <span class="k">if</span> (!state.<span class="t">WasBody</span>) <span class="k">return</span>;
@@ -1076,9 +1103,13 @@
     }
 
     <span class="k">var</span> isFirst = !state.<span class="t">WasBody</span>;
-    <span class="k">var</span> fallen = result.<span class="t">Local</span>; <span class="c">// 手首と指は、倒れる前の形のまま</span>
-    <span class="t">Shape</span>(<span class="k">ref</span> skeleton, input.<span class="t">Points</span>, input.<span class="t">Root</span>, <span class="k">ref</span> result.<span class="t">World</span>, <span class="k">ref</span> fallen, input.<span class="t">DeltaTime</span>);
-    <span class="k">if</span> (isFirst)
+    <span class="c">// 初めて表示する時点ですでに転倒している場合、以前の骨は存在しない。</span>
+    <span class="k">var</span> fallen = state.<span class="t">IsReady</span> ? result.<span class="t">Local</span> : pose;
+    <span class="k">if</span> (state.<span class="t">IsReady</span>)
+        <span class="t">Shape</span>(<span class="k">ref</span> skeleton, input.<span class="t">Points</span>, input.<span class="t">Root</span>, <span class="k">ref</span> result.<span class="t">World</span>, <span class="k">ref</span> fallen, input.<span class="t">DeltaTime</span>);
+    <span class="k">else</span>
+        <span class="t">Shape</span>(<span class="k">ref</span> skeleton, input.<span class="t">Points</span>, input.<span class="t">Root</span>, <span class="k">ref</span> world, <span class="k">ref</span> fallen, input.<span class="t">DeltaTime</span>);
+    <span class="k">if</span> (isFirst &amp;&amp; state.<span class="t">IsReady</span>)
     {
         <span class="k">var</span> last = result.<span class="t">Local</span>;
         <span class="t">Rebase</span>(<span class="k">ref</span> last, state.<span class="t">Root</span>, input.<span class="t">Root</span>);
@@ -1086,49 +1117,45 @@
     }
     <span class="k">if</span> (state.<span class="t">Inertia</span>.<span class="t">IsActive</span>) state.<span class="t">Inertia</span>.<span class="t">Apply</span>(<span class="k">ref</span> fallen, count);
     state.<span class="t">WasBody</span> = <span class="k">true</span>;
-    state.<span class="t">Earlier</span> = state.<span class="t">Last</span> = pose = fallen;
+    pose = fallen;
     state.<span class="t">LeftLock</span> = <span class="k">default</span>;
     state.<span class="t">RightLock</span> = <span class="k">default</span>;
     state.<span class="t">Feet</span> = <span class="t">FootIkMemory</span>.<span class="t">Flat</span>;
     state.<span class="t">FootWeight</span> = 0f;
     <span class="t">PoseMath</span>.<span class="t">Forward</span>(<span class="k">ref</span> skeleton, <span class="k">ref</span> pose, input.<span class="t">Root</span>, <span class="k">ref</span> world, count);
+    <span class="t">ClearWalls</span>(input,<span class="k">ref</span> pose,<span class="k">ref</span> world,count,skeleton.<span class="t">HipHeight</span>);
+    state.<span class="t">Earlier</span> = state.<span class="t">Last</span> = pose;
 }
 
-<span class="c">/// &lt;summary&gt;同じ世界の姿勢を、別の置き場所から見た数字に直す。&lt;/summary&gt;</span>
-<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Rebase</span>(<span class="k">ref</span> <span class="t">LocalPose</span> pose, <span class="k">in</span> <span class="t">RigidTransform</span> from, <span class="k">in</span> <span class="t">RigidTransform</span> to)
+<span class="c">// 点は止まっても、実寸の背骨や肘は縮まない。体の長さを変えず、壁からはみ出た分だけ腰を戻す。</span>
+<span class="c">// 床の接地を変えないよう水平方向で解き、直角の隅では両方の壁を使う。</span>
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">ClearWalls</span>(<span class="k">in</span> <span class="t">PoseInput</span> input,<span class="k">ref</span> <span class="t">LocalPose</span> pose,<span class="k">ref</span> <span class="t">WorldPose</span> world,<span class="k">int</span> count,<span class="k">float</span> hipHeight)
 {
-    <span class="k">var</span> back = math.inverse(to);
-    pose.<span class="t">Hips</span> = math.transform(back, math.transform(from, pose.<span class="t">Hips</span>));
-    pose[<span class="t">BoneId</span>.<span class="t">Hips</span>] = math.normalize(math.mul(math.mul(back.rot, from.rot), pose[<span class="t">BoneId</span>.<span class="t">Hips</span>]));
+    <span class="k">var</span> a=input.<span class="t">Points</span>.<span class="t">WallA</span>;
+    <span class="k">var</span> b=input.<span class="t">Points</span>.<span class="t">WallB</span>;
+    <span class="k">if</span> (math.lengthsq(a.xyz)+math.lengthsq(b.xyz)&lt;0.1f) <span class="k">return</span>;
+    <span class="k">float3</span> delta=0;
+    <span class="t">Separate</span>(a,<span class="k">ref</span> world,<span class="k">ref</span> delta);
+    <span class="t">Separate</span>(b,<span class="k">ref</span> world,<span class="k">ref</span> delta);
+    <span class="k">if</span> (math.dot(a.xz,b.xz)&lt;-0.02f) <span class="t">Separate</span>(a,<span class="k">ref</span> world,<span class="k">ref</span> delta);
+    <span class="k">if</span> (math.lengthsq(delta)&lt;1e-10f) <span class="k">return</span>;
+    <span class="c">// 体が壁に対して垂直に倒れたとき、頭から腰までの長さが必要になる。</span>
+    delta*=math.min(1f,hipHeight/math.length(delta));
+    pose.<span class="t">Hips</span>+=math.rotate(math.inverse(input.<span class="t">Root</span>.rot),delta);
+    <span class="k">for</span> (<span class="k">int</span> i=1;i&lt;count;i++) world.<span class="t">Position</span>(i)+=delta;
 }
 
-<span class="c">/// &lt;summary&gt;立っている姿勢から、点の体を作る。倒れ始める瞬間の、最初の形になる。&lt;/summary&gt;</span>
-<span class="k">public</span> <span class="k">static</span> <span class="t">PointBody</span> <span class="t">PointsOf</span>(<span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="k">float3</span> velocity)
+<span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Separate</span>(<span class="k">float4</span> plane,<span class="k">ref</span> <span class="t">WorldPose</span> world,<span class="k">ref</span> <span class="k">float3</span> delta)
 {
-    <span class="k">var</span> body = <span class="k">default</span>(<span class="t">PointBody</span>);
-    <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>; i++)
-        body.<span class="t">Points</span>.<span class="t">Add</span>(<span class="k">new</span> <span class="t">PointState</span> { <span class="t">Position</span> = <span class="t">PlaceOf</span>(<span class="k">ref</span> world, (<span class="t">BodyPoint</span>)i), <span class="t">Velocity</span> = velocity });
-    <span class="k">return</span> body;
-}
-
-<span class="k">private</span> <span class="k">static</span> <span class="k">float3</span> <span class="t">PlaceOf</span>(<span class="k">ref</span> <span class="t">WorldPose</span> world, <span class="t">BodyPoint</span> point) =&gt; point <span class="k">switch</span>
-{
-    <span class="t">BodyPoint</span>.<span class="t">Head</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Head</span>) + math.rotate(world.<span class="t">Rotation</span>(<span class="t">BoneId</span>.<span class="t">Head</span>), <span class="k">new</span> <span class="k">float3</span>(0f, 0.08f, 0.02f)),
-    <span class="t">BodyPoint</span>.<span class="t">Chest</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">UpperChest</span>),
-    <span class="t">BodyPoint</span>.<span class="t">Hips</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">Hips</span>),
-    <span class="t">BodyPoint</span>.<span class="t">LeftShoulder</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftUpperArm</span>),
-    <span class="t">BodyPoint</span>.<span class="t">RightShoulder</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightUpperArm</span>),
-    <span class="t">BodyPoint</span>.<span class="t">LeftHip</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftUpperLeg</span>),
-    <span class="t">BodyPoint</span>.<span class="t">RightHip</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightUpperLeg</span>),
-    <span class="t">BodyPoint</span>.<span class="t">LeftElbow</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftLowerArm</span>),
-    <span class="t">BodyPoint</span>.<span class="t">RightElbow</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightLowerArm</span>),
-    <span class="t">BodyPoint</span>.<span class="t">LeftHand</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftHand</span>),
-    <span class="t">BodyPoint</span>.<span class="t">RightHand</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightHand</span>),
-    <span class="t">BodyPoint</span>.<span class="t">LeftKnee</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftLowerLeg</span>),
-    <span class="t">BodyPoint</span>.<span class="t">RightKnee</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightLowerLeg</span>),
-    <span class="t">BodyPoint</span>.<span class="t">LeftFoot</span> =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">LeftFoot</span>),
-    _ =&gt; world.<span class="t">Position</span>(<span class="t">BoneId</span>.<span class="t">RightFoot</span>),
-};</code></pre>
+    <span class="k">if</span> (math.lengthsq(plane.xz)&lt;0.5f) <span class="k">return</span>;
+    <span class="k">float</span> depth=0;
+    <span class="k">for</span> (<span class="k">int</span> i=1;i&lt;<span class="t">Bones</span>.<span class="t">BodyCount</span>;i++)
+    {
+        <span class="k">float</span> margin=i==(<span class="k">int</span>)<span class="t">BoneId</span>.<span class="t">Head</span>?0.074f:0.025f;
+        depth=math.max(depth,margin-math.dot(plane.xyz,world.<span class="t">Position</span>(i)+delta)-plane.w);
+    }
+    delta.xz+=plane.xz*(depth/math.lengthsq(plane.xz));
+}</code></pre>
 </figure>
 <p>立っている間も、毎フレーム、骨から点の体を作って渡しておきます。倒れる瞬間に、いま見えている姿勢からそのまま落ち始められます。よろけて倒れ、起き上がるまでを通した試験では、腰の動きは1コマに最大12.6cmでした（60fps）。</p>
 <figure class="code">
@@ -1235,6 +1262,21 @@
     }
 
     <span class="c">/// &lt;summary&gt;止まってから起き上がる。滑っている途中で始めると、足が床をこする。&lt;/summary&gt;</span>
+    <span class="c">/// &lt;summary&gt;起き上がる前、床の上で残る小さな振動だけを減らす。空中や滑走中は変えない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Settle</span>(<span class="k">ref</span> <span class="t">PointBody</span> body, <span class="k">in</span> <span class="t">PlaneFloor</span> floor, <span class="k">float</span> radius, <span class="k">float</span> elapsed, <span class="k">float</span> dt)
+    {
+        <span class="k">if</span> (elapsed &lt; 3f || dt &lt;= 0f || floor.<span class="t">Normal</span>.y &lt; 0.7f || <span class="t">PointBodySolver</span>.<span class="t">Speed</span>(body) &gt; 1.2f) <span class="k">return</span>;
+        <span class="k">var</span> contacts = 0;
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>; i++)
+        {
+            <span class="k">var</span> p = body.<span class="t">Points</span>[i].<span class="t">Position</span>;
+            <span class="k">if</span> (p.y &lt;= floor.<span class="t">Height</span>(p.xz) + radius + 0.01f &amp;&amp; ++contacts &gt;= 2) <span class="k">break</span>;
+        }
+        <span class="k">if</span> (contacts &lt; 2) <span class="k">return</span>;
+        <span class="k">var</span> retain = math.exp(-math.min(1f, elapsed - 3f) * 12f * dt);
+        <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>; i++) body.<span class="t">Points</span>.<span class="t">ElementAt</span>(i).<span class="t">Velocity</span> *= retain;
+    }
+
     <span class="k">public</span> <span class="k">static</span> <span class="k">bool</span> <span class="t">IsReady</span>(<span class="k">in</span> <span class="t">PointBody</span> body, <span class="k">float</span> stillSeconds, <span class="k">float</span> needed) =&gt;
         stillSeconds &gt;= needed &amp;&amp; <span class="t">PointBodySolver</span>.<span class="t">Speed</span>(body) &lt; <span class="t">RestSpeed</span>;
 
@@ -1617,6 +1659,8 @@
 {
     <span class="k">public</span> <span class="k">float3</span> <span class="t">Point</span>;
     <span class="k">public</span> <span class="k">float3</span> <span class="t">Normal</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">IsSwimming</span>;
+    <span class="k">public</span> <span class="k">bool</span> <span class="t">NoSupport</span>;
 }
 
 <span class="c">/// &lt;summary&gt;同時に物理で倒れてよい人数。あふれた人は、用意した倒れる動きを再生する。&lt;/summary&gt;</span>
@@ -1652,10 +1696,37 @@
         <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">None</span>) <span class="k">return</span>;
 
         reaction.<span class="t">Elapsed</span> += <span class="t">DeltaTime</span>;
+        <span class="c">// 崖から落ちたときは、地面のない古い点群が復帰した人物を引き戻さないようにする。</span>
+        <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Falling</span> &amp;&amp; reaction.<span class="t">Awareness</span> &gt; 0f)
+        {
+            <span class="k">var</span> detached = body.<span class="t">Points</span>.<span class="t">Length</span> != <span class="t">PointBodySolver</span>.<span class="t">PointCount</span>
+                || !math.all(math.isfinite(body[<span class="t">BodyPoint</span>.<span class="t">Hips</span>]))
+                || math.distancesq(body[<span class="t">BodyPoint</span>.<span class="t">Hips</span>], transform.<span class="t">Position</span>) &gt; math.pow(balance.<span class="t">CenterHeight</span> * 2f, 2f);
+            <span class="k">if</span> (detached || (floor.<span class="t">NoSupport</span> &amp;&amp; reaction.<span class="t">Elapsed</span> &gt; 0.5f))
+            {
+                body.<span class="t">BeginContacts</span>(<span class="k">true</span>);
+                reaction = <span class="t">Calm</span>(reaction);
+                <span class="k">return</span>;
+            }
+        }
+        <span class="k">if</span> (floor.<span class="t">IsSwimming</span>)
+        {
+            <span class="c">// 泳ぎ・潜水は水面と浮力に任せる。水底に体が落ち着くのを待たない。</span>
+            body.<span class="t">BeginContacts</span>(<span class="k">true</span>);
+            <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Stagger</span> &amp;&amp; reaction.<span class="t">Elapsed</span> &lt; 0.6f)
+            {
+                <span class="t">HitAngles</span>(reaction, <span class="k">ref</span> output);
+                reaction.<span class="t">Velocity</span> *= math.exp(-8f * <span class="t">DeltaTime</span>);
+            }
+            <span class="k">else</span> reaction = <span class="t">Calm</span>(reaction);
+            <span class="k">return</span>;
+        }
         <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Stagger</span>) <span class="t">Stagger</span>(<span class="k">ref</span> reaction, <span class="k">ref</span> output, <span class="k">ref</span> body, <span class="k">ref</span> start, balance, transform);
         <span class="k">else</span> <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Falling</span>) <span class="t">Fall</span>(<span class="k">ref</span> reaction, <span class="k">ref</span> output, <span class="k">ref</span> body, start, shape, floor);
         <span class="k">else</span> <span class="k">if</span> (reaction.<span class="t">Stage</span> == <span class="t">ReactionStage</span>.<span class="t">Knockdown</span>) <span class="t">Lie</span>(<span class="k">ref</span> reaction);
         <span class="k">else</span> <span class="k">if</span> (reaction.<span class="t">Elapsed</span> &gt; <span class="t">Reaction</span>.<span class="t">GetUpSeconds</span>) reaction.<span class="t">Stage</span> = <span class="t">ReactionStage</span>.<span class="t">None</span>;
+        <span class="c">// よろけから倒れ始めたそのコマにも、壁で止めた点を姿勢へ渡す。次の物理更新まで待たない。</span>
+        <span class="k">if</span> (reaction.<span class="t">Stage</span>==<span class="t">ReactionStage</span>.<span class="t">Falling</span>) output.<span class="t">Handover</span>=1f;
     }</code></pre>
 </figure>
 <div class="table" tabindex="0">

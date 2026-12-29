@@ -268,23 +268,23 @@
 <figcaption>「置き方」を「画面の割合で置く」にし、画面を「タブレット」に替えてください。赤い印のボタンには親指が届きません。左半分をなぞると歩き、右半分をなぞるとカメラが回ります。</figcaption>
 </figure>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 2 / 9</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 3 / 9</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>横長画面で移動、視点、配達、観測、設定を確認。片手を離した場合と実機での操作を調整中。</td></tr>
-<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>配置と指の動きを見る窓（<code>TouchLayoutWindow.cs</code>、<code>TouchWatchWindow.cs</code>）。開いて使っていない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>ScreenLayoutTests.cs</code> で5種類の画面、親指50・64・80mmと左右反転を確認。港の横長画面で移動、配達、観測を完走。実機の複数指の操作は未確認です。</td></tr>
+<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td><code>TouchToolsTests.cs</code> で移動、取り消し、配置の保存、端の制限、ボタンの重なりの拒否を確認。編集画面での使いやすさの確認が残ります。</td></tr>
 <tr><td>焼き込み</td><td><span class="depth na">対象外</span></td><td>焼き込むデータがありません</td></tr>
 <tr><td>実データの量</td><td><span class="depth na">対象外</span></td><td>一度に見る指は5本までです</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>6本目からの指は受けない（<code>TouchRouter.cs</code>）。前の版の試験には通った。今の版は試していない</td></tr>
+<tr><td>あふれ</td><td><span class="depth yes">有る</span></td><td><code>TouchRouter</code> が同時に5本を追跡します。6本目を記録して受け付けず、指を離した後は同じIDで入力を再開できることを <code>TouchInputTests</code> で確認。超過は <code>TouchWatchWindow</code> で確認できます。</td></tr>
 <tr><td>品質の段</td><td><span class="depth na">対象外</span></td><td>端末の強さで変える所がありません。画面の大きさへの対応は、画面の項目に入れます</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth no">無い</span></td><td>重さを測っていない。変わった所だけを描き直す工夫も、確かめていない（<code>TouchOverlay.cs</code>）</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>歩き、戦闘、ぶら下がり、運転で操作を切り替える。<code>TouchInputTests.cs</code> で移動と視点、攻撃の同時入力を確認。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td><code>TouchToolsTests.cs</code> で1万回の入力処理における追加割り当ては0バイト。端末ごとに操作から実際に表示されるまでの時間を計測する必要があります。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>TouchInputTests.cs</code> で移動と視点の分離、攻撃中の旋回、運転と徒歩の切替、ぶら下がりからの離脱を確認。全場面での片手操作は未確認です。</td></tr>
 <tr><td>読み込みと保存</td><td><span class="depth yes">有る</span></td><td><code>TouchToolsTests.cs</code> で現在の配置の保存と復元、旧版からの移行、壊れた値の標準化を確認。</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>指の動きの記録、再生、遅れの計測ができる。実機で入力から表示までの時間を測る必要がある。</td></tr>
 <tr><td>戻り道</td><td><span class="depth yes">有る</span></td><td>小さすぎる配置の拒否、画面の端まで引いた時の安全領域、密度の不明な画面、着信による入力の中断からの復帰を確認。</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>入力・配置・編集の60件が合格。実機の長時間プレイで誤入力と発熱の確認が残る。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td><code>TouchToolsTests.cs</code> で1万回の入力後に指の記録が残らないことを確認。実機での長時間プレイで誤操作と発熱を計測します。</td></tr>
 </tbody>
 </table>
 </div>
@@ -556,13 +556,13 @@
     <span class="c">/// &lt;summary&gt;標準の配置。攻撃の周りに、よく押す順に近い所から並べる。&lt;/summary&gt;</span>
     <span class="k">public</span> <span class="k">static</span> <span class="k">readonly</span> <span class="t">IReadOnlyList</span>&lt;<span class="t">ButtonSpec</span>&gt; <span class="t">Standard</span> = <span class="k">new</span>[]
     {
-        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(21f, 17f), 15f, isFrequent: <span class="k">true</span>),
-        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Dodge</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(18f, 33f), 11f, isFrequent: <span class="k">true</span>),
-        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Jump</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(31.5f, 29f), 11f, isFrequent: <span class="k">true</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(19f, 17f), 15f, isFrequent: <span class="k">true</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Dodge</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(14f, 32f), 11f, isFrequent: <span class="k">true</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Jump</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(27.5f, 30f), 11f, isFrequent: <span class="k">true</span>),
         <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Skill</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(37f, 15.5f), 11f, isFrequent: <span class="k">false</span>),
-        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Low</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(6f, 38.5f), 11f, isFrequent: <span class="k">false</span>),
-        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Aim</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(26.5f, 43.5f), 10f, isFrequent: <span class="k">false</span>),
-        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Menu</span>, <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>, <span class="k">new</span> <span class="k">float2</span>(6f, 6.5f), 8f, isFrequent: <span class="k">false</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Low</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(6f, 43.5f), 11f, isFrequent: <span class="k">false</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Aim</span>, <span class="t">ScreenCorner</span>.<span class="t">LowerRight</span>, <span class="k">new</span> <span class="k">float2</span>(21.5f, 44f), 10f, isFrequent: <span class="k">false</span>),
+        <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Menu</span>, <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>, <span class="k">new</span> <span class="k">float2</span>(6f, 6.25f), 8f, isFrequent: <span class="k">false</span>),
         <span class="k">new</span> <span class="t">ButtonSpec</span>(<span class="t">TouchButton</span>.<span class="t">Map</span>, <span class="t">ScreenCorner</span>.<span class="t">UpperRight</span>, <span class="k">new</span> <span class="k">float2</span>(17f, 6.5f), 8f, isFrequent: <span class="k">false</span>),
     };
 }</code></pre>
@@ -871,7 +871,7 @@
 <span class="c">/// &lt;/summary&gt;</span>
 <span class="k">public</span> <span class="k">sealed</span> <span class="k">class</span> <span class="t">TouchRouter</span>
 {
-    <span class="k">private</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxFingers</span> = 5;
+    <span class="k">public</span> <span class="k">const</span> <span class="k">int</span> <span class="t">MaxFingers</span> = 5;
     <span class="k">private</span> <span class="k">const</span> <span class="k">float</span> <span class="t">SlideStart</span> = 2f;
 
     <span class="k">private</span> <span class="k">enum</span> <span class="t">Role</span> : <span class="k">byte</span> { <span class="t">None</span>, <span class="t">Stick</span>, <span class="t">Look</span>, <span class="t">Button</span> }
@@ -896,6 +896,8 @@
     <span class="k">private</span> <span class="k">float2</span> _dragged;
     <span class="k">private</span> <span class="t">ButtonMask</span> _pressed;
 
+    <span class="c">/// &lt;summary&gt;枠が満杯で受け取れなかった押し始めの回数。移動・解除は重複して数えない。&lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">long</span> <span class="t">RejectedTouches</span> { <span class="k">get</span>; <span class="k">private</span> <span class="k">set</span>; }
     <span class="k">public</span> <span class="t">FloatingStick</span> <span class="t">Stick</span> =&gt; _stick;
     <span class="k">public</span> <span class="t">ReadOnlySpan</span>&lt;<span class="t">PlacedButton</span>&gt; <span class="t">Buttons</span> =&gt; _buttons;
     <span class="k">public</span> <span class="k">float2</span> <span class="t">Screen</span> =&gt; _screen;
@@ -924,7 +926,9 @@
         <span class="t">Happened</span>?.<span class="t">Invoke</span>(<span class="k">new</span> <span class="t">TouchEvent</span>(<span class="t">TouchPhase</span>.<span class="t">Down</span>, id, point));
         <span class="k">var</span> slot = <span class="t">IndexOf</span>(id);
         <span class="k">if</span> (slot &lt; 0) slot = <span class="t">Array</span>.<span class="t">FindIndex</span>(_fingers, finger =&gt; finger.<span class="t">Role</span> == <span class="t">Role</span>.<span class="t">None</span>);
-        <span class="k">if</span> (slot &lt; 0) <span class="k">return</span>;
+        <span class="k">if</span> (slot &lt; 0) { <span class="t">RejectedTouches</span>++; <span class="k">return</span>; }
+        <span class="c">// 解除イベントが来ず、同じ識別番号が別の指に割り当てられても走り続けない。</span>
+        <span class="k">if</span> (_fingers[slot].<span class="t">Role</span> == <span class="t">Role</span>.<span class="t">Stick</span>) _stick.<span class="t">Release</span>();
 
         _fingers[slot] = <span class="k">new</span> <span class="t">Finger</span> { <span class="t">Id</span> = id, <span class="t">Start</span> = point, <span class="t">Last</span> = point, <span class="t">Role</span> = <span class="t">Role</span>.<span class="t">Look</span> };
         <span class="k">if</span> (<span class="t">TouchLayout</span>.<span class="t">TryHit</span>(_buttons, point, <span class="k">out</span> <span class="k">var</span> button))
@@ -1455,6 +1459,10 @@
             }
             <span class="k">if</span> (<span class="t">ViewYaw</span> <span class="k">is</span> { } yaw) controlled.<span class="t">ValueRW</span>.<span class="t">CameraYawDegrees</span> = yaw;
             <span class="t">OfferFaces</span>(around, deltaTime);
+            <span class="c">// BoardingSystem は物理処理の後、次の刻みでドアへ近づく意図を残す。</span>
+            <span class="c">// 指が離れたフレームのゼロ入力で消さない。中止は TouchDriveSystem から頼む。</span>
+            <span class="k">if</span> (<span class="t">SystemAPI</span>.<span class="t">HasComponent</span>&lt;<span class="t">Riding</span>&gt;(entity) &amp;&amp; <span class="t">SystemAPI</span>.<span class="t">GetComponent</span>&lt;<span class="t">Riding</span>&gt;(entity).<span class="t">Phase</span> == <span class="t">RidePhase</span>.<span class="t">Approach</span>)
+                <span class="k">continue</span>;
             <span class="t">TouchIntent</span>.<span class="t">Write</span>(<span class="k">ref</span> intent.<span class="t">ValueRW</span>, <span class="t">Frame</span>, controlled.<span class="t">ValueRO</span>);
         }
     }

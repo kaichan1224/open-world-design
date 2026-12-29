@@ -1435,7 +1435,7 @@
 }</code></pre>
 </figure>
 <details class="more">
-<summary>エディタのメニュー。選んだ建物を割って、アセットに保存する（<code>StructureBakeTool.cs</code>） <small>88行</small></summary>
+<summary>エディタのメニュー。選んだ建物を割って、アセットに保存する（<code>StructureBakeTool.cs</code>） <small>94行</small></summary>
 <figure class="code">
 <figcaption><span>エディタのメニュー。選んだ建物を割って、アセットに保存する（<code>StructureBakeTool.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -1500,8 +1500,7 @@
         <span class="t">StructureVersions</span>.<span class="t">Keep</span>(asset);
         asset.<span class="t">Store</span>(result);
         <span class="t">ReplaceMesh</span>(asset, result.<span class="t">Mesh</span>.<span class="t">Mesh</span>);
-        <span class="t">AssignAsset</span>(target, asset);
-        <span class="t">TurnOffColliders</span>(target);
+        <span class="t">Bind</span>(target, asset);
         <span class="t">FarCellBaker</span>.<span class="t">Follow</span>(asset);
         <span class="k">return</span> asset;
     }
@@ -1510,6 +1509,13 @@
     <span class="c">/// 部品の箱は、大きさを測るためだけに使う。有効なままだと、Unity Physics が箱も一緒に焼き、</span>
     <span class="c">/// 壁を壊した後に、見えない壁が残る。当たり判定は、割った結果のほうから作る。</span>
     <span class="c">/// &lt;/summary&gt;</span>
+    <span class="k">public</span> <span class="k">static</span> <span class="k">void</span> <span class="t">Bind</span>(<span class="t">StructureAuthoring</span> target, <span class="t">StructureAsset</span> asset)
+    {
+        <span class="k">if</span> (!target || !asset) <span class="k">throw</span> <span class="k">new</span> <span class="t">System</span>.<span class="t">ArgumentNullException</span>(!target ? <span class="k">nameof</span>(target) : <span class="k">nameof</span>(asset));
+        <span class="t">AssignAsset</span>(target, asset);
+        <span class="t">TurnOffColliders</span>(target);
+    }
+
     <span class="k">private</span> <span class="k">static</span> <span class="k">void</span> <span class="t">TurnOffColliders</span>(<span class="t">StructureAuthoring</span> target)
     {
         <span class="k">foreach</span> (<span class="k">var</span> collider <span class="k">in</span> target.<span class="t">GetComponentsInChildren</span>&lt;<span class="t">Collider</span>&gt;(includeInactive: <span class="k">true</span>))
@@ -2167,7 +2173,7 @@
     <span class="c">/// &lt;summary&gt;破片を作るジョブは見た目を知らない。ここで元の建物と同じ見た目を渡す。&lt;/summary&gt;</span>
     <span class="k">private</span> <span class="k">void</span> <span class="t">CopyLookToDebris</span>()
     {
-        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
         <span class="k">foreach</span> (<span class="k">var</span> (debris, entity) <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">Debris</span>&gt;&gt;().<span class="t">WithNone</span>&lt;<span class="t">StructureLook</span>&gt;().<span class="t">WithEntityAccess</span>())
         {
             <span class="k">if</span> (!<span class="t">SystemAPI</span>.<span class="t">HasComponent</span>&lt;<span class="t">StructureLook</span>&gt;(debris.<span class="t">ValueRO</span>.<span class="t">Source</span>)) <span class="k">continue</span>;
@@ -2181,7 +2187,7 @@
     <span class="c">/// &lt;summary&gt;傷のない建物には作らない。初めて傷が付いたときに、1枚のメッシュと入れ替える。&lt;/summary&gt;</span>
     <span class="k">private</span> <span class="k">void</span> <span class="t">CreateViews</span>()
     {
-        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
         <span class="k">foreach</span> (<span class="k">var</span> (look, shape, entity) <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">StructureLook</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">ShapeChanged</span>&gt;&gt;()
                      .<span class="t">WithPresent</span>&lt;<span class="t">ShapeChanged</span>&gt;().<span class="t">WithNone</span>&lt;<span class="t">StructureViewSlot</span>&gt;().<span class="t">WithEntityAccess</span>())
         {
@@ -2242,7 +2248,7 @@
         <span class="k">var</span> data = <span class="t">Mesh</span>.<span class="t">AllocateWritableMeshData</span>(count);
         <span class="k">var</span> bounds = <span class="k">new</span> <span class="t">NativeArray</span>&lt;float3x2&gt;(count, <span class="t">Allocator</span>.<span class="t">TempJob</span>);
         <span class="k">var</span> handles = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">JobHandle</span>&gt;(count, <span class="t">Allocator</span>.<span class="t">Temp</span>);
-        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
         <span class="k">for</span> (<span class="k">var</span> i = 0; i &lt; count; i++)
         {
             handles[i] = <span class="t">Start</span>(_orders[i], data[i], bounds.<span class="t">GetSubArray</span>(i, 1)).<span class="t">Schedule</span>();
@@ -2279,7 +2285,7 @@
 
     <span class="k">private</span> <span class="k">void</span> <span class="t">ReturnViews</span>()
     {
-        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
         <span class="k">foreach</span> (<span class="k">var</span> (slot, entity) <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">StructureViewSlot</span>&gt;&gt;().<span class="t">WithNone</span>&lt;<span class="t">StructureLook</span>&gt;().<span class="t">WithEntityAccess</span>())
         {
             _pool.<span class="t">Return</span>(slot.<span class="t">ValueRO</span>.<span class="t">Slot</span>);
@@ -2469,7 +2475,7 @@
     [<span class="t">BurstCompile</span>]
     <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
     {
-        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
         <span class="k">var</span> candidates = <span class="k">new</span> <span class="t">NativeList</span>&lt;<span class="t">DebrisRank</span>&gt;(<span class="t">Allocator</span>.<span class="t">Temp</span>);
         <span class="k">var</span> deltaTime = <span class="t">SystemAPI</span>.<span class="t">Time</span>.<span class="t">DeltaTime</span>;
         <span class="k">var</span> meter = <span class="t">SystemAPI</span>.<span class="t">GetSingleton</span>&lt;<span class="t">DestructionMonitor</span>&gt;().<span class="t">Meter</span>;

@@ -267,23 +267,23 @@
 </figure>
 <p>図の左上の棒は、外の音と中の音の割合です。扉をまたぐ間に、ゆっくり入れ替わります。</p>
 <h2 id="depth">深さ</h2>
-<p><strong>深さ 0 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
+<p><strong>深さ 3 / 12</strong>（<a href="production-bar.html#items">12項目</a>のうち「有る」の数）</p>
 <div class="table" tabindex="0">
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>扉、部屋、窓、音の部品は書いた（<code>InteriorDoorAuthoring.cs</code>）。本物のサブシーンでは、まだ通していない</td></tr>
-<tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>人から部屋を作る表と組み立てがある（<code>RoomPlan.cs</code>、<code>RoomBuilder.cs</code>）。編集画面が残っている</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>RoomSceneTests</code> で部屋に入り、小物を壊し、出て戻るところまで確認。暗所での見え方や音は端末での確認が残ります。</td></tr>
+<tr><td>作る道具</td><td><span class="depth yes">有る</span></td><td><code>RoomPlannerWindow</code> で住人と乱数種を選び、平面図を見比べて、選んだ部屋をシーンに配置できます。</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>部屋の作りの指紋で、古い記録を捨てる（<code>InteriorDoorAuthoring.cs</code>）。写真の作り直しは手で行う</td></tr>
-<tr><td>実データの量</td><td><span class="depth no">無い</span></td><td>本物のセクションの読み込み時間を、まだ測っていない</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>記録は1,024部屋までで、忘れた数を数える（<code>InteriorMemory.cs</code>）。試験を通していない</td></tr>
-<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>同時に読む部屋と飾りの量を、4段で替える（<code>InteriorStreaming.cs</code>）。試験を通していない</td></tr>
-<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>読み込みは1つずつ始める（<code>InteriorStreaming.cs</code>）。最悪フレームを測っていない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>扉が風を押し、壊れた物が破片になる（<code>DoorLeaf.cs</code>、<code>InteriorMemory.cs</code>）。試験を通していない</td></tr>
-<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>壊した部屋の保存を書いた（<code>InteriorMemory.cs</code>）。読み直しの試験が残っている</td></tr>
-<tr><td>見える化</td><td><span class="depth no">無い</span></td><td>どの部屋を、なぜ読んだかを見る表示が無い</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>読めない扉には鍵をかけ、時間を置いて読み直す（<code>InteriorStreaming.cs</code>）。試験を通していない</td></tr>
-<tr><td>長く回すテスト</td><td><span class="depth no">無い</span></td><td>30分相当の試験が無い</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td><code>RoomSceneTests</code> で31個と88個の小物を配置し、最初の読み込みは8～9ms。Windowsの編集環境で最長フレームは2.88msでした。実機で再計測します。</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>低設定で最大3室、PC設定で最大6室に読み込みを制限。1,024室を超える記録の破棄順については追加試験が必要です。</td></tr>
+<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td><code>RoomSceneTests</code> で同じ部屋を低設定の4個、PC設定の31個の小物で確認。読み込み途中で4段すべてを切り替える試験は残ります。</td></tr>
+<tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>読み込みは一度に1部屋。30分相当で257か所を巡回し、最長フレームは低設定11.73ms、PC設定6.25msでした。端末での検査が残ります。</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>LiftTests</code> で到着階の読み込みを待ってから扉が開き、人が乗った床と一緒に動くことを確認。風と音を含めた確認が残ります。</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td><code>RoomSceneTests</code> で80バイトの記録を読み直し、実際に壊した物が再訪時にも壊れたままでした。全室を一緒に引き継ぐ試験が残ります。</td></tr>
+<tr><td>見える化</td><td><span class="depth yes">有る</span></td><td><code>TownInspector</code> と <code>InspectorTests</code> で、部屋を読み始めてから解放するまでを記録し、過去の待ち時間を確認できます。</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td><code>RoomSceneTests</code> で部屋のない扉を施錠し、ほかの通りは利用可能。古い部屋データへの切り替えは検査中です。</td></tr>
+<tr><td>長く回すテスト</td><td><span class="depth yes">有る</span></td><td><code>RoomSceneTests</code> で257か所・30分相当の巡回を2設定で実施し、読み込み上限と解放を確認。<code>LiftTests</code> は1時間相当の連続呼び出しを通過しました。</td></tr>
 </tbody>
 </table>
 </div>
@@ -580,7 +580,7 @@
         <span class="k">var</span> present = <span class="k">new</span> <span class="t">NativeHashSet</span>&lt;<span class="k">int</span>&gt;(8, state.<span class="t">WorldUpdateAllocator</span>);
         <span class="k">foreach</span> (<span class="k">var</span> root <span class="k">in</span> <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">InteriorRoot</span>&gt;&gt;()) present.<span class="t">Add</span>(root.<span class="t">ValueRO</span>.<span class="t">Interior</span>);
 
-        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(state.<span class="t">WorldUpdateAllocator</span>);
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(state.<span class="t">WorldUpdateAllocator</span>);
         <span class="k">foreach</span> (<span class="k">var</span> (door, status, section, isLoaded) <span class="k">in</span>
                  <span class="t">SystemAPI</span>.<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">InteriorDoor</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">InteriorStatus</span>&gt;, <span class="t">RefRO</span>&lt;<span class="t">InteriorSection</span>&gt;, <span class="t">EnabledRefRW</span>&lt;<span class="t">InteriorLoaded</span>&gt;&gt;()
                      .<span class="t">WithOptions</span>(<span class="t">EntityQueryOptions</span>.<span class="t">IgnoreComponentEnabledState</span>))

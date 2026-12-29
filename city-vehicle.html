@@ -281,17 +281,17 @@
 <table>
 <thead><tr><th scope="col">項目</th><th scope="col">今</th><th scope="col">証拠、または残り</th></tr></thead>
 <tbody>
-<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td>車体、車輪、灯り、へこみは描画の試験に合格した（<code>VehicleRenderTests.cs</code>）。座席に着けない失敗を直した後の確認が残る。煙、跡、音は、見ても聞いてもいない</td></tr>
+<tr><td>画面まで通る</td><td><span class="depth part">一部</span></td><td><code>RidingWorldTests</code> で歩行から乗車、走行、降車、歩行までを確認。港の実行版でも全ゲートを走り切りました。乗り降り時の動きは調整中です。</td></tr>
 <tr><td>作る道具</td><td><span class="depth part">一部</span></td><td>走らせながら手触りを変え、9つの数字を比べて保存する画面（<code>VehicleTuningWindow.cs</code>）。開いて使う確認が残る</td></tr>
 <tr><td>焼き込み</td><td><span class="depth part">一部</span></td><td>車種の資産から実行用の表を作る（<code>VehicleModelSet.cs</code>）。本物の車の形は、まだ1台も入れていない</td></tr>
-<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>物理の車8台の計算と、描いた131台を測った。測った端末は Mac だけ</td></tr>
-<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td>へこみ、部品、ぶつかり、爆発に上限があり、超えた車には傷だけを付ける（<code>VehicleBlastSystem.cs</code>）。試験はまだ走らせていない</td></tr>
-<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td>4段で、物理の台数、へこみ、煙、音、前照灯が変わる（<code>CityQuality.cs</code>）。切り替えの試験は、まだ走らせていない</td></tr>
+<tr><td>実データの量</td><td><span class="depth part">一部</span></td><td>Windowsの <code>VehicleRenderTests</code> で車131台を描画。<code>CityLoadTests</code> の混雑時は物理車が最大14台でした。実機の描画負荷は未計測です。</td></tr>
+<tr><td>あふれ</td><td><span class="depth part">一部</span></td><td><code>VehicleBlastTests</code> で駐車列の爆発時に物理車を上限で止め、残りを損傷のみに制限。部品やへこみの上限表示は要確認です。</td></tr>
+<tr><td>品質の段</td><td><span class="depth part">一部</span></td><td><code>TierTests</code> と <code>CityLifeTests</code> で4段の指定と車の出入りを確認。灯り・煙・音の切り替わりは端末ごとに確認が必要です。</td></tr>
 <tr><td>負荷の分散</td><td><span class="depth part">一部</span></td><td>入れ替えと爆発の処理は、1フレームの上限がある。爆発が重なったフレームは測っていない</td></tr>
-<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td>風、火、破片、水面、共有の爆発につないだ。座った体と手を、人の動きの側がまだ読んでいない</td></tr>
-<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td>乗り捨てた車は、壊れ方とへこみまで残す（<code>CitySave.cs</code>）。読み直しの試験は、まだ走らせていない</td></tr>
+<tr><td>つなぎ込み</td><td><span class="depth part">一部</span></td><td><code>RidingWorldTests</code> と <code>VehicleFieldTests</code> で乗り降り、船の浮力、走行中の外力を確認。降車と爆発が重なる場合の検査が残ります。</td></tr>
+<tr><td>読み込みと保存</td><td><span class="depth part">一部</span></td><td><code>CityLifeTests</code> で別の世界に放置車を復元。へこみ、外れた部品、再乗車までを含めた確認が残っています。</td></tr>
 <tr><td>見える化</td><td><span class="depth part">一部</span></td><td>走っている車の数字と、直近30秒の巻き戻し（<code>CityReplayWindow.cs</code>）。車輪ごとの力の重ね表示はない</td></tr>
-<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td>値の壊れた車と、地面を抜けた車を戻す（<code>VehicleGuardSystem.cs</code>）。書いたばかりで、試していない</td></tr>
+<tr><td>戻り道</td><td><span class="depth part">一部</span></td><td><code>CityLifeTests</code> で異常値と地面のすり抜けから、ほかの車に影響せず復帰。水上や空中からの復帰を引き続き調べます。</td></tr>
 <tr><td>長く回すテスト</td><td><span class="depth part">一部</span></td><td>式と物理の試験はある（<code>VehicleTests.cs</code>、<code>TrafficWorldTests.cs</code>）。乗り降りと爆発を30分くり返す試験はない</td></tr>
 </tbody>
 </table>
@@ -335,6 +335,7 @@
 <figure class="code">
 <figcaption><span>車種ごとの数値。手触りは、ここだけを変えて作る（<code>VehicleSpec.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;車種ごとの数値。1台の手触りは、ここだけを変えて作る。&lt;/summary&gt;</span>
+[<span class="t">System</span>.<span class="t">Serializable</span>]
 <span class="k">public</span> <span class="k">struct</span> <span class="t">VehicleSpec</span> : <span class="t">IComponentData</span>
 {
     <span class="c">/// &lt;summary&gt;重さ（kg）と、回りにくさ（kg・m²）。軸は 上下に首を振る、左右に曲がる、横に転がる、の順。&lt;/summary&gt;</span>
@@ -788,7 +789,7 @@
 <figcaption><span>近いドアを選び、立つ点と取っ手の点を返す（<code>Boarding.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
 <span class="c">/// どのドアから乗るか。歩く距離が短いドアを選ぶ。壁でふさがっているドアは、最初から外す。</span>
-<span class="c">/// 運転席と反対側から乗ったら、中で席を移る分の1.2秒を、距離に足して比べる。</span>
+<span class="c">/// 距離の差が28cm以内なら運転席側を優先する。</span>
 <span class="c">/// &lt;/summary&gt;</span>
 <span class="c">/// &lt;param name="blockedDoors"&gt;開けられないドアの印。1ビットが1枚。&lt;/param&gt;</span>
 <span class="k">public</span> <span class="k">static</span> <span class="k">int</span> <span class="t">ChooseDoor</span>(<span class="k">in</span> <span class="t">VehicleShape</span> shape, <span class="k">in</span> <span class="t">RigidTransform</span> vehicle, <span class="k">float3</span> person, <span class="k">int</span> blockedDoors)
@@ -799,7 +800,8 @@
     {
         <span class="k">if</span> ((blockedDoors &gt;&gt; door &amp; 1) != 0) <span class="k">continue</span>;
         <span class="k">var</span> isDriverSide = door == 1 == shape.<span class="t">DriverSeat</span>.x &gt; 0f || shape.<span class="t">Kind</span> != <span class="t">VehicleKind</span>.<span class="t">Car</span>;
-        <span class="k">var</span> cost = math.distance(person, math.transform(vehicle, <span class="t">DoorPoint</span>(shape, door).pos)) + (isDriverSide ? 0f : 1.2f * 3f);
+        <span class="c">// 運転席を優先するのは距離がほぼ同じ時だけ。反対側の歩道から車体を突っ切らせない。</span>
+        <span class="k">var</span> cost = math.distance(person, math.transform(vehicle, <span class="t">DoorPoint</span>(shape, door).pos)) + (isDriverSide ? 0f : 0.28f);
         <span class="k">if</span> (cost &gt;= bestCost) <span class="k">continue</span>;
         bestCost = cost;
         best = door;
@@ -1020,7 +1022,7 @@
     [<span class="t">BurstCompile</span>]
     <span class="k">public</span> <span class="k">void</span> <span class="t">OnUpdate</span>(<span class="k">ref</span> <span class="t">SystemState</span> state)
     {
-        <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
+        <span class="k">using</span> <span class="k">var</span> commands = <span class="k">new</span> <span class="t">EntityCommandBuffer</span>(<span class="t">Allocator</span>.<span class="t">Temp</span>);
         <span class="k">foreach</span> (<span class="k">var</span> (riding, properties, entity) <span class="k">in</span> <span class="t">SystemAPI</span>
             .<span class="t">Query</span>&lt;<span class="t">RefRO</span>&lt;<span class="t">Riding</span>&gt;, <span class="t">RefRW</span>&lt;<span class="t">KinematicCharacterProperties</span>&gt;&gt;().<span class="t">WithNone</span>&lt;<span class="t">RidingBodyBackup</span>&gt;().<span class="t">WithEntityAccess</span>())
         {
@@ -2667,7 +2669,7 @@
 <span class="k">public</span> <span class="k">static</span> <span class="k">float</span> <span class="t">Tilt</span>(<span class="k">float</span> degrees, <span class="k">float</span> neutral) =&gt; <span class="t">Steer</span>(math.clamp((degrees - neutral) / 25f, -1f, 1f));</code></pre>
 </figure>
 <details class="more">
-<summary>画面の操作を、運転の意図に直す（<code>TouchDriveSystem.cs</code>） <small>44行</small></summary>
+<summary>画面の操作を、運転の意図に直す（<code>TouchDriveSystem.cs</code>） <small>47行</small></summary>
 <figure class="code">
 <figcaption><span>画面の操作を、運転の意図に直す（<code>TouchDriveSystem.cs</code>）</span><button type="button">コピー</button></figcaption>
 <pre tabindex="0"><code><span class="c">/// &lt;summary&gt;</span>
@@ -2691,7 +2693,7 @@
         {
             <span class="k">ref</span> <span class="k">var</span> around = <span class="k">ref</span> controlled.<span class="t">ValueRW</span>.<span class="t">Around</span>;
             around.<span class="t">IsDriving</span> = riding.<span class="t">ValueRO</span>.<span class="t">IsDriving</span>;
-            <span class="k">if</span> (riding.<span class="t">ValueRO</span>.<span class="t">HasOffer</span>) around.<span class="t">HasThingToOpen</span> = <span class="k">true</span>;
+            around.<span class="t">HasThingToOpen</span> = riding.<span class="t">ValueRO</span>.<span class="t">HasOffer</span>;
             <span class="t">Write</span>(<span class="k">ref</span> drive.<span class="t">ValueRW</span>, frame, riding.<span class="t">ValueRO</span>, <span class="k">ref</span> _pedals, deltaTime);
         }
     }
@@ -2709,7 +2711,10 @@
         drive.<span class="t">Pitch</span> = riding.<span class="t">IsDriving</span> ? frame.<span class="t">Move</span>.y : 0f;
         (drive.<span class="t">Throttle</span>, drive.<span class="t">Brake</span>) = (pedals.x, pedals.y);
         drive.<span class="t">Handbrake</span> = riding.<span class="t">IsDriving</span> &amp;&amp; frame.<span class="t">Held</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Jump</span>);
-        <span class="k">var</span> isPressed = riding.<span class="t">IsDriving</span> ? frame.<span class="t">Pressed</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Low</span>) : riding.<span class="t">HasOffer</span> &amp;&amp; frame.<span class="t">Pressed</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>);
+        <span class="k">var</span> isPressed = riding.<span class="t">IsDriving</span> ? frame.<span class="t">Pressed</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Low</span>) :
+            riding.<span class="t">Phase</span> == <span class="t">RidePhase</span>.<span class="t">Approach</span>
+                ? frame.<span class="t">Pressed</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>) || riding.<span class="t">Elapsed</span>&gt;0.4f &amp;&amp; math.lengthsq(frame.<span class="t">Move</span>)&gt;0.25f
+                : riding.<span class="t">HasOffer</span> &amp;&amp; frame.<span class="t">Pressed</span>.<span class="t">Has</span>(<span class="t">TouchButton</span>.<span class="t">Main</span>);
         <span class="c">// 使った側が消すので、ここでは立てるだけ</span>
         <span class="k">if</span> (isPressed) drive.<span class="t">WantsRide</span> = <span class="k">true</span>;
     }

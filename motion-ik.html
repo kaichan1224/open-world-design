@@ -541,8 +541,8 @@
     <span class="k">return</span> <span class="k">new</span> <span class="t">LegIkResult</span>
     {
         <span class="t">Pelvis</span> = memory.<span class="t">Pelvis</span>,
-        <span class="t">Left</span> = <span class="t">SolveLeg</span>(pose.<span class="t">Left</span>, leftGoal, memory.<span class="t">Left</span>, memory.<span class="t">Pelvis</span>, pose.<span class="t">KneeForward</span>, input.<span class="t">Weight</span>),
-        <span class="t">Right</span> = <span class="t">SolveLeg</span>(pose.<span class="t">Right</span>, rightGoal, memory.<span class="t">Right</span>, memory.<span class="t">Pelvis</span>, pose.<span class="t">KneeForward</span>, input.<span class="t">Weight</span>),
+        <span class="t">Left</span> = <span class="t">SolveLeg</span>(pose.<span class="t">Left</span>, leftGoal, memory.<span class="t">Left</span>, memory.<span class="t">Pelvis</span>, pose.<span class="t">KneeForward</span>, input.<span class="t">Weight</span>, leftPlant),
+        <span class="t">Right</span> = <span class="t">SolveLeg</span>(pose.<span class="t">Right</span>, rightGoal, memory.<span class="t">Right</span>, memory.<span class="t">Pelvis</span>, pose.<span class="t">KneeForward</span>, input.<span class="t">Weight</span>, rightPlant),
         <span class="t">LeftAnkle</span> = math.mul(
             <span class="t">FootPlacement</span>.<span class="t">AnkleTilt</span>(memory.<span class="t">LeftNormal</span>, leftPlant * input.<span class="t">Weight</span>, tuning), pose.<span class="t">LeftAnkle</span>),
         <span class="t">RightAnkle</span> = math.mul(
@@ -1408,6 +1408,8 @@
 <span class="c">/// &lt;summary&gt;1フレーム分の IK の材料。ECS から見た目へ、値だけを渡す。&lt;/summary&gt;</span>
 <span class="k">public</span> <span class="k">struct</span> <span class="t">HumanoidIkFrame</span>
 {
+    <span class="c">// 移動と向きは ECS が決める。ルートモーションを無効にしたアニメーターの値は読まない。</span>
+    <span class="k">public</span> <span class="k">quaternion</span> <span class="t">Facing</span>;
     <span class="k">public</span> <span class="t">FootGround</span> <span class="t">LeftGround</span>;
     <span class="k">public</span> <span class="t">FootGround</span> <span class="t">RightGround</span>;
     <span class="k">public</span> <span class="k">float</span> <span class="t">FootWeight</span>;
@@ -1440,7 +1442,7 @@
     <span class="t">AnimatedFeet</span>[0] = left.<span class="t">End</span>;
     <span class="t">AnimatedFeet</span>[1] = right.<span class="t">End</span>;
 
-    <span class="k">var</span> forward = math.rotate(stream.rootMotionRotation, math.forward());
+    <span class="k">var</span> forward = math.rotate(math.normalizesafe(<span class="t">Frame</span>.<span class="t">Facing</span>), math.forward());
     <span class="k">var</span> memory = <span class="t">FootMemory</span>[0];
     <span class="k">var</span> result = <span class="t">LegIk</span>.<span class="t">Solve</span>(<span class="k">new</span> <span class="t">LegIkInput</span>
     {
@@ -1469,6 +1471,16 @@
 <span class="k">public</span> <span class="k">void</span> <span class="t">Build</span>()
 {
     <span class="k">if</span> (<span class="t">IsReady</span> || _hips == <span class="k">null</span>) <span class="k">return</span>;
+    <span class="k">try</span> { <span class="t">BuildGraph</span>(); }
+    <span class="k">catch</span>
+    {
+        <span class="t">Release</span>();
+        <span class="k">throw</span>;
+    }
+}
+
+<span class="k">private</span> <span class="k">void</span> <span class="t">BuildGraph</span>()
+{
     <span class="k">var</span> animator = <span class="t">GetComponent</span>&lt;<span class="t">Animator</span>&gt;();
     _footMemory = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">FootIkMemory</span>&gt;(1, <span class="t">Allocator</span>.<span class="t">Persistent</span>) { [0] = <span class="t">FootIkMemory</span>.<span class="t">Flat</span> };
     _gazeMemory = <span class="k">new</span> <span class="t">NativeArray</span>&lt;<span class="t">GazeState</span>&gt;(1, <span class="t">Allocator</span>.<span class="t">Persistent</span>);
